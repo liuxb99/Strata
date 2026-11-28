@@ -17259,7 +17259,7 @@ int main(int argc, char** argv) {
                 for (int a = 0; a < A && verified; ++a) {
                     const int b = active[a], i = first[a];
                     const BSlot& sl = bs[(size_t) b];
-                    verified = ver.run_serial_slot_prefix(b, nrow[a], tok + i, pos[i], [&](const int32_t* picks, int n) {
+                    verified = ver.run_serial_slot_prefix(b, nrow[a], tok + i, pos[i], i, [&](const int32_t* picks, int n) {
                         int kp = 1;
                         while (kp < n && picks[kp - 1] == tok[i + kp] && !sl.stop &&
                                std::find(o.eos_ids.begin(), o.eos_ids.end(), (int64_t) picks[kp - 1]) == o.eos_ids.end() &&

@@ -53,6 +53,10 @@ foreach(src ${STRATA_METAL_TESTS})
   if(t STREQUAL "moe_tile_grid_test")
     add_test(NAME moe_tile_grid COMMAND moe_tile_grid_test)
   endif()
+  # the #879 row-numbering contract (host-only) and the dual-path accept check run under ctest
+  if(t STREQUAL "nf_row_contract_test" OR t STREQUAL "dual_accept_test")
+    add_test(NAME ${t} COMMAND ${t})
+  endif()
 endforeach()
 
 # tqp_parity: the TQP5/6/7 pair trellis against the agention fork's CPU reference, compiled straight out of
