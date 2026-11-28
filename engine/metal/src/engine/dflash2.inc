@@ -1195,8 +1195,20 @@ uint64_t Dflash2Drafter::ring_stash_bytes() const { return 0; }
 
 // DFlash2 for the --batch slots (f-0291-df2-mgpu: a drafter per slot, cloned from the parent, with split launch / finish and deferred rows) is a CUDA / HIP
 // feature (a layer split); Metal has one card and no batch slot drafts (generate.cpp does not ask for them on Metal).  The calls answer plainly.
-bool Dflash2Drafter::clone_alloc(const Dflash2Drafter&, std::string& err) { err = "dflash2: batch slot drafters are not on Metal"; return false; }
-bool Dflash2Drafter::clone_bind(const Dflash2Drafter&, std::string& err) { err = "dflash2: batch slot drafters are not on Metal"; return false; }
+bool Dflash2Drafter::clone_alloc(const Dflash2Drafter& parent, std::string& err) {
+    if (parent.taps_.empty()) { err = "dflash2: parent not loaded"; return false; }
+    device_ = parent.device_; taps_ = parent.taps_; N_ = parent.N_; mask_token_ = parent.mask_token_;
+    metal_landing_.resize((size_t) kRows * taps_.size() * N_);
+    landing_ = metal_landing_.data();
+    return true;
+}
+bool Dflash2Drafter::clone_bind(const Dflash2Drafter& parent, std::string& err) {
+    if (!parent.bound_ || metal_lane_ < 0 || metal_lane_ > 1) { err = "dflash2: clone requires explicit lane and bound parent"; return false; }
+    auto* w = strata::metal_engine::g_window;
+    if (!w || !w->df2_select_lane(metal_lane_, err)) return false;
+    bound_ = true;
+    return true;
+}
 float* Dflash2Drafter::defer_rows(int64_t, int, std::string& err) { err = "dflash2: deferred rows are not on Metal"; return nullptr; }
 bool Dflash2Drafter::catch_up(int64_t, std::string&) { return true; }
 bool Dflash2Drafter::draft_launch(const float*, int, int64_t, int32_t, std::string& err) { err = "dflash2: the split draft is not on Metal"; return false; }
