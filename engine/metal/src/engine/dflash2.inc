@@ -93,6 +93,8 @@ struct Window::Df2 {
         std::vector<Stash> stash;
         uint64_t stash_tick = 0;
         int64_t floor = 0;
+        std::vector<mtl::Dispatch> list[DF2_ROWS + 1];
+        bool built[DF2_ROWS + 1] = {};
     };
     Lane parked[3];
     int active_lane = 0;
@@ -881,10 +883,10 @@ bool Window::df2_select_lane(int lane, std::string& err) {
         for (int l = 0; l < d.L; ++l) { std::swap(d.kring[l], p.kring[l]); std::swap(d.vring[l], p.vring[l]); }
         std::swap(d.rowlog, p.rowlog); std::swap(d.stash, p.stash);
         std::swap(d.stash_tick, p.stash_tick); std::swap(d.floor, p.floor);
+        for (int i = 0; i <= DF2_ROWS; ++i) { std::swap(d.built[i], p.built[i]); d.list[i].swap(p.list[i]); }
     };
     exchange(d.parked[d.active_lane]);
     exchange(d.parked[lane]);
-    for (int i = 0; i <= DF2_ROWS; ++i) { d.built[i] = false; d.list[i].clear(); }
     d.active_lane = lane;
     return true;
 }
@@ -923,7 +925,8 @@ bool Window::df2_prepare(std::string& err) {
 void Window::df2_set_cap(int n) {
     if (df2_ == nullptr || n == df2_->ndraft) return;
     df2_->ndraft = n;
-    for (int i = 0; i <= DF2_ROWS; ++i) { df2_->built[i] = false; df2_->list[i].clear(); }
+    for (int i = 0; i <= DF2_ROWS; ++i) { df2_->built[i] = false; df2_->list[i].clear();
+        for (auto& p : df2_->parked) { p.built[i] = false; p.list[i].clear(); } }
 }
 void Window::df2_set_floor(int64_t pos) { if (df2_) df2_->floor = pos; }
 int64_t Window::df2_floor() const { return df2_ ? df2_->floor : 0; }
@@ -983,6 +986,8 @@ int64_t Window::df2_restore_lineage(const std::vector<int32_t>& cur_hist, int64_
         d.rowlog = cx_->alloc(log_bytes);
         d.bytes += log_bytes;
     }
+    // The row log buffer may have changed; cached dispatches must not retain its old handle.
+    for (int i = 0; i <= DF2_ROWS; ++i) { d.built[i] = false; d.list[i].clear(); }
     if (best < 0) return 0;
     // 4. rebuild the ring rows [from, resume) from the log (rows below the lineage's own floor were never logged)
     const int64_t r_end = std::min<int64_t>(resume, match.hi);
