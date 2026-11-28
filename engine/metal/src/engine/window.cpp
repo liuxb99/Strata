@@ -2258,6 +2258,18 @@ void Window::activate(int set) {
 
 bool Window::run_slots(const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err) {
     if (sets_.empty()) { err = "metal window: no batch slots"; return false; }
+    // Validate the entire eager batch before any slot state can be mutated.
+    if (!rows || !tokens || !pos || !out || S < 1 || S > MAXT || S > max_t_) {
+        err = "metal window: invalid eager batch"; return false;
+    }
+    for (int t = 0; t < S; ++t) {
+        if (rows[t] < 0 || rows[t] >= n_slots() || pos[t] < 0 || pos[t] >= max_cells_ - S - 1) {
+            err = "metal window: invalid eager batch slot or position"; return false;
+        }
+        for (int u = 0; u < t; ++u) if (rows[u] == rows[t]) {
+            err = "metal window: repeated slot requires transactional verification"; return false;
+        }
+    }
     static const bool one_window = !(std::getenv("STRATA_METAL_BATCH_ROWS") && std::string(std::getenv("STRATA_METAL_BATCH_ROWS")) == "0");
     if (one_window && bigs_ok_) {
         activate(0);
