@@ -2255,6 +2255,19 @@ bool Window::slots_init(const std::vector<strata::core::SessionState*>& slots, s
 // Makes `set` the live state.  The live members and the stashes exchange contents (two swaps through the active set's own stash).
 void Window::activate(int set) {
     if (set == active_ || set < 0 || set >= (int) sets_.size()) return;
+    // R2 WATCH-2 interlock (fold-or-cancel): pend_fold_ stands for a committed prefix fold that reads THIS live
+    // set's state and the window planes, and the planes stop belonging to this set the moment another set runs a
+    // window.  Fold while the pair is still intact — before the swaps hand the state away — so a set switch never
+    // strands a pending fold on stale planes.  The swap_state carry of pend_fold_ then always sees 0 out, which
+    // is the invariant this interlock keeps: only the live set may hold a pending fold, and it is never deferred
+    // past an activation.
+    if (pend_fold_ > 0) {
+        std::vector<mtl::Dispatch> ds;
+        nb_ = false;
+        fold(ds, pend_fold_, 1 - hp_);
+        cx_->run_graph(ds);
+        pend_fold_ = 0;
+    }
     swap_state(*sets_[(size_t) active_]);   // the stash of the active one now holds its state, the live members the spare
     swap_state(*sets_[(size_t) set]);       // ... and now the wanted one
     active_ = set;
