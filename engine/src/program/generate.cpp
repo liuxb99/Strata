@@ -17242,7 +17242,27 @@ int main(int argc, char** argv) {
                 ver.set_slot_history(rows[t], ps.ids.data() + from, (int64_t) ps.ids.size() - from);
             }
             const Clock::time_point w0 = Clock::now();
-            if (!ver.run_slot_rows(rows, S, tok, pos, win_pool_fn, win_pool_user, outb, err) || drive.d.failed) {
+            // Experimental serial verifier reference. The Metal drafter gate remains closed until slot state isolation is implemented.
+            bool serial_prefix = false;
+#if defined(STRATA_GPU_METAL)
+            serial_prefix = batch_mtp && o.batch == 2;
+#endif
+            std::vector<int> serial_keep(bs.size(), 0);
+            bool verified = true;
+            if (serial_prefix) {
+                for (int a = 0; a < A && verified; ++a) {
+                    const int b = active[a], i = first[a];
+                    const BSlot& sl = bs[(size_t) b];
+                    verified = ver.run_serial_slot_prefix(b, nrow[a], tok + i, pos[i], [&](const int32_t* picks, int n) {
+                        int kp = 1;
+                        while (kp < n && picks[kp - 1] == tok[i + kp] && !sl.stop &&
+                               std::find(o.eos_ids.begin(), o.eos_ids.end(), (int64_t) picks[kp - 1]) == o.eos_ids.end() &&
+                               sl.produced + kp + 1 <= strata::core::slot_cap(sl.max_new, sl.hold) && sl.p + kp + 2 <= o.max_context) ++kp;
+                        return serial_keep[b] = kp;
+                    }, outb + i, err);
+                }
+            } else verified = ver.run_slot_rows(rows, S, tok, pos, win_pool_fn, win_pool_user, outb, err);
+            if (!verified || drive.d.failed) {
                 std::printf("ERR %s\n", drive.d.failed && drive.d.fail ? drive.d.fail : err.c_str());
                 return false;
             }
@@ -17276,7 +17296,8 @@ int main(int argc, char** argv) {
                     ++kp;
                 keep[b] = kp;
             }
-            if (!(batch_mtp ? ver.commit_slot_prefixes(keep.data(), err) : ver.commit_slots(err))) {
+            if (serial_prefix && keep != serial_keep) { std::printf("ERR serial prefix mismatch\n"); return false; }
+            if (!serial_prefix && !(batch_mtp ? ver.commit_slot_prefixes(keep.data(), err) : ver.commit_slots(err))) {
                 std::printf("ERR %s\n", err.c_str());
                 return false;
             }
