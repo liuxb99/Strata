@@ -186,6 +186,9 @@ private:
     int device_ = -1;
     int metal_lane_ = -1;
     std::vector<float> metal_landing_;
+    int32_t metal_picks_[kDrafts] = {};
+    float metal_probs_[kDrafts] = {};
+    bool metal_pending_ = false;
     cudaStream_t cs_ = nullptr;
     std::vector<Tensor> tensors_;
     uint8_t* blob_ = nullptr;

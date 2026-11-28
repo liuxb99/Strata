@@ -1118,6 +1118,7 @@ bool Dflash2Drafter::context(const float* taps, int64_t n, int64_t pos0, std::st
         vram_ = w->df2_bytes();
         bound_ = true;
     }
+    if (metal_lane_ >= 0 && !w->df2_select_lane(metal_lane_, err)) return false;
     if (!w->df2_context_ptr(taps, n, pos0, err)) return false;
     have_ctx_ = std::max<int64_t>(have_ctx_, pos0 + n);
     ring_hi_ = std::max<int64_t>(ring_hi_, pos0 + n);
@@ -1127,7 +1128,11 @@ bool Dflash2Drafter::context(const float* taps, int64_t n, int64_t pos0, std::st
 bool Dflash2Drafter::draft(const float* taps, int n_new, int64_t pos0, int32_t anchor, int32_t* drafts, float* probs, std::string& err) {
     strata::metal_engine::Window* w = strata::metal_engine::g_window;
     if (w == nullptr || !bound_) { err = "dflash2: not bound"; return false; }
-    if (taps != nullptr && taps != w->tap_dec_ptr()) { err = "dflash2: the taps are not the window's"; return false; }
+    if (metal_lane_ >= 0 && !w->df2_select_lane(metal_lane_, err)) return false;
+    if (taps != nullptr && taps != w->tap_dec_ptr()) {
+        if (metal_lane_ < 0 || n_new < 1 || n_new > kRows) { err = "dflash2: invalid external taps"; return false; }
+        std::memcpy(const_cast<float*>(w->tap_dec_ptr()), taps, (size_t) n_new * taps_.size() * N_ * sizeof(float));
+    }
     const auto t0 = std::chrono::steady_clock::now();
     if (!w->df2_draft(n_new, pos0, anchor, drafts, probs, err)) return false;
     ms_draft += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() - w->df2_last_build_ms();   // (the one-time list and pipeline build is not a round cost)
@@ -1211,8 +1216,18 @@ bool Dflash2Drafter::clone_bind(const Dflash2Drafter& parent, std::string& err) 
 }
 float* Dflash2Drafter::defer_rows(int64_t, int, std::string& err) { err = "dflash2: deferred rows are not on Metal"; return nullptr; }
 bool Dflash2Drafter::catch_up(int64_t, std::string&) { return true; }
-bool Dflash2Drafter::draft_launch(const float*, int, int64_t, int32_t, std::string& err) { err = "dflash2: the split draft is not on Metal"; return false; }
-bool Dflash2Drafter::draft_finish(int32_t*, float*, std::string& err) { err = "dflash2: the split draft is not on Metal"; return false; }
+bool Dflash2Drafter::draft_launch(const float* taps, int n, int64_t pos, int32_t anchor, std::string& err) {
+    if (metal_pending_) { err = "dflash2: pending draft"; return false; }
+    metal_pending_ = draft(taps, n, pos, anchor, metal_picks_, metal_probs_, err);
+    return metal_pending_;
+}
+bool Dflash2Drafter::draft_finish(int32_t* picks, float* probs, std::string& err) {
+    if (!metal_pending_ || !picks || !probs) { err = "dflash2: no pending draft or invalid output"; return false; }
+    std::copy_n(metal_picks_, kDrafts, picks);
+    std::copy_n(metal_probs_, kDrafts, probs);
+    metal_pending_ = false;
+    return true;
+}
 
 bool Dflash2Drafter::context_async(const float* taps, int64_t n, int64_t pos0, std::string& err) { return context(taps, n, pos0, err); }   // (no overlap on Metal yet)
 bool Dflash2Drafter::context_wait(std::string&) { return true; }
