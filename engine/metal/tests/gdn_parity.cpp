@@ -97,6 +97,32 @@ int main(int argc, char** argv) {
         return 0;
     }
     int fails = 0;
+    // Two independent two-token groups, compared to separate serial dispatches.
+    {
+        auto st = cx.alloc(8 * st_elems), hh = cx.alloc(16 * C * 3), ri = cx.alloc(24 * 4);
+        auto* info = ri.as<uint32_t>(); std::fill_n(info, 24, 0u);
+        info[5] = st_elems; info[6] = C * 3; info[8] = 0; info[16] = 1;
+        for (int b=0;b<2;++b) {
+            std::memcpy(st.as<float>()+b*st_elems, st0.ptr, 4*st_elems);
+            std::memcpy(hh.as<float>()+b*2*C*3, h0.ptr, 4*C*3);
+        }
+        auto plain = cx.pipeline(lib, "gdn_step", mtl::Constants().i(2,2));
+        auto grouped = cx.pipeline(lib, "gdn_step", mtl::Constants().i(2,2).b(31,true));
+        auto d = disp(grouped,0,0,y2);
+        d.args[0]=mtl::Arg::B(st); d.args[1]=mtl::Arg::B(hh); d.args[12]=mtl::Arg::B(hh);
+        d.args.push_back(mtl::Arg::B(ri)); d.grid[1]=2; d.tg[0]=512;
+        cx.run({d});
+        for(int b=0;b<2;++b) {
+            std::memcpy(state.ptr,st0.ptr,4*st_elems); std::memcpy(hist.ptr,h0.ptr,4*C*3);
+            auto q=disp(plain,0,0,y); q.tg[0]=512;
+            q.args[2]=mtl::Arg::B(qkv,4ull*b*2*C); q.args[3]=mtl::Arg::B(al,4ull*b*2*HV);
+            q.args[4]=mtl::Arg::B(be,4ull*b*2*HV); q.args[5]=mtl::Arg::B(z,4ull*b*2*HV*S);
+            cx.run({q});
+            bool ok=std::memcmp(y.ptr,y2.as<float>()+b*2*HV*S,8ull*HV*S)==0;
+            std::printf("grouped GDN slot %d verify parity: %s\n",b,ok?"PASS":"FAIL"); fails+=!ok;
+        }
+    }
+
     for (int nt = 1; nt <= 4; ++nt) {
         mtl::Pipeline p = cx.pipeline(lib, std::getenv("GDN_IB8") ? "gdn_step8" : "gdn_step", mtl::Constants().i(2, nt));
         // determinism: the same verify call three times
