@@ -14,3 +14,10 @@
 - **A（首選）**：rgov 放行窗口內補跑：無 draft 純淨重跑 ×2 + 與 DF2 輸出文本 diff（sha256 對照，補一致性證據）+ 開 draft-costs 表暖機後再測 DF2 ×2（排除冷啟動方差）。
 - **B**：融合式 verifier 設計稿：2 slot ragged rows 單 dispatch（rinfo_ 已有 per-row slot/cell/history 元資料，window.cpp rows_ 路徑是既有雛形），host 端 ragged 候補序列融合 + 獨立 accept 前綴提交路徑設計文件。
 - C：tail capture 的 profile（STRATA_VERIFY_PROFILE 已有 per-round ms，抽 DF2 雙路 round 分解 drafter/verify/capture）。
+
+## R44（2026-11-29，PARTIAL — 時限切帳）
+- 主攻融合 verifier（紅線 3）本輪實績：kernel-side ragged 單次 dispatch 多組（雙 slot=2 groups，grid[1]=groups，0x300 驗 / 0x400 keep 前綴提交）對等複驗於 HEAD 全綠——gdn_parity / gdn_prompt_parity / qsa_parity / qsa_q4_parity / qsa_prompt_parity 五項 EXIT=0、44 PASS / 0 FAIL（evidence/df2_r44/gpu-parity-head.log，lease df2-r44 已釋放）；host ctest 4/4 綠（ctest-r44.log）。
+- 關鍵事實（直接核實，修正先前轉述错误：window.cpp 無 'a.commit=2u' 代碼）：ragged 模式為 gdn_step#rows 內 **runtime** a.commit==0x300/0x400 切換（gdn.metal:79,103），qsa/ple/mrope 皆已有 #chain_rows 入口；engine layer() 從未派發這些變體 → 內核超前 engine，融合 = 純 host 管線工程。實作藍圖與注入點圖：evidence/df2_r44/fused-design.md（rows_group_ 模式、群表 ri[8+4y]、單 verify dispatch + 單 0x400 keep 提交 dispatch、per-slot hp/pend_fold 互鎖放寬、wcache key 擴充、tail/PLE host 鏡像）。
+- 驗收三條件：(a) 內核層單 dispatch 已有實測證據，engine 串行路未被取代；(b) host-level fused-vs-serial 逐 token 對等測試未建；(c) 暖機 A/B 三數未測（普通路徑純淨重跑續被 rgov swap>25G 硬閘擋，R43 DENIED×3 態勢未變）。三條件未全中 → **PARTIAL 如實標**，默認開關維持 OFF。
+- R43 欠帳（DF2 vs 無 draft 文本一致性）：本輪未補（同上閘 + 超時），recipe 已定（ab_phase.sh 閘門已修 + 暖機規範入 fused-design.md）。
+- 下一輪（R45）候選：① run_slot_prefix_groups + layer() rows_group_ 分支按藍圖實作（內核零改）② df2_dual_fused_test（ragged ≥3 組合含 1-tok 邊界，串行 vs 融合逐 token）③ (a) dispatch 計數日誌 + (c) 暖機 A/B 三數（領 lease 後測）④ 文本一致性補帳 ⑤ 默認開啟決策。

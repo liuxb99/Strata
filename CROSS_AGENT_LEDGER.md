@@ -31,8 +31,8 @@
 
 ## 進行中（R44 掛牌，hermes）
 - [hermes R44] evidence/df2_r44/：rgov 放行窗口內無 draft 純淨重跑 ×2 + DF2 輸出文本 diff + cost-table 暖機規範 A/B（先 1 輪暖機不計分再 2 輪計分）
-- [hermes R44-fused engine/src/core/verify.cpp + engine/metal/src/engine/window.cpp + engine/src/program/generate.cpp] 融合式 ragged verifier：雙 slot 鏈單次 window dispatch（rows_ 模式 + gdn ragged 0x300/0x400 內核既有能力；per-group 尾事務回寫）。默認 OFF（STRATA_METAL_DUAL_DF2_FUSED=1 opt-in），舊串行路保留
-- [hermes R44-test engine/metal/tests/ + tests CMake] fused-vs-serial 逐 token GPU 對等測試（ragged 組合 ≥3 含 1-tok 邊界）
+- [hermes R44-fused engine/src/core/verify.cpp + engine/metal/src/engine/window.cpp + engine/src/program/generate.cpp] 融合式 ragged verifier：雙 slot 鏈單次 window dispatch（rows_ 模式 + gdn ragged 0x300/0x400 內核既有能力；per-group 尾事務回寫）。默認 OFF（STRATA_METAL_DUAL_DF2_FUSED=1 opt-in），舊串行路保留 — **R44 PARTIAL：本輪僅 kernel-side 對等複驗（44 PASS/0 FAIL）+ 實作藍圖 evidence/df2_r44/fused-design.md（engine 注入點圖），engine 分支未動工，掛牌續留 R45**
+- [hermes R44-test engine/metal/tests/ + tests CMake] fused-vs-serial 逐 token GPU 對等測試（ragged 組合 ≥3 含 1-tok 邊界）— **未建（host-level df2_dual_fused_test 待 engine 分支落地後建；kernel-level 2-group 單 dispatch 對等已由 gdn_parity 複驗）**
 
 
 - ~~[rdc R42] window.cpp: serial QSA tail transaction integration~~ ✅ Hermes R43 接收驗證 PASS：增量重編譯 5.5s 乾淨、host ctest 4/4、qsa_prefix_tail_test 704 例、GPU parity 5 項全過；已提交 96216ab 並 push
