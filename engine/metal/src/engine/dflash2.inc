@@ -94,9 +94,9 @@ struct Window::Df2 {
         uint64_t stash_tick = 0;
         int64_t floor = 0;
     };
-    Lane parked;
+    Lane parked[3];
     int active_lane = 0;
-    bool lane_ready = false;
+    bool lane_ready[3] = {true, false, false};
     int64_t floor = 0;                          // first ring position that belongs to the current request (a restarted lineage)
     int ndraft = DF2_DRAFTS;                    // DF-04: candidates the head, top-k and selector work on (the verify prefix)
     mtl::Buffer pack, wq;                       // pack: the f32 / bf16 tensors; wq: the Q8_0 matrices repacked (int8 [rows][K], then half [rows][K / 32])
@@ -862,10 +862,10 @@ void Window::df2_free() {
 }
 
 bool Window::df2_select_lane(int lane, std::string& err) {
-    if (!df2_ || !df2_->bound || lane < 0 || lane > 1) { err = "dflash2: invalid lane"; return false; }
+    if (!df2_ || !df2_->bound || lane < 0 || lane > 2) { err = "dflash2: invalid lane"; return false; }
     Df2& d = *df2_;
     if (lane == d.active_lane) return true;
-    if (!d.lane_ready) {
+    if (!d.lane_ready[lane]) {
         Df2::Lane fresh;
         for (int l = 0; l < d.L; ++l) {
             fresh.kring[l] = cx_->alloc(d.kring[l].bytes);
@@ -874,17 +874,16 @@ bool Window::df2_select_lane(int lane, std::string& err) {
         }
         fresh.rowlog = cx_->alloc(d.rowlog.bytes);
         if (!fresh.rowlog.handle) { err = "dflash2: lane row log allocation failed"; return false; }
-        d.parked = std::move(fresh);
-        d.lane_ready = true;
+        d.parked[lane] = std::move(fresh);
+        d.lane_ready[lane] = true;
     }
-    for (int l = 0; l < d.L; ++l) {
-        std::swap(d.kring[l], d.parked.kring[l]);
-        std::swap(d.vring[l], d.parked.vring[l]);
-    }
-    std::swap(d.rowlog, d.parked.rowlog);
-    std::swap(d.stash, d.parked.stash);
-    std::swap(d.stash_tick, d.parked.stash_tick);
-    std::swap(d.floor, d.parked.floor);
+    auto exchange = [&](Df2::Lane& p) {
+        for (int l = 0; l < d.L; ++l) { std::swap(d.kring[l], p.kring[l]); std::swap(d.vring[l], p.vring[l]); }
+        std::swap(d.rowlog, p.rowlog); std::swap(d.stash, p.stash);
+        std::swap(d.stash_tick, p.stash_tick); std::swap(d.floor, p.floor);
+    };
+    exchange(d.parked[d.active_lane]);
+    exchange(d.parked[lane]);
     for (int i = 0; i <= DF2_ROWS; ++i) { d.built[i] = false; d.list[i].clear(); }
     d.active_lane = lane;
     return true;
@@ -1118,7 +1117,7 @@ bool Dflash2Drafter::context(const float* taps, int64_t n, int64_t pos0, std::st
         vram_ = w->df2_bytes();
         bound_ = true;
     }
-    if (metal_lane_ >= 0 && !w->df2_select_lane(metal_lane_, err)) return false;
+    if (!w->df2_select_lane(metal_lane_ < 0 ? 0 : metal_lane_ + 1, err)) return false;
     if (!w->df2_context_ptr(taps, n, pos0, err)) return false;
     have_ctx_ = std::max<int64_t>(have_ctx_, pos0 + n);
     ring_hi_ = std::max<int64_t>(ring_hi_, pos0 + n);
@@ -1128,7 +1127,7 @@ bool Dflash2Drafter::context(const float* taps, int64_t n, int64_t pos0, std::st
 bool Dflash2Drafter::draft(const float* taps, int n_new, int64_t pos0, int32_t anchor, int32_t* drafts, float* probs, std::string& err) {
     strata::metal_engine::Window* w = strata::metal_engine::g_window;
     if (w == nullptr || !bound_) { err = "dflash2: not bound"; return false; }
-    if (metal_lane_ >= 0 && !w->df2_select_lane(metal_lane_, err)) return false;
+    if (!w->df2_select_lane(metal_lane_ < 0 ? 0 : metal_lane_ + 1, err)) return false;
     if (taps != nullptr && taps != w->tap_dec_ptr()) {
         if (metal_lane_ < 0 || n_new < 1 || n_new > kRows) { err = "dflash2: invalid external taps"; return false; }
         std::memcpy(const_cast<float*>(w->tap_dec_ptr()), taps, (size_t) n_new * taps_.size() * N_ * sizeof(float));
@@ -1158,6 +1157,12 @@ void Dflash2Drafter::set_max_drafts(int n) {
 // Serve: the same bookkeeping as the CUDA drafter (src/core/dflash2.cpp).  The ring has no slot tags here: a lineage change moves a floor instead,
 // the first position written after the restart (attention never looks below it).
 bool Dflash2Drafter::begin_request(const int32_t* ids, int64_t n, int64_t resume, bool* cold) {
+    std::string lane_err;
+    if (auto* w = strata::metal_engine::g_window) {
+        if (!w->df2_select_lane(metal_lane_ < 0 ? 0 : metal_lane_ + 1, lane_err)) {
+            if (metal_lane_ >= 0) return false;
+        }
+    }
     resume = std::max<int64_t>(0, std::min(resume, n));
     int64_t lcp = 0;
     const int64_t lim = std::min<int64_t>((int64_t) cur_.hist.size(), resume);
@@ -1210,7 +1215,7 @@ bool Dflash2Drafter::clone_alloc(const Dflash2Drafter& parent, std::string& err)
 bool Dflash2Drafter::clone_bind(const Dflash2Drafter& parent, std::string& err) {
     if (!parent.bound_ || metal_lane_ < 0 || metal_lane_ > 1) { err = "dflash2: clone requires explicit lane and bound parent"; return false; }
     auto* w = strata::metal_engine::g_window;
-    if (!w || !w->df2_select_lane(metal_lane_, err)) return false;
+    if (!w || !w->df2_select_lane(metal_lane_ + 1, err)) return false;
     bound_ = true;
     return true;
 }
