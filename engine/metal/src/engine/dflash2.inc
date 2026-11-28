@@ -1214,8 +1214,29 @@ bool Dflash2Drafter::clone_bind(const Dflash2Drafter& parent, std::string& err) 
     bound_ = true;
     return true;
 }
-float* Dflash2Drafter::defer_rows(int64_t, int, std::string& err) { err = "dflash2: deferred rows are not on Metal"; return nullptr; }
-bool Dflash2Drafter::catch_up(int64_t, std::string&) { return true; }
+float* Dflash2Drafter::defer_rows(int64_t pos, int n, std::string& err) {
+    if (metal_lane_ < 0 || pos < 0 || n < 1 || n > kRows || pos % kRing2048 + n > kRing2048) {
+        err = "dflash2: invalid or wrapping deferred rows"; return nullptr;
+    }
+    const size_t stride = taps_.size() * (size_t) N_;
+    if (metal_deferred_.empty()) { metal_deferred_.resize(kRing2048 * stride); dpend_ = metal_deferred_.data(); }
+    if (!has_deferred() || pos != dpend_hi_) dpend_lo_ = pos;
+    dpend_hi_ = pos + n;
+    dpend_lo_ = std::max<int64_t>(dpend_lo_, dpend_hi_ - kRing2048);
+    n_deferred_rows += n;
+    return dpend_ + (pos % kRing2048) * stride;
+}
+bool Dflash2Drafter::catch_up(int64_t upto, std::string& err) {
+    if (!has_deferred()) return true;
+    const int64_t end = std::min(upto, dpend_hi_);
+    while (dpend_lo_ < end) {
+        const int n = (int) std::min<int64_t>({end - dpend_lo_, kRows, kRing2048 - dpend_lo_ % kRing2048});
+        if (!context(deferred_row(dpend_lo_), n, dpend_lo_, err)) return false;
+        dpend_lo_ += n; n_catchup_rows += n;
+    }
+    ++n_catchups;
+    return true;
+}
 bool Dflash2Drafter::draft_launch(const float* taps, int n, int64_t pos, int32_t anchor, std::string& err) {
     if (metal_pending_) { err = "dflash2: pending draft"; return false; }
     metal_pending_ = draft(taps, n, pos, anchor, metal_picks_, metal_probs_, err);

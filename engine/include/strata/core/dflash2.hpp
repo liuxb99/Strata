@@ -185,7 +185,7 @@ private:
 
     int device_ = -1;
     int metal_lane_ = -1;
-    std::vector<float> metal_landing_;
+    std::vector<float> metal_landing_, metal_deferred_;
     int32_t metal_picks_[kDrafts] = {};
     float metal_probs_[kDrafts] = {};
     bool metal_pending_ = false;
