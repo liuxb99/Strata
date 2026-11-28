@@ -159,6 +159,20 @@ int main(int argc, char** argv) {
             bool ok=std::memcmp(y.ptr,y2.as<float>()+b*2*HV*S,4ull*(b+2)*HV*S)==0;
             std::printf("ragged GDN slot %d length %d: %s\n",b,b+2,ok?"PASS":"FAIL"); fails+=!ok;
         }
+        info[12]=1; info[10]=1u<<8; info[14]=2u<<8;
+        ra.commit=0x400u; rd.args[11]=mtl::Arg::V(ra); cx.run({rd});
+        for(int b=0;b<2;++b) {
+            std::memcpy(state.ptr,st0.ptr,4*st_elems); std::memcpy(hist.ptr,h0.ptr,4*C*3);
+            auto pp=cx.pipeline(lib,"gdn_step",mtl::Constants().i(2,b+2));
+            auto q=disp(pp,0,0x100|(b+1),y); q.tg[0]=512;
+            q.args[2]=mtl::Arg::B(qkv,4ull*b*2*C); q.args[3]=mtl::Arg::B(al,4ull*b*2*HV);
+            q.args[4]=mtl::Arg::B(be,4ull*b*2*HV); q.args[5]=mtl::Arg::B(z,4ull*b*2*HV*S);
+            cx.run({q});
+            bool ok=std::memcmp(state.ptr,st.as<float>()+b*st_elems,4*st_elems)==0 && std::memcmp(hist2.ptr,hh.as<float>()+(b*2+1)*C*3,4ull*C*3)==0;
+            std::printf("ragged GDN slot %d length %d keep %d: %s\n",b,b+2,b+1,ok?"PASS":"FAIL"); fails+=!ok;
+            std::memcpy(st.as<float>()+b*st_elems,st0.ptr,4*st_elems);
+        }
+        info[10]=0; info[14]=0;
         info[11]=1; info[19]=2;
         GdnArgs ga{HK,HV,C,0x200u,1e-6f,0}; d.args[11]=mtl::Arg::V(ga);
         cx.run({d});
