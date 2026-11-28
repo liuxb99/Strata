@@ -110,6 +110,8 @@ void window_set_sampling(void* w, const strata::kernels::SamplerParams* sp, cons
 const float* window_logits(void* w, int t);   // row t of the last window's head logits, null past its rows (#879)
 bool window_sample_slot_row(void* w, int row, const strata::kernels::SamplerParams& sp, const int32_t* hist, int hist_len, int32_t* tok, std::string& err);
 bool window_init_slots(void* w, const std::vector<strata::core::SessionState*>& slots, std::string& err);
+bool window_run_slot_prefix(void* w, int slot, int n, const int32_t* tokens, int64_t pos,
+                            const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err);
 bool window_run_slots(void* w, const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err);
 bool window_taps(void* w, const std::vector<int>& layers, const float** tap_dev, std::string& err);   // dflash2.inc
 }  // namespace strata::metal_engine
@@ -5365,6 +5367,21 @@ bool Verifier::run_slots(int S, const int32_t* tokens, const int64_t* pos, PoolM
     int rows[strata::kernels::kVerifyMaxT] = {};
     for (int t = 0; t < S && t < strata::kernels::kVerifyMaxT; ++t) rows[t] = t;
     return run_slot_rows(rows, S, tokens, pos, pool, user, out, err);
+}
+
+bool Verifier::run_serial_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos,
+                                      const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err) {
+#if defined(STRATA_GPU_METAL)
+    if (!metal_ || slot < 0 || (size_t) slot >= slots_.size()) { err = "verify: invalid serial Metal slot"; return false; }
+    last_batch_ = false;
+    last_t_ = 0;
+    const bool ok = strata::metal_engine::window_run_slot_prefix(metal_, slot, n, tokens, pos, accept, out, err);
+    if (ok) { progress_at("decode"); progress_beat(); }
+    return ok;
+#else
+    (void) slot; (void) n; (void) tokens; (void) pos; (void) accept; (void) out;
+    err = "verify: serial slot prefix is Metal-only"; return false;
+#endif
 }
 
 bool Verifier::run_slot_rows(const int* rows, int S, const int32_t* tokens, const int64_t* pos, PoolMultiFn pool,
