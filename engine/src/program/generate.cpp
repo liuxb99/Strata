@@ -7830,7 +7830,8 @@ int main(int argc, char** argv) {
         const bool off = e != nullptr && e[0] == '0';
         const bool forced = e != nullptr && e[0] != '0' && e[0] != '\0';
 #if defined(STRATA_GPU_METAL)
-        return false;   // (no per-slot drafters on Metal: one card, and the Metal drafter has no clones)
+        const char* experimental = std::getenv("STRATA_METAL_DUAL_DF2");
+        return experimental && std::string(experimental) == "1" && !off && o.batch == 2 && o.serve && o.draft == "dflash2" && !o.draft_auto && !split_same;
 #endif
         if (off || !(o.draft == "dflash2" && !o.draft_auto && o.batch >= 2 && o.serve && !split_same)) return false;
         if (forced) return true;
@@ -7851,7 +7852,7 @@ int main(int argc, char** argv) {
         // row per slot (each row advances that slot's running state) and refused such a window, which ended the engine at the
         // first two requests that arrived together.  Plain batching runs; the drafts are left off until the Metal window can
         // verify draft rows.
-        if (why == nullptr)
+        if (why == nullptr && !batch_df2_wanted)
             why = "the Mac (Metal) engine's batch windows take one row per request, so the slots run without draft rows (#5674)";
 #endif
         // the groups it would run with (the default gives way to it: one group; a number or auto given pipelines;
@@ -8330,6 +8331,9 @@ int main(int argc, char** argv) {
                 std::string e2;
                 for (int b = 0; b < o.batch; ++b) {
                     auto d = std::make_unique<strata::core::Dflash2Drafter>();
+#if defined(STRATA_GPU_METAL)
+                    d->set_metal_lane(b);
+#endif
                     if (!d->clone_alloc(df2, e2)) {
                         std::fprintf(stderr, "strata generate: STRATA_BATCH_DF2: slot %d drafter: %s%s\n", b, e2.c_str(), vram_free_note().c_str());
                         return 1;
