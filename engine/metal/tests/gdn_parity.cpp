@@ -145,6 +145,20 @@ int main(int argc, char** argv) {
             std::printf("grouped GDN transaction (reject path 0 / commit path 1): %s\n", ok ? "PASS" : "FAIL");
             fails += !ok;
         }
+        // Ragged verify: two tokens in slot zero, three in slot one.
+        info[9]=0; info[11]=2; info[13]=2; info[15]=3;
+        auto rag = cx.pipeline(lib,"gdn_step",mtl::Constants().i(2,4).b(31,true));
+        auto rd=d; rd.p=&rag; GdnArgs ra{HK,HV,C,0x300u,1e-6f,0}; rd.args[11]=mtl::Arg::V(ra);
+        cx.run({rd});
+        for(int b=0;b<2;++b) {
+            auto pp=cx.pipeline(lib,"gdn_step",mtl::Constants().i(2,b+2));
+            auto q=disp(pp,0,0,y); q.tg[0]=512;
+            q.args[2]=mtl::Arg::B(qkv,4ull*b*2*C); q.args[3]=mtl::Arg::B(al,4ull*b*2*HV);
+            q.args[4]=mtl::Arg::B(be,4ull*b*2*HV); q.args[5]=mtl::Arg::B(z,4ull*b*2*HV*S);
+            cx.run({q});
+            bool ok=std::memcmp(y.ptr,y2.as<float>()+b*2*HV*S,4ull*(b+2)*HV*S)==0;
+            std::printf("ragged GDN slot %d length %d: %s\n",b,b+2,ok?"PASS":"FAIL"); fails+=!ok;
+        }
         info[11]=1; info[19]=2;
         GdnArgs ga{HK,HV,C,0x200u,1e-6f,0}; d.args[11]=mtl::Arg::V(ga);
         cx.run({d});

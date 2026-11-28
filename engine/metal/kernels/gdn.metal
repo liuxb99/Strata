@@ -76,7 +76,9 @@ kernel void gdn_step_t(device float* state [[buffer(0)]], device float* hist [[b
     const int j = 32 * cb + lane, i0 = RPT * ib;
     const float scale = 1.0f / sqrt(float(S));
     // Grouped rows are contiguous equal-length prefixes; rinfo describes each first row.
-    const int row0 = gdn_rows ? int(tg.y) * GDN_NTOK : 0;
+    const bool ragged = gdn_rows && a.commit == 0x300u;
+    const int row0 = gdn_rows ? (ragged ? int(rinfo[8 + 4 * int(tg.y) + 1]) : int(tg.y) * GDN_NTOK) : 0;
+    const int ntok = ragged ? int(rinfo[8 + 4 * int(tg.y) + 3]) : GDN_NTOK;
     if (gdn_rows) {
         const ulong sl = rinfo[8 + 4 * row0], par = rinfo[8 + 4 * row0 + 2];
         state += sl * rinfo[5];
@@ -98,9 +100,9 @@ kernel void gdn_step_t(device float* state [[buffer(0)]], device float* hist [[b
     for (int r = 0; r < RPT; ++r) st[r] = state[((i0 + r) * hv + h) * S + j];
 
     // Grouped prefix mode: host supplies accepted count in the first row metadata.
-    const int commit_at = gdn_rows && a.commit == 0x200u ? int(rinfo[8 + 4 * row0 + 3]) :
+    const int commit_at = ragged ? 0 : gdn_rows && a.commit == 0x200u ? int(rinfo[8 + 4 * row0 + 3]) :
         a.commit == 1u ? GDN_NTOK : (a.commit >> 8) ? int(a.commit & 0xFFu) : 0;
-    for (int t = 0; t < GDN_NTOK; ++t) {
+    for (int t = 0; t < ntok; ++t) {
         // conv + SiLU
         const int tr = t + row0;
         float cv = 0.0f;
