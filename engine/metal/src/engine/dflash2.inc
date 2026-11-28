@@ -87,6 +87,16 @@ struct Window::Df2 {
     int stash_max = 4;
     int64_t rebuilt_rows = 0, rebuilds = 0;
     bool fuse_h = true;                         // the producers write the half operand themselves (STRATA_DF2_FUSE_H=0: df2_f16 dispatches)
+    // Private persistent state for the inactive lane; scratch and weights stay shared.
+    struct Lane {
+        mtl::Buffer kring[8], vring[8], rowlog;
+        std::vector<Stash> stash;
+        uint64_t stash_tick = 0;
+        int64_t floor = 0;
+    };
+    Lane parked;
+    int active_lane = 0;
+    bool lane_ready = false;
     int64_t floor = 0;                          // first ring position that belongs to the current request (a restarted lineage)
     int ndraft = DF2_DRAFTS;                    // DF-04: candidates the head, top-k and selector work on (the verify prefix)
     mtl::Buffer pack, wq;                       // pack: the f32 / bf16 tensors; wq: the Q8_0 matrices repacked (int8 [rows][K], then half [rows][K / 32])
@@ -849,6 +859,35 @@ void Window::df2_free() {
                      (long long) df2_->steady, df2_->steady ? df2_->host_ms / (double) df2_->steady : 0.0, df2_->build_ms);
     delete df2_;
     df2_ = nullptr;
+}
+
+bool Window::df2_select_lane(int lane, std::string& err) {
+    if (!df2_ || !df2_->bound || lane < 0 || lane > 1) { err = "dflash2: invalid lane"; return false; }
+    Df2& d = *df2_;
+    if (lane == d.active_lane) return true;
+    if (!d.lane_ready) {
+        Df2::Lane fresh;
+        for (int l = 0; l < d.L; ++l) {
+            fresh.kring[l] = cx_->alloc(d.kring[l].bytes);
+            fresh.vring[l] = cx_->alloc(d.vring[l].bytes);
+            if (!fresh.kring[l].handle || !fresh.vring[l].handle) { err = "dflash2: lane ring allocation failed"; return false; }
+        }
+        fresh.rowlog = cx_->alloc(d.rowlog.bytes);
+        if (!fresh.rowlog.handle) { err = "dflash2: lane row log allocation failed"; return false; }
+        d.parked = std::move(fresh);
+        d.lane_ready = true;
+    }
+    for (int l = 0; l < d.L; ++l) {
+        std::swap(d.kring[l], d.parked.kring[l]);
+        std::swap(d.vring[l], d.parked.vring[l]);
+    }
+    std::swap(d.rowlog, d.parked.rowlog);
+    std::swap(d.stash, d.parked.stash);
+    std::swap(d.stash_tick, d.parked.stash_tick);
+    std::swap(d.floor, d.parked.floor);
+    for (int i = 0; i <= DF2_ROWS; ++i) { d.built[i] = false; d.list[i].clear(); }
+    d.active_lane = lane;
+    return true;
 }
 
 bool Window::df2_prepare(std::string& err) {
