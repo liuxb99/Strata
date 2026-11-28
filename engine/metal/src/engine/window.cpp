@@ -287,7 +287,7 @@ public:
     // one window of S one-token rows, row t = slot rows[t] at position pos[t]: each runs and commits in its own state
     bool run_slots(const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err);
     // Serial reference primitive: verify a window and commit a known prefix before switching slots.
-    bool run_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, int keep, int32_t* out, std::string& err);
+    bool run_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err);
     // slot b's state <-> the main one (the GPU is idle between windows): the running state and the first `upto` cells of K/V
     bool slot_copy(bool into_slot, int b, int64_t upto, bool kv_only, std::string& err);
     void activate(int set);
@@ -2289,13 +2289,18 @@ bool Window::run_slots(const int* rows, int S, const int32_t* tokens, const int6
     return ok;
 }
 
-bool Window::run_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, int keep, int32_t* out, std::string& err) {
+bool Window::run_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err) {
     if (slot < 0 || slot >= n_slots() || !tokens || !out || n < 1 || n > MAXT || n > max_t_ ||
-        keep < 1 || keep > n || pos < 0 || pos >= max_cells_ - n - 1) {
+        !accept || pos < 0 || pos >= max_cells_ - n - 1) {
         err = "metal window: invalid serial slot prefix"; return false;
     }
     activate(slot + 1);
-    const bool ok = run(n, tokens, pos, true, out, err) && commit(keep, err);
+    bool ok = run(n, tokens, pos, true, out, err);
+    if (ok) {
+        const int keep = accept(out, n);
+        if (keep < 1 || keep > n) { err = "metal window: invalid accepted prefix; slot requires reset"; ok = false; }
+        else ok = commit(keep, err);
+    }
     // Fold while the shared window scratch still belongs to this slot.
     if (ok && pend_fold_ > 0) {
         std::vector<mtl::Dispatch> ds;
@@ -3721,6 +3726,10 @@ bool window_run_slots(void* w, const int* rows, int S, const int32_t* tokens, co
     const bool ok = ((Window*) w)->run_slots(rows, S, tokens, pos, out, err);
     ((Window*) w)->prof_add(true, now_ms() - t0);
     return ok;
+}
+bool window_run_slot_prefix(void* w, int slot, int n, const int32_t* tokens, int64_t pos,
+                            const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err) {
+    return ((Window*) w)->run_slot_prefix(slot, n, tokens, pos, accept, out, err);
 }
 bool window_slot_copy_main(bool into_slot, int slot, int64_t upto, bool kv_only, std::string& err) {
     if (g_the_window == nullptr || !g_the_window->ready()) { err = "metal window: not up"; return false; }
