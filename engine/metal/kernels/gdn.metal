@@ -29,7 +29,7 @@ static inline void put_x16(device float* xp, uint plane, uint idx, uint jj, floa
 #endif
 
 constant int GDN_NTOK [[function_constant(2)]];
-// GDN_ROWS (function constant 31, with GDN_NTOK = 1): the grid is (h_v, rows) and row y is a DIFFERENT sequence (a batch slot) with its own
+// GDN_ROWS (function constant 31, with GDN_NTOK contiguous rows per sequence): the grid is (h_v, rows) and row y is a DIFFERENT sequence (a batch slot) with its own
 // state and conv history; rinfo as in qsa.metal (header [5] state stride, [6] history stride per slot and parity; row y at [8 + 4 y] =
 // {slot, cell, history parity, 0}).  hist / hist_out are then one buffer (hist), the parities side by side per slot.  The inputs and the
 // output are row y of the window's arrays.  Off: exactly the plain kernel.
@@ -75,9 +75,12 @@ kernel void gdn_step_t(device float* state [[buffer(0)]], device float* hist [[b
     const int cb = sg & 3, ib = sg >> 2;
     const int j = 32 * cb + lane, i0 = RPT * ib;
     const float scale = 1.0f / sqrt(float(S));
-    const int row0 = gdn_rows ? int(tg.y) : 0;
+    // Grouped rows are contiguous equal-length prefixes; rinfo describes each first row.
+    const bool ragged = gdn_rows && (a.commit == 0x300u || a.commit == 0x400u);
+    const int row0 = gdn_rows ? (ragged ? int(rinfo[8 + 4 * int(tg.y) + 1]) : int(tg.y) * GDN_NTOK) : 0;
+    const int ntok = ragged ? int(rinfo[8 + 4 * int(tg.y) + 3]) : GDN_NTOK;
     if (gdn_rows) {
-        const ulong sl = rinfo[8 + 4 * row0], par = rinfo[8 + 4 * row0 + 2];
+        const ulong sl = rinfo[8 + 4 * (ragged ? int(tg.y) : row0)], par = ragged ? (rinfo[8 + 4 * int(tg.y) + 2] & 1u) : rinfo[8 + 4 * row0 + 2];
         state += sl * rinfo[5];
         hist_out = hist + (sl * 2 + (1 - par)) * rinfo[6];
         hist += (sl * 2 + par) * rinfo[6];
@@ -96,8 +99,10 @@ kernel void gdn_step_t(device float* state [[buffer(0)]], device float* hist [[b
     float st[RPT];
     for (int r = 0; r < RPT; ++r) st[r] = state[((i0 + r) * hv + h) * S + j];
 
-    const int commit_at = a.commit == 1u ? GDN_NTOK : (a.commit >> 8) ? int(a.commit & 0xFFu) : 0;
-    for (int t = 0; t < GDN_NTOK; ++t) {
+    // Grouped prefix mode: host supplies accepted count in the first row metadata.
+    const int commit_at = ragged ? (a.commit == 0x400u ? int(rinfo[8 + 4 * int(tg.y) + 2] >> 8) : 0) : gdn_rows && a.commit == 0x200u ? int(rinfo[8 + 4 * row0 + 3]) :
+        a.commit == 1u ? GDN_NTOK : (a.commit >> 8) ? int(a.commit & 0xFFu) : 0;
+    for (int t = 0; t < ntok; ++t) {
         // conv + SiLU
         const int tr = t + row0;
         float cv = 0.0f;
@@ -174,7 +179,7 @@ kernel void gdn_step_t(device float* state [[buffer(0)]], device float* hist [[b
                 raw[a.plane] = yv * q2s[jj & 7];
                 raw[2 * a.plane] = yv * p4s[jj & 3];
                 raw[3 * a.plane] = (jj & 1) ? yv * 0.00390625f : yv;
-                if (xh16) put_x16(y, a.plane, t * hv * S + h * S + j, jj, yv);
+                if (xh16) put_x16(y, a.plane, tr * hv * S + h * S + j, jj, yv);
                 ys[j] = yv;
             }
         }

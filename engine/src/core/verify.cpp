@@ -110,6 +110,8 @@ void window_set_sampling(void* w, const strata::kernels::SamplerParams* sp, cons
 const float* window_logits(void* w, int t);   // row t of the last window's head logits, null past its rows (#879)
 bool window_sample_slot_row(void* w, int row, const strata::kernels::SamplerParams& sp, const int32_t* hist, int hist_len, int32_t* tok, std::string& err);
 bool window_init_slots(void* w, const std::vector<strata::core::SessionState*>& slots, std::string& err);
+bool window_run_slot_prefix(void* w, int slot, int n, const int32_t* tokens, int64_t pos,
+                            const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err);
 bool window_run_slots(void* w, const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err);
 bool window_taps(void* w, const std::vector<int>& layers, const float** tap_dev, std::string& err);   // dflash2.inc
 }  // namespace strata::metal_engine
@@ -3761,16 +3763,7 @@ static uint32_t metal_scan_rows(void* metal, int T, int64_t n_vocab) {
     }
     return mask;
 }
-// fold a scan's rows into the note_nonfinite fact (the first flagged row wins, as the CUDA mask reads it)
-static inline void metal_fold_nf(uint32_t nf_mask, uint32_t scan, int T, const int64_t* pos_b, int64_t pos0,
-                                 uint32_t& mask_out, int& row_out, int64_t& pos_out) {
-    if (scan == 0) return;
-    mask_out |= scan;
-    row_out = -1;
-    for (int t = 0; t < T && row_out < 0; ++t)
-        if ((mask_out >> t) & 1u) row_out = t;
-    if (row_out >= 0) pos_out = pos_b != nullptr ? pos_b[row_out] : pos0 + row_out;
-}
+// (row folding now lives in strata/core/nonfinite_rows.hpp — NonfiniteRows::fold)
 #endif
 
 bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool, void* user, int32_t* out,
@@ -3812,7 +3805,7 @@ bool Verifier::run(int T, const int32_t* tokens, int64_t pos0, PoolMultiFn pool,
     last_pos0_ = pos0;   // (before note_nonfinite: its position of a flagged row is last_pos0_ + row, as on CUDA)
     note_nonfinite(T, nullptr);
     const uint32_t nf_scan = nan_guard_on() && last_stage() ? metal_scan_rows(metal_, T, n_vocab_) : 0u;
-    metal_fold_nf(nf_mask_, nf_scan, T, nullptr, pos0, nf_mask_, nf_row_, nf_pos_);
+    nf_.fold(nf_scan, 0, T, nullptr, pos0);
     progress_at("decode");   // (as the CUDA / HIP path's end of run(): a finished window is progress for the serve watchdog)
     progress_beat();
     return true;
@@ -5367,6 +5360,44 @@ bool Verifier::run_slots(int S, const int32_t* tokens, const int64_t* pos, PoolM
     return run_slot_rows(rows, S, tokens, pos, pool, user, out, err);
 }
 
+bool Verifier::run_serial_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, int row_base,
+                                      const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err) {
+#if defined(STRATA_GPU_METAL)
+    if (!metal_ || slot < 0 || (size_t) slot >= slots_.size()) { err = "verify: invalid serial Metal slot"; return false; }
+    if (n < 1 || n > (int) strata::kernels::kVerifyMaxT) { err = "verify: invalid serial prefix size"; return false; }
+    // the WATCH-1 contract (nonfinite_rows.hpp): this prefix's fold-local row t is the round's scheduler
+    // row row_base + t; the serve loop passes its flattened first[a], so folds land on distinct bits.
+    if (row_base < 0 || row_base + n > (int) strata::kernels::kVerifyMaxT)
+        { err = "verify: serial prefix rows outside the round"; return false; }
+    last_batch_ = true;
+    last_t_ = n;
+    for (int t = 0; t < n; ++t) { last_rows_[t] = slot; last_tokens_[t] = tokens[t]; last_pos_b_[t] = pos + t; }
+    const auto checked_accept = [&](const int32_t*, int count) -> int {
+        // the round's first prefix resets the mask (note_nonfinite); later prefixes fold onto it.
+        // Nan-injection counting counts guarded rounds, so injection only marks row 0 at a round start.
+        if (row_base == 0) note_nonfinite(count, last_pos_b_);
+        const uint32_t scan = nan_guard_on() && last_stage() ? metal_scan_rows(metal_, count, n_vocab_) : 0u;
+        nf_.fold(scan, row_base, count, last_pos_b_, pos);
+        if (nf_.flagged()) { err = "verify: nonfinite serial prefix"; return 0; }
+        std::vector<int32_t> hrows;
+        for (int t = 0; t < count; ++t) {
+            strata::kernels::SamplerParams sp;
+            const int32_t* hist = nullptr;
+            int hlen = 0;
+            const int r = slot_row_draw(count, t, sp, hist, hlen, hrows, err);
+            if (r < 0 || (r > 0 && !strata::metal_engine::window_sample_slot_row(metal_, t, sp, hist, hlen, &out[t], err))) return 0;
+        }
+        return accept(out, count);
+    };
+    const bool ok = strata::metal_engine::window_run_slot_prefix(metal_, slot, n, tokens, pos, checked_accept, out, err);
+    if (ok) { progress_at("decode"); progress_beat(); }
+    return ok;
+#else
+    (void) slot; (void) n; (void) tokens; (void) pos; (void) row_base; (void) accept; (void) out;
+    err = "verify: serial slot prefix is Metal-only"; return false;
+#endif
+}
+
 bool Verifier::run_slot_rows(const int* rows, int S, const int32_t* tokens, const int64_t* pos, PoolMultiFn pool,
                              void* user, int32_t* out, std::string& err) {
 #if defined(STRATA_GPU_METAL)
@@ -5395,7 +5426,7 @@ bool Verifier::run_slot_rows(const int* rows, int S, const int32_t* tokens, cons
     // fact, and nonfinite_in(t) is what the batch serve loop already consults per row.
     note_nonfinite(S, last_pos_b_);
     const uint32_t nf_scan = nan_guard_on() && last_stage() ? metal_scan_rows(metal_, S, n_vocab_) : 0u;
-    metal_fold_nf(nf_mask_, nf_scan, S, last_pos_b_, 0, nf_mask_, nf_row_, nf_pos_);
+    nf_.fold(nf_scan, 0, S, last_pos_b_, 0);   // eager: window rows are the round's scheduler rows
     // the serve watchdog (issue #29): a finished batch window is progress, as in the CUDA / HIP path below.  Without it a Metal --batch
     // decode with no admission for 60 s was ended as "no progress" (both slots mid-decode at 53 tok/s)
     progress_at("decode");
@@ -5515,8 +5546,15 @@ bool Verifier::commit_slots(std::string& err) {
 
 bool Verifier::commit_slot_prefixes(const int* keep, std::string& err) {
 #if defined(STRATA_GPU_METAL)
-    (void) keep;   // (greedy one-row windows, committed by window_run_slots)
+    // Metal currently commits each row eagerly. Fail closed rather than claim a rejected prefix was rolled back.
     if (!last_batch_ || last_t_ < 1) { err = "verify: commit_slots without a batch window"; return false; }
+    if (!keep) { err = "verify: missing Metal slot prefixes"; return false; }
+    for (int t = 0; t < last_t_; ++t) {
+        const int slot = last_rows_[t];
+        int offered = 0;
+        for (int u = 0; u < last_t_; ++u) offered += last_rows_[u] == slot;
+        if (keep[slot] != offered) { err = "verify: Metal partial slot commit requires transactional verification"; return false; }
+    }
     return true;
 #endif
     const OnDevice on_device(device_);
@@ -5819,9 +5857,7 @@ std::atomic<long long> g_nf_windows{0};
 }  // namespace
 
 void Verifier::note_nonfinite(int T, const int64_t* pos_b) {
-    nf_row_ = -1;
-    nf_pos_ = -1;
-    nf_mask_ = 0;
+    nf_.reset();
 #if defined(STRATA_GPU_METAL)
     // the Metal port has no device flags (h_nf_ stays null: its rows are scanned on the host after this, metal_scan_rows);
     // STRATA_NAN_INJECT below still applies, so the #879 path can be tested on a Mac (#3287)
@@ -5833,19 +5869,17 @@ void Verifier::note_nonfinite(int T, const int64_t* pos_b) {
         const volatile uint32_t* f = h_nf_;
         for (int t = 0; t < T && t < strata::kernels::kVerifyMaxT; ++t)
             for (int b = 0; b < strata::kernels::kNonfiniteBlocks; ++b)
-                if (f[t * strata::kernels::kNonfiniteBlocks + b] != 0) { nf_mask_ |= 1u << t; break; }
+                if (f[t * strata::kernels::kNonfiniteBlocks + b] != 0) { nf_.mask |= 1u << t; break; }
     }
     const std::vector<long long>& inject = nan_inject_list();
     if (!inject.empty()) {
         const long long k = g_nf_windows.fetch_add(1) + 1;
-        if (nf_mask_ == 0 && std::find(inject.begin(), inject.end(), k) != inject.end()) {
-            nf_mask_ = 1u;
+        if (!nf_.flagged() && std::find(inject.begin(), inject.end(), k) != inject.end()) {
+            nf_.mask = 1u;   // flag row 0
             std::fprintf(stderr, "strata verify: STRATA_NAN_INJECT: window %lld reported as non-finite\n", k);
         }
     }
-    for (int t = 0; t < T && nf_row_ < 0; ++t)
-        if ((nf_mask_ >> t) & 1u) nf_row_ = t;
-    if (nf_row_ >= 0) nf_pos_ = pos_b != nullptr ? pos_b[nf_row_] : last_pos0_ + nf_row_;
+    nf_.fold(nf_.mask, 0, T, pos_b, last_pos0_);   // first flagged row wins, same reading as the CUDA mask
 }
 
 void Verifier::ensure_full_logits(int T, bool sync) const {

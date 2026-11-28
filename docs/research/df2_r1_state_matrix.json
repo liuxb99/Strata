@@ -1,0 +1,110 @@
+{
+  "meta": {
+    "branch": "feature/metal-multislot-dflash2",
+    "head": "36d4fb3 (audit commit; R1 lineage dd17ce4..1b19b11 + follow-up wave 18b647a..68bef2e)",
+    "baseline": "dd17ce4",
+    "scope": "Metal engine (engine/metal/src/engine/window.cpp) multi-slot state; host layers verify.cpp / generate.cpp",
+    "legend": {
+      "holder": "per_slot_buffer = SeqSet slice of a big buffer, exchanged by swap_state; shared_scratch = window graph buffers, owned by whichever window ran last; per_slot_host = struct beside the GPU state; global_host = single Verifier/scheduler record",
+      "multi_slot_clobber": "safe | serialized | risk | stale_read"
+    }
+  },
+  "rows": [
+    {
+      "state": "packed Q4 KV payload kq_/vq_ + scales ksc_/vsc_",
+      "holder": "per_slot_buffer (sets_[b+1].kq/vq/ksc/vsc = slices of kqBig_/vqBig_/kscBig_/vscBig_ by set stride; window.cpp alloc_set 2198-2205)",
+      "write_sites": [
+        "engine/metal/src/engine/window.cpp:1236-1237:Window::run qsa_prep + kv kernels write rows of the ACTIVE set (single-seq) or per-row sets via rinfo_ strides (batch rows path)",
+        "engine/metal/src/engine/window.cpp:2317:Window::slot_copy copies first `upto` cells main<->slot",
+        "engine/metal/src/engine/window.cpp:2448/2493:checkpoint zero/restore"
+      ],
+      "commit_semantics": "commit() does NOT roll KV back: cells past the accepted prefix are rewritten before anything reads them when those positions run again (commit comment 2506-2509)",
+      "multi_slot_clobber": "safe",
+      "notes": "per-slot slices; eager run_rows rejects repeated slots in a window (2d0ea51); serial prefix writes only the activated slot. A rejected draft suffix leaves stale cells at pos+keep..pos+n-1 that the next verification overwrites — contract holds as long as re-verification always re-runs those positions (accept-loop guarantees kp<=n and next round re-proposes from pos+keep)."
+    },
+    {
+      "state": "QSA cell lists tail_/dead_/pooled_ + qids_",
+      "holder": "per_slot_buffer (tail_/dead_/pooled_ SeqSet slices); qids_ = shared scratch (Window member, not swapped)",
+      "write_sites": [
+        "window.cpp:1236 run graph (qsa kernels) writes active/per-row sets",
+        "window.cpp:2610-2620 restore path rewrites tail_/dead_ per layer",
+        "window.cpp:1524-1531 run(): qids_ identity list rewritten when selection budget skips top-k (shared)"
+      ],
+      "multi_slot_clobber": "serialized",
+      "notes": "qids_ shared: the cached-window path restores it via the qdirty_ flag; two slots with different selection states alternate — correctness rests on qdirty_ invalidation being re-applied per run. Verify in R2 parity."
+    },
+    {
+      "state": "GDN recurrence gst_ + conv history ghist_[0/1] pair + parity hp_",
+      "holder": "per_slot_buffer: gst_/gh0/gh1 slices per set; hp_ stashed in SeqSet.hp and swapped; Window.hp_ is the live mirror",
+      "write_sites": [
+        "window.cpp:2133-2160 Window::fold: gdn_step reads gst_[gi] + shared planes qkvL_/alL_/beL_/zL_ of the LAST window, writes gst_ and ghist_[hp] pair",
+        "window.cpp:1534+1575 run(): pending fold (fold_n) folded at window start with 1-hp_",
+        "window.cpp:2503-2521 commit(): lazy pend_fold_=n_keep + hp_ flip (or inline fold at LAZY_FOLD=0)",
+        "window.cpp:1683 finish_rows: per-slot hp flip for eager 1-token rows",
+        "window.cpp:2403 checkpoint, 2440 reset, 2466 restore: fold-or-cancel before snapshot"
+      ],
+      "multi_slot_clobber": "serialized",
+      "notes": "THE core transactional gap: fold consumes shared planes, so a deferred fold (pend_fold_>0 in a stash) that survives another slot's window would fold the WRONG projections. Today no path creates a deferred fold that another window interleaves with (only multi-token commits defer; only run_slot_prefix multi-token-commits and it folds eagerly before activate(0)). R2 must keep this interlock explicit (fold-or-cancel on activate)."
+    }
+,
+    {
+      "state": "convolution window (short conv 1d history inside the GDN path)",
+      "holder": "per_slot_buffer (same ghist_ pair as GDN: the conv history is the two-buffer parity consumed by fold/gdn_step)",
+      "write_sites": [
+        "window.cpp:2141-2150 fold: gdn_step args bind ssm_conv1d.weight + ghist_[hp] and the opposite parity buffer",
+        "window.cpp:1615 PLE conv dispatch binds rows_ ? pleBig_ : pleHist_ (per-set rows buffer)"
+      ],
+      "multi_slot_clobber": "serialized",
+      "notes": "conv history past the accepted prefix holds rejected tokens' values until re-verification overwrites those positions — same rewrite-before-read contract as KV; hp parity swap_state'd per slot."
+    },
+    {
+      "state": "PLE state: pleHist_ rows (GPU), ple_hist_ mirror, normW_ scratch, ss.ple_prev pair, emb_ table scratch",
+      "holder": "pleHist_ per_slot_buffer (pleBig_ slice per set, swapped 2167); ple_hist_ per_slot_host (vector swap 2168); normW_/emb_ shared_scratch (window writes norm rows for ALL n tokens); ss.ple_prev per_slot_host (SessionState, reached via swapped ss_)",
+      "write_sites": [
+        "window.cpp:1511-1521 run(): per-token ngram_rows from ss.ple_prev (per-row ss_ in batch mode) + table gather into emb_",
+        "window.cpp:1615 window graph writes normW_ rows (shared, all n rows)",
+        "window.cpp:2523-2535 commit(): for t < n_keep ONLY: roll pleHist_ columns, append normW_ row t, advance ss.ple_prev from last_tokens_[t]",
+        "window.cpp:1686-1695 finish_rows: eager per-row pleHist_ append from normW_",
+        "window.cpp:2358-2360 slot_copy, 2428/2493 checkpoint copy"
+      ],
+      "multi_slot_clobber": "safe",
+      "notes": "window never writes pleHist_ for speculative tokens — commit appends the accepted prefix alone; normW_ (shared) is consumed inside commit while the owning slot is still active (eager finish_rows and serial prefix both do this immediately after the window)."
+    },
+    {
+      "state": "logits: lm_ rows + tokout_ argmax + head_rows_ + nf_mask_/nf_row_/nf_pos_",
+      "holder": "shared_scratch: lm_/tokout_ written by every head window; head_rows_ single int (last head window); nf_mask_ global_host (Verifier 32-bit row mask of the LAST scan)",
+      "write_sites": [
+        "window.cpp:1628-1634 + 2908-2917 head + argmax_part/argmax_final into lm_/tokout_",
+        "window.cpp:2116 run(): head_rows_ = head ? Tn : 0; 1684 finish_rows: head_rows_ = Tn",
+        "verify.cpp:5412-5415 run_slot_rows: note_nonfinite + metal_scan_rows + metal_fold_nf -> nf_mask_ (eager batch only)",
+        "verify.hpp:140 nonfinite_in(t) reads nf_mask_ bit t (t<32)"
+      ],
+      "multi_slot_clobber": "serialized",
+      "notes": "lm_ row t of the LAST window only (window_logits guards t < head_rows_). Since 89eeb6c run_serial_slot_prefix refreshes last_batch_/last_t_/last_rows_ and folds nf per prefix inside checked_accept (note_nonfinite + metal_scan_rows + metal_fold_nf, fail-closed keep=0) and draws per-slot sampling via slot_row_draw/window_sample_slot_row before the accept compare — the pre-89eeb6c stale_read gap is closed. Residual WATCH: serve-loop ver.nonfinite_in(r) (generate.cpp:17349) and vk.nonfinite_in(t) (17894/18117) index nf_mask_ bits numbered by the last folded prefix (metal_fold_nf base 0); the fold-local-row vs scheduler-row-id numbering contract needs an R2 unit test."
+    },
+    {
+      "state": "shared window scratch: R_, qkvL_/alL_/beL_/zL_ planes, ydump_, keyn_/qn_/gated_, normW_, MTP buffers (mR_..mlm_, mkq_/mvq_)",
+      "holder": "shared_scratch — one owner at a time: whoever ran last (the fold is the only cross-window reader)",
+      "write_sites": [
+        "window.cpp:1503-1509 run(): embeddings + projections write the planes for all Tn rows",
+        "window.cpp:2133 fold: reads the planes (the sole deferred reader)",
+        "window.cpp MTP draft path (mtp_* methods): separate buffers, reads window taps"
+      ],
+      "multi_slot_clobber": "risk",
+      "notes": "correct only under the fold-while-owning rule: run_slot_prefix folds before activate(0); run() folds pending at window start. Residual risk: a pending fold stashed in set 0 (solo multi-token decode) meets a slot window that overwrites the planes (md E5 WATCH)."
+    },
+    {
+      "state": "slot counters: SeqSet.hp/pend_fold/last_T/last_head/last_tokens[MAXT]/mrope; Window.active_/last_T_; Verifier last_batch_/last_t_/last_rows_/last_tokens_/last_pos_b_; BSlot p/produced/stop/drafts_off/drafts_acc; set_of_ss_/rows_ss_/rows_set_",
+      "holder": "per_slot_host (SeqSet fields swapped by swap_state 2170-2172; mrope per-slot refreshed by slot_copy, not swapped), global_host (active_, Verifier last_* records describe the LAST window of any kind), per_slot_host (BSlot table in generate.cpp serve loop)",
+      "write_sites": [
+        "window.cpp:2117 run(): last_tokens_ = window tokens (all n, speculative); last_T_/last_head_ set there",
+        "window.cpp:2161-2173 swap_state: every counter travels with the slot",
+        "window.cpp:2255-2258 activate(): two swaps + active_ update",
+        "verify.cpp:5356-5360 run_slot_rows and 5376-5377 run_serial_slot_prefix: last_batch_/last_t_/last_rows_/last_pos_b_ (serial clears them: no batch to commit)",
+        "generate.cpp:17250-17268: serial branch writes serial_keep[b] from the accept lambda; 17286-17330: keep recompute, mismatch guard, produced/drafts bookkeeping"
+      ],
+      "multi_slot_clobber": "serialized",
+      "notes": "last_tokens_/last_T_ of a slot include REJECTED speculative tokens until the next window overwrites them; commit reads only the prefix, so no commit-time clobber — but any new reader of last_tokens_ beyond commit must respect the prefix bound. Verifier last_* records are single-owner (last window wins): the serial branch deliberately clears them so the eager commit guards (82e0b00) stay fail-closed."
+    }
+  ]
+}

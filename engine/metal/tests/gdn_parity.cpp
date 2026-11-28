@@ -97,6 +97,98 @@ int main(int argc, char** argv) {
         return 0;
     }
     int fails = 0;
+    // Two independent two-token groups, compared to separate serial dispatches.
+    {
+        auto st = cx.alloc(8 * st_elems), hh = cx.alloc(16 * C * 3), ri = cx.alloc(24 * 4);
+        auto* info = ri.as<uint32_t>(); std::fill_n(info, 24, 0u);
+        info[5] = st_elems; info[6] = C * 3; info[8] = 0; info[16] = 1;
+        for (int b=0;b<2;++b) {
+            std::memcpy(st.as<float>()+b*st_elems, st0.ptr, 4*st_elems);
+            std::memcpy(hh.as<float>()+b*2*C*3, h0.ptr, 4*C*3);
+        }
+        auto plain = cx.pipeline(lib, "gdn_step", mtl::Constants().i(2,2));
+        auto grouped = cx.pipeline(lib, "gdn_step", mtl::Constants().i(2,2).b(31,true));
+        auto d = disp(grouped,0,0,y2);
+        d.args[0]=mtl::Arg::B(st); d.args[1]=mtl::Arg::B(hh); d.args[12]=mtl::Arg::B(hh);
+        d.args.push_back(mtl::Arg::B(ri)); d.grid[1]=2; d.tg[0]=512;
+        cx.run({d});
+        for(int b=0;b<2;++b) {
+            std::memcpy(state.ptr,st0.ptr,4*st_elems); std::memcpy(hist.ptr,h0.ptr,4*C*3);
+            auto q=disp(plain,0,0,y); q.tg[0]=512;
+            q.args[2]=mtl::Arg::B(qkv,4ull*b*2*C); q.args[3]=mtl::Arg::B(al,4ull*b*2*HV);
+            q.args[4]=mtl::Arg::B(be,4ull*b*2*HV); q.args[5]=mtl::Arg::B(z,4ull*b*2*HV*S);
+            cx.run({q});
+            bool ok=std::memcmp(y.ptr,y2.as<float>()+b*2*HV*S,8ull*HV*S)==0;
+            std::printf("grouped GDN slot %d verify parity: %s\n",b,ok?"PASS":"FAIL"); fails+=!ok;
+        }
+        // Transaction isolation (DF2-R2): after both paths grouped-advance, REJECT path 0 by rolling its state
+        // back, then group a second step from the mixed live state.  The committed path 1's step must come out
+        // identical to a serial continuation from its own committed state: one path's rollback never moves the
+        // other's, and per-path state regions are the whole coupling.
+        {
+            auto stA = cx.alloc(8 * st_elems), hhA = cx.alloc(16 * C * 3), y3 = cx.alloc(16ull * HV * S);
+            std::memcpy(stA.as<float>(), st.as<float>(), 8ull * st_elems);
+            std::memcpy(hhA.as<float>(), hh.as<float>(), 16ull * C * 3);
+            std::memcpy(st.as<float>(), st0.ptr, 4 * st_elems);        // reject path 0: its own region back to base
+            std::memcpy(hh.as<float>(), h0.ptr, 4 * C * 3);
+            auto d2 = disp(grouped, 0, 0, y3);
+            d2.args[0] = mtl::Arg::B(st); d2.args[1] = mtl::Arg::B(hh); d2.args[12] = mtl::Arg::B(hh);
+            d2.args.push_back(mtl::Arg::B(ri)); d2.grid[1] = 2; d2.tg[0] = 512;
+            cx.run({d2});
+            std::memcpy(state.ptr, stA.as<float>() + st_elems, 4 * st_elems);   // serial path 1 from committed state
+            std::memcpy(hist.ptr, hhA.as<float>() + 2 * C * 3, 4 * C * 3);
+            auto q = disp(plain, 0, 0, y); q.tg[0] = 512;
+            q.args[2] = mtl::Arg::B(qkv, 4ull * 1 * 2 * C); q.args[3] = mtl::Arg::B(al, 4ull * 1 * 2 * HV);
+            q.args[4] = mtl::Arg::B(be, 4ull * 1 * 2 * HV); q.args[5] = mtl::Arg::B(z, 4ull * 1 * 2 * HV * S);
+            cx.run({q});
+            bool ok = std::memcmp(y.ptr, y3.as<float>() + 2 * HV * S, 8ull * HV * S) == 0;
+            std::printf("grouped GDN transaction (reject path 0 / commit path 1): %s\n", ok ? "PASS" : "FAIL");
+            fails += !ok;
+        }
+        // Ragged verify: two tokens in slot zero, three in slot one.
+        info[9]=0; info[11]=2; info[13]=2; info[15]=3;
+        auto rag = cx.pipeline(lib,"gdn_step",mtl::Constants().i(2,4).b(31,true));
+        auto rd=d; rd.p=&rag; GdnArgs ra{HK,HV,C,0x300u,1e-6f,0}; rd.args[11]=mtl::Arg::V(ra);
+        cx.run({rd});
+        for(int b=0;b<2;++b) {
+            auto pp=cx.pipeline(lib,"gdn_step",mtl::Constants().i(2,b+2));
+            auto q=disp(pp,0,0,y); q.tg[0]=512;
+            q.args[2]=mtl::Arg::B(qkv,4ull*b*2*C); q.args[3]=mtl::Arg::B(al,4ull*b*2*HV);
+            q.args[4]=mtl::Arg::B(be,4ull*b*2*HV); q.args[5]=mtl::Arg::B(z,4ull*b*2*HV*S);
+            cx.run({q});
+            bool ok=std::memcmp(y.ptr,y2.as<float>()+b*2*HV*S,4ull*(b+2)*HV*S)==0;
+            std::printf("ragged GDN slot %d length %d: %s\n",b,b+2,ok?"PASS":"FAIL"); fails+=!ok;
+        }
+        info[12]=1; info[10]=1u<<8; info[14]=2u<<8;
+        ra.commit=0x400u; rd.args[11]=mtl::Arg::V(ra); cx.run({rd});
+        for(int b=0;b<2;++b) {
+            std::memcpy(state.ptr,st0.ptr,4*st_elems); std::memcpy(hist.ptr,h0.ptr,4*C*3);
+            auto pp=cx.pipeline(lib,"gdn_step",mtl::Constants().i(2,b+2));
+            auto q=disp(pp,0,0x100|(b+1),y); q.tg[0]=512;
+            q.args[2]=mtl::Arg::B(qkv,4ull*b*2*C); q.args[3]=mtl::Arg::B(al,4ull*b*2*HV);
+            q.args[4]=mtl::Arg::B(be,4ull*b*2*HV); q.args[5]=mtl::Arg::B(z,4ull*b*2*HV*S);
+            cx.run({q});
+            bool ok=std::memcmp(state.ptr,st.as<float>()+b*st_elems,4*st_elems)==0 && std::memcmp(hist2.ptr,hh.as<float>()+(b*2+1)*C*3,4ull*C*3)==0;
+            std::printf("ragged GDN slot %d length %d keep %d: %s\n",b,b+2,b+1,ok?"PASS":"FAIL"); fails+=!ok;
+            std::memcpy(st.as<float>()+b*st_elems,st0.ptr,4*st_elems);
+        }
+        info[10]=0; info[14]=0;
+        info[11]=1; info[19]=2;
+        GdnArgs ga{HK,HV,C,0x200u,1e-6f,0}; d.args[11]=mtl::Arg::V(ga);
+        cx.run({d});
+        for(int b=0;b<2;++b) {
+            std::memcpy(state.ptr,st0.ptr,4*st_elems); std::memcpy(hist.ptr,h0.ptr,4*C*3);
+            auto q=disp(plain,0,0x100|(b+1),y); q.tg[0]=512;
+            q.args[2]=mtl::Arg::B(qkv,4ull*b*2*C); q.args[3]=mtl::Arg::B(al,4ull*b*2*HV);
+            q.args[4]=mtl::Arg::B(be,4ull*b*2*HV); q.args[5]=mtl::Arg::B(z,4ull*b*2*HV*S);
+            cx.run({q});
+            bool ok=std::memcmp(state.ptr,st.as<float>()+b*st_elems,4*st_elems)==0 &&
+                std::memcmp(hist2.ptr,hh.as<float>()+(b*2+1)*C*3,4ull*C*3)==0;
+            std::printf("grouped GDN slot %d keep %d state/history parity: %s\n",b,b+1,ok?"PASS":"FAIL"); fails+=!ok;
+        }
+
+    }
+
     for (int nt = 1; nt <= 4; ++nt) {
         mtl::Pipeline p = cx.pipeline(lib, std::getenv("GDN_IB8") ? "gdn_step8" : "gdn_step", mtl::Constants().i(2, nt));
         // determinism: the same verify call three times

@@ -87,6 +87,18 @@ struct Window::Df2 {
     int stash_max = 4;
     int64_t rebuilt_rows = 0, rebuilds = 0;
     bool fuse_h = true;                         // the producers write the half operand themselves (STRATA_DF2_FUSE_H=0: df2_f16 dispatches)
+    // Private persistent state for the inactive lane; scratch and weights stay shared.
+    struct Lane {
+        mtl::Buffer kring[8], vring[8], rowlog;
+        std::vector<Stash> stash;
+        uint64_t stash_tick = 0;
+        int64_t floor = 0;
+        std::vector<mtl::Dispatch> list[DF2_ROWS + 1];
+        bool built[DF2_ROWS + 1] = {};
+    };
+    Lane parked[3];
+    int active_lane = 0;
+    bool lane_ready[3] = {true, false, false};
     int64_t floor = 0;                          // first ring position that belongs to the current request (a restarted lineage)
     int ndraft = DF2_DRAFTS;                    // DF-04: candidates the head, top-k and selector work on (the verify prefix)
     mtl::Buffer pack, wq;                       // pack: the f32 / bf16 tensors; wq: the Q8_0 matrices repacked (int8 [rows][K], then half [rows][K / 32])
@@ -851,6 +863,51 @@ void Window::df2_free() {
     df2_ = nullptr;
 }
 
+bool Window::df2_select_lane(int lane, std::string& err) {
+    if (!df2_ || !df2_->bound || lane < 0 || lane > 2) { err = "dflash2: invalid lane"; return false; }
+    Df2& d = *df2_;
+    if (lane == d.active_lane) return true;
+    if (!d.lane_ready[lane]) {
+        Df2::Lane fresh;
+        for (int l = 0; l < d.L; ++l) {
+            fresh.kring[l] = cx_->alloc(d.kring[l].bytes);
+            fresh.vring[l] = cx_->alloc(d.vring[l].bytes);
+            if (!fresh.kring[l].handle || !fresh.vring[l].handle) { err = "dflash2: lane ring allocation failed"; return false; }
+        }
+        fresh.rowlog = cx_->alloc(d.rowlog.bytes);
+        if (!fresh.rowlog.handle) { err = "dflash2: lane row log allocation failed"; return false; }
+        d.parked[lane] = std::move(fresh);
+        d.lane_ready[lane] = true;
+    }
+    auto exchange = [&](Df2::Lane& p) {
+        for (int l = 0; l < d.L; ++l) { std::swap(d.kring[l], p.kring[l]); std::swap(d.vring[l], p.vring[l]); }
+        std::swap(d.rowlog, p.rowlog); std::swap(d.stash, p.stash);
+        std::swap(d.stash_tick, p.stash_tick); std::swap(d.floor, p.floor);
+        for (int i = 0; i <= DF2_ROWS; ++i) { std::swap(d.built[i], p.built[i]); d.list[i].swap(p.list[i]); }
+    };
+    exchange(d.parked[d.active_lane]);
+    exchange(d.parked[lane]);
+    d.active_lane = lane;
+    return true;
+}
+
+bool Window::df2_copy_lane(int src, int dst, std::string& err) {
+    if (src == dst) return df2_select_lane(src, err);
+    if (!df2_select_lane(src, err) || !df2_select_lane(dst, err)) return false;
+    Df2& d = *df2_;
+    const auto& p = d.parked[src];
+    auto copy = [&](mtl::Buffer& to, const mtl::Buffer& from) {
+        if (!to.handle || !from.handle || to.bytes != from.bytes || !to.as<uint8_t>() || !from.as<uint8_t>()) return false;
+        std::memcpy(to.as<uint8_t>(), from.as<uint8_t>(), to.bytes); return true;
+    };
+    for (int l = 0; l < d.L; ++l) {
+        if (!copy(d.kring[l], p.kring[l]) || !copy(d.vring[l], p.vring[l])) { err = "dflash2: ring copy failed"; return false; }
+    }
+    if (!copy(d.rowlog, p.rowlog)) { err = "dflash2: row log copy failed"; return false; }
+    d.floor = p.floor;
+    return true;
+}
+
 bool Window::df2_prepare(std::string& err) {
     if (df2_ == nullptr || !df2_->bound) { err = "dflash2: not bound"; return false; }
     Df2& d = *df2_;
@@ -868,7 +925,8 @@ bool Window::df2_prepare(std::string& err) {
 void Window::df2_set_cap(int n) {
     if (df2_ == nullptr || n == df2_->ndraft) return;
     df2_->ndraft = n;
-    for (int i = 0; i <= DF2_ROWS; ++i) { df2_->built[i] = false; df2_->list[i].clear(); }
+    for (int i = 0; i <= DF2_ROWS; ++i) { df2_->built[i] = false; df2_->list[i].clear();
+        for (auto& p : df2_->parked) { p.built[i] = false; p.list[i].clear(); } }
 }
 void Window::df2_set_floor(int64_t pos) { if (df2_) df2_->floor = pos; }
 int64_t Window::df2_floor() const { return df2_ ? df2_->floor : 0; }
@@ -928,6 +986,8 @@ int64_t Window::df2_restore_lineage(const std::vector<int32_t>& cur_hist, int64_
         d.rowlog = cx_->alloc(log_bytes);
         d.bytes += log_bytes;
     }
+    // The row log buffer may have changed; cached dispatches must not retain its old handle.
+    for (int i = 0; i <= DF2_ROWS; ++i) { d.built[i] = false; d.list[i].clear(); }
     if (best < 0) return 0;
     // 4. rebuild the ring rows [from, resume) from the log (rows below the lineage's own floor were never logged)
     const int64_t r_end = std::min<int64_t>(resume, match.hi);
@@ -1079,6 +1139,7 @@ bool Dflash2Drafter::context(const float* taps, int64_t n, int64_t pos0, std::st
         vram_ = w->df2_bytes();
         bound_ = true;
     }
+    if (!w->df2_select_lane(metal_lane_ < 0 ? 0 : metal_lane_ + 1, err)) return false;
     if (!w->df2_context_ptr(taps, n, pos0, err)) return false;
     have_ctx_ = std::max<int64_t>(have_ctx_, pos0 + n);
     ring_hi_ = std::max<int64_t>(ring_hi_, pos0 + n);
@@ -1088,7 +1149,11 @@ bool Dflash2Drafter::context(const float* taps, int64_t n, int64_t pos0, std::st
 bool Dflash2Drafter::draft(const float* taps, int n_new, int64_t pos0, int32_t anchor, int32_t* drafts, float* probs, std::string& err) {
     strata::metal_engine::Window* w = strata::metal_engine::g_window;
     if (w == nullptr || !bound_) { err = "dflash2: not bound"; return false; }
-    if (taps != nullptr && taps != w->tap_dec_ptr()) { err = "dflash2: the taps are not the window's"; return false; }
+    if (!w->df2_select_lane(metal_lane_ < 0 ? 0 : metal_lane_ + 1, err)) return false;
+    if (taps != nullptr && taps != w->tap_dec_ptr()) {
+        if (metal_lane_ < 0 || n_new < 1 || n_new > kRows) { err = "dflash2: invalid external taps"; return false; }
+        std::memcpy(const_cast<float*>(w->tap_dec_ptr()), taps, (size_t) n_new * taps_.size() * N_ * sizeof(float));
+    }
     const auto t0 = std::chrono::steady_clock::now();
     if (!w->df2_draft(n_new, pos0, anchor, drafts, probs, err)) return false;
     ms_draft += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() - w->df2_last_build_ms();   // (the one-time list and pipeline build is not a round cost)
@@ -1114,6 +1179,12 @@ void Dflash2Drafter::set_max_drafts(int n) {
 // Serve: the same bookkeeping as the CUDA drafter (src/core/dflash2.cpp).  The ring has no slot tags here: a lineage change moves a floor instead,
 // the first position written after the restart (attention never looks below it).
 bool Dflash2Drafter::begin_request(const int32_t* ids, int64_t n, int64_t resume, bool* cold) {
+    std::string lane_err;
+    if (auto* w = strata::metal_engine::g_window) {
+        if (!w->df2_select_lane(metal_lane_ < 0 ? 0 : metal_lane_ + 1, lane_err)) {
+            if (metal_lane_ >= 0) return false;
+        }
+    }
     resume = std::max<int64_t>(0, std::min(resume, n));
     int64_t lcp = 0;
     const int64_t lim = std::min<int64_t>((int64_t) cur_.hist.size(), resume);
@@ -1156,12 +1227,65 @@ uint64_t Dflash2Drafter::ring_stash_bytes() const { return 0; }
 
 // DFlash2 for the --batch slots (f-0291-df2-mgpu: a drafter per slot, cloned from the parent, with split launch / finish and deferred rows) is a CUDA / HIP
 // feature (a layer split); Metal has one card and no batch slot drafts (generate.cpp does not ask for them on Metal).  The calls answer plainly.
-bool Dflash2Drafter::clone_alloc(const Dflash2Drafter&, std::string& err) { err = "dflash2: batch slot drafters are not on Metal"; return false; }
-bool Dflash2Drafter::clone_bind(const Dflash2Drafter&, std::string& err) { err = "dflash2: batch slot drafters are not on Metal"; return false; }
-float* Dflash2Drafter::defer_rows(int64_t, int, std::string& err) { err = "dflash2: deferred rows are not on Metal"; return nullptr; }
-bool Dflash2Drafter::catch_up(int64_t, std::string&) { return true; }
-bool Dflash2Drafter::draft_launch(const float*, int, int64_t, int32_t, std::string& err) { err = "dflash2: the split draft is not on Metal"; return false; }
-bool Dflash2Drafter::draft_finish(int32_t*, float*, std::string& err) { err = "dflash2: the split draft is not on Metal"; return false; }
+bool Dflash2Drafter::copy_state_from(Dflash2Drafter& src, std::string& err) {
+    if (&src == this) return true;
+    auto* w = strata::metal_engine::g_window;
+    if (!w || !bound_ || !src.bound_ || src.metal_pending_ || metal_pending_) { err = "dflash2: invalid lane transfer"; return false; }
+    if (!src.catch_up(src.deferred_hi(), err)) return false;
+    if (!w->df2_copy_lane(src.metal_lane_ + 1, metal_lane_ + 1, err)) return false;
+    copy_log_state_from(src); have_ctx_ = src.have_ctx_; clear_deferred();
+    return true;
+}
+
+bool Dflash2Drafter::clone_alloc(const Dflash2Drafter& parent, std::string& err) {
+    if (parent.taps_.empty()) { err = "dflash2: parent not loaded"; return false; }
+    device_ = parent.device_; taps_ = parent.taps_; N_ = parent.N_; mask_token_ = parent.mask_token_;
+    metal_landing_.resize((size_t) kRows * taps_.size() * N_);
+    landing_ = metal_landing_.data();
+    return true;
+}
+bool Dflash2Drafter::clone_bind(const Dflash2Drafter& parent, std::string& err) {
+    if (!parent.bound_ || metal_lane_ < 0 || metal_lane_ > 1) { err = "dflash2: clone requires explicit lane and bound parent"; return false; }
+    auto* w = strata::metal_engine::g_window;
+    if (!w || !w->df2_select_lane(metal_lane_ + 1, err)) return false;
+    bound_ = true;
+    return true;
+}
+float* Dflash2Drafter::defer_rows(int64_t pos, int n, std::string& err) {
+    if (metal_lane_ < 0 || pos < 0 || n < 1 || n > kRows || pos % kRing2048 + n > kRing2048) {
+        err = "dflash2: invalid or wrapping deferred rows"; return nullptr;
+    }
+    const size_t stride = taps_.size() * (size_t) N_;
+    if (metal_deferred_.empty()) { metal_deferred_.resize(kRing2048 * stride); dpend_ = metal_deferred_.data(); }
+    if (!has_deferred() || pos != dpend_hi_) dpend_lo_ = pos;
+    dpend_hi_ = pos + n;
+    dpend_lo_ = std::max<int64_t>(dpend_lo_, dpend_hi_ - kRing2048);
+    n_deferred_rows += n;
+    return dpend_ + (pos % kRing2048) * stride;
+}
+bool Dflash2Drafter::catch_up(int64_t upto, std::string& err) {
+    if (!has_deferred()) return true;
+    const int64_t end = std::min(upto, dpend_hi_);
+    while (dpend_lo_ < end) {
+        const int n = (int) std::min<int64_t>({end - dpend_lo_, kRows, kRing2048 - dpend_lo_ % kRing2048});
+        if (!context(deferred_row(dpend_lo_), n, dpend_lo_, err)) return false;
+        dpend_lo_ += n; n_catchup_rows += n;
+    }
+    ++n_catchups;
+    return true;
+}
+bool Dflash2Drafter::draft_launch(const float* taps, int n, int64_t pos, int32_t anchor, std::string& err) {
+    if (metal_pending_) { err = "dflash2: pending draft"; return false; }
+    metal_pending_ = draft(taps, n, pos, anchor, metal_picks_, metal_probs_, err);
+    return metal_pending_;
+}
+bool Dflash2Drafter::draft_finish(int32_t* picks, float* probs, std::string& err) {
+    if (!metal_pending_ || !picks || !probs) { err = "dflash2: no pending draft or invalid output"; return false; }
+    std::copy_n(metal_picks_, kDrafts, picks);
+    std::copy_n(metal_probs_, kDrafts, probs);
+    metal_pending_ = false;
+    return true;
+}
 
 bool Dflash2Drafter::context_async(const float* taps, int64_t n, int64_t pos0, std::string& err) { return context(taps, n, pos0, err); }   // (no overlap on Metal yet)
 bool Dflash2Drafter::context_wait(std::string&) { return true; }

@@ -7830,7 +7830,8 @@ int main(int argc, char** argv) {
         const bool off = e != nullptr && e[0] == '0';
         const bool forced = e != nullptr && e[0] != '0' && e[0] != '\0';
 #if defined(STRATA_GPU_METAL)
-        return false;   // (no per-slot drafters on Metal: one card, and the Metal drafter has no clones)
+        const char* experimental = std::getenv("STRATA_METAL_DUAL_DF2");
+        return experimental && std::string(experimental) == "1" && !off && o.batch == 2 && o.serve && o.draft == "dflash2" && !o.draft_auto && !split_same;
 #endif
         if (off || !(o.draft == "dflash2" && !o.draft_auto && o.batch >= 2 && o.serve && !split_same)) return false;
         if (forced) return true;
@@ -7851,7 +7852,7 @@ int main(int argc, char** argv) {
         // row per slot (each row advances that slot's running state) and refused such a window, which ended the engine at the
         // first two requests that arrived together.  Plain batching runs; the drafts are left off until the Metal window can
         // verify draft rows.
-        if (why == nullptr)
+        if (why == nullptr && !batch_df2_wanted)
             why = "the Mac (Metal) engine's batch windows take one row per request, so the slots run without draft rows (#5674)";
 #endif
         // the groups it would run with (the default gives way to it: one group; a number or auto given pipelines;
@@ -8330,6 +8331,9 @@ int main(int argc, char** argv) {
                 std::string e2;
                 for (int b = 0; b < o.batch; ++b) {
                     auto d = std::make_unique<strata::core::Dflash2Drafter>();
+#if defined(STRATA_GPU_METAL)
+                    d->set_metal_lane(b);
+#endif
                     if (!d->clone_alloc(df2, e2)) {
                         std::fprintf(stderr, "strata generate: STRATA_BATCH_DF2: slot %d drafter: %s%s\n", b, e2.c_str(), vram_free_note().c_str());
                         return 1;
@@ -13999,7 +14003,9 @@ int main(int argc, char** argv) {
             if (!config_fp) {
                 strata::core::SessionConfig c;
                 c.engine_version = STRATA_VERSION;
-#if defined(STRATA_USE_HIP)
+#if defined(STRATA_GPU_METAL)
+                c.backend = "metal";
+#elif defined(STRATA_USE_HIP)
                 c.backend = "hip";
 #else
                 c.backend = "cuda";
@@ -14010,6 +14016,9 @@ int main(int argc, char** argv) {
                 c.mtp_window = o.mtp.empty() ? -1 : o.mtp_window;
                 const char* rot = std::getenv("STRATA_KV_ROT");
                 c.kv_rot = rot != nullptr && rot[0] == '1';
+#if defined(STRATA_GPU_METAL)
+                c.kv_rot = strata::core::qsa_kv_q4() && std::getenv("STRATA_METAL_EXPERIMENTAL_KV4") != nullptr;
+#endif
                 c.rope = {(int64_t) rope_cfg.type, rope_cfg.freq_base, rope_cfg.factor, rope_cfg.freq_scale(),
                           rope_cfg.orig_ctx, rope_cfg.ext_factor, rope_cfg.attn_factor, rope_cfg.beta_fast,
                           rope_cfg.beta_slow};
@@ -16811,6 +16820,7 @@ int main(int argc, char** argv) {
         double bt_wait0 = 0, bt_pool0 = 0;
         int64_t bt_miss0 = 0, bt_hits0 = 0, bt_pcie0 = 0;
         int64_t bt_windows = 0, bt_rows = 0, bt_tokens = 0, bt_accepted = 0;   // bt_accepted: --batch-mtp proposals taken
+        int64_t bt_offered = 0;
         int64_t pipe_rows = 0;   // the pipelined groups' rows, never reset (bt_rows restarts when the slots go idle)
         // per stage (0 = CUDA0's verifier): the GPU-reach wait and pool time when the timed windows began; and the routed
         // (token, expert) entries the CPU and the PCIe share had served by then (bt_hits0 holds the VRAM entries)
@@ -17237,7 +17247,34 @@ int main(int argc, char** argv) {
                 ver.set_slot_history(rows[t], ps.ids.data() + from, (int64_t) ps.ids.size() - from);
             }
             const Clock::time_point w0 = Clock::now();
-            if (!ver.run_slot_rows(rows, S, tok, pos, win_pool_fn, win_pool_user, outb, err) || drive.d.failed) {
+            // Experimental serial verifier reference. The Metal drafter gate remains closed until slot state isolation is implemented.
+            bool serial_prefix = false;
+#if defined(STRATA_GPU_METAL)
+            serial_prefix = batch_mtp && o.batch == 2;
+#endif
+            std::vector<int> serial_keep(bs.size(), 0);
+            std::vector<std::vector<float>> serial_taps(bs.size());
+            bool verified = true;
+            if (serial_prefix) {
+                for (int a = 0; a < A && verified; ++a) {
+                    const int b = active[a], i = first[a];
+                    const BSlot& sl = bs[(size_t) b];
+                    verified = ver.run_serial_slot_prefix(b, nrow[a], tok + i, pos[i], i, [&](const int32_t* picks, int n) {
+                        int kp = 1;
+                        while (kp < n && picks[kp - 1] == tok[i + kp] && !sl.stop &&
+                               std::find(o.eos_ids.begin(), o.eos_ids.end(), (int64_t) picks[kp - 1]) == o.eos_ids.end() &&
+                               sl.produced + kp + 1 <= strata::core::slot_cap(sl.max_new, sl.hold) && sl.p + kp + 2 <= o.max_context) ++kp;
+                        return serial_keep[b] = kp;
+                    }, outb + i, err);
+                    if (verified && batch_df2) {
+                        const size_t count = (size_t) serial_keep[b] * ver.tap_total() * g.n_embd;
+                        const float* taps = ver.tap_dev();
+                        if (!taps || !count) { err = "Metal serial verifier missing taps"; verified = false; }
+                        else serial_taps[b].assign(taps, taps + count);
+                    }
+                }
+            } else verified = ver.run_slot_rows(rows, S, tok, pos, win_pool_fn, win_pool_user, outb, err);
+            if (!verified || drive.d.failed) {
                 std::printf("ERR %s\n", drive.d.failed && drive.d.fail ? drive.d.fail : err.c_str());
                 return false;
             }
@@ -17271,7 +17308,8 @@ int main(int argc, char** argv) {
                     ++kp;
                 keep[b] = kp;
             }
-            if (!(batch_mtp ? ver.commit_slot_prefixes(keep.data(), err) : ver.commit_slots(err))) {
+            if (serial_prefix && keep != serial_keep) { std::printf("ERR serial prefix mismatch\n"); return false; }
+            if (!serial_prefix && !(batch_mtp ? ver.commit_slot_prefixes(keep.data(), err) : ver.commit_slots(err))) {
                 std::printf("ERR %s\n", err.c_str());
                 return false;
             }
@@ -17283,6 +17321,7 @@ int main(int argc, char** argv) {
             for (int a = 0; a < A; ++a) {
                 bt_rows += keep[active[a]];
                 bt_accepted += keep[active[a]] - 1;
+                bt_offered += nrow[a] - 1;
                 if (batch_mtp) {   // #5890: the slot's own counters, for its BDONE (the response's draft_n / draft_n_accepted)
                     bs[(size_t) active[a]].drafts_off += nrow[a] - 1;
                     bs[(size_t) active[a]].drafts_acc += keep[active[a]] - 1;
@@ -17356,7 +17395,9 @@ int main(int argc, char** argv) {
                             return false;
                         }
                         d.clear_deferred();
-                        if (!ver.gather_taps(d.landing(), d.device(), first[t], kp, 0, d.stream(), err) ||
+                        const bool taps_ok = serial_prefix ? (std::copy(serial_taps[b].begin(), serial_taps[b].end(), d.landing()), true)
+                            : ver.gather_taps(d.landing(), d.device(), first[t], kp, 0, d.stream(), err);
+                        if (!taps_ok ||
                             !d.draft_launch(d.landing(), kp, pos[first[t]], outb[first[t] + kp - 1], err)) {
                             std::printf("ERR batch DFlash2 slot %d: %s\n", b, err.c_str());
                             return false;
@@ -17366,7 +17407,7 @@ int main(int argc, char** argv) {
                     } else {
                         // no spare row for the slot: no draft, no drafter work; the rows' taps wait on the host until spare rows return
                         float* dst = d.defer_rows(pos[first[t]], kp, err);
-                        if (dst == nullptr || !ver.gather_taps_host(dst, first[t], kp, err)) {
+                        if (dst == nullptr || !(serial_prefix ? (std::copy(serial_taps[b].begin(), serial_taps[b].end(), dst), true) : ver.gather_taps_host(dst, first[t], kp, err))) {
                             std::printf("ERR batch DFlash2 slot %d: %s\n", b, err.c_str());
                             return false;
                         }
@@ -17518,11 +17559,11 @@ int main(int argc, char** argv) {
                 }
 #endif
                 if (batch_mtp)   // each slot-window offers one proposal and yields 1 + (accepted) tokens
-                    std::fprintf(stderr, "strata batch: MTP proposals accepted %lld of %lld (%.1f%%)\n",
-                                 (long long) bt_accepted, (long long) (bt_rows - bt_accepted),
-                                 100.0 * (double) bt_accepted / (double) std::max<int64_t>(bt_rows - bt_accepted, 1));
+                    std::fprintf(stderr, "strata batch: %s proposals accepted %lld of %lld (%.1f%%)\n",
+                                 batch_df2 ? "DFlash2" : "MTP", (long long) bt_accepted, (long long) bt_offered,
+                                 100.0 * (double) bt_accepted / (double) std::max<int64_t>(bt_offered, 1));
                 bt_run = bt_commit = bt_emit = bt_adapt_wait = 0;
-                bt_windows = bt_rows = bt_tokens = bt_accepted = bt_adapt_rounds = bt_adapt_swaps = 0;
+                bt_windows = bt_rows = bt_tokens = bt_accepted = bt_offered = bt_adapt_rounds = bt_adapt_swaps = 0;
             }
             return true;
         };
@@ -18385,7 +18426,7 @@ int main(int argc, char** argv) {
                     const std::string pr = stage_verifier(k).profile_report();
                     if (!pr.empty()) std::fprintf(stderr, "strata batch GPU stages, stage %d (ms/window):%s\n", k + 1, pr.c_str());
                 }
-                bt_windows = bt_rows = bt_tokens = bt_accepted = 0;
+                bt_windows = bt_rows = bt_tokens = bt_accepted = bt_offered = 0;
                 bt_lk_windows = bt_lk_drafts = bt_lk_ok = 0;
                 bt_rd_rows = bt_rd_turns = bt_rd_ahead = 0;
                 // (not while a prompt is read in a request: its windows ran beside it, and the watchdog stays on for

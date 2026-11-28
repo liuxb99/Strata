@@ -195,9 +195,15 @@ bool scenario(mtl::Context& cx, bool had, bool k4, int type) {
         for (size_t i = 0; i < buffers.size(); ++i) last[i] = (__bridge id<MTLBuffer>)buffers[i]->handle;
     }
     for (auto* b : buffers) cx.free(*b);
-    bool freed = true;
-    @autoreleasepool {
-        for (size_t i = 0; i < buffers.size(); ++i) freed = freed && last[i] == nil;
+    // Metal hands buffer memory back asynchronously; under system memory pressure the weak refs can outlive the
+    // pool by a beat.  Poll briefly so the check tests the ownership contract, not the driver's release latency.
+    bool freed = false;
+    for (int attempt = 0; attempt < 40 && !freed; ++attempt) {
+        @autoreleasepool {
+            freed = true;
+            for (size_t i = 0; i < buffers.size(); ++i) freed = freed && last[i] == nil;
+        }
+        if (!freed) usleep(50 * 1000);
     }
     std::printf("after final free: footprint %.1f MiB\n", footprint_mib());
     return require(freed, "final workspace deallocated without a caller pool");

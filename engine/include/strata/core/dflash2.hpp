@@ -65,6 +65,7 @@ public:
 
     /// Batch slots and layer splits.  A slot's drafter shares this one's immutable pack, embedding callback and draft head (same card) and owns only
     /// its ring, buffers, streams and graphs (about 100 MiB): `clone_alloc` after the parent's `load`, `clone_bind` after its `bind`, then `set_max_drafts` and `prepare` as for the parent.
+    void set_metal_lane(int lane) { metal_lane_ = lane; }
     bool clone_alloc(const Dflash2Drafter& parent, std::string& err);   ///< after the parent's load: streams and buffers (before the expert cache is sized)
     bool clone_bind(const Dflash2Drafter& parent, std::string& err);    ///< after the parent's bind: the shared head, embedding and the draft logits
     /// Copy another drafter's context (ring, tags, token history, epoch) exactly: a request that moves between the solo session and a batch slot.  Same card.
@@ -183,6 +184,11 @@ private:
     void prof_free();
 
     int device_ = -1;
+    int metal_lane_ = -1;
+    std::vector<float> metal_landing_, metal_deferred_;
+    int32_t metal_picks_[kDrafts] = {};
+    float metal_probs_[kDrafts] = {};
+    bool metal_pending_ = false;
     cudaStream_t cs_ = nullptr;
     std::vector<Tensor> tensors_;
     uint8_t* blob_ = nullptr;
