@@ -121,6 +121,30 @@ int main(int argc, char** argv) {
             bool ok=std::memcmp(y.ptr,y2.as<float>()+b*2*HV*S,8ull*HV*S)==0;
             std::printf("grouped GDN slot %d verify parity: %s\n",b,ok?"PASS":"FAIL"); fails+=!ok;
         }
+        // Transaction isolation (DF2-R2): after both paths grouped-advance, REJECT path 0 by rolling its state
+        // back, then group a second step from the mixed live state.  The committed path 1's step must come out
+        // identical to a serial continuation from its own committed state: one path's rollback never moves the
+        // other's, and per-path state regions are the whole coupling.
+        {
+            auto stA = cx.alloc(8 * st_elems), hhA = cx.alloc(16 * C * 3), y3 = cx.alloc(16ull * HV * S);
+            std::memcpy(stA.as<float>(), st.as<float>(), 8ull * st_elems);
+            std::memcpy(hhA.as<float>(), hh.as<float>(), 16ull * C * 3);
+            std::memcpy(st.as<float>(), st0.ptr, 4 * st_elems);        // reject path 0: its own region back to base
+            std::memcpy(hh.as<float>(), h0.ptr, 4 * C * 3);
+            auto d2 = disp(grouped, 0, 0, y3);
+            d2.args[0] = mtl::Arg::B(st); d2.args[1] = mtl::Arg::B(hh); d2.args[12] = mtl::Arg::B(hh);
+            d2.args.push_back(mtl::Arg::B(ri)); d2.grid[1] = 2; d2.tg[0] = 512;
+            cx.run({d2});
+            std::memcpy(state.ptr, stA.as<float>() + st_elems, 4 * st_elems);   // serial path 1 from committed state
+            std::memcpy(hist.ptr, hhA.as<float>() + 2 * C * 3, 4 * C * 3);
+            auto q = disp(plain, 0, 0, y); q.tg[0] = 512;
+            q.args[2] = mtl::Arg::B(qkv, 4ull * 1 * 2 * C); q.args[3] = mtl::Arg::B(al, 4ull * 1 * 2 * HV);
+            q.args[4] = mtl::Arg::B(be, 4ull * 1 * 2 * HV); q.args[5] = mtl::Arg::B(z, 4ull * 1 * 2 * HV * S);
+            cx.run({q});
+            bool ok = std::memcmp(y.ptr, y3.as<float>() + 2 * HV * S, 8ull * HV * S) == 0;
+            std::printf("grouped GDN transaction (reject path 0 / commit path 1): %s\n", ok ? "PASS" : "FAIL");
+            fails += !ok;
+        }
         info[11]=1; info[19]=2;
         GdnArgs ga{HK,HV,C,0x200u,1e-6f,0}; d.args[11]=mtl::Arg::V(ga);
         cx.run({d});
