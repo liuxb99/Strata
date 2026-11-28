@@ -79,6 +79,27 @@ constant bool qsa_rows = is_function_constant_defined(QSA_ROWS_C) && QSA_ROWS_C;
 // QSA_MROPE too, buffer 20 holds every slot's table and row t reads its own at offset M-RoPE (ints).  Off: exactly the
 // plain kernels.
 
+// Experimental Q4 specialization. Host integration must select matching packed strides.
+constant bool QSA_KV4 [[function_constant(32)]];
+constant bool qsa_kv4 = is_function_constant_defined(QSA_KV4) && QSA_KV4;
+static inline float qsa_fwht(float x, threadgroup float* w, uint i) {
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    w[i]=x;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for(uint h=1;h<256;h*=2){
+        float a=w[i],b=w[i^h];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        w[i]=(i&h)?b-a:a+b;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    return w[i]/16.0f;
+}
+static inline float qsa_q4_load(device const char* p,uint i){
+    device const uchar* a=(device const uchar*)p+(i/32)*18;
+    ushort d=ushort(a[0])|(ushort(a[1])<<8);
+    uchar q=a[2+(i%16)];
+    return float(as_type<half>(d))*float(int((i%32)<16?q&15:q>>4)-8);
+}
 struct QsaArgs {
     uint pos0;        // the window's first cell (relative to the sequence)
     uint pos_base;    // absolute position of cell 0 (RoPE)
@@ -185,12 +206,27 @@ kernel void qsa_prep(device const float* qfull [[buffer(0)]], device const float
     if (r < QH) {
         const float x = qfull[(t * QH + r) * 2 * QD + tid];
         const float o = norm_rope(x, 0.0f, qn, row, part, tid, sg, lane, QD, a.eps, cs, absp, true, mt);
-        qcur[(t * QH + r) * QD + tid] = o;
+        qcur[(t * QH + r) * QD + tid] = qsa_kv4 ? qsa_fwht(o,row,tid) : o;
     } else if (r < QH + 2 * QKV) {
         const bool isv = r >= QH + QKV;
         const int h = r - QH - (isv ? QKV : 0);
         float x = (isv ? vcur : kcur)[(t * QKV + h) * QD + tid];
         if (!isv) x = norm_rope(x, 0.0f, kn, row, part, tid, sg, lane, QD, a.eps, cs, absp, true, mt);
+        if(qsa_kv4){
+            x=qsa_fwht(x,row,tid);
+            float m=x;
+            for(ushort off=16;off>0;off/=2){
+                float y=simd_shuffle_xor(m,off);
+                if(abs(y)>abs(m)||(abs(y)==abs(m)&&y>m))m=y;
+            }
+            float d=m/-8.0f,inv=d!=0?1.0f/d:0;
+            uint q=uint(clamp(int(x*inv+8.5f),0,15));
+            uint hi=simd_shuffle_xor(q,ushort(16));
+            device uchar* b=(device uchar*)(isv?vqr:kqr)+(ulong(cell)*QKV+uint(h))*144+uint(sg)*18;
+            if(lane==0){ushort bits=as_type<ushort>(half(d));b[0]=uchar(bits);b[1]=uchar(bits>>8);}
+            if(lane<16)b[2+lane]=uchar(q|(hi<<4));
+            return;
+        }
         // int8 with an fp16 scale per 64 values: groups = simdgroup pairs (64 threads)
         float m = simd_max(fabs(x));
         if (lane == 0) amax[sg] = m;
@@ -363,10 +399,10 @@ kernel void qsa_attn(device const float* qcur [[buffer(0)]], device const char* 
     // scores: 12 x 64 dots of 256; simdgroup sg takes cells sg, sg + 8, ...; lanes split the 256 dims (8 each)
     for (int c = sg; c < nc; c += 8) {
         const uint rowi = uint(cid[c]) * QKV + uint(g);
-        device const char* kr = kq + rowi * QD;
+        device const char* kr = kq + (ulong)rowi * (qsa_kv4 ? 144 : QD);
         float kv[8];
-        const float scl = float(ksc[rowi * 4 + (lane >> 3)]);
-        for (int i = 0; i < 8; ++i) kv[i] = float(kr[lane * 8 + i]) * scl;
+        const float scl = qsa_kv4 ? 0.0f : float(ksc[rowi * 4 + (lane >> 3)]);
+        for (int i = 0; i < 8; ++i) kv[i] = qsa_kv4 ? qsa_q4_load(kr,lane*8+i) : float(kr[lane * 8 + i]) * scl;
         for (int h = 0; h < HPG; ++h) {
             float d = 0.0f;
             for (int i = 0; i < 8; ++i) d = fma(qs[h][lane * 8 + i], kv[i], d);
@@ -396,7 +432,7 @@ kernel void qsa_attn(device const float* qcur [[buffer(0)]], device const char* 
     for (int h = 0; h < HPG; ++h) acc[h] = 0.0f;
     for (int c = 0; c < nc; ++c) {
         const uint rowi = uint(cid[c]) * QKV + uint(g);
-        const float v = float(vq[rowi * QD + tid]) * float(vsc[rowi * 4 + (tid >> 6)]);
+        const float v = qsa_kv4 ? qsa_q4_load(vq+ulong(rowi)*144,tid) : float(vq[rowi * QD + tid]) * float(vsc[rowi * 4 + (tid >> 6)]);
         for (int h = 0; h < HPG; ++h) acc[h] = fma(s[h][c], v, acc[h]);
     }
     for (int h = 0; h < HPG; ++h) {
@@ -430,6 +466,7 @@ kernel void qsa_merge(device const float* part [[buffer(0)]], device const float
     // are NaN; a bare divide then writes a canonical qNaN into xp and from there into the residual stream.  Nothing
     // to attend to means zero, which is what the rest of the path assumes.  (L > 0 is false for NaN as well.)
     o = (L > 0.0f) ? o / L : 0.0f;
+    if(qsa_kv4)o=qsa_fwht(o,msum,tid);
     const float gate = qfull[(t * QH + h) * 2 * QD + QD + tid];
     const float y = o * (1.0f / (1.0f + exp(-gate)));
     // prepared planes (xprep layout) of the n = QH * QD vector

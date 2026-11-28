@@ -24,7 +24,8 @@ double median(std::vector<double> v) { std::sort(v.begin(), v.end()); return v[v
 int main(int argc, char** argv) {
     const bool bench = argc > 1 && std::string(argv[1]) == "--bench";
     std::setvbuf(stdout, nullptr, _IOLBF, 0);
-    const bool noflash = std::getenv("QSA_NOFLASH") != nullptr;
+    const bool q4 = std::getenv("QSA_KV4") != nullptr;
+    const bool noflash = q4 || std::getenv("QSA_NOFLASH") != nullptr;
     mtl::Context cx;
     const int lib = cx.compile({"qsa.metal", "qsa_prompt.metal"}, strata_metal::geo::prelude() + "#define NO_GGML_COMMON 1\n");
     std::printf("device %s\n", cx.device_name().c_str());
@@ -39,8 +40,10 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < ksc.bytes / 2; ++i) { ksc.as<uint16_t>()[i] = ref::f32_to_f16(0.004f + 0.004f * r.uni()); vsc.as<uint16_t>()[i] = ref::f32_to_f16(0.004f + 0.004f * r.uni()); }
     for (size_t i = 0; i < (size_t)T * QH * QD; ++i) qcur.as<float>()[i] = r.sym() * 3.0f;
     for (size_t i = 0; i < (size_t)T * QH * 2 * QD; ++i) qfull.as<float>()[i] = r.sym();
-    mtl::Pipeline pa = cx.pipeline(lib, "qsa_attn"), pm = cx.pipeline(lib, "qsa_merge"), pmm = cx.pipeline(lib, "qsa_attn_mm", mtl::Constants().b(7, coop_k4(cx)).i(8, std::getenv("QSA_STOP") ? std::atoi(std::getenv("QSA_STOP")) : 0)),
+    if (q4) for (auto* buf : {&kq, &vq}) { for (size_t i=0;i<(size_t)MAXC*QKV*QD/32;++i) { auto* b=buf->as<uint8_t>()+i*18; uint16_t d=ref::f32_to_f16(0.1f); b[0]=d&255; b[1]=d>>8; for(int j=2;j<18;++j)b[j]=r.next()&255; } }
+    mtl::Pipeline pa = cx.pipeline(lib, "qsa_attn", mtl::Constants().b(32,q4)), pm = cx.pipeline(lib, "qsa_merge", mtl::Constants().b(32,q4)), pmm = cx.pipeline(lib, "qsa_attn_mm", mtl::Constants().b(7, coop_k4(cx)).b(32,q4).i(8, std::getenv("QSA_STOP") ? std::atoi(std::getenv("QSA_STOP")) : 0)),
                   pq = cx.pipeline(lib, "qsa_q_f16"), pf = cx.pipeline(lib, "qsa_flash", mtl::Constants().b(7, coop_k4(cx)));
+    auto pmh = cx.pipeline(lib, "qsa_merge_h", mtl::Constants().b(32,q4));
     mtl::Buffer xf = cx.alloc(2 * (size_t)T * QH * QD);
     std::printf("pipelines: qsa_attn_mm max threads %d, tg mem %d; qsa_flash max threads %d, tg mem %d\n", pmm.max_threads,
                 pmm.static_tg_mem, pf.max_threads, pf.static_tg_mem);
@@ -96,9 +99,10 @@ int main(int argc, char** argv) {
             std::printf("debug pos0 %u: %zu of %zu partial floats written (%zu inf); t5 h0: m %g l %g acc %g %g %g %g\n", pos0,
                         written, (size_t)T * NCH * QH * (QD + 2), nonfinite, q[QD], q[QD + 1], q[0], q[1], q[2], q[3]);
         }
+        if(q4) cx.run({D(pmh, {mtl::Arg::B(part), mtl::Arg::B(qfull), mtl::Arg::B(xf), mtl::Arg::V(a)}, QH,T,1,256)});
         double se = 0, sr = 0;
         for (size_t i = 0; i < (size_t)T * QH * QD; ++i) {
-            const double e = xb.as<float>()[i] - xa.as<float>()[i];
+            const double e = (q4 ? ref::f16_to_f32(xf.as<uint16_t>()[i]) : xb.as<float>()[i]) - xa.as<float>()[i];
             se += e * e;
             sr += (double)xa.as<float>()[i] * xa.as<float>()[i];
         }

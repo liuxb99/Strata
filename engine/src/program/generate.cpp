@@ -13999,7 +13999,9 @@ int main(int argc, char** argv) {
             if (!config_fp) {
                 strata::core::SessionConfig c;
                 c.engine_version = STRATA_VERSION;
-#if defined(STRATA_USE_HIP)
+#if defined(STRATA_GPU_METAL)
+                c.backend = "metal";
+#elif defined(STRATA_USE_HIP)
                 c.backend = "hip";
 #else
                 c.backend = "cuda";
@@ -14010,6 +14012,9 @@ int main(int argc, char** argv) {
                 c.mtp_window = o.mtp.empty() ? -1 : o.mtp_window;
                 const char* rot = std::getenv("STRATA_KV_ROT");
                 c.kv_rot = rot != nullptr && rot[0] == '1';
+#if defined(STRATA_GPU_METAL)
+                c.kv_rot = strata::core::qsa_kv_q4() && std::getenv("STRATA_METAL_EXPERIMENTAL_KV4") != nullptr;
+#endif
                 c.rope = {(int64_t) rope_cfg.type, rope_cfg.freq_base, rope_cfg.factor, rope_cfg.freq_scale(),
                           rope_cfg.orig_ctx, rope_cfg.ext_factor, rope_cfg.attn_factor, rope_cfg.beta_fast,
                           rope_cfg.beta_slow};

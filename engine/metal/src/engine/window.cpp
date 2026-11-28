@@ -1,3 +1,4 @@
+#include "kv_layout.h"
 // metal/src/engine/window.cpp - the decode window on Metal: Verifier::init/run/commit's Metal side (the one backend
 // hook, src/core/verify.cpp under STRATA_GPU_METAL).  Everything above it - the decode loop, MTP control, the serve
 // protocol, the PLE table reads, the file tier - is the shared host code.
@@ -451,6 +452,8 @@ private:
     bool bigs_ok_ = false;
     std::vector<mtl::Buffer> gstBig_, hbBig_, kqBig_, vqBig_, kscBig_, vscBig_, tailBig_, deadBig_, pooledBig_;
     mtl::Buffer pleBig_, rinfo_;
+    // Keep INT8 until every dispatch and session consumer supports Q4.
+    const strata::metal::KvLayout kv_layout_{G_QKV,G_QD,strata::core::qsa_kv_q4() && std::getenv("STRATA_METAL_EXPERIMENTAL_KV4") != nullptr};
     size_t st_gst_ = 0, st_hist_ = 0, st_kq_ = 0, st_sc_ = 0, st_tail_ = 0, st_dead_ = 0, st_pooled_ = 0, st_ple_ = 0;   // bytes between sets
     // --vision: the slots' own M-RoPE tables side by side (set idx at idx * st_mrope_), so a batch row rotates by its own
     // slot's table (rinfo_ row word 3: its offset in ints); allocated with the slots, only when the table is set
@@ -662,7 +665,8 @@ private:
         const int32_t* src = live != nullptr && live->mrope.bytes > 0 ? live->mrope.as<int32_t>() : g_mrope_host;
         if (b > a) std::memcpy(mrope_.as<int32_t>() + a * 3, src + a * 3, (size_t) (b - a) * 12);
     }
-    mtl::Constants qsa_c() const { return mrope_on() ? mtl::Constants().b(24, true) : mtl::Constants(); }
+    mtl::Constants kv_c(mtl::Constants c = {}) const { return kv_layout_.q4 ? c.b(32,true) : c; }
+    mtl::Constants qsa_c() const { return kv_c(mrope_on() ? mtl::Constants().b(24, true) : mtl::Constants()); }
     std::string qsa_k() const { return mrope_on() ? "qsa_prep#mrope" : "qsa_prep"; }
     int m5_layout_ = -1;   // the M5's matmul2d layout (coop_k4), asked once: the M4's tiles differ
     bool m5_layout() { if (m5_layout_ < 0) m5_layout_ = coop_k4() ? 1 : 0; return m5_layout_ == 1; }
@@ -819,8 +823,8 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
     bigs_ok_ = g_slot_cap > 0;
     const size_t NSET = 1 + (size_t) std::max(0, g_slot_cap);
     auto R256 = [](size_t b) { return (b + 255) / 256 * 256; };
-    st_gst_ = R256(GST_B); st_hist_ = R256(HIST_B); st_kq_ = R256((size_t) MAXC * G_QKV * G_QD);
-    st_sc_ = R256(2 * (size_t) MAXC * G_QKV * 4); st_tail_ = R256(TAIL_B); st_dead_ = R256(DEAD_B);
+    st_gst_ = R256(GST_B); st_hist_ = R256(HIST_B); st_kq_ = R256(kv_layout_.payload(MAXC));
+    st_sc_ = R256(kv_layout_.scale_buffer(MAXC)); st_tail_ = R256(TAIL_B); st_dead_ = R256(DEAD_B);
     st_pooled_ = R256(4 * (size_t) MB * G_ID); st_ple_ = R256(PLEH_B);
     // the set-0 view of a new buffer of `bytes` per set (or a plain buffer when there are no batch slots)
     auto SV = [&](std::vector<mtl::Buffer>& bigs, size_t bytes, size_t stride, size_t per = 1, size_t which = 0) {
@@ -910,10 +914,10 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
             ghist_[0].push_back(SV(hbBig_, HIST_B, st_hist_, 2, 0));   // [set][parity]: the two parities side by side
             ghist_[1].push_back(SV(hbBig_, HIST_B, st_hist_, 2, 1));
         } else {
-            kq_.push_back(SV(kqBig_, (size_t) MAXC * G_QKV * G_QD, st_kq_));
-            vq_.push_back(SV(vqBig_, (size_t) MAXC * G_QKV * G_QD, st_kq_));
-            ksc_.push_back(SV(kscBig_, 2 * (size_t) MAXC * G_QKV * 4, st_sc_));
-            vsc_.push_back(SV(vscBig_, 2 * (size_t) MAXC * G_QKV * 4, st_sc_));
+            kq_.push_back(SV(kqBig_, kv_layout_.payload(MAXC), st_kq_));
+            vq_.push_back(SV(vqBig_, kv_layout_.payload(MAXC), st_kq_));
+            ksc_.push_back(SV(kscBig_, kv_layout_.scale_buffer(MAXC), st_sc_));
+            vsc_.push_back(SV(vscBig_, kv_layout_.scale_buffer(MAXC), st_sc_));
             tail_.push_back(SV(tailBig_, TAIL_B, st_tail_));
             dead_.push_back(SV(deadBig_, DEAD_B, st_dead_));
             pooled_.push_back(SV(pooledBig_, 4 * (size_t) MB * G_ID, st_pooled_));
@@ -1225,7 +1229,7 @@ void Window::layer(std::vector<mtl::Dispatch>& ds, int l, int ntok, int64_t pos0
         const mtl::Buffer& PL = rw ? pooledBig_[(size_t) qi] : pooled_[(size_t) qi];
         // (pictures in batch slots: each row reads its own slot's M-RoPE table in mropeBig_)
         const mtl::Constants rcm = mrope_on() ? mtl::Constants().b(30, true).b(24, true) : rc;
-        d.p = rw ? P(lqsa_, "qsa_prep", rcm, mrope_on() ? "qsa_prep#rows#mrope" : "qsa_prep#rows")
+        d.p = rw ? P(lqsa_, "qsa_prep", kv_c(rcm), mrope_on() ? "qsa_prep#rows#mrope" : "qsa_prep#rows")
                  : P(lqsa_, "qsa_prep", qsa_c(), qsa_k());
         d.args = {mtl::Arg::B(qfull_), mtl::Arg::B(kcur_), mtl::Arg::B(vcur_), mtl::Arg::B(iqr_), mtl::Arg::B(ikr_),
                   mtl::Arg::B(W_, T(b + "attn_q_norm.weight").offset), mtl::Arg::B(W_, T(b + "attn_k_norm.weight").offset),
@@ -1248,7 +1252,7 @@ void Window::layer(std::vector<mtl::Dispatch>& ds, int l, int ntok, int64_t pos0
         s.grid[0] = (uint32_t) (((pos0 + ntok) / 4 + 1 + 7) / 8);
         s.grid[1] = ntok;
         s.tg[0] = 256;
-        const bool sel = !(fuse_ && pos0 + ntok <= G_BUD);
+        const bool sel = kv_layout_.q4 || !(fuse_ && pos0 + ntok <= G_BUD);
         if (sel) {
             push(ds, s);
             if (rec_) rec_->push_back({(int) ds.size() - 1, 2});
@@ -1264,7 +1268,7 @@ void Window::layer(std::vector<mtl::Dispatch>& ds, int l, int ntok, int64_t pos0
             if (rec_) rec_->push_back({(int) ds.size() - 1, 0});
         }
         mtl::Dispatch at;
-        at.p = rw ? P(lqsa_, "qsa_attn", rc, "qsa_attn#rows") : P(lqsa_, "qsa_attn", {}, "qsa_attn");
+        at.p = rw ? P(lqsa_, "qsa_attn", kv_c(rc), "qsa_attn#rows") : P(lqsa_, "qsa_attn", kv_c(), "qsa_attn");
         at.args = {mtl::Arg::B(qcur_), mtl::Arg::B(KQ), mtl::Arg::B(VQ), mtl::Arg::B(KS),
                    mtl::Arg::B(VS), mtl::Arg::B(qids_), mtl::Arg::B(part_), mtl::Arg::V(a)};
         if (rw) at.args.push_back(mtl::Arg::B(rinfo_));
@@ -1275,7 +1279,7 @@ void Window::layer(std::vector<mtl::Dispatch>& ds, int l, int ntok, int64_t pos0
         push(ds, at);
         if (rec_) rec_->push_back({(int) ds.size() - 1, 0});
         mtl::Dispatch m;
-        m.p = rw ? P(lqsa_, "qsa_merge", rc, "qsa_merge#rows") : P(lqsa_, "qsa_merge", x16c(), x16k("qsa_merge"));
+        m.p = rw ? P(lqsa_, "qsa_merge", kv_c(rc), "qsa_merge#rows") : P(lqsa_, "qsa_merge", kv_c(x16c()), x16k("qsa_merge"));
         QsaArgs am = a;
         am.n_tok = MAXT;   // the plane stride
         m.args = {mtl::Arg::B(part_), mtl::Arg::B(qfull_), mtl::Arg::B(XQ_.b), mtl::Arg::V(am)};
@@ -1513,7 +1517,7 @@ bool Window::run(int Tn, const int32_t* tokens, int64_t pos0, bool head, int32_t
         if (!main_ss_->ple.table->gather_batch(rows, (size_t) Tn, emb_.as<float>(), err)) return false;
     }
     tp_pre_ = now_ms();
-    const bool sel = !(fuse_ && pos0 + Tn <= G_BUD);
+    const bool sel = kv_layout_.q4 || !(fuse_ && pos0 + Tn <= G_BUD);
     if (sel) qdirty_ = true;
     else if (qdirty_) {
         for (int t = 0; t < MAXT; ++t)
@@ -2181,10 +2185,10 @@ void Window::alloc_set(SeqSet& o, bool real, int idx) {
             o.gh1.push_back(view_of(hbBig_[i], ((size_t) idx * 2 + 1) * st_hist_, HIST_B));
         }
         for (size_t j = 0; j < kq_.size(); ++j) {
-            o.kq.push_back(view_of(kqBig_[j], (size_t) idx * st_kq_, MAXC * G_QKV * G_QD));
-            o.vq.push_back(view_of(vqBig_[j], (size_t) idx * st_kq_, MAXC * G_QKV * G_QD));
-            o.ksc.push_back(view_of(kscBig_[j], (size_t) idx * st_sc_, 2 * MAXC * G_QKV * 4));
-            o.vsc.push_back(view_of(vscBig_[j], (size_t) idx * st_sc_, 2 * MAXC * G_QKV * 4));
+            o.kq.push_back(view_of(kqBig_[j], (size_t) idx * st_kq_, kv_layout_.payload(MAXC)));
+            o.vq.push_back(view_of(vqBig_[j], (size_t) idx * st_kq_, kv_layout_.payload(MAXC)));
+            o.ksc.push_back(view_of(kscBig_[j], (size_t) idx * st_sc_, kv_layout_.scale_buffer(MAXC)));
+            o.vsc.push_back(view_of(vscBig_[j], (size_t) idx * st_sc_, kv_layout_.scale_buffer(MAXC)));
             o.tail.push_back(view_of(tailBig_[j], (size_t) idx * st_tail_, TAIL_B));
             o.dead.push_back(view_of(deadBig_[j], (size_t) idx * st_dead_, DEAD_B));
             o.pooled.push_back(view_of(pooledBig_[j], (size_t) idx * st_pooled_, 4 * MB * G_ID));
@@ -2200,10 +2204,10 @@ void Window::alloc_set(SeqSet& o, bool real, int idx) {
         o.gh1.push_back(A(HIST_B));
     }
     for (size_t j = 0; j < kq_.size(); ++j) {
-        o.kq.push_back(A(MAXC * G_QKV * G_QD));
-        o.vq.push_back(A(MAXC * G_QKV * G_QD));
-        o.ksc.push_back(A(2 * MAXC * 2 * 4));
-        o.vsc.push_back(A(2 * MAXC * 2 * 4));
+        o.kq.push_back(A(kv_layout_.payload(MAXC)));
+        o.vq.push_back(A(kv_layout_.payload(MAXC)));
+        o.ksc.push_back(A(kv_layout_.scale_buffer(MAXC)));
+        o.vsc.push_back(A(kv_layout_.scale_buffer(MAXC)));
         o.tail.push_back(A(TAIL_B));
         o.dead.push_back(A(DEAD_B));
         o.pooled.push_back(A(4 * MB * G_ID));
@@ -2302,10 +2306,10 @@ bool Window::slot_copy(bool into_slot, int b, int64_t upto, bool kv_only, std::s
     }
     }
     for (size_t j = 0; j < kq_.size(); ++j) {
-        cp(kq_[j], o.kq[j], cells * G_QKV * G_QD);
-        cp(vq_[j], o.vq[j], cells * G_QKV * G_QD);
-        cp(ksc_[j], o.ksc[j], cells * G_QKV * 8);
-        cp(vsc_[j], o.vsc[j], cells * G_QKV * 8);
+        cp(kq_[j], o.kq[j], kv_layout_.payload(cells));
+        cp(vq_[j], o.vq[j], kv_layout_.payload(cells));
+        if (!kv_layout_.q4) cp(ksc_[j], o.ksc[j], kv_layout_.scales(cells));
+        if (!kv_layout_.q4) cp(vsc_[j], o.vsc[j], kv_layout_.scales(cells));
         cp(pooled_[j], o.pooled[j], ((cells + 3) / 4 + 2) * G_ID * 4);
         if (kv_only) continue;
         cp(tail_[j], o.tail[j], tail_[j].bytes);
@@ -2322,11 +2326,12 @@ namespace { strata::core::QsaState* g_draft_state = nullptr; }   // the drafter'
 
 static void bind_qsa(strata::core::QsaState& st, const mtl::Buffer& kq, const mtl::Buffer& vq, const mtl::Buffer& ksc,
                      const mtl::Buffer& vsc, const mtl::Buffer* pooled, const mtl::Buffer* tail, const mtl::Buffer* dead,
-                     int64_t cells) {
+                     int64_t cells, bool q4) {
     const int64_t page = strata::kernels::qsa_real_shapes().page_size;
-    st.kv_int8 = true; st.kv_q4 = false; st.kv_hybrid = false; st.kv_rot = false;
-    st.k_q = (int8_t*) kq.ptr; st.v_q = (int8_t*) vq.ptr;
-    st.k_scale = (uint16_t*) ksc.ptr; st.v_scale = (uint16_t*) vsc.ptr;
+    st.kv_int8 = !q4; st.kv_q4 = q4; st.kv_hybrid = false; st.kv_rot = q4;
+    st.k_q4 = q4 ? (uint8_t*) kq.ptr : nullptr; st.v_q4 = q4 ? (uint8_t*) vq.ptr : nullptr;
+    st.k_q = q4 ? nullptr : (int8_t*) kq.ptr; st.v_q = q4 ? nullptr : (int8_t*) vq.ptr;
+    st.k_scale = q4 ? nullptr : (uint16_t*) ksc.ptr; st.v_scale = q4 ? nullptr : (uint16_t*) vsc.ptr;
     st.k_pool = nullptr; st.v_pool = nullptr;
     st.kv_mode = 0;
     st.n_pages = cells / page; st.n_slots = st.n_pages;
@@ -2342,13 +2347,13 @@ void Window::bind_session(strata::core::SessionState& ss) {
     if (n != (int64_t) kq_.size() || o != 0) return;   // a carved session: not this window's whole model
     for (int64_t j = 0; j < n; ++j)
         bind_qsa(ss.qsa_states[(size_t) (o + j)], kq_[(size_t) j], vq_[(size_t) j], ksc_[(size_t) j], vsc_[(size_t) j],
-                 &pooled_[(size_t) j], &tail_[(size_t) j], &dead_[(size_t) j], max_cells_);
+                 &pooled_[(size_t) j], &tail_[(size_t) j], &dead_[(size_t) j], max_cells_, kv_layout_.q4);
 }
 
 void Window::bind_draft(strata::core::QsaState& st) {
     if (mkq_.empty()) return;
     // the draft layer has no indexer (the snapshot saves no pooled rows for it); its tail/dead ring is not part of the image
-    bind_qsa(st, mkq_[0], mvq_[0], mksc_[0], mvsc_[0], nullptr, nullptr, nullptr, max_cells_);
+    bind_qsa(st, mkq_[0], mvq_[0], mksc_[0], mvsc_[0], nullptr, nullptr, nullptr, max_cells_, kv_layout_.q4);
 }
 
 bool Window::checkpoint_save(strata::core::ConversationCheckpoint& c, std::string& err) {
@@ -2563,8 +2568,8 @@ bool Window::mtp_load(const std::string& gguf_path, int max_t, std::string& err)
         return x;
     };
     XEn_ = act(N); XHn_ = act(N);
-    mkq_.push_back(A((size_t) MAXC * G_QKV * G_QD)); mvq_.push_back(A((size_t) MAXC * G_QKV * G_QD));
-    mksc_.push_back(A(2 * (size_t) MAXC * G_QKV * 4)); mvsc_.push_back(A(2 * (size_t) MAXC * G_QKV * 4));
+    mkq_.push_back(A(kv_layout_.payload(MAXC))); mvq_.push_back(A(kv_layout_.payload(MAXC)));
+    mksc_.push_back(A(kv_layout_.scale_buffer(MAXC))); mvsc_.push_back(A(kv_layout_.scale_buffer(MAXC)));
     mtail_.push_back(A(TAIL_B)); mdead_.push_back(A(DEAD_B)); mpooled_.push_back(A(4 * (size_t) MB * G_ID));
     {
         std::string vp;
@@ -2773,13 +2778,13 @@ void Window::mtp_encode(std::vector<mtl::Dispatch>& ds, const mtl::Buffer& srcR,
         const int64_t first = std::max<int64_t>(0, cell0 - 2050);
         for (int64_t c = first; c <= cell0; ++c) ids[c - first] = (int) c;
         mtl::Dispatch at;
-        at.p = P(lqsa_, "qsa_attn", {}, "qsa_attn");
+        at.p = P(lqsa_, "qsa_attn", kv_c(), "qsa_attn");
         at.args = {mtl::Arg::B(qcur_), mtl::Arg::B(mkq_[0]), mtl::Arg::B(mvq_[0]), mtl::Arg::B(mksc_[0]), mtl::Arg::B(mvsc_[0]),
                    mtl::Arg::B(mqids_, (size_t) slot * G_BUD * 4), mtl::Arg::B(part_), mtl::Arg::V(qa)};
         at.grid[0] = G_QCHUNKS; at.grid[1] = G_QKV; at.grid[2] = 1; at.tg[0] = 256;
         push(ds, at);
         mtl::Dispatch m;
-        m.p = P(lqsa_, "qsa_merge", {}, "qsa_merge");
+        m.p = P(lqsa_, "qsa_merge", kv_c(), "qsa_merge");
         QsaArgs am = qa;
         am.n_tok = MAXT;
         m.args = {mtl::Arg::B(part_), mtl::Arg::B(qfull_), mtl::Arg::B(XQ_.b), mtl::Arg::V(am)};
@@ -3063,7 +3068,7 @@ bool Window::prompt_gemm_init(std::string& err) {
     p.gu_v3 = p.dn_v3 = eg ? std::string(eg) == "v3" : p.k4;
     if (T("blk.0.ffn_gate_exps.weight").type >= 144) p.gu_v3 = p.dn_v3 = false;   // the trellis experts have the v2 kernels only
     const char* eq = std::getenv("STRATA_METAL_PROMPT_QSA");       // v1 | flash (default: flash with the M5's layout)
-    p.flash = eq ? std::string(eq) == "flash" : p.k4;
+    p.flash = !kv_layout_.q4 && (eq ? std::string(eq) == "flash" : p.k4);
     const size_t MT = (size_t) C;
     p.maxrows = C * TOPK + nexp_ * p.TM;
     p.nblk_max = (C * TOPK + 1023) / 1024;
@@ -3296,11 +3301,11 @@ bool Window::prompt_chunk(const int32_t* tokens, int Tn, int64_t pos0, std::stri
                 for (int t0 = 0; t0 < T; t0 += p.QS) {
                     const int ns = std::min(p.QS, T - t0);
                     QsaArgs as{(uint32_t) (pos0 + t0), 0, (uint32_t) max_cells_, (uint32_t) ns, eps_};
-                    D(PP(p.lqsa, "qsa_attn"), {mtl::Arg::B(p.qcur, (size_t) t0 * G_QOUT * 4), mtl::Arg::B(kq_[(size_t) qi]),
+                    D(PP(p.lqsa, "qsa_attn", kv_c()), {mtl::Arg::B(p.qcur, (size_t) t0 * G_QOUT * 4), mtl::Arg::B(kq_[(size_t) qi]),
                                                mtl::Arg::B(vq_[(size_t) qi]), mtl::Arg::B(ksc_[(size_t) qi]), mtl::Arg::B(vsc_[(size_t) qi]),
                                                mtl::Arg::B(p.qids, (size_t) t0 * G_BUD * 4), mtl::Arg::B(p.part), mtl::Arg::V(as)},
                       G_QCHUNKS, G_QKV, 256, (uint32_t) ns);
-                    D(PP(p.lqsa, "qsa_merge"), {mtl::Arg::B(p.part), mtl::Arg::B(p.qfull, (size_t) t0 * G_QFULL * 4),
+                    D(PP(p.lqsa, "qsa_merge", kv_c()), {mtl::Arg::B(p.part), mtl::Arg::B(p.qfull, (size_t) t0 * G_QFULL * 4),
                                                 mtl::Arg::B(p.XQ, (size_t) t0 * G_QOUT * 4), mtl::Arg::V(as)}, G_QH, ns, 256);
                 }
                 act16(p.XQ, p.xqh, (size_t) T * G_QOUT);
