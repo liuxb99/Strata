@@ -97,7 +97,9 @@ kernel void gdn_step_t(device float* state [[buffer(0)]], device float* hist [[b
     float st[RPT];
     for (int r = 0; r < RPT; ++r) st[r] = state[((i0 + r) * hv + h) * S + j];
 
-    const int commit_at = a.commit == 1u ? GDN_NTOK : (a.commit >> 8) ? int(a.commit & 0xFFu) : 0;
+    // Grouped prefix mode: host supplies accepted count in the first row metadata.
+    const int commit_at = gdn_rows && a.commit == 0x200u ? int(rinfo[8 + 4 * row0 + 3]) :
+        a.commit == 1u ? GDN_NTOK : (a.commit >> 8) ? int(a.commit & 0xFFu) : 0;
     for (int t = 0; t < GDN_NTOK; ++t) {
         // conv + SiLU
         const int tr = t + row0;
