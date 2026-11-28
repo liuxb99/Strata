@@ -286,6 +286,8 @@ public:
     }
     // one window of S one-token rows, row t = slot rows[t] at position pos[t]: each runs and commits in its own state
     bool run_slots(const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err);
+    // Serial reference primitive: verify a window and commit a known prefix before switching slots.
+    bool run_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, int keep, int32_t* out, std::string& err);
     // slot b's state <-> the main one (the GPU is idle between windows): the running state and the first `upto` cells of K/V
     bool slot_copy(bool into_slot, int b, int64_t upto, bool kv_only, std::string& err);
     void activate(int set);
@@ -2282,6 +2284,25 @@ bool Window::run_slots(const int* rows, int S, const int32_t* tokens, const int6
         // a one-token window commits its row in its own step; commit(1) adds the PLE history and the session's token pair,
         // which read buffers the next window rewrites
         ok = run(1, tokens + t, pos[t], true, out + t, err) && commit(1, err);
+    }
+    activate(0);
+    return ok;
+}
+
+bool Window::run_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, int keep, int32_t* out, std::string& err) {
+    if (slot < 0 || slot >= n_slots() || !tokens || !out || n < 1 || n > MAXT || n > max_t_ ||
+        keep < 1 || keep > n || pos < 0 || pos >= max_cells_ - n - 1) {
+        err = "metal window: invalid serial slot prefix"; return false;
+    }
+    activate(slot + 1);
+    const bool ok = run(n, tokens, pos, true, out, err) && commit(keep, err);
+    // Fold while the shared window scratch still belongs to this slot.
+    if (ok && pend_fold_ > 0) {
+        std::vector<mtl::Dispatch> ds;
+        nb_ = false;
+        fold(ds, pend_fold_, 1 - hp_);
+        cx_->run_graph(ds);
+        pend_fold_ = 0;
     }
     activate(0);
     return ok;
