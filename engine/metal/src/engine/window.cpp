@@ -309,6 +309,7 @@ public:
     bool df2_context_ptr(const float* taps, int64_t n, int64_t pos0, std::string& err);
     bool df2_prepare(std::string& err);
     bool df2_select_lane(int lane, std::string& err);
+    bool df2_copy_lane(int src, int dst, std::string& err);
     void df2_set_cap(int n);
     void df2_set_floor(int64_t pos);
     int64_t df2_restore_lineage(const std::vector<int32_t>& cur_hist, int64_t cur_hi, const int32_t* ids, int64_t resume, std::string& err);

@@ -889,6 +889,23 @@ bool Window::df2_select_lane(int lane, std::string& err) {
     return true;
 }
 
+bool Window::df2_copy_lane(int src, int dst, std::string& err) {
+    if (src == dst) return df2_select_lane(src, err);
+    if (!df2_select_lane(src, err) || !df2_select_lane(dst, err)) return false;
+    Df2& d = *df2_;
+    const auto& p = d.parked[src];
+    auto copy = [&](mtl::Buffer& to, const mtl::Buffer& from) {
+        if (!to.handle || !from.handle || to.bytes != from.bytes || !to.as<uint8_t>() || !from.as<uint8_t>()) return false;
+        std::memcpy(to.as<uint8_t>(), from.as<uint8_t>(), to.bytes); return true;
+    };
+    for (int l = 0; l < d.L; ++l) {
+        if (!copy(d.kring[l], p.kring[l]) || !copy(d.vring[l], p.vring[l])) { err = "dflash2: ring copy failed"; return false; }
+    }
+    if (!copy(d.rowlog, p.rowlog)) { err = "dflash2: row log copy failed"; return false; }
+    d.floor = p.floor;
+    return true;
+}
+
 bool Window::df2_prepare(std::string& err) {
     if (df2_ == nullptr || !df2_->bound) { err = "dflash2: not bound"; return false; }
     Df2& d = *df2_;
@@ -1205,6 +1222,16 @@ uint64_t Dflash2Drafter::ring_stash_bytes() const { return 0; }
 
 // DFlash2 for the --batch slots (f-0291-df2-mgpu: a drafter per slot, cloned from the parent, with split launch / finish and deferred rows) is a CUDA / HIP
 // feature (a layer split); Metal has one card and no batch slot drafts (generate.cpp does not ask for them on Metal).  The calls answer plainly.
+bool Dflash2Drafter::copy_state_from(Dflash2Drafter& src, std::string& err) {
+    if (&src == this) return true;
+    auto* w = strata::metal_engine::g_window;
+    if (!w || !bound_ || !src.bound_ || src.metal_pending_ || metal_pending_) { err = "dflash2: invalid lane transfer"; return false; }
+    if (!src.catch_up(src.deferred_hi(), err)) return false;
+    if (!w->df2_copy_lane(src.metal_lane_ + 1, metal_lane_ + 1, err)) return false;
+    copy_log_state_from(src); have_ctx_ = src.have_ctx_; clear_deferred();
+    return true;
+}
+
 bool Dflash2Drafter::clone_alloc(const Dflash2Drafter& parent, std::string& err) {
     if (parent.taps_.empty()) { err = "dflash2: parent not loaded"; return false; }
     device_ = parent.device_; taps_ = parent.taps_; N_ = parent.N_; mask_token_ = parent.mask_token_;
