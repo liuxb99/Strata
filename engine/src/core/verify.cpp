@@ -5373,9 +5373,26 @@ bool Verifier::run_serial_slot_prefix(int slot, int n, const int32_t* tokens, in
                                       const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err) {
 #if defined(STRATA_GPU_METAL)
     if (!metal_ || slot < 0 || (size_t) slot >= slots_.size()) { err = "verify: invalid serial Metal slot"; return false; }
-    last_batch_ = false;
-    last_t_ = 0;
-    const bool ok = strata::metal_engine::window_run_slot_prefix(metal_, slot, n, tokens, pos, accept, out, err);
+    if (n < 1 || n > (int) strata::kernels::kVerifyMaxT) { err = "verify: invalid serial prefix size"; return false; }
+    last_batch_ = true;
+    last_t_ = n;
+    for (int t = 0; t < n; ++t) { last_rows_[t] = slot; last_tokens_[t] = tokens[t]; last_pos_b_[t] = pos + t; }
+    const auto checked_accept = [&](const int32_t*, int count) -> int {
+        note_nonfinite(count, last_pos_b_);
+        const uint32_t scan = nan_guard_on() && last_stage() ? metal_scan_rows(metal_, count, n_vocab_) : 0u;
+        metal_fold_nf(nf_mask_, scan, count, last_pos_b_, 0, nf_mask_, nf_row_, nf_pos_);
+        if (nf_mask_) { err = "verify: nonfinite serial prefix"; return 0; }
+        std::vector<int32_t> hrows;
+        for (int t = 0; t < count; ++t) {
+            strata::kernels::SamplerParams sp;
+            const int32_t* hist = nullptr;
+            int hlen = 0;
+            const int r = slot_row_draw(count, t, sp, hist, hlen, hrows, err);
+            if (r < 0 || (r > 0 && !strata::metal_engine::window_sample_slot_row(metal_, t, sp, hist, hlen, &out[t], err))) return 0;
+        }
+        return accept(out, count);
+    };
+    const bool ok = strata::metal_engine::window_run_slot_prefix(metal_, slot, n, tokens, pos, checked_accept, out, err);
     if (ok) { progress_at("decode"); progress_beat(); }
     return ok;
 #else

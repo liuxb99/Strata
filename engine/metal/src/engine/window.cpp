@@ -2300,7 +2300,7 @@ bool Window::run_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos
     bool ok = run(n, tokens, pos, true, out, err);
     if (ok) {
         const int keep = accept(out, n);
-        if (keep < 1 || keep > n) { err = "metal window: invalid accepted prefix; slot requires reset"; ok = false; }
+        if (keep < 1 || keep > n) { if (err.empty()) err = "metal window: invalid accepted prefix; slot requires reset"; ok = false; }
         else ok = commit(keep, err);
     }
     // Fold while the shared window scratch still belongs to this slot.
