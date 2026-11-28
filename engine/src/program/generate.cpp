@@ -18426,7 +18426,7 @@ int main(int argc, char** argv) {
                     const std::string pr = stage_verifier(k).profile_report();
                     if (!pr.empty()) std::fprintf(stderr, "strata batch GPU stages, stage %d (ms/window):%s\n", k + 1, pr.c_str());
                 }
-                bt_windows = bt_rows = bt_tokens = bt_accepted = 0;
+                bt_windows = bt_rows = bt_tokens = bt_accepted = bt_offered = 0;
                 bt_lk_windows = bt_lk_drafts = bt_lk_ok = 0;
                 bt_rd_rows = bt_rd_turns = bt_rd_ahead = 0;
                 // (not while a prompt is read in a request: its windows ran beside it, and the watchdog stays on for
