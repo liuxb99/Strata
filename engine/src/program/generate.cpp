@@ -17248,6 +17248,7 @@ int main(int argc, char** argv) {
             serial_prefix = batch_mtp && o.batch == 2;
 #endif
             std::vector<int> serial_keep(bs.size(), 0);
+            std::vector<std::vector<float>> serial_taps(bs.size());
             bool verified = true;
             if (serial_prefix) {
                 for (int a = 0; a < A && verified; ++a) {
@@ -17260,6 +17261,12 @@ int main(int argc, char** argv) {
                                sl.produced + kp + 1 <= strata::core::slot_cap(sl.max_new, sl.hold) && sl.p + kp + 2 <= o.max_context) ++kp;
                         return serial_keep[b] = kp;
                     }, outb + i, err);
+                    if (verified && batch_df2) {
+                        const size_t count = (size_t) serial_keep[b] * ver.tap_total() * g.n_embd;
+                        const float* taps = ver.tap_dev();
+                        if (!taps || !count) { err = "Metal serial verifier missing taps"; verified = false; }
+                        else serial_taps[b].assign(taps, taps + count);
+                    }
                 }
             } else verified = ver.run_slot_rows(rows, S, tok, pos, win_pool_fn, win_pool_user, outb, err);
             if (!verified || drive.d.failed) {
@@ -17382,7 +17389,9 @@ int main(int argc, char** argv) {
                             return false;
                         }
                         d.clear_deferred();
-                        if (!ver.gather_taps(d.landing(), d.device(), first[t], kp, 0, d.stream(), err) ||
+                        const bool taps_ok = serial_prefix ? (std::copy(serial_taps[b].begin(), serial_taps[b].end(), d.landing()), true)
+                            : ver.gather_taps(d.landing(), d.device(), first[t], kp, 0, d.stream(), err);
+                        if (!taps_ok ||
                             !d.draft_launch(d.landing(), kp, pos[first[t]], outb[first[t] + kp - 1], err)) {
                             std::printf("ERR batch DFlash2 slot %d: %s\n", b, err.c_str());
                             return false;
@@ -17392,7 +17401,7 @@ int main(int argc, char** argv) {
                     } else {
                         // no spare row for the slot: no draft, no drafter work; the rows' taps wait on the host until spare rows return
                         float* dst = d.defer_rows(pos[first[t]], kp, err);
-                        if (dst == nullptr || !ver.gather_taps_host(dst, first[t], kp, err)) {
+                        if (dst == nullptr || !(serial_prefix ? (std::copy(serial_taps[b].begin(), serial_taps[b].end(), dst), true) : ver.gather_taps_host(dst, first[t], kp, err))) {
                             std::printf("ERR batch DFlash2 slot %d: %s\n", b, err.c_str());
                             return false;
                         }
