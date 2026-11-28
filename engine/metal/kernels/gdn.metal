@@ -29,7 +29,7 @@ static inline void put_x16(device float* xp, uint plane, uint idx, uint jj, floa
 #endif
 
 constant int GDN_NTOK [[function_constant(2)]];
-// GDN_ROWS (function constant 31, with GDN_NTOK = 1): the grid is (h_v, rows) and row y is a DIFFERENT sequence (a batch slot) with its own
+// GDN_ROWS (function constant 31, with GDN_NTOK contiguous rows per sequence): the grid is (h_v, rows) and row y is a DIFFERENT sequence (a batch slot) with its own
 // state and conv history; rinfo as in qsa.metal (header [5] state stride, [6] history stride per slot and parity; row y at [8 + 4 y] =
 // {slot, cell, history parity, 0}).  hist / hist_out are then one buffer (hist), the parities side by side per slot.  The inputs and the
 // output are row y of the window's arrays.  Off: exactly the plain kernel.
@@ -75,7 +75,8 @@ kernel void gdn_step_t(device float* state [[buffer(0)]], device float* hist [[b
     const int cb = sg & 3, ib = sg >> 2;
     const int j = 32 * cb + lane, i0 = RPT * ib;
     const float scale = 1.0f / sqrt(float(S));
-    const int row0 = gdn_rows ? int(tg.y) : 0;
+    // Grouped rows are contiguous equal-length prefixes; rinfo describes each first row.
+    const int row0 = gdn_rows ? int(tg.y) * GDN_NTOK : 0;
     if (gdn_rows) {
         const ulong sl = rinfo[8 + 4 * row0], par = rinfo[8 + 4 * row0 + 2];
         state += sl * rinfo[5];
