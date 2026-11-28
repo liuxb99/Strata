@@ -1,4 +1,5 @@
 #include "kv_layout.h"
+#include "qsa_prefix_tail.hpp"
 // metal/src/engine/window.cpp - the decode window on Metal: Verifier::init/run/commit's Metal side (the one backend
 // hook, src/core/verify.cpp under STRATA_GPU_METAL).  Everything above it - the decode loop, MTP control, the serve
 // protocol, the PLE table reads, the file tier - is the shared host code.
@@ -455,6 +456,10 @@ private:
     // by side), so ONE dispatch can address any slot (rinfo_: the strides and each row's slot / cell / history parity)
     bool bigs_ok_ = false;
     std::vector<mtl::Buffer> gstBig_, hbBig_, kqBig_, vqBig_, kscBig_, vscBig_, tailBig_, deadBig_, pooledBig_;
+    std::vector<mtl::Buffer> qsa_prefix_keys_;
+    std::vector<strata::metal::QsaPrefixTail<G_ID>> qsa_prefix_tail_;
+    int64_t qsa_prefix_pos_ = 0;
+    bool qsa_prefix_valid_ = false;
     mtl::Buffer pleBig_, rinfo_;
     // Keep INT8 until every dispatch and session consumer supports Q4.
     const strata::metal::KvLayout kv_layout_{G_QKV,G_QD,strata::core::qsa_kv_q4() && std::getenv("STRATA_METAL_EXPERIMENTAL_KV4") != nullptr};
@@ -923,6 +928,8 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
             ksc_.push_back(SV(kscBig_, kv_layout_.scale_buffer(MAXC), st_sc_));
             vsc_.push_back(SV(vscBig_, kv_layout_.scale_buffer(MAXC), st_sc_));
             tail_.push_back(SV(tailBig_, TAIL_B, st_tail_));
+            qsa_prefix_keys_.push_back(A(4 * MAXT * G_ID));
+            qsa_prefix_tail_.emplace_back();
             dead_.push_back(SV(deadBig_, DEAD_B, st_dead_));
             pooled_.push_back(SV(pooledBig_, 4 * (size_t) MB * G_ID, st_pooled_));
         }
@@ -1219,7 +1226,8 @@ void Window::layer(std::vector<mtl::Dispatch>& ds, int l, int ntok, int64_t pos0
         nb_ = true;
         gemv(ds, T(b + "indexer.q_proj.weight"), XA_, iqr_, G_IQR, ntok);
         nb_ = true;
-        gemv(ds, T(b + "indexer.k_proj.weight"), XA_, ikr_, G_ID, ntok);
+        const auto& prefix_keys = qsa_prefix_keys_[(size_t) qi];
+        gemv(ds, T(b + "indexer.k_proj.weight"), XA_, prefix_keys, G_ID, ntok);
         QsaArgs a{(uint32_t) pos0, 0, (uint32_t) max_cells_, (uint32_t) ntok, eps_};
         mtl::Dispatch d;
         const bool rw = rows_;   // (batch slots: pos0 is the highest row's cell, the rows have their own in rinfo_)
@@ -1235,7 +1243,7 @@ void Window::layer(std::vector<mtl::Dispatch>& ds, int l, int ntok, int64_t pos0
         const mtl::Constants rcm = mrope_on() ? mtl::Constants().b(30, true).b(24, true) : rc;
         d.p = rw ? P(lqsa_, "qsa_prep", kv_c(rcm), mrope_on() ? "qsa_prep#rows#mrope" : "qsa_prep#rows")
                  : P(lqsa_, "qsa_prep", qsa_c(), qsa_k());
-        d.args = {mtl::Arg::B(qfull_), mtl::Arg::B(kcur_), mtl::Arg::B(vcur_), mtl::Arg::B(iqr_), mtl::Arg::B(ikr_),
+        d.args = {mtl::Arg::B(qfull_), mtl::Arg::B(kcur_), mtl::Arg::B(vcur_), mtl::Arg::B(iqr_), mtl::Arg::B(prefix_keys),
                   mtl::Arg::B(W_, T(b + "attn_q_norm.weight").offset), mtl::Arg::B(W_, T(b + "attn_k_norm.weight").offset),
                   mtl::Arg::B(W_, T(b + "indexer.q_norm.weight").offset), mtl::Arg::B(W_, T(b + "indexer.k_norm.weight").offset),
                   mtl::Arg::B(cs_), mtl::Arg::B(qcur_), mtl::Arg::B(qidx_), mtl::Arg::B(KQ),
@@ -1498,6 +1506,10 @@ bool Window::run(int Tn, const int32_t* tokens, int64_t pos0, bool head, int32_t
     mtp_src_ = nullptr;
     if (Tn < 1 || Tn > MAXT || (head && Tn > max_t_)) { err = "metal window: window size out of range"; return false; }
     if (pos0 + Tn + 1 >= max_cells_) { err = "metal window: the window runs past the context"; return false; }
+    qsa_prefix_valid_ = !rows_ && Tn > 1;
+    qsa_prefix_pos_ = pos0;
+    if (qsa_prefix_valid_)
+        for (size_t j = 0; j < tail_.size(); ++j) qsa_prefix_tail_[j].capture(tail_[j].as<float>());
     const double t0 = now_ms();
     // ---- the embeddings (CPU dequant of the token rows straight into the shared buffer), broadcast to the streams
     const gguf::Tensor& te = T("token_embd.weight");
@@ -2516,6 +2528,13 @@ bool Window::checkpoint_restore(const strata::core::ConversationCheckpoint& c, s
 
 bool Window::commit(int n_keep, std::string& err) {
     if (n_keep < 1 || n_keep > last_T_) { err = "metal window: commit count out of range"; return false; }
+    if (qsa_prefix_valid_ && n_keep < last_T_) {
+        for (size_t j = 0; j < tail_.size(); ++j)
+            if (!qsa_prefix_tail_[j].restore(tail_[j].as<float>(), qsa_prefix_keys_[j].as<float>(), qsa_prefix_pos_, last_T_, n_keep)) {
+                err = "metal window: QSA prefix restore failed"; return false;
+            }
+    }
+    qsa_prefix_valid_ = false;
     using namespace strata::kernels;
     if (last_T_ > 1) {
         // the GDN layers: the kept prefix folded into the state (gdn_step over n_keep tokens from the window's own

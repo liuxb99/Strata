@@ -27,3 +27,5 @@
 - 2026-11-29 04:3x|hermes|（本檔建立）|協作登記簿初始化|pending
 - 2026-11-29 02:0x–04:2x|hermes|nonfinite_rows.hpp/window.cpp(activate 互鎖)/gdn_parity transaction/df2_r2_state.md|WATCH-1/2+雙路隔離|056c106, 1c4820e, 982a835
 - 2026-11-28 22:0x–00:0x|hermes|df2_r1_state_ownership.md + matrix.json|R1 擁有權矩陣|c59dd7b
+
+- [rdc R42] window.cpp: serial QSA tail transaction integration; compile only, no GPU.
