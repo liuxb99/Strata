@@ -30,8 +30,9 @@
 - 2026-11-29 05:0x–05:3x|hermes|window.cpp(R42接收) + evidence/df2_r43/ + docs/research/df2_rounds.md|接收驗證+雙路 A/B 基線|96216ab + 本 commit
 
 ## 進行中（R44 掛牌，hermes）
-- [hermes R44] evidence/df2_r44/：rgov 放行窗口內無 draft 純淨重跑 ×2 + DF2 輸出文本 diff + cost-table 暖機後 DF2 ×2
-- [hermes R44-doc] docs/research/df2_r44_fused_verifier.md：2-slot ragged 單 dispatch 融合 verifier 設計稿（window.cpp rows_/rinfo_ 既有雛形；只出設計不動 RDC 區代碼）
+- [hermes R44] evidence/df2_r44/：rgov 放行窗口內無 draft 純淨重跑 ×2 + DF2 輸出文本 diff + cost-table 暖機規範 A/B（先 1 輪暖機不計分再 2 輪計分）
+- [hermes R44-fused engine/src/core/verify.cpp + engine/metal/src/engine/window.cpp + engine/src/program/generate.cpp] 融合式 ragged verifier：雙 slot 鏈單次 window dispatch（rows_ 模式 + gdn ragged 0x300/0x400 內核既有能力；per-group 尾事務回寫）。默認 OFF（STRATA_METAL_DUAL_DF2_FUSED=1 opt-in），舊串行路保留
+- [hermes R44-test engine/metal/tests/ + tests CMake] fused-vs-serial 逐 token GPU 對等測試（ragged 組合 ≥3 含 1-tok 邊界）
 
 
 - ~~[rdc R42] window.cpp: serial QSA tail transaction integration~~ ✅ Hermes R43 接收驗證 PASS：增量重編譯 5.5s 乾淨、host ctest 4/4、qsa_prefix_tail_test 704 例、GPU parity 5 項全過；已提交 96216ab 並 push
