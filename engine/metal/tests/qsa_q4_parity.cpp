@@ -169,6 +169,38 @@ int main(int argc, char** argv) {
     // stage by stage, re-reading GPU state in between
     cx.run({ds[0]});
     int fails = 0;
+    // Five packed rows, two independent slots, crossing the four-cell pooling boundary.
+    {
+        auto rp=cx.pipeline(lib,"qsa_prep",mtl::Constants().b(24,false).b(30,true).b(32,true));
+        auto bk=cx.alloc(2*kq.bytes), bv=cx.alloc(2*vq.bytes), bt=cx.alloc(2*tail.bytes), bd=cx.alloc(2*dead.bytes), bp=cx.alloc(2*pooled.bytes), ri=cx.alloc(4*(8+4*5));
+        auto* h=ri.as<uint32_t>(); std::fill_n(h,28,0u);
+        h[0]=kq.bytes; h[1]=128; h[2]=tail.bytes/4; h[3]=dead.bytes/4; h[4]=pooled.bytes/4;
+        for(int t=0;t<5;++t){h[8+4*t]=t>=2; h[9+4*t]=t+2;}
+        auto d=prep(0,5); d.p=&rp; d.args[12]=mtl::Arg::B(bk); d.args[13]=mtl::Arg::B(bv); d.args[16]=mtl::Arg::B(bt); d.args[17]=mtl::Arg::B(bd); d.args[18]=mtl::Arg::B(bp); d.args.push_back(mtl::Arg::B(ri));
+        // Seed each slot with two independent historical cells before the packed window.
+        for(int b=0;b<2;++b){auto q=prep(0,2); cx.run({q}); std::memcpy(bk.as<char>()+b*kq.bytes,kq.ptr,2*QKV*144); std::memcpy(bv.as<char>()+b*vq.bytes,vq.ptr,2*QKV*144); std::memcpy(bt.as<char>()+b*tail.bytes,tail.ptr,tail.bytes); std::memcpy(bd.as<char>()+b*dead.bytes,dead.ptr,dead.bytes);}
+        // Slot one needs four historical cells, not two.
+        cx.run({prep(0,4)}); std::memcpy(bk.as<char>()+kq.bytes,kq.ptr,4*QKV*144); std::memcpy(bv.as<char>()+vq.bytes,vq.ptr,4*QKV*144); std::memcpy(bt.as<char>()+tail.bytes,tail.ptr,tail.bytes); std::memcpy(bp.as<char>()+pooled.bytes,pooled.ptr,pooled.bytes);
+        cx.run({d});
+        auto rs=cx.pipeline(lib,"qsa_score",mtl::Constants().b(30,true));
+        auto rt=cx.pipeline(lib,"qsa_topk2",mtl::Constants().b(30,true));
+        auto ra=cx.pipeline(lib,"qsa_attn",mtl::Constants().b(30,true).b(32,true));
+        auto rm=cx.pipeline(lib,"qsa_merge",mtl::Constants().b(30,true).b(32,true));
+        std::vector<mtl::Dispatch> packed; window(0,5,packed); QsaArgs pa{6,0,(uint32_t)MAXC,5,1e-6f};
+        packed[1].p=&rs; packed[1].args[1]=mtl::Arg::B(bp); packed[1].args[2]=mtl::Arg::B(bd); packed[1].args[4]=mtl::Arg::V(pa);
+        packed[2].p=&rt; packed[2].args[2]=mtl::Arg::V(pa);
+        packed[3].p=&ra; packed[3].args[1]=mtl::Arg::B(bk); packed[3].args[2]=mtl::Arg::B(bv); packed[3].args[7]=mtl::Arg::V(pa);
+        packed[4].p=&rm; packed[4].args[3]=mtl::Arg::V(pa);
+        for(int j=1;j<5;++j){packed[j].args.push_back(mtl::Arg::B(ri)); cx.run({packed[j]});}
+        std::vector<float> packed_out(xp.as<float>(),xp.as<float>()+5*QH*QD);
+        for(int b=0;b<2;++b){int start=b?2:0,n=b?3:2,pos=b?4:2; auto q=prep(pos,n); for(int j=0;j<5;++j){size_t stride[]={size_t(QH*2*QD),size_t(QKV*QD),size_t(QKV*QD),size_t(IH*ID),size_t(ID)}; const mtl::Buffer* bu[]={&qfull,&kc,&vc,&iq,&ik}; q.args[j]=mtl::Arg::B(*bu[j],4ull*start*stride[j]);} cx.run({q}); size_t off=pos*QKV*144, bytes=n*QKV*144; bool ok=std::memcmp(kq.as<char>()+off,bk.as<char>()+b*kq.bytes+off,bytes)==0 && std::memcmp(vq.as<char>()+off,bv.as<char>()+b*vq.bytes+off,bytes)==0; std::printf("packed Q4 prep slot %d length %d KV parity: %s\n",b,n,ok?"PASS":"FAIL"); fails+=!ok;
+            cx.run({prep(0,pos)}); cx.run({q}); std::vector<mtl::Dispatch> serial; window(pos,n,serial); serial[4].args[1]=mtl::Arg::B(qfull,4ull*start*QH*2*QD); for(int j=1;j<5;++j)cx.run({serial[j]});
+            bool att=std::memcmp(xp.ptr,packed_out.data()+start*QH*QD,4ull*n*QH*QD)==0; std::printf("packed Q4 attention slot %d: %s\n",b,att?"PASS":"FAIL"); fails+=!att;
+        }
+        // Restore the original context and test window for the existing CPU oracle.
+        for(int p=0;p<P;++p)cx.run({prep(p,1)}); cx.run({ds[0]});
+    }
+
     // ---- prep: qcur, qidx, the window cells' KV codes and the pooled keys vs CPU
     {
         Err eq, ei, ekv, ep;
