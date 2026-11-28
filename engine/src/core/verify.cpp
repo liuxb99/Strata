@@ -5515,8 +5515,15 @@ bool Verifier::commit_slots(std::string& err) {
 
 bool Verifier::commit_slot_prefixes(const int* keep, std::string& err) {
 #if defined(STRATA_GPU_METAL)
-    (void) keep;   // (greedy one-row windows, committed by window_run_slots)
+    // Metal currently commits each row eagerly. Fail closed rather than claim a rejected prefix was rolled back.
     if (!last_batch_ || last_t_ < 1) { err = "verify: commit_slots without a batch window"; return false; }
+    if (!keep) { err = "verify: missing Metal slot prefixes"; return false; }
+    for (int t = 0; t < last_t_; ++t) {
+        const int slot = last_rows_[t];
+        int offered = 0;
+        for (int u = 0; u < last_t_; ++u) offered += last_rows_[u] == slot;
+        if (keep[slot] != offered) { err = "verify: Metal partial slot commit requires transactional verification"; return false; }
+    }
     return true;
 #endif
     const OnDevice on_device(device_);
