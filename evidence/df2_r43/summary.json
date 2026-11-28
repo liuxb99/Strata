@@ -1,0 +1,50 @@
+{
+ "round": "R43",
+ "when": "2026-11-29 05:09-05:32 CST",
+ "compile": "window.cpp R42 incremental rebuild PASS (5.5s), commit 96216ab pushed",
+ "ctest_host": "4/4 PASS (moe_tile_grid, nf_row_contract_test, prompt_workspace_growth, runtime_hello)",
+ "host_extra": "qsa_prefix_tail_test 704 cases PASS",
+ "gpu_parity": "gdn_parity, qsa_q4_parity, qsa_parity, qsa_prompt_parity, gdn_prompt_parity ALL PASS (gpu-parity.log)",
+ "context_tokens": 8192,
+ "prompts": "2 fixed mixed zh/code prompts (450 + 281 prompt tokens), temperature 0, 2 parallel requests x 512 output tokens each",
+ "plain_dual": {
+  "note": "measured on pass-1 (engine booted without drafter: server-side drafting gate); engine state == no-draft dual; taken at swap 1.85G",
+  "runs_tps": [
+   79.26,
+   80.81
+  ],
+  "mean_tps": 80.03
+ },
+ "df2_dual": {
+  "runs_tps": [
+   70.03,
+   104.22
+  ],
+  "mean_tps": 87.12,
+  "engine_accept": "DFlash2 proposals accepted 475 of 768 (61.8%)",
+  "note": "run1 pays draft cost-table cold start + swap-storm I/O; run2 warm 104.22"
+ },
+ "calibration_vs_user_baseline": {
+  "plain": "user 90.4 -> local 80.03 (-11.5%; 8080 co-resident wired 46%, 8K ctx, warm-cache runs)",
+  "df2": "user 77.7 -> local 87.12 (local harness differs)",
+  "new_mission_baseline": {
+   "plain_dual_tps": 80.03,
+   "df2_dual_tps": 87.12,
+   "verdict": "DF2 mean > plain mean (+8.9%); warm run2 +30% (104.2 vs 80.8)"
+  }
+ },
+ "consistency": {
+  "df2_run1_vs_run2_identical": {
+   "prompt0_sha256": "5529be6d7bdbd3093ec5f5ae93773716d1e93164e4630aa54716b8da7143ab45",
+   "prompt1_sha256": "a20bb4340f302881b3ba17b8e15fcc8f1a43b3c60ae5482d74b33405178a1343"
+  },
+  "df2_vs_plain_text_diff": "NOT_CAPTURED (pass-1 client hashed empty content field only; bodies not stored) -> R44 task"
+ },
+ "plain_rerun_rgov": "class=heavy DENY x3 attempts (swap_used 28.7G>25G, committed 112G>102G, wired 46%)",
+ "memory": {
+  "test_engine_peak_rss_gb": 51.1,
+  "system_swap_peak_gb": 34.9,
+  "governor_snapshot_peak": "swap_used 32.3G, compressed 2.79G, wired 61.3G",
+  "8080_untouched": true
+ }
+}

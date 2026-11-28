@@ -27,5 +27,19 @@
 - 2026-11-29 04:3x|hermes|（本檔建立）|協作登記簿初始化|pending
 - 2026-11-29 02:0x–04:2x|hermes|nonfinite_rows.hpp/window.cpp(activate 互鎖)/gdn_parity transaction/df2_r2_state.md|WATCH-1/2+雙路隔離|056c106, 1c4820e, 982a835
 - 2026-11-28 22:0x–00:0x|hermes|df2_r1_state_ownership.md + matrix.json|R1 擁有權矩陣|c59dd7b
+- 2026-11-29 05:0x–05:3x|hermes|window.cpp(R42接收) + evidence/df2_r43/ + docs/research/df2_rounds.md|接收驗證+雙路 A/B 基線|96216ab + 本 commit
 
-- [rdc R42] window.cpp: serial QSA tail transaction integration; compile only, no GPU.
+## 進行中（R44 掛牌，hermes）
+- [hermes R44] evidence/df2_r44/：rgov 放行窗口內無 draft 純淨重跑 ×2 + DF2 輸出文本 diff + cost-table 暖機後 DF2 ×2
+- [hermes R44-doc] docs/research/df2_r44_fused_verifier.md：2-slot ragged 單 dispatch 融合 verifier 設計稿（window.cpp rows_/rinfo_ 既有雛形；只出設計不動 RDC 區代碼）
+
+
+- ~~[rdc R42] window.cpp: serial QSA tail transaction integration~~ ✅ Hermes R43 接收驗證 PASS：增量重編譯 5.5s 乾淨、host ctest 4/4、qsa_prefix_tail_test 704 例、GPU parity 5 項全過；已提交 96216ab 並 push
+
+## R43 Hermes 基線輪結果（2026-11-29 05:0x–05:3x，完成）
+- 雙路 8K context A/B：普通雙路均值 **80.03** t/s（79.26/80.81，無 draft）vs DF2 雙路均值 **87.12** t/s（70.03/104.22；DFlash2 接受 475/768=61.8%；run1 含 draft cost-table 冷啟動與 swap 風暴 I/O）→ DF2 均值 +8.9%，暖機 run +30%
+- 一致性：DF2 兩輪 run 兩路輸出 sha256（reasoning+正文）完全相同；DF2 vs 無 draft 文本 diff 未錄（pass-1 客戶端只 hash 空 content）→ R44 補
+- 基線校準：用戶 90.4/77.7 vs 本機 80.03/87.12（8080 生產同駐 wired 46%、8K ctx、暖 cache 條件；如實記，新 mission 基線暫定本機值待 R44 純淨重跑確認）
+- 內存：測試引擎 RSS peak 51.1G；系統 swap peak 34.9G（phase 前 1.85G）；普通路徑純淨重跑遭 rgov DENY×3（swap 28.7G>25G、committed 112G、wired 46%）
+- 瓶頸 Top3 + R44 候選：docs/research/df2_rounds.md；證據：evidence/df2_r43/summary.json（ctest-host.log、gpu-parity.log、serve/bench/rss/swap 齊）
+
