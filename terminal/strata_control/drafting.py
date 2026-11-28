@@ -1185,6 +1185,8 @@ def blocked_by(args: list[Any], *, split: bool = False, slots: int = 0, named: b
         # nothing it refuses is planned there, also not by name: a planned start the engine refuses cost a failed boot per restart
         return bool(split or slots > 1 or any(a in items for a in ("--batch", "--slots", "--parallel", "--pipeline-windows",
                                                                      "--layer-split", "--split-device")))
+    if named and str(backend or "").lower() == "metal" and slots == 2 and os.environ.get("STRATA_METAL_DUAL_DF2") == "1":
+        return "--pipeline-windows" in items
     if (named or slot_drafts) and str(backend or "").lower() != "metal":
         return "--pipeline-windows" in items
     return bool(slots > 1 or any(a in items for a in ("--batch", "--slots", "--pipeline-windows", "--parallel")))
