@@ -852,6 +852,93 @@ kernel void df2_mma4s_groups(device const uint* qw [[buffer(0)]], device const h
         }
     }
 }
+template <int RT, int SG, int LANES>
+kernel void df2_mma4s_shared(device const uint* qw [[buffer(0)]], device const half* sc [[buffer(1)]], device const half* xh [[buffer(2)]],
+                      device float* y [[buffer(3)]], constant MmaQArgs& a [[buffer(4)]], uint3 tg [[threadgroup_position_in_grid]],
+                      ushort sgi [[simdgroup_index_in_threadgroup]], ushort lane [[thread_index_in_simdgroup]]) {
+    threadgroup float part[LANES][SG][RT][2][32];
+    const uint l=sgi/SG, gidx=sgi%SG;
+    threadgroup half decoded[SG][RT][4][32][2];
+    threadgroup half scales[SG][RT][32];
+    xh+=ulong(l)*8*a.x_stride; y+=ulong(l)*8*a.y_stride;
+    const uint nb = a.K / 32;
+    const uint nrt_total = (a.rows + 7) / 8;
+    const uint rt0 = tg.x * RT;
+    const uint qid = uint(lane) >> 2;
+    const uint fm = (qid & 4) + ((uint(lane) >> 1) & 3);
+    const uint fn = (qid & 2) * 2 + (uint(lane) & 1) * 2;
+    const uint b0 = nb * gidx / SG, b1 = nb * (gidx + 1) / SG;
+    float acc0[RT], acc1[RT];
+    for (int r = 0; r < RT; ++r) { acc0[r] = 0.0f; acc1[r] = 0.0f; }
+    device const uint* wp[RT];
+    device const half* sp[RT];
+    for (int r = 0; r < RT; ++r) {
+        const uint rt = min(rt0 + uint(r), nrt_total - 1);
+        wp[r] = qw + (ulong(rt) * nb) * 32 + lane;
+        sp[r] = sc + (ulong(rt) * nb) * 8 + fm;
+    }
+    for (uint b = b0; b < b1; b += 2) {
+        const bool two = b + 1 < b1;
+        uint w0[RT], w1[RT]; half d0[RT], d1[RT];
+        for (int r = 0; r < RT; ++r) {
+            w0[r] = l==0?wp[r][b * 32]:0; d0[r] = l==0?sp[r][b * 8]:half(0);
+            w1[r] = two && l==0 ? wp[r][(b + 1) * 32] : 0u; d1[r] = two && l==0 ? sp[r][(b + 1) * 8] : half(0);
+        }
+        for (int h = 0; h < (two ? 2 : 1); ++h) {
+            const uint bb = b + uint(h);
+            simdgroup_half8x8 B0, B1, B2, B3;
+            simdgroup_load(B0, xh + bb * 32 + 0, a.x_stride, ulong2(0, 0), true);
+            simdgroup_load(B1, xh + bb * 32 + 8, a.x_stride, ulong2(0, 0), true);
+            simdgroup_load(B2, xh + bb * 32 + 16, a.x_stride, ulong2(0, 0), true);
+            simdgroup_load(B3, xh + bb * 32 + 24, a.x_stride, ulong2(0, 0), true);
+            for (int r = 0; r < RT; ++r) {
+                if(l==0){
+                    const uint w=h==0?w0[r]:w1[r];
+                    for(int k=0;k<4;++k)for(int j=0;j<2;++j)
+                        decoded[gidx][r][k][lane][j]=half(int((w>>(k*8+j*4))&15)-8);
+                    scales[gidx][r][lane]=h==0?d0[r]:d1[r];
+                }
+                threadgroup_barrier(mem_flags::mem_threadgroup);
+                simdgroup_half8x8 A0,A1,A2,A3;
+                for(int j=0;j<2;++j){
+                    A0.thread_elements()[j]=decoded[gidx][r][0][lane][j];
+                    A1.thread_elements()[j]=decoded[gidx][r][1][lane][j];
+                    A2.thread_elements()[j]=decoded[gidx][r][2][lane][j];
+                    A3.thread_elements()[j]=decoded[gidx][r][3][lane][j];
+                }
+                simdgroup_float8x8 C = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);
+                simdgroup_multiply_accumulate(C, A0, B0, C);
+                simdgroup_multiply_accumulate(C, A1, B1, C);
+                simdgroup_multiply_accumulate(C, A2, B2, C);
+                simdgroup_multiply_accumulate(C, A3, B3, C);
+                const float d = float(scales[gidx][r][lane]);
+                acc0[r] = fma(d, C.thread_elements()[0], acc0[r]);
+                acc1[r] = fma(d, C.thread_elements()[1], acc1[r]);
+                threadgroup_barrier(mem_flags::mem_threadgroup);
+            }
+        }
+    }
+    for (int r = 0; r < RT; ++r) { part[l][gidx][r][0][lane] = acc0[r]; part[l][gidx][r][1][lane] = acc1[r]; }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (gidx == 0) {
+        for (int r = 0; r < RT; ++r) {
+            float t0 = 0.0f, t1 = 0.0f;
+            for (int g = 0; g < SG; ++g) { t0 += part[l][g][r][0][lane]; t1 += part[l][g][r][1][lane]; }
+            const uint row = (rt0 + uint(r)) * 8 + fm;
+            if (rt0 + uint(r) < nrt_total && row < a.rows) {
+                y[ulong(fn) * a.y_stride + row] = t0;
+                y[ulong(fn + 1) * a.y_stride + row] = t1;
+            }
+        }
+    }
+}
+
+template [[host_name("df2_mma4s_shared_2_2")]] kernel decltype(df2_mma4s_shared<1,2,2>) df2_mma4s_shared<1,2,2>;
+template [[host_name("df2_mma4s_shared_2_4")]] kernel decltype(df2_mma4s_shared<1,4,2>) df2_mma4s_shared<1,4,2>;
+template [[host_name("df2_mma4s_shared_2_8")]] kernel decltype(df2_mma4s_shared<1,8,2>) df2_mma4s_shared<1,8,2>;
+template [[host_name("df2_mma4s_shared_4_2")]] kernel decltype(df2_mma4s_shared<1,2,4>) df2_mma4s_shared<1,2,4>;
+template [[host_name("df2_mma4s_shared_4_4")]] kernel decltype(df2_mma4s_shared<1,4,4>) df2_mma4s_shared<1,4,4>;
+template [[host_name("df2_mma4s_shared_4_8")]] kernel decltype(df2_mma4s_shared<1,8,4>) df2_mma4s_shared<1,8,4>;
 template [[host_name("df2_mma4s_groups_2_2")]] kernel decltype(df2_mma4s_groups<1,2,2>) df2_mma4s_groups<1,2,2>;
 template [[host_name("df2_mma4s_groups_2_4")]] kernel decltype(df2_mma4s_groups<1,4,2>) df2_mma4s_groups<1,4,2>;
 template [[host_name("df2_mma4s_groups_2_8")]] kernel decltype(df2_mma4s_groups<1,8,2>) df2_mma4s_groups<1,8,2>;
