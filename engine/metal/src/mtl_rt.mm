@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <mutex>
+#include <memory>
 #include <sstream>
 #include <thread>
 
@@ -650,6 +651,26 @@ double Context::run_graph(const std::vector<Dispatch>& ds, size_t count) {
     }
 }
 
+struct AsyncCompletion {
+    std::mutex m;
+    bool done=false;
+    void (*notify)(void*)=nullptr;
+    void* user=nullptr;
+    void complete() {
+        void (*f)(void*)=nullptr; void* u=nullptr;
+        {std::lock_guard l(m); done=true; f=notify; u=user;}
+        if(f)f(u);
+    }
+    void subscribe(void (*f)(void*),void* u) {
+        {std::lock_guard l(m); if(!done){notify=f;user=u;return;}}
+        f(u);
+    }
+};
+struct AsyncToken {
+    id<MTLCommandBuffer> cb;
+    std::shared_ptr<AsyncCompletion> completion;
+};
+
 void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
     @autoreleasepool {
         if (impl_->q2 == nil) impl_->q2 = [impl_->dev newCommandQueue];
@@ -665,28 +686,30 @@ void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
             encode(enc, ds[i]);
         }
         [enc endEncoding];
+        auto completion=std::make_shared<AsyncCompletion>();
+        [cb addCompletedHandler:^(id<MTLCommandBuffer>){completion->complete();}];
         [cb commit];
         impl_->touch();
-        return (__bridge_retained void*) cb;
+        return new AsyncToken{cb,completion};
     }
 }
 
 void Context::async_notify(void* token, void (*notify)(void*), void* user) {
     if (!token) { notify(user); return; }
-    id<MTLCommandBuffer> cb = (__bridge id<MTLCommandBuffer>) token;
-    [cb addCompletedHandler:^(id<MTLCommandBuffer>) { notify(user); }];
+    static_cast<AsyncToken*>(token)->completion->subscribe(notify,user);
 }
 
 bool Context::async_ready(void* token) {
     if (!token) return false;
-    id<MTLCommandBuffer> cb = (__bridge id<MTLCommandBuffer>) token;
+    id<MTLCommandBuffer> cb = static_cast<AsyncToken*>(token)->cb;
     return cb.status >= MTLCommandBufferStatusCompleted;
 }
 
 double Context::wait_async(void* token) {
     if (token == nullptr) return 0.0;
     @autoreleasepool {
-        id<MTLCommandBuffer> cb = (__bridge_transfer id<MTLCommandBuffer>) token;
+        std::unique_ptr<AsyncToken> owned(static_cast<AsyncToken*>(token));
+        id<MTLCommandBuffer> cb = owned->cb;
         if (cb.status < MTLCommandBufferStatusCompleted) [cb waitUntilCompleted];
         if (cb.status != MTLCommandBufferStatusCompleted) {
             std::fprintf(stderr, "mtl: command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
