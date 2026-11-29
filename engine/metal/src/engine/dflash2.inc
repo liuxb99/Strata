@@ -126,6 +126,7 @@ struct Window::Df2 {
     bool loaded = false, bound = false;
     uint64_t bytes = 0;
     double gpu_ms = 0;
+    int64_t gpu_samples = 0, gpu_invalid = 0;
     int64_t rounds = 0, steady = 0;
     // STRATA_DF2_DUMP=<file> [STRATA_DF2_DUMP_ROUND=n]: the context rows the drafter was given and its answer at round n, for tools/dflash2/check_metal_dump.py
     std::string dump_path;
@@ -793,13 +794,17 @@ bool Window::df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts,
     const double tr = now_ms();
     const double g = cx_->run_graph(d.list[n_new]);
     const double wall = now_ms() - tr;
-    d.gpu_ms += 1000.0 * g;
+    // Metal timestamps can be invalid; keep wall time independent of GPU telemetry.
+    if (g > 0.0 && g <= wall / 1000.0 + 0.001) { d.gpu_ms += 1000.0 * g; ++d.gpu_samples; }
+    else ++d.gpu_invalid;
     if (d.rounds >= 1 && d.last_build_ms == 0) { d.run_ms += wall; d.host_ms += now_ms() - t0 - wall; ++d.steady; }
     static const bool prof = std::getenv("STRATA_DF2_PROF") != nullptr;
     static const bool stats = std::getenv("STRATA_DF2_STATS") != nullptr;   // serve leaves through exit(): a periodic line instead of the destructor's
     if (stats && d.steady > 0 && d.steady % 150 == 0)
         std::fprintf(stderr, "strata metal: DFlash2 stats after %lld rounds: GPU %.2f ms/round, run_graph %.2f ms, host before the graph %.2f ms\n", (long long) d.steady,
-                     d.gpu_ms / (double) d.rounds, d.run_ms / (double) d.steady, d.host_ms / (double) d.steady);
+                     d.gpu_samples ? d.gpu_ms / (double) d.gpu_samples : -1.0, d.run_ms / (double) d.steady, d.host_ms / (double) d.steady);
+    if (stats && d.steady > 0 && d.steady % 150 == 0)
+        std::fprintf(stderr, "strata metal: DF2 GPU timing valid=%lld invalid=%lld\n", (long long)d.gpu_samples, (long long)d.gpu_invalid);
     if (prof && d.rounds == 10) df2_prof(d.list[n_new]);
     for (int i = 0; i < DF2_DRAFTS; ++i) {
         drafts[i] = i < d.ndraft ? ot[i] : 0;                 // DF-04: past the cap token 0 with probability 0
@@ -857,7 +862,7 @@ void Window::df2_prof(const std::vector<mtl::Dispatch>& ds) {
 void Window::df2_free() {
     if (df2_ && df2_->rounds > 0)
         std::fprintf(stderr, "strata metal: DFlash2 %lld rounds: GPU %.2f ms/round, run_graph %.2f ms (steady, %lld rounds), host before %.2f ms, lists and pipelines built once: %.0f ms\n",
-                     (long long) df2_->rounds, df2_->gpu_ms / (double) df2_->rounds, df2_->steady ? df2_->run_ms / (double) df2_->steady : 0.0,
+                     (long long) df2_->rounds, df2_->gpu_samples ? df2_->gpu_ms / (double) df2_->gpu_samples : -1.0, df2_->steady ? df2_->run_ms / (double) df2_->steady : 0.0,
                      (long long) df2_->steady, df2_->steady ? df2_->host_ms / (double) df2_->steady : 0.0, df2_->build_ms);
     delete df2_;
     df2_ = nullptr;
