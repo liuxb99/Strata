@@ -635,6 +635,7 @@ double Context::run_graph(const std::vector<Dispatch>& ds, size_t count) {
             encode(enc, ds[i]);
         }
         [enc endEncoding];
+        const double submitted=now_s();
         [cb commit];
         impl_->touch();
         if (spin) {
@@ -648,6 +649,8 @@ double Context::run_graph(const std::vector<Dispatch>& ds, size_t count) {
             std::exit(5);
         }
         if (std::getenv("STRATA_DF2_TIMELINE")) std::fprintf(stderr,"DF2_TIMELINE main start=%.9f end=%.9f\n",cb.GPUStartTime,cb.GPUEndTime);
+        if (const char* e=std::getenv("STRATA_DF2_QUEUE_PROFILE"); e && e[0]=='1')
+            std::fprintf(stderr,"DF2_QUEUE_PROFILE lane=-1 submit=%.9f start=%.9f end=%.9f collect=%.9f\n",submitted,cb.GPUStartTime,cb.GPUEndTime,now_s());
         return cb.GPUEndTime - cb.GPUStartTime;
     }
 }
@@ -670,6 +673,8 @@ struct AsyncToken {
     id<MTLCommandBuffer> cb;
     std::shared_ptr<AsyncCompletion> completion;
     bool main=false;
+    double submitted=0;
+    int lane=0;
 };
 
 void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
@@ -695,13 +700,14 @@ void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
         const auto t2=PC::now();
         auto completion=std::make_shared<AsyncCompletion>();
         [cb addCompletedHandler:^(id<MTLCommandBuffer>){completion->complete();}];
+        const double submitted=now_s();
         [cb commit];
         impl_->touch();
         if (const char* e=std::getenv("STRATA_DF2_ENCODE_PROFILE"); e && e[0]=='1') {
             auto us=[](auto a,auto b){return std::chrono::duration<double,std::micro>(b-a).count();};
             std::fprintf(stderr,"DF2_ENCODE_PROFILE lane=%d dispatches=%zu setup_us=%.3f encode_us=%.3f commit_us=%.3f\n",lane,ds.size(),us(t0,t1),us(t1,t2),us(t2,PC::now()));
         }
-        return new AsyncToken{cb,completion,main};
+        return new AsyncToken{cb,completion,main,submitted,lane};
     }
 }
 
@@ -727,6 +733,8 @@ double Context::wait_async(void* token) {
             std::exit(5);
         }
         if (std::getenv("STRATA_DF2_TIMELINE")) std::fprintf(stderr,"DF2_TIMELINE %s start=%.9f end=%.9f\n",owned->main?"main":"draft",cb.GPUStartTime,cb.GPUEndTime);
+        if (const char* e=std::getenv("STRATA_DF2_QUEUE_PROFILE"); e && e[0]=='1')
+            std::fprintf(stderr,"DF2_QUEUE_PROFILE lane=%d submit=%.9f start=%.9f end=%.9f collect=%.9f\n",owned->lane,owned->submitted,cb.GPUStartTime,cb.GPUEndTime,now_s());
         return cb.GPUEndTime - cb.GPUStartTime;
     }
 }
