@@ -17146,13 +17146,19 @@ int main(int argc, char** argv) {
                     if(bs[b].df2_pending && slot_df2[b]->draft_ready())if(!finish_pending(b))return false;
                     if(bs[b].df2_pending){++pending;first_pending=b;}else ++ready;
                 }
-                if(!ready && pending){
+                const char* mr=std::getenv("STRATA_DF2_MIN_READY");
+                const size_t min_ready=mr?std::max(1,atoi(mr)):1;
+                while(ready<std::min(min_ready,ready+pending) && pending){
                     std::mutex m;std::condition_variable cv;bool done=false;
                     struct Signal {std::mutex& m;std::condition_variable& cv;bool& done;} sig{m,cv,done};
                     slot_df2[first_pending]->draft_notify([](void* v){auto& x=*static_cast<Signal*>(v);std::lock_guard l(x.m);x.done=true;x.cv.notify_one();},&sig);
                     {std::unique_lock l(m);cv.wait(l,[&]{return done;});}
                     if(!finish_pending(first_pending))return false;
-                    for(size_t b=0;b<bs.size();++b)if(bs[b].active && bs[b].df2_pending && slot_df2[b]->draft_ready())if(!finish_pending(b))return false;
+                    ready=0;pending=0;
+                    for(size_t b=0;b<bs.size();++b)if(bs[b].active){
+                        if(bs[b].df2_pending && slot_df2[b]->draft_ready())if(!finish_pending(b))return false;
+                        if(bs[b].df2_pending){++pending;first_pending=b;}else ++ready;
+                    }
                 }
             }
 #endif
@@ -17542,7 +17548,7 @@ int main(int argc, char** argv) {
             if (event_co && event_co[0]=='1' && !(interleave_co && interleave_co[0]=='1') && !df2_launched.empty()) {
                 struct Loop {
                     std::mutex m; std::condition_variable cv; std::deque<std::coroutine_handle<>> q;
-                    void post(std::coroutine_handle<> h) { {std::lock_guard l(m); q.push_back(h);} cv.notify_one(); }
+                    void post(std::coroutine_handle<> h) { std::lock_guard l(m); q.push_back(h); cv.notify_one(); }
                     void step() { std::unique_lock l(m); cv.wait(l,[&]{return !q.empty();}); auto h=q.front(); q.pop_front(); l.unlock(); h.resume(); }
                 } loop;
                 struct Task {
