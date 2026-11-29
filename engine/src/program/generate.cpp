@@ -17629,13 +17629,19 @@ int main(int argc, char** argv) {
                             return false;
                         }
                         d.clear_deferred();
+                        const auto tap_t0=Clock::now();
                         const bool taps_ok = serial_prefix ? (std::copy(serial_taps[b].begin(), serial_taps[b].end(), d.landing()), true)
                             : ver.gather_taps(d.landing(), d.device(), first[t], kp, 0, d.stream(), err);
+                        const auto tap_t1=Clock::now();
                         if (!taps_ok ||
                             !d.draft_launch(d.landing(), kp, pos[first[t]], outb[first[t] + kp - 1], err)) {
                             std::printf("ERR batch DFlash2 slot %d: %s\n", b, err.c_str());
                             return false;
                         }
+                        if (const char* e=std::getenv("STRATA_DF2_TAP_PROFILE"); e && e[0]=='1')
+                            std::fprintf(stderr,"DF2_TAP_PROFILE lane=%d rows=%d gather_us=%.3f launch_us=%.3f\n",b,kp,
+                                std::chrono::duration<double,std::micro>(tap_t1-tap_t0).count(),
+                                std::chrono::duration<double,std::micro>(Clock::now()-tap_t1).count());
                         if(cross_round){sl.df2_pending=true;sl.draft_ready=false;}
                         else df2_launched.push_back(b);   // finished after the loop: the slots' graphs run at the same time
                         (void) dd; (void) pp;
