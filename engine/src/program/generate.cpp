@@ -205,6 +205,7 @@
 #if defined(STRATA_GPU_METAL)
 namespace strata::metal_engine {
 extern thread_local std::function<void()> df2_main_pump_hook;
+extern thread_local std::function<void(std::function<void()>)> df2_main_subscribe_hook;
 void set_model_shard(const char* shard1);   // metal/src/engine/window.cpp
 void set_batch_slots(int n);   // metal/src/engine/window.cpp: how many --batch slots the window keeps state for
 // batch slot b <-> the main sequence: the running state (unless kv_only) and the first `upto` cells of K/V
@@ -17442,7 +17443,18 @@ int main(int argc, char** argv) {
                 bool pump_ok=true;
 #if defined(STRATA_GPU_METAL) && defined(STRATA_HAVE_DFLASH2)
                 const char* pump=std::getenv("STRATA_DF2_MAIN_PUMP");
-                if (cross_round && pump && pump[0]=='1') {
+                const char* shared=std::getenv("STRATA_DF2_SHARED_EVENT");
+                if (cross_round && shared && shared[0]=='1') {
+                    strata::metal_engine::df2_main_subscribe_hook=[&](std::function<void()> wake){
+                        for(size_t b=0;b<bs.size();++b) if(bs[b].active && bs[b].df2_pending) {
+                            auto* cb=new std::function<void()>(wake);
+                            slot_df2[b]->draft_notify([](void* p){
+                                std::unique_ptr<std::function<void()>> f(static_cast<std::function<void()>*>(p)); (*f)();
+                            },cb);
+                        }
+                    };
+                }
+                if (cross_round && ((pump && pump[0]=='1') || (shared && shared[0]=='1'))) {
                     strata::metal_engine::df2_main_pump_hook=[&] {
                         for(size_t b=0;b<bs.size();++b) {
                             auto& q=bs[b];
@@ -17460,6 +17472,7 @@ int main(int argc, char** argv) {
                 verified = ver.run_grouped_slot_prefix(A, group_slots, group_lengths, tok, group_pos, accepts, outb, err);
 #if defined(STRATA_GPU_METAL) && defined(STRATA_HAVE_DFLASH2)
                 strata::metal_engine::df2_main_pump_hook={};
+                strata::metal_engine::df2_main_subscribe_hook={};
 #endif
                 verified=verified && pump_ok;
                 static const bool fused_trace = std::getenv("STRATA_DF2_FUSED_TRACE") != nullptr;

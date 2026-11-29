@@ -51,6 +51,8 @@ namespace strata::gpu { void* host_view(const void* device_pointer); }
 #include <functional>
 #include <future>
 #include <coroutine>
+#include <condition_variable>
+#include <mutex>
 #include <signal.h>
 #include <unistd.h>
 #include <map>
@@ -1835,6 +1837,7 @@ bool Window::finish_rows(int Tn, const int32_t* tokens, int32_t* out, double t0)
 }
 
 thread_local std::function<void()> df2_main_pump_hook;
+thread_local std::function<void(std::function<void()>)> df2_main_subscribe_hook;
 void df2_main_pump() { if (df2_main_pump_hook) df2_main_pump_hook(); }
 
 double Window::run_ds(Cached& c) {
@@ -1847,6 +1850,28 @@ double Window::run_ds(Cached& c) {
         if (pump && pump[0]=='1') {
             extern void df2_main_pump();
             df2_main_pump();
+        }
+        const char* shared=std::getenv("STRATA_DF2_SHARED_EVENT");
+        if (shared && shared[0]=='1') {
+            struct Wake { std::mutex m; std::condition_variable cv; size_t seq=0; bool main=false; };
+            auto w=std::make_shared<Wake>();
+            auto* hold=new std::shared_ptr<Wake>(w);
+            cx_->async_notify(token,[](void* p){
+                std::unique_ptr<std::shared_ptr<Wake>> h(static_cast<std::shared_ptr<Wake>*>(p));
+                auto x=*h; std::lock_guard l(x->m); x->main=true; ++x->seq; x->cv.notify_one();
+            },hold);
+            if(df2_main_subscribe_hook) df2_main_subscribe_hook([w]{
+                std::lock_guard l(w->m); ++w->seq; w->cv.notify_one();
+            });
+            size_t seen=0;
+            for (;;) {
+                std::unique_lock l(w->m);
+                w->cv.wait(l,[&]{return w->seq!=seen;});
+                seen=w->seq; bool done=w->main; l.unlock();
+                df2_main_pump();
+                if(done) break;
+            }
+            return cx_->wait_async(token);
         }
         const char* main_co=std::getenv("STRATA_DF2_MAIN_CO");
         if (main_co && main_co[0]=='1') {
