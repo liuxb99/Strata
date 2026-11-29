@@ -647,6 +647,7 @@ double Context::run_graph(const std::vector<Dispatch>& ds, size_t count) {
             std::fprintf(stderr, "mtl: command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
             std::exit(5);
         }
+        if (std::getenv("STRATA_DF2_TIMELINE")) std::fprintf(stderr,"DF2_TIMELINE main start=%.9f end=%.9f\n",cb.GPUStartTime,cb.GPUEndTime);
         return cb.GPUEndTime - cb.GPUStartTime;
     }
 }
@@ -715,6 +716,7 @@ double Context::wait_async(void* token) {
             std::fprintf(stderr, "mtl: command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
             std::exit(5);
         }
+        if (std::getenv("STRATA_DF2_TIMELINE")) std::fprintf(stderr,"DF2_TIMELINE draft start=%.9f end=%.9f\n",cb.GPUStartTime,cb.GPUEndTime);
         return cb.GPUEndTime - cb.GPUStartTime;
     }
 }
