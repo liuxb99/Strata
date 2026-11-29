@@ -17252,6 +17252,14 @@ int main(int argc, char** argv) {
 #if defined(STRATA_GPU_METAL)
             serial_prefix = batch_mtp && o.batch == 2;
 #endif
+            // Share the acceptance rule between transactional verification and scheduler accounting.
+            const auto accepted_prefix = [&](const BSlot& sl, int i, const int32_t* picks, int n) {
+                int kp = 1;
+                while (batch_mtp && kp < n && picks[kp - 1] == tok[i + kp] && !sl.stop &&
+                       std::find(o.eos_ids.begin(), o.eos_ids.end(), (int64_t) picks[kp - 1]) == o.eos_ids.end() &&
+                       sl.produced + kp + 1 <= strata::core::slot_cap(sl.max_new, sl.hold) && sl.p + kp + 2 <= o.max_context) ++kp;
+                return kp;
+            };
             std::vector<int> serial_keep(bs.size(), 0);
             std::vector<std::vector<float>> serial_taps(bs.size());
             bool verified = true;
@@ -17260,11 +17268,7 @@ int main(int argc, char** argv) {
                     const int b = active[a], i = first[a];
                     const BSlot& sl = bs[(size_t) b];
                     verified = ver.run_serial_slot_prefix(b, nrow[a], tok + i, pos[i], i, [&](const int32_t* picks, int n) {
-                        int kp = 1;
-                        while (kp < n && picks[kp - 1] == tok[i + kp] && !sl.stop &&
-                               std::find(o.eos_ids.begin(), o.eos_ids.end(), (int64_t) picks[kp - 1]) == o.eos_ids.end() &&
-                               sl.produced + kp + 1 <= strata::core::slot_cap(sl.max_new, sl.hold) && sl.p + kp + 2 <= o.max_context) ++kp;
-                        return serial_keep[b] = kp;
+                        return serial_keep[b] = accepted_prefix(sl, i, picks, n);
                     }, outb + i, err);
                     if (verified && batch_df2) {
                         const size_t count = (size_t) serial_keep[b] * ver.tap_total() * g.n_embd;
@@ -17301,12 +17305,7 @@ int main(int argc, char** argv) {
                 const BSlot& sl = bs[(size_t) b];
                 const bool eos = std::find(o.eos_ids.begin(), o.eos_ids.end(), (int64_t) outb[i]) != o.eos_ids.end();
                 (void) eos;
-                int kp = 1;   // the proposals the target picked, in order: row j + 1 stands when the target's pick after row j is its token and nothing ended
-                while (batch_mtp && kp < nrow[a] && outb[i + kp - 1] == tok[i + kp] && !sl.stop &&
-                       std::find(o.eos_ids.begin(), o.eos_ids.end(), (int64_t) outb[i + kp - 1]) == o.eos_ids.end() &&
-                       sl.produced + kp + 1 <= strata::core::slot_cap(sl.max_new, sl.hold) && sl.p + kp + 2 <= o.max_context)
-                    ++kp;
-                keep[b] = kp;
+                keep[b] = accepted_prefix(sl, i, outb + i, nrow[a]);
             }
             if (serial_prefix && keep != serial_keep) { std::printf("ERR serial prefix mismatch\n"); return false; }
             if (!serial_prefix && !(batch_mtp ? ver.commit_slot_prefixes(keep.data(), err) : ver.commit_slots(err))) {
