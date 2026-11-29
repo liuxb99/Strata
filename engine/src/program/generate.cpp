@@ -18252,6 +18252,12 @@ int main(int argc, char** argv) {
                     sl.t_round = now;
                     sl.caps = strata::core::Verifier::graphs_made();
                     std::printf("BT %d %d\n", blk.b, (int) y);
+                    if (const char* e=std::getenv("STRATA_DF2_LANE_TIMING"); e && e[0]=='1')
+                        std::fprintf(stderr,"DF2_LANE_TOKEN %d %lld %lld\n",blk.b,
+                            (long long)sl.produced,
+                            (long long)std::chrono::duration_cast<std::chrono::microseconds>(
+                                Clock::now().time_since_epoch()).count());
+
                     ++sl.produced;
                     ++bt_rows;
                     ++pipe_rows;
@@ -18268,6 +18274,12 @@ int main(int argc, char** argv) {
                 for (int j = 0; j < blk.keep; ++j) {
                     const int32_t y = outb[blk.f + j];
                     std::printf("BT %d %d\n", blk.b, (int) y);
+                    if (const char* e=std::getenv("STRATA_DF2_LANE_TIMING"); e && e[0]=='1')
+                        std::fprintf(stderr,"DF2_LANE_TOKEN %d %lld %lld\n",blk.b,
+                            (long long)sl.produced,
+                            (long long)std::chrono::duration_cast<std::chrono::microseconds>(
+                                Clock::now().time_since_epoch()).count());
+
                     ++sl.produced;
                     ++bt_rows;
                     ++pipe_rows;
@@ -18421,6 +18433,12 @@ int main(int argc, char** argv) {
                     }
                     const int32_t y = outb[t];
                     std::printf("BT %d %d\n", gi * GS + t, (int) y);
+                    if (const char* e=std::getenv("STRATA_DF2_LANE_TIMING"); e && e[0]=='1')
+                        std::fprintf(stderr,"DF2_LANE_TOKEN %d %lld %lld\n",gi * GS + t,
+                            (long long)sl.produced,
+                            (long long)std::chrono::duration_cast<std::chrono::microseconds>(
+                                Clock::now().time_since_epoch()).count());
+
                     ++sl.produced;
                     ++bt_rows;
                     ++pipe_rows;
@@ -22748,6 +22766,12 @@ int main(int argc, char** argv) {
                     bool eos = false;
                     for (int i = 0; !nf && i <= a && produced_n < cap_now() && !eos; ++i) {
                         std::printf("T %d\n", (int) outp[(size_t) i]);
+                    if (const char* e=std::getenv("STRATA_DF2_LANE_TIMING"); e && e[0]=='1')
+                        std::fprintf(stderr,"DF2_SOLO_TOKEN %d %lld %lld\n",admit_slot,
+                            (long long)produced_n,
+                            (long long)std::chrono::duration_cast<std::chrono::microseconds>(
+                                Clock::now().time_since_epoch()).count());
+
                         if (hold_on && (int64_t) outp[(size_t) i] == req_hold_id) hold_on = false;
                         if (dump_on) dump_ids.push_back(outp[(size_t) i]);
                         if (req_logprobs >= 0) emit_lp_line(V1(A), i, outp[(size_t) i], req_logprobs, req_allowed);
@@ -23445,6 +23469,12 @@ int main(int argc, char** argv) {
                 bool eos = false;
                 for (int i = merged ? a : 0; i <= a && produced_n < cap_now() && !eos; ++i) {   // (merged: row T-1 only)
                     std::printf("T %d\n", (int) outv[(size_t) i]);
+                    if (const char* e=std::getenv("STRATA_DF2_LANE_TIMING"); e && e[0]=='1')
+                        std::fprintf(stderr,"DF2_SOLO_TOKEN %d %lld %lld\n",admit_slot,
+                            (long long)produced_n,
+                            (long long)std::chrono::duration_cast<std::chrono::microseconds>(
+                                Clock::now().time_since_epoch()).count());
+
                     if (hold_on && (int64_t) outv[(size_t) i] == req_hold_id) hold_on = false;
                     if (dump_on) dump_ids.push_back(outv[(size_t) i]);
                     if (req_logprobs >= 0) emit_lp_line(ver, i, outv[(size_t) i], req_logprobs, req_allowed);
