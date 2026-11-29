@@ -1,0 +1,20 @@
+4096 4096
+lanes=2 rt=1 sg=8 baseline_p50=0.1411 fused_p50=0.1601 speedup=0.882 baseline_p95=0.3348 fused_p95=0.3756 mismatch=0 maxerr=0
+lanes=2 rt=2 sg=8 baseline_p50=0.1409 fused_p50=0.1931 speedup=0.730 baseline_p95=0.1445 fused_p95=0.1952 mismatch=0 maxerr=0
+lanes=4 rt=1 sg=8 baseline_p50=0.2506 fused_p50=0.2695 speedup=0.930 baseline_p95=0.2796 fused_p95=0.3005 mismatch=0 maxerr=0
+lanes=4 rt=2 sg=8 baseline_p50=0.1392 fused_p50=0.1885 speedup=0.738 baseline_p95=0.1527 fused_p95=0.2060 mismatch=0 maxerr=0
+4096 1024
+lanes=2 rt=1 sg=8 baseline_p50=0.0345 fused_p50=0.0392 speedup=0.878 baseline_p95=0.0503 fused_p95=0.0574 mismatch=0 maxerr=0
+lanes=2 rt=2 sg=8 baseline_p50=0.0256 fused_p50=0.0345 speedup=0.743 baseline_p95=0.0260 fused_p95=0.0349 mismatch=0 maxerr=0
+lanes=4 rt=1 sg=8 baseline_p50=0.0484 fused_p50=0.0523 speedup=0.927 baseline_p95=0.0488 fused_p95=0.0526 mismatch=0 maxerr=0
+lanes=4 rt=2 sg=8 baseline_p50=0.0483 fused_p50=0.0590 speedup=0.818 baseline_p95=0.0486 fused_p95=0.0594 mismatch=0 maxerr=0
+4096 12800
+lanes=2 rt=1 sg=8 baseline_p50=0.1801 fused_p50=0.2340 speedup=0.770 baseline_p95=0.1843 fused_p95=0.2390 mismatch=0 maxerr=0
+lanes=2 rt=2 sg=8 baseline_p50=0.1801 fused_p50=0.2622 speedup=0.687 baseline_p95=0.1805 fused_p95=0.2638 mismatch=0 maxerr=0
+lanes=4 rt=1 sg=8 baseline_p50=0.3578 fused_p50=0.4429 speedup=0.808 baseline_p95=0.3631 fused_p95=0.4442 mismatch=0 maxerr=0
+lanes=4 rt=2 sg=8 baseline_p50=0.3579 fused_p50=0.4720 speedup=0.758 baseline_p95=0.3620 fused_p95=0.4752 mismatch=0 maxerr=0
+12800 4096
+lanes=2 rt=1 sg=8 baseline_p50=0.2136 fused_p50=0.2539 speedup=0.841 baseline_p95=0.2169 fused_p95=0.2585 mismatch=0 maxerr=0
+lanes=2 rt=2 sg=8 baseline_p50=0.2135 fused_p50=0.3378 speedup=0.632 baseline_p95=0.2163 fused_p95=0.3416 mismatch=0 maxerr=0
+lanes=4 rt=1 sg=8 baseline_p50=0.4198 fused_p50=0.4781 speedup=0.878 baseline_p95=0.4224 fused_p95=0.4806 mismatch=0 maxerr=0
+lanes=4 rt=2 sg=8 baseline_p50=0.4207 fused_p50=0.5917 speedup=0.711 baseline_p95=0.4239 fused_p95=0.5962 mismatch=0 maxerr=0
