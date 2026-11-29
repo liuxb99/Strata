@@ -674,6 +674,8 @@ struct AsyncToken {
 
 void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
     @autoreleasepool {
+        using PC=std::chrono::steady_clock;
+        const auto t0=PC::now();
         if (impl_->q2 == nil) impl_->q2 = [impl_->dev newCommandQueue];
         const bool main = lane == -1;
         if(main) impl_->commit_residency_if_dirty();
@@ -684,15 +686,21 @@ void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
         }
         id<MTLCommandBuffer> cb = [q commandBufferWithUnretainedReferences];
         id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
+        const auto t1=PC::now();
         for (size_t i = 0; i < ds.size(); ++i) {
             if (i > 0 && ds[i].barrier) [enc memoryBarrierWithScope:MTLBarrierScopeBuffers];
             encode(enc, ds[i]);
         }
         [enc endEncoding];
+        const auto t2=PC::now();
         auto completion=std::make_shared<AsyncCompletion>();
         [cb addCompletedHandler:^(id<MTLCommandBuffer>){completion->complete();}];
         [cb commit];
         impl_->touch();
+        if (const char* e=std::getenv("STRATA_DF2_ENCODE_PROFILE"); e && e[0]=='1') {
+            auto us=[](auto a,auto b){return std::chrono::duration<double,std::micro>(b-a).count();};
+            std::fprintf(stderr,"DF2_ENCODE_PROFILE lane=%d dispatches=%zu setup_us=%.3f encode_us=%.3f commit_us=%.3f\n",lane,ds.size(),us(t0,t1),us(t1,t2),us(t2,PC::now()));
+        }
         return new AsyncToken{cb,completion,main};
     }
 }
