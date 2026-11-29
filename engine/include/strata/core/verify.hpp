@@ -256,6 +256,8 @@ public:
                    std::string& err);
     /// The same over the S slots `rows` (row t is slot rows[t], any distinct slots in any order): the slots not
     /// listed are not touched, so an idle slot keeps its state (a finished conversation it may continue later).
+    bool run_grouped_slot_prefix(int groups, const int* slots, const int* lengths, const int32_t* tokens, const int64_t* pos,
+                                 const std::function<int(const int32_t*, int)>* accept, int32_t* out, std::string& err);
     bool run_serial_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, int row_base,
                                 const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err);
     bool run_slot_rows(const int* rows, int S, const int32_t* tokens, const int64_t* pos, PoolMultiFn pool, void* user,

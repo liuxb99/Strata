@@ -96,9 +96,9 @@ struct Window::Df2 {
         std::vector<mtl::Dispatch> list[DF2_ROWS + 1];
         bool built[DF2_ROWS + 1] = {};
     };
-    Lane parked[3];
+    Lane parked[5];
     int active_lane = 0;
-    bool lane_ready[3] = {true, false, false};
+    bool lane_ready[5] = {true, false, false, false, false};
     int64_t floor = 0;                          // first ring position that belongs to the current request (a restarted lineage)
     int ndraft = DF2_DRAFTS;                    // DF-04: candidates the head, top-k and selector work on (the verify prefix)
     mtl::Buffer pack, wq;                       // pack: the f32 / bf16 tensors; wq: the Q8_0 matrices repacked (int8 [rows][K], then half [rows][K / 32])
@@ -864,7 +864,7 @@ void Window::df2_free() {
 }
 
 bool Window::df2_select_lane(int lane, std::string& err) {
-    if (!df2_ || !df2_->bound || lane < 0 || lane > 2) { err = "dflash2: invalid lane"; return false; }
+    if (!df2_ || !df2_->bound || lane < 0 || lane > 4) { err = "dflash2: invalid lane"; return false; }
     Df2& d = *df2_;
     if (lane == d.active_lane) return true;
     if (!d.lane_ready[lane]) {
@@ -1245,7 +1245,7 @@ bool Dflash2Drafter::clone_alloc(const Dflash2Drafter& parent, std::string& err)
     return true;
 }
 bool Dflash2Drafter::clone_bind(const Dflash2Drafter& parent, std::string& err) {
-    if (!parent.bound_ || metal_lane_ < 0 || metal_lane_ > 1) { err = "dflash2: clone requires explicit lane and bound parent"; return false; }
+    if (!parent.bound_ || metal_lane_ < 0 || metal_lane_ > 3) { err = "dflash2: clone requires explicit lane and bound parent"; return false; }
     auto* w = strata::metal_engine::g_window;
     if (!w || !w->df2_select_lane(metal_lane_ + 1, err)) return false;
     bound_ = true;

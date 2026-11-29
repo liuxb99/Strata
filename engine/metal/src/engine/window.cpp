@@ -288,6 +288,8 @@ public:
     // one window of S one-token rows, row t = slot rows[t] at position pos[t]: each runs and commits in its own state
     bool run_slots(const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err);
     // Serial reference primitive: verify a window and commit a known prefix before switching slots.
+    bool run_grouped_prefix(int groups, const int* slots, const int* lengths, const int32_t* tokens, const int64_t* pos,
+                            const std::function<int(const int32_t*, int)>* accept, int32_t* out, std::string& err);
     bool run_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err);
     // slot b's state <-> the main one (the GPU is idle between windows): the running state and the first `upto` cells of K/V
     bool slot_copy(bool into_slot, int b, int64_t upto, bool kv_only, std::string& err);
@@ -460,7 +462,22 @@ private:
     std::vector<strata::metal::QsaPrefixTail<G_ID>> qsa_prefix_tail_;
     int64_t qsa_prefix_pos_ = 0;
     bool qsa_prefix_valid_ = false;
-    mtl::Buffer pleBig_, rinfo_;
+    // Grouped verification owns independent pre-window tails for both lanes.
+    struct QsaLaneTransaction {
+        std::vector<strata::metal::QsaPrefixTail<G_ID>> layers;
+        int set = -1, row0 = 0, offered = 0;
+        int64_t pos = 0;
+    };
+    std::array<QsaLaneTransaction, 4> qsa_lanes_;
+    int qsa_group_count_ = 0;
+    bool capture_qsa_lanes(int groups, const int* slots, const int* lengths, const int64_t* pos, std::string& err);
+    bool commit_qsa_lanes(const int* keep, std::string& err);
+    bool prepare_gdn_groups(const int* keep, std::string& err);
+    bool prepare_group_rows(std::string& err);
+    bool fold_gdn_groups(const int* keep, std::string& err);
+    void commit_ple_groups(const int* keep, const int32_t* tokens);
+
+    mtl::Buffer pleBig_, rinfo_, gdn_group_info_;
     // Keep INT8 until every dispatch and session consumer supports Q4.
     const strata::metal::KvLayout kv_layout_{G_QKV,G_QD,strata::core::qsa_kv_q4() && std::getenv("STRATA_METAL_EXPERIMENTAL_KV4") != nullptr};
     size_t st_gst_ = 0, st_hist_ = 0, st_kq_ = 0, st_sc_ = 0, st_tail_ = 0, st_dead_ = 0, st_pooled_ = 0, st_ple_ = 0;   // bytes between sets
@@ -844,6 +861,7 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
     };
     if (bigs_ok_) { pleBig_ = A(st_ple_ * NSET); pleHist_ = view_of(pleBig_, 0, PLEH_B); } else pleHist_ = A(PLEH_B);
     rinfo_ = A(4 * (8 + 4 * MAXT));
+    gdn_group_info_ = A(4 * (8 + 4 * 4));
     st_mrope_ = R256(12 * (size_t) (MAXC + 16));
     auto act = [&](int n) {
         Act a;
@@ -1190,15 +1208,15 @@ void Window::layer(std::vector<mtl::Dispatch>& ds, int l, int ntok, int64_t pos0
         const int hp = hp_;
         if (rows_) {   // each row is a different sequence: its own state, parity and conv history (rinfo_), one grid row each
             d.p = P(lgdn_, "gdn_step", mtl::Constants().i(2, 1).b(31, true), "gdn_step#rows");
-            GdnArgs ar{G_HK, G_HV, G_CONV, 1u, eps_, fuse_ ? (uint32_t) (MAXT * G_ZV) : 0u};
+            GdnArgs ar{G_HK, G_HV, G_CONV, rows_group_ ? 0x300u : 1u, eps_, fuse_ ? (uint32_t) (MAXT * G_ZV) : 0u};
             d.args = {mtl::Arg::B(gstBig_[(size_t) gi]), mtl::Arg::B(hbBig_[(size_t) gi]), mtl::Arg::B(qkvL_, o_qkv),
                       mtl::Arg::B(alL_, o_ab), mtl::Arg::B(beL_, o_ab), mtl::Arg::B(zL_, o_z),
                       mtl::Arg::B(W_, T(b + "ssm_conv1d.weight").offset),
                       mtl::Arg::B(W_, T(b + "ssm_dt.bias").offset), mtl::Arg::B(W_, T(b + "ssm_a").offset),
                       mtl::Arg::B(W_, T(b + "ssm_norm.weight").offset), mtl::Arg::B(fuse_ ? XY_.b : yg_), mtl::Arg::V(ar),
-                      mtl::Arg::B(hbBig_[(size_t) gi]), mtl::Arg::B(rinfo_)};
+                      mtl::Arg::B(hbBig_[(size_t) gi]), mtl::Arg::B(rows_group_ ? gdn_group_info_ : rinfo_)};
             d.grid[0] = G_HV;
-            d.grid[1] = (uint32_t) rows_n_;
+            d.grid[1] = (uint32_t) (rows_group_ ? rows_group_ : rows_n_);
             d.tg[0] = 512;
             push(ds, d);
             if (!fuse_) xprep(ds, yg_, XY_, G_ZV);
@@ -1527,9 +1545,9 @@ bool Window::run(int Tn, const int32_t* tokens, int64_t pos0, bool head, int32_t
         uint32_t rows[MAXT * strata::kernels::PLE_N_HEADS];
         int32_t prev[2] = {ss.ple_prev[0], ss.ple_prev[1]};
         for (int t = 0; t < Tn; ++t) {
-            if (rows_) { prev[0] = rows_ss_[t]->ple_prev[0]; prev[1] = rows_ss_[t]->ple_prev[1]; }   // (batch slots: each row its own sequence)
+            if (rows_ && (!rows_group_ || t == 0 || rows_set_[t] != rows_set_[t - 1])) { prev[0] = rows_ss_[t]->ple_prev[0]; prev[1] = rows_ss_[t]->ple_prev[1]; }   // (batch slots: each row its own sequence)
             strata::kernels::ngram_rows(&tokens[t], prev, 1, main_ss_->ple.consts, rows + t * strata::kernels::PLE_N_HEADS);
-            if (!rows_) { prev[0] = prev[1]; prev[1] = tokens[t]; }
+            if (!rows_ || rows_group_) { prev[0] = prev[1]; prev[1] = tokens[t]; }
         }
         if (!main_ss_->ple.table->gather_batch(rows, (size_t) Tn, emb_.as<float>(), err)) return false;
     }
@@ -1625,7 +1643,9 @@ bool Window::run(int Tn, const int32_t* tokens, int64_t pos0, bool head, int32_t
                    mtl::Arg::B(gated_), mtl::Arg::B(normW_), mtl::Arg::V(pa)};
         g3.grid[0] = HC; g3.grid[1] = Tn; g3.tg[0] = 256;
         push(ds, g3);
-        g4.p = rows_ ? P(lple_, "ple_conv_add", mtl::Constants().b(32, true), "ple_conv_add#rows") : P(lple_, "ple_conv_add", {}, "ple_conv_add");
+        g4.p = rows_group_ ? P(lple_, "ple_conv_add", mtl::Constants().b(32, true).b(28, true), "ple_conv_add#chain_rows")
+               : rows_ ? P(lple_, "ple_conv_add", mtl::Constants().b(32, true), "ple_conv_add#rows")
+                       : P(lple_, "ple_conv_add", {}, "ple_conv_add");
         g4.args = {mtl::Arg::B(rows_ ? pleBig_ : pleHist_), mtl::Arg::B(normW_), kw_arg(),
                    mtl::Arg::B(gated_), mtl::Arg::B(R_), mtl::Arg::V(pa)};
         if (rows_) g4.args.push_back(mtl::Arg::B(rinfo_));
@@ -1662,6 +1682,102 @@ bool Window::run(int Tn, const int32_t* tokens, int64_t pos0, bool head, int32_t
     return rows_ ? finish_rows(Tn, tokens, out, t0) : finish(Tn, tokens, pos0, head, out, t0);
 }
 
+// Capture only after the entire two-lane descriptor has been validated.
+bool Window::capture_qsa_lanes(int groups, const int* slots, const int* lengths, const int64_t* pos, std::string& err) {
+    if (!slots || !lengths || !pos || !bigs_ok_ || active_ != 0 ||
+        groups < 2 || groups > 4) { err = "metal window: invalid QSA lane transaction"; return false; }
+    int total = 0;
+    for (int i = 0; i < groups; ++i) {
+        for (int j = 0; j < i; ++j) if (slots[i] == slots[j]) { err = "duplicate grouped slot"; return false; }
+        if (slots[i] < 0 || slots[i] >= n_slots() || lengths[i] < 1 ||
+            lengths[i] > MAXT || pos[i] < 0 || pos[i] >= max_cells_ - lengths[i] - 1) {
+            err = "metal window: invalid QSA lane range"; return false;
+        }
+        total += lengths[i];
+    }
+    if (total > std::min(MAXT, max_t_)) {
+        err = "metal window: QSA grouped window too large"; return false;
+    }
+    qsa_group_count_ = groups;
+    for (int i = 0, row = 0; i < qsa_group_count_; row += lengths[i++]) {
+        auto& lane = qsa_lanes_[i];
+        lane.set = slots[i] + 1;
+        lane.row0 = row;
+        lane.offered = lengths[i];
+        lane.pos = pos[i];
+        const auto& tails = sets_[(size_t) lane.set]->tail;
+        lane.layers.resize(tails.size());
+        for (size_t j = 0; j < tails.size(); ++j) lane.layers[j].capture(tails[j].as<float>());
+    }
+    return true;
+}
+
+// GDN ragged descriptors are separate from QSA's per-token row metadata.
+// Populate the existing QSA row ABI with contiguous, independent lane positions.
+bool Window::prepare_group_rows(std::string& err) {
+    if (mrope_on() && !mropeBig_.bytes) {
+        err = "metal window: grouped rows without M-RoPE tables"; return false;
+    }
+    if (!prepare_gdn_groups(nullptr, err)) return false;
+    auto* ri = rinfo_.as<uint32_t>() + 8;
+    for (int i = 0; i < qsa_group_count_; ++i) {
+        const auto& lane = qsa_lanes_[i];
+        const auto& slot = *sets_[(size_t) lane.set];
+        for (int k = 0; k < lane.offered; ++k) {
+            const int t = lane.row0 + k;
+            rows_ss_[t] = slot.ss;
+            rows_set_[t] = lane.set;
+            ri[4 * t] = (uint32_t) lane.set;
+            ri[4 * t + 1] = (uint32_t) (lane.pos + k);
+            ri[4 * t + 2] = (uint32_t) slot.hp;
+            ri[4 * t + 3] = mrope_on() ? (uint32_t) ((size_t) lane.set * st_mrope_ / 4) : 0;
+        }
+    }
+    return true;
+}
+
+bool Window::prepare_gdn_groups(const int* keep, std::string& err) {
+    if (active_ != 0 || !bigs_ok_) { err = "metal window: invalid GDN group state"; return false; }
+    for (int i = 0; i < qsa_group_count_; ++i) {
+        const auto& lane = qsa_lanes_[i];
+        if (lane.set <= 0 || lane.set >= (int) sets_.size() ||
+            (keep && (keep[i] < 0 || keep[i] > lane.offered))) {
+            err = "metal window: invalid GDN group prefix"; return false;
+        }
+    }
+    auto* info = gdn_group_info_.as<uint32_t>();
+    std::memcpy(info, rinfo_.as<uint32_t>(), 8 * sizeof(uint32_t));
+    for (int i = 0; i < qsa_group_count_; ++i) {
+        const auto& lane = qsa_lanes_[i];
+        auto* row = info + 8 + 4 * i;
+        row[0] = (uint32_t) lane.set;
+        row[1] = (uint32_t) lane.row0;
+        row[2] = (uint32_t) sets_[(size_t) lane.set]->hp | ((uint32_t) (keep ? keep[i] : 0) << 8);
+        row[3] = (uint32_t) lane.offered;
+    }
+    return true;
+}
+
+bool Window::commit_qsa_lanes(const int* keep, std::string& err) {
+    if (!keep || active_ != 0) { err = "metal window: invalid QSA lane commit"; return false; }
+    for (int i = 0; i < qsa_group_count_; ++i) {
+        const auto& lane = qsa_lanes_[i];
+        if (lane.set <= 0 || lane.set >= (int) sets_.size() || keep[i] < 0 || keep[i] > lane.offered ||
+            lane.layers.size() != qsa_prefix_keys_.size()) {
+            err = "metal window: invalid QSA accepted prefix"; return false;
+        }
+    }
+    for (int i = 0; i < qsa_group_count_; ++i) {
+        auto& lane = qsa_lanes_[i];
+        auto& tails = sets_[(size_t) lane.set]->tail;
+        for (size_t j = 0; j < tails.size(); ++j)
+            lane.layers[j].restore(tails[j].as<float>(), qsa_prefix_keys_[j].as<float>() +
+                (size_t) lane.row0 * G_ID, lane.pos, lane.offered, keep[i]);
+        lane.set = -1;
+    }
+    return true;
+}
+
 bool Window::run_rows(const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err) {
     if (S < 1 || S > MAXT || S > max_t_) { err = "metal window: batch window size out of range"; return false; }
     if (mrope_on() && mropeBig_.bytes == 0) { err = "metal window: batch rows without the slots' M-RoPE tables"; return false; }
@@ -1696,6 +1812,7 @@ bool Window::finish_rows(int Tn, const int32_t* tokens, int32_t* out, double t0)
     win_gpu_[Tn] += last_gpu_ms_;
     for (int t = 0; t < Tn; ++t) out[t] = tokout_.as<int32_t>()[t];
     head_rows_ = Tn;   // the batch window's head wrote Tn logits rows (the #879 scan reads them)
+    if (rows_group_) return true; // grouped verification must not eagerly commit
     for (int t = 0; t < Tn; ++t) {
         SeqSet& s = *sets_[(size_t) rows_set_[t]];
         s.hp = 1 - s.hp;
@@ -2144,6 +2261,66 @@ bool Window::finish(int Tn, const int32_t* tokens, int64_t pos0, bool head, int3
     return true;
 }
 
+// Replay only the saved per-layer projections, not the target model graph.
+// Advance PLE only for accepted tokens, in each lane's original order.
+void Window::commit_ple_groups(const int* keep, const int32_t* tokens) {
+    for (int i = 0; i < qsa_group_count_; ++i) {
+        const auto& lane = qsa_lanes_[i];
+        auto& slot = *sets_[(size_t) lane.set];
+        for (int k = 0; k < keep[i]; ++k) {
+            const int t = lane.row0 + k;
+            if (ple_on_) {
+                const float* norm = normW_.as<float>() + (size_t) t * strata::kernels::NG_HC_DIM;
+                for (int c = 0; c < strata::kernels::NG_HC_DIM; ++c) {
+                    float* col = slot.pleHist.as<float>() + (size_t) c * strata::kernels::NG_HIST;
+                    for (int r = 0; r + 1 < strata::kernels::NG_HIST; ++r) col[r] = col[r + 1];
+                    col[strata::kernels::NG_HIST - 1] = norm[c];
+                }
+            }
+            slot.ss->ple_prev[0] = slot.ss->ple_prev[1];
+            slot.ss->ple_prev[1] = tokens[t];
+        }
+    }
+}
+
+bool Window::fold_gdn_groups(const int* keep, std::string& err) {
+    if (!keep || !prepare_gdn_groups(keep, err)) return false;
+    std::vector<mtl::Dispatch> ds;
+    nb_ = false;
+    for (int l = 0; l < G_NL; ++l) {
+        if (l % G_QI == G_QI - 1) continue;
+        const int gi = l - l / G_QI;
+        const std::string b = "blk." + std::to_string(l) + ".";
+        const size_t o_qkv = (size_t) gi * MAXT * G_CONV * 4;
+        const size_t o_ab = (size_t) gi * MAXT * G_HV * 4;
+        const size_t o_z = (size_t) gi * MAXT * G_ZV * 4;
+        GdnArgs a{G_HK, G_HV, G_CONV, 0x400u, eps_, 0};
+        mtl::Dispatch d;
+        d.p = P(lgdn_, "gdn_step", mtl::Constants().i(2, 1).b(31, true), "gdn_step#rows");
+        d.args = {mtl::Arg::B(gstBig_[(size_t) gi]), mtl::Arg::B(hbBig_[(size_t) gi]),
+                  mtl::Arg::B(qkvL_, o_qkv), mtl::Arg::B(alL_, o_ab),
+                  mtl::Arg::B(beL_, o_ab), mtl::Arg::B(zL_, o_z),
+                  mtl::Arg::B(W_, T(b + "ssm_conv1d.weight").offset),
+                  mtl::Arg::B(W_, T(b + "ssm_dt.bias").offset),
+                  mtl::Arg::B(W_, T(b + "ssm_a").offset),
+                  mtl::Arg::B(W_, T(b + "ssm_norm.weight").offset),
+                  mtl::Arg::B(ydump_), mtl::Arg::V(a),
+                  mtl::Arg::B(hbBig_[(size_t) gi]), mtl::Arg::B(gdn_group_info_)};
+        d.grid[0] = G_HV;
+        d.grid[1] = qsa_group_count_;
+        d.tg[0] = 512;
+        push(ds, d);
+        nb_ = false; // ydump is shared across layers
+    }
+    cx_->run_graph(ds);
+    for (int i = 0; i < qsa_group_count_; ++i)
+        if (keep[i] > 0) {
+            auto& slot = *sets_[(size_t) qsa_lanes_[i].set];
+            slot.hp = 1 - slot.hp;
+        }
+    return true;
+}
+
 void Window::fold(std::vector<mtl::Dispatch>& ds, int n_keep, int hp) {
     const size_t off = 0;
     for (int l = 0; l < G_NL; ++l) {
@@ -2315,6 +2492,45 @@ bool Window::run_slots(const int* rows, int S, const int32_t* tokens, const int6
     }
     activate(0);
     return ok;
+}
+
+bool Window::run_grouped_prefix(int groups, const int* slots, const int* lengths, const int32_t* tokens, const int64_t* pos,
+                                const std::function<int(const int32_t*, int)>* accept, int32_t* out, std::string& err) {
+    if (!tokens || !out || !accept || stream_ || active_ != 0 || pend_fold_ || rows_) {
+        err = "metal window: grouped prefix unavailable"; return false;
+    }
+    if (!capture_qsa_lanes(groups, slots, lengths, pos, err)) return false;
+    int total = 0; int64_t maxpos = 0;
+    for (int i = 0; i < groups; ++i) { total += lengths[i]; maxpos = std::max(maxpos, pos[i] + lengths[i] - 1); }
+    if (maxpos >= max_cells_ - total - 1 || !prepare_group_rows(err)) {
+        for (auto& lane : qsa_lanes_) lane.set = -1;
+        if (err.empty()) err = "metal window: grouped context limit";
+        return false;
+    }
+    rows_ = true;
+    rows_group_ = groups;
+    rows_n_ = total;
+    const bool ok = run(total, tokens, maxpos, true, out, err);
+    rows_ = false;
+    rows_group_ = 0;
+    rows_n_ = 0;
+    int keep[4] = {};
+    if (ok) {
+        for (int i = 0; i < groups; ++i)
+            keep[i] = accept[i](out + qsa_lanes_[i].row0, lengths[i]);
+    }
+    bool valid = ok;
+    for (int i = 0; i < groups; ++i) valid = valid && keep[i] >= 1 && keep[i] <= lengths[i];
+    if (!valid) {
+        const int zero[4] = {};
+        std::string rollback_err;
+        commit_qsa_lanes(zero, rollback_err);
+        if (err.empty()) err = "metal window: grouped verification rejected";
+        return false;
+    }
+    if (!fold_gdn_groups(keep, err)) return false;
+    commit_ple_groups(keep, tokens);
+    return commit_qsa_lanes(keep, err);
 }
 
 bool Window::run_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err) {
@@ -3759,6 +3975,14 @@ bool window_init_slots(void* w, const std::vector<strata::core::SessionState*>& 
 bool window_run_slots(void* w, const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err) {
     const double t0 = now_ms();
     const bool ok = ((Window*) w)->run_slots(rows, S, tokens, pos, out, err);
+    ((Window*) w)->prof_add(true, now_ms() - t0);
+    return ok;
+}
+bool window_run_grouped_prefix(void* w, int groups, const int* slots, const int* lengths, const int32_t* tokens,
+                               const int64_t* pos, const std::function<int(const int32_t*, int)>* accept,
+                               int32_t* out, std::string& err) {
+    const double t0 = now_ms();
+    const bool ok = ((Window*) w)->run_grouped_prefix(groups, slots, lengths, tokens, pos, accept, out, err);
     ((Window*) w)->prof_add(true, now_ms() - t0);
     return ok;
 }

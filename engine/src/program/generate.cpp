@@ -7831,7 +7831,7 @@ int main(int argc, char** argv) {
         const bool forced = e != nullptr && e[0] != '0' && e[0] != '\0';
 #if defined(STRATA_GPU_METAL)
         const char* experimental = std::getenv("STRATA_METAL_DUAL_DF2");
-        return experimental && std::string(experimental) == "1" && !off && o.batch == 2 && o.serve && o.draft == "dflash2" && !o.draft_auto && !split_same;
+        return experimental && std::string(experimental) == "1" && !off && o.batch >= 2 && o.batch <= 4 && o.serve && o.draft == "dflash2" && !o.draft_auto && !split_same;
 #endif
         if (off || !(o.draft == "dflash2" && !o.draft_auto && o.batch >= 2 && o.serve && !split_same)) return false;
         if (forced) return true;
@@ -17250,7 +17250,7 @@ int main(int argc, char** argv) {
             // Experimental serial verifier reference. The Metal drafter gate remains closed until slot state isolation is implemented.
             bool serial_prefix = false;
 #if defined(STRATA_GPU_METAL)
-            serial_prefix = batch_mtp && o.batch == 2;
+            serial_prefix = batch_mtp && o.batch >= 2 && o.batch <= 4;
 #endif
             // Share the acceptance rule between transactional verification and scheduler accounting.
             const auto accepted_prefix = [&](const BSlot& sl, int i, const int32_t* picks, int n) {
@@ -17263,7 +17263,34 @@ int main(int argc, char** argv) {
             std::vector<int> serial_keep(bs.size(), 0);
             std::vector<std::vector<float>> serial_taps(bs.size());
             bool verified = true;
-            if (serial_prefix) {
+            bool fused_prefix = false;
+#if defined(STRATA_GPU_METAL)
+            const char* fused_env = std::getenv("STRATA_METAL_DF2_FUSED");
+            fused_prefix = serial_prefix && batch_df2 && A >= 2 && A <= 4 && fused_env && std::string(fused_env) == "1";
+#endif
+            if (fused_prefix) {
+                int group_slots[4] = {};
+                int group_lengths[4] = {};
+                int64_t group_pos[4] = {};
+                for (int a = 0; a < A; ++a) { group_slots[a] = active[a]; group_lengths[a] = nrow[a]; group_pos[a] = pos[first[a]]; }
+                std::function<int(const int32_t*, int)> accepts[4];
+                for (int a = 0; a < A; ++a) accepts[a] = [&, a](const int32_t* picks, int n) {
+                    const int b = active[a];
+                    return serial_keep[b] = accepted_prefix(bs[(size_t) b], first[a], picks, n);
+                };
+                verified = ver.run_grouped_slot_prefix(A, group_slots, group_lengths, tok, group_pos, accepts, outb, err);
+                std::fprintf(stderr, "DF2_FUSED_VERIFY ok=%d groups=%d rows=%d\n", (int) verified, A, S);
+                if (verified) {
+                    const size_t stride = (size_t) ver.tap_total() * g.n_embd;
+                    const float* taps = ver.tap_dev();
+                    if (!taps || !stride) { err = "Metal fused verifier missing taps"; verified = false; }
+                    else for (int a = 0; a < A; ++a) {
+                        const int b = active[a];
+                        const float* begin = taps + (size_t) first[a] * stride;
+                        serial_taps[b].assign(begin, begin + (size_t) serial_keep[b] * stride);
+                    }
+                }
+            } else if (serial_prefix) {
                 for (int a = 0; a < A && verified; ++a) {
                     const int b = active[a], i = first[a];
                     const BSlot& sl = bs[(size_t) b];

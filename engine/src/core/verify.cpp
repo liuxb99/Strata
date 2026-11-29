@@ -110,6 +110,9 @@ void window_set_sampling(void* w, const strata::kernels::SamplerParams* sp, cons
 const float* window_logits(void* w, int t);   // row t of the last window's head logits, null past its rows (#879)
 bool window_sample_slot_row(void* w, int row, const strata::kernels::SamplerParams& sp, const int32_t* hist, int hist_len, int32_t* tok, std::string& err);
 bool window_init_slots(void* w, const std::vector<strata::core::SessionState*>& slots, std::string& err);
+bool window_run_grouped_prefix(void* w, int groups, const int* slots, const int* lengths, const int32_t* tokens,
+                               const int64_t* pos, const std::function<int(const int32_t*, int)>* accept,
+                               int32_t* out, std::string& err);
 bool window_run_slot_prefix(void* w, int slot, int n, const int32_t* tokens, int64_t pos,
                             const std::function<int(const int32_t*, int)>& accept, int32_t* out, std::string& err);
 bool window_run_slots(void* w, const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err);
@@ -5358,6 +5361,53 @@ bool Verifier::run_slots(int S, const int32_t* tokens, const int64_t* pos, PoolM
     int rows[strata::kernels::kVerifyMaxT] = {};
     for (int t = 0; t < S && t < strata::kernels::kVerifyMaxT; ++t) rows[t] = t;
     return run_slot_rows(rows, S, tokens, pos, pool, user, out, err);
+}
+
+bool Verifier::run_grouped_slot_prefix(int groups, const int* slots, const int* lengths, const int32_t* tokens, const int64_t* pos,
+                                 const std::function<int(const int32_t*, int)>* accept, int32_t* out, std::string& err) {
+#if defined(STRATA_GPU_METAL)
+    if (!metal_ || !slots || !lengths || !tokens || !pos || !accept || !out ||
+        groups < 2 || groups > 4) { err = "verify: invalid grouped slots"; return false; }
+    int total = 0;
+    for (int i = 0; i < groups; ++i) {
+        if (slots[i] < 0 || (size_t) slots[i] >= slots_.size() || lengths[i] < 1 ||
+            lengths[i] > (int) strata::kernels::kVerifyMaxT - total || !accept[i]) {
+            err = "verify: invalid grouped prefix"; return false;
+        }
+        total += lengths[i];
+    }
+    last_batch_ = true;
+    last_t_ = total;
+    for (int i = 0, t = 0; i < groups; ++i)
+        for (int k = 0; k < lengths[i]; ++k, ++t) {
+            last_rows_[t] = slots[i]; last_tokens_[t] = tokens[t]; last_pos_b_[t] = pos[i] + k;
+        }
+    std::function<int(const int32_t*, int)> checked[4];
+    for (int i = 0; i < groups; ++i) checked[i] = [&, i](const int32_t*, int count) {
+        int base = 0; for (int j = 0; j < i; ++j) base += lengths[j];
+        if (i == 0) {
+            note_nonfinite(total, last_pos_b_);
+            const uint32_t scan = nan_guard_on() && last_stage() ? metal_scan_rows(metal_, total, n_vocab_) : 0u;
+            nf_.fold(scan, 0, total, last_pos_b_, pos[0]);
+        }
+        if (nf_.flagged()) { err = "verify: nonfinite grouped prefix"; return 0; }
+        std::vector<int32_t> hrows;
+        for (int t = base; t < base + count; ++t) {
+            strata::kernels::SamplerParams sp;
+            const int32_t* hist = nullptr;
+            int hlen = 0;
+            const int r = slot_row_draw(total, t, sp, hist, hlen, hrows, err);
+            if (r < 0 || (r > 0 && !strata::metal_engine::window_sample_slot_row(metal_, t, sp, hist, hlen, &out[t], err))) return 0;
+        }
+        return accept[i](out + base, count);
+    };
+    const bool ok = strata::metal_engine::window_run_grouped_prefix(metal_, groups, slots, lengths, tokens, pos, checked, out, err);
+    if (ok) { progress_at("decode"); progress_beat(); }
+    return ok;
+#else
+    (void) groups; (void) slots; (void) lengths; (void) tokens; (void) pos; (void) accept; (void) out;
+    err = "verify: grouped slot prefix is Metal-only"; return false;
+#endif
 }
 
 bool Verifier::run_serial_slot_prefix(int slot, int n, const int32_t* tokens, int64_t pos, int row_base,
