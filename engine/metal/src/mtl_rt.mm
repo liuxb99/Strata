@@ -669,12 +669,15 @@ struct AsyncCompletion {
 struct AsyncToken {
     id<MTLCommandBuffer> cb;
     std::shared_ptr<AsyncCompletion> completion;
+    bool main=false;
 };
 
 void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
     @autoreleasepool {
         if (impl_->q2 == nil) impl_->q2 = [impl_->dev newCommandQueue];
-        id<MTLCommandQueue> q = impl_->q2;
+        const bool main = lane == -1;
+        if(main) impl_->commit_residency_if_dirty();
+        id<MTLCommandQueue> q = main ? impl_->q : impl_->q2;
         if (lane > 0 && lane < 5) {
             if (impl_->lane_q[lane] == nil) impl_->lane_q[lane] = [impl_->dev newCommandQueue];
             q = impl_->lane_q[lane];
@@ -690,7 +693,7 @@ void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
         [cb addCompletedHandler:^(id<MTLCommandBuffer>){completion->complete();}];
         [cb commit];
         impl_->touch();
-        return new AsyncToken{cb,completion};
+        return new AsyncToken{cb,completion,main};
     }
 }
 
@@ -715,7 +718,7 @@ double Context::wait_async(void* token) {
             std::fprintf(stderr, "mtl: command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
             std::exit(5);
         }
-        if (std::getenv("STRATA_DF2_TIMELINE")) std::fprintf(stderr,"DF2_TIMELINE draft start=%.9f end=%.9f\n",cb.GPUStartTime,cb.GPUEndTime);
+        if (std::getenv("STRATA_DF2_TIMELINE")) std::fprintf(stderr,"DF2_TIMELINE %s start=%.9f end=%.9f\n",owned->main?"main":"draft",cb.GPUStartTime,cb.GPUEndTime);
         return cb.GPUEndTime - cb.GPUStartTime;
     }
 }

@@ -1834,6 +1834,11 @@ bool Window::finish_rows(int Tn, const int32_t* tokens, int32_t* out, double t0)
 }
 
 double Window::run_ds(Cached& c) {
+    const char* ma=std::getenv("STRATA_DF2_MAIN_ASYNC");
+    if (!stream_ && rows_group_ && ma && ma[0]=='1') {
+        void* token=cx_->run_graph_async(c.ds,-1);
+        return cx_->wait_async(token);
+    }
     if (!stream_) return cx_->run_graph(c.ds);
     return cx_->run_graph_seg(c.ds, c.cuts, [](void* u, int s) { ((Window*) u)->at_cut(s); }, this);
 }
