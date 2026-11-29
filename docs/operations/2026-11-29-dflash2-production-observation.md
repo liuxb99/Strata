@@ -2,6 +2,52 @@
 
 觀測時間：2026-11-29 13:38 CST (UTC+8)。來源：Mac Studio RDC 唯讀巡檢、8080 `/health`、`/metrics`、`ps`、`vm_stat`、`sysctl vm.swapusage`、本地 Git log。非合成 benchmark。
 
+## 日期與版本追溯
+
+| 項目 | 值 |
+|---|---|
+| 原始生產取樣 | 2026-11-29 13:38:23 +08:00 |
+| 技術棧補充查證 | 2026-11-29 13:41:11 +08:00 |
+| 時區 | Asia/Taipei (UTC+08:00) |
+| 原始報告 commit | f4a808a8a713be79374ebf86c73547cb1e6310cf |
+| 本地引擎源碼 HEAD | 65835c1a6 |
+| 文檔版本 | 1.1 |
+
+## 技術棧與架構
+
+| 層級 | 實際部署 |
+|---|---|
+| 硬體 | Apple Mac Studio Mac17,14；Apple M5 Max；128 GiB unified memory |
+| 作業系統 | macOS 27.2.1 (26B131)，ARM64 |
+| GPU backend | Apple Metal，原生 Mach-O arm64 Strata binary；engine 0.1.70-metal |
+| API gateway | Python 3.12.15 virtualenv，TCP 8080；HTTP health/metrics |
+| 主模型 | Qwen3.8 Flash Next GSQ-RCO abliterated IQ3_XXS，兩分片 GGUF |
+| 模型載入 | GSQ-RCO pack v339、native GGUF、PLE GGUF、native dense GGUF |
+| Draft 模型 | qwen3.8-flash-next-dflash2.q4_0-selq4.pack；draft_vocab.bin |
+| 推測解碼 | DFlash2、confidence 0.5、CLI spec 4、fallback none；metrics spec 6 |
+| 並發 | batch 4、四個獨立 slot；Metal transactional verification 融合（源碼 commit 所述） |
+| KV / Context | Q4_0 KV，262144 tokens 上限；slot cache enabled |
+| MoE expert 管理 | mmap experts、expert profile、CLI expert-cache 64；metrics expert_slots 84、experts 24576 |
+| Prefill / cache | prefill auto、conversation cache 8192 MiB、4 slots、prefill cap 1024 |
+| 其他 | Vision enabled；draft-costs 持久化檔案及 engine key；pool_workers 16 |
+| 工作負載 | Hermes 等本地代理經 HTTP gateway 使用；同機 h3.c 並行研究 |
+| 運維 | RDC 唯讀巡檢；health、metrics、process、VM/swap、Git log |
+
+```text
+Agent clients
+    -> Python HTTP gateway :8080
+    -> Strata native ARM64 engine
+       -> four independent request slots / KV Q4_0
+       -> DFlash2 draft proposals
+       -> target model verification / accept or rollback
+       -> Metal GPU execution + unified memory
+       -> token responses
+```
+
+DFlash2 先提出候選 token，再由主模型驗證；拒絕部分需維持各 slot 狀態一致性。四路融合旨在共用驗證工作中的 GPU 執行機會，不代表四路共享同一對話 KV。此為設計層描述；本次未逐 kernel trace 驗證。量化、mmap 與上下文重用分別處理權重容量、expert 存取與重複 prefill 成本。持久化 draft-costs 存在不等於已證明速度會隨時間提升。
+
+硬體、OS、Python 版本及 binary 架構於 13:41:11 經 RDC 補充查證。編譯器版本、Metal SDK 版本、模型及 binary SHA256 未採集，不作推定。
+
 ## 部署
 
 - 工作樹 `Strata-rdc-fused`，執行檔 `build-rdc/strata`，PID 79064，運行 3h02m。
