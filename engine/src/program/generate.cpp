@@ -17184,6 +17184,55 @@ int main(int argc, char** argv) {
                     }
                     l.unlock(); if(!scan())return false;
                 }
+                const char* any_co=std::getenv("STRATA_DF2_ANY_CO");
+                if(any_co && any_co[0]=='1' && ready<std::min(min_ready,ready+pending)) {
+                    struct Event {
+                        std::mutex m; std::condition_variable cv; size_t count=0;
+                    };
+                    struct Task {
+                        struct promise_type {
+                            Task get_return_object(){return Task{std::coroutine_handle<promise_type>::from_promise(*this)};}
+                            std::suspend_never initial_suspend(){return {};}
+                            std::suspend_always final_suspend() noexcept{return {};}
+                            void return_void(){} void unhandled_exception(){std::terminate();}
+                        };
+                        std::coroutine_handle<promise_type> h;
+                        ~Task(){h.destroy();}
+                    };
+                    struct Await {
+                        std::shared_ptr<Event> e;
+                        size_t seen;
+                        bool await_ready(){std::lock_guard l(e->m);return e->count!=seen;}
+                        void await_suspend(std::coroutine_handle<>) noexcept {}
+                        void await_resume() noexcept {}
+                    };
+                    auto e=std::make_shared<Event>();
+                    for(size_t b=0;b<bs.size();++b)if(bs[b].active && bs[b].df2_pending){
+                        auto* hold=new std::shared_ptr<Event>(e);
+                        slot_df2[b]->draft_notify([](void* p){
+                            std::unique_ptr<std::shared_ptr<Event>> h(static_cast<std::shared_ptr<Event>*>(p));
+                            auto e=*h; std::lock_guard l(e->m);++e->count;e->cv.notify_one();
+                        },hold);
+                    }
+                    bool ok=true; size_t seen=0;
+                    auto collect=[&]()->Task {
+                        while(ready<std::min(min_ready,ready+pending) && pending){
+                            co_await Await{e,seen};
+                            {std::lock_guard l(e->m);seen=e->count;}
+                            ready=0;pending=0;
+                            for(size_t b=0;b<bs.size();++b)if(bs[b].active){
+                                if(bs[b].df2_pending && slot_df2[b]->draft_ready())if(!finish_pending(b)){ok=false;co_return;}
+                                if(bs[b].df2_pending){++pending;first_pending=b;}else ++ready;
+                            }
+                        }
+                    };
+                    auto task=collect();
+                    while(!task.h.done()){
+                        {std::unique_lock l(e->m);e->cv.wait(l,[&]{return e->count!=seen;});}
+                        task.h.resume();
+                    }
+                    if(!ok)return false;
+                }
                 while(ready<std::min(min_ready,ready+pending) && pending){
                     std::mutex m;std::condition_variable cv;bool done=false;
                     struct Signal {std::mutex& m;std::condition_variable& cv;bool& done;} sig{m,cv,done};
