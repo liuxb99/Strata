@@ -17493,7 +17493,24 @@ int main(int argc, char** argv) {
                 }
             }
 #if defined(STRATA_HAVE_DFLASH2)
-            for (const int b : df2_launched) {
+            for (size_t di = 0; di < df2_launched.size(); ++di) {
+#if defined(STRATA_GPU_METAL)
+                const char* co = std::getenv("STRATA_DF2_COROUTINE");
+                if (co && co[0] == '1') {
+                    for (size_t j = di; j < df2_launched.size(); ++j) {
+                        if (slot_df2[(size_t)df2_launched[j]]->draft_ready()) {
+                            if (j != di) {
+                                static unsigned long reordered = 0;
+                                if (++reordered <= 8 || reordered % 150 == 0)
+                                    std::fprintf(stderr, "DF2_COROUTINE reorder=%lu lane=%d\n", reordered, df2_launched[j]);
+                                std::swap(df2_launched[di], df2_launched[j]);
+                            }
+                            break;
+                        }
+                    }
+                }
+#endif
+                const int b = df2_launched[di];
                 int32_t dd[strata::core::Dflash2Drafter::kDrafts];
                 float pp[strata::core::Dflash2Drafter::kDrafts];
                 BSlot& sl = bs[(size_t) b];

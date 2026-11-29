@@ -671,6 +671,12 @@ void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
     }
 }
 
+bool Context::async_ready(void* token) {
+    if (!token) return false;
+    id<MTLCommandBuffer> cb = (__bridge id<MTLCommandBuffer>) token;
+    return cb.status >= MTLCommandBufferStatusCompleted;
+}
+
 double Context::wait_async(void* token) {
     if (token == nullptr) return 0.0;
     @autoreleasepool {
