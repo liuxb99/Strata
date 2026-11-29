@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-29T20:12:52.219639+08:00",
+  "commit": "79fa20890",
+  "context": 8192,
+  "failed_initial": {
+    "P11": "Metal handler after commit",
+    "P12": "Metal handler after commit"
+  },
+  "P11R": {
+    "tps": [
+      118.43,
+      119.51
+    ],
+    "mean": 118.97,
+    "sha": "4/4",
+    "accepted": [
+      475,
+      479
+    ],
+    "proposed": [
+      768,
+      775
+    ]
+  },
+  "P12R": {
+    "tps": [
+      136.17,
+      138.37
+    ],
+    "mean": 137.27,
+    "sha": "8/8",
+    "accepted": [
+      783,
+      781
+    ],
+    "proposed": [
+      1096,
+      1095
+    ]
+  },
+  "production_restore": {
+    "pid": 59627,
+    "http": 200
+  },
+  "limitation": "global draft completion barrier remains"
+}
