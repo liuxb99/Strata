@@ -89,6 +89,8 @@ struct Window::Df2 {
     bool fuse_h = true;                         // the producers write the half operand themselves (STRATA_DF2_FUSE_H=0: df2_f16 dispatches)
     // Private persistent state for the inactive lane; scratch and weights stay shared.
     struct Lane {
+        mtl::Buffer xh, ctxpos, rtctx, dpos, rtd, bpos, rtb, anchor, fcy, hctx, kc, vc, h, xn, xc, dyn, q, qn, k, v, kblk, ao, o, gate, up, sw, mlp, fn, hsel, logits, topval, toptok, tkv, tki, part, outbuf, tap_dec;
+        mtl::Buffer act_fn;
         mtl::Buffer kring[8], vring[8], rowlog;
         std::vector<Stash> stash;
         uint64_t stash_tick = 0;
@@ -872,6 +874,7 @@ bool Window::df2_select_lane(int lane, std::string& err) {
     if (!df2_ || !df2_->bound || lane < 0 || lane > 4) { err = "dflash2: invalid lane"; return false; }
     Df2& d = *df2_;
     if (lane == d.active_lane) return true;
+    static const bool isolate = [] { const char* e = std::getenv("STRATA_DF2_ISOLATE_SCRATCH"); return e && e[0] == '1'; }();
     if (!d.lane_ready[lane]) {
         Df2::Lane fresh;
         for (int l = 0; l < d.L; ++l) {
@@ -881,10 +884,90 @@ bool Window::df2_select_lane(int lane, std::string& err) {
         }
         fresh.rowlog = cx_->alloc(d.rowlog.bytes);
         if (!fresh.rowlog.handle) { err = "dflash2: lane row log allocation failed"; return false; }
+        if (isolate) {
+            auto alloc = [&](mtl::Buffer& dst, const mtl::Buffer& src) { dst = cx_->alloc(src.bytes); return dst.handle != nullptr; };
+            if (!alloc(fresh.xh, d.xh)) { err = "dflash2: scratch allocation failed: xh"; return false; }
+            if (!alloc(fresh.ctxpos, d.ctxpos)) { err = "dflash2: scratch allocation failed: ctxpos"; return false; }
+            if (!alloc(fresh.rtctx, d.rtctx)) { err = "dflash2: scratch allocation failed: rtctx"; return false; }
+            if (!alloc(fresh.dpos, d.dpos)) { err = "dflash2: scratch allocation failed: dpos"; return false; }
+            if (!alloc(fresh.rtd, d.rtd)) { err = "dflash2: scratch allocation failed: rtd"; return false; }
+            if (!alloc(fresh.bpos, d.bpos)) { err = "dflash2: scratch allocation failed: bpos"; return false; }
+            if (!alloc(fresh.rtb, d.rtb)) { err = "dflash2: scratch allocation failed: rtb"; return false; }
+            if (!alloc(fresh.anchor, d.anchor)) { err = "dflash2: scratch allocation failed: anchor"; return false; }
+            if (!alloc(fresh.fcy, d.fcy)) { err = "dflash2: scratch allocation failed: fcy"; return false; }
+            if (!alloc(fresh.hctx, d.hctx)) { err = "dflash2: scratch allocation failed: hctx"; return false; }
+            if (!alloc(fresh.kc, d.kc)) { err = "dflash2: scratch allocation failed: kc"; return false; }
+            if (!alloc(fresh.vc, d.vc)) { err = "dflash2: scratch allocation failed: vc"; return false; }
+            if (!alloc(fresh.h, d.h)) { err = "dflash2: scratch allocation failed: h"; return false; }
+            if (!alloc(fresh.xn, d.xn)) { err = "dflash2: scratch allocation failed: xn"; return false; }
+            if (!alloc(fresh.xc, d.xc)) { err = "dflash2: scratch allocation failed: xc"; return false; }
+            if (!alloc(fresh.dyn, d.dyn)) { err = "dflash2: scratch allocation failed: dyn"; return false; }
+            if (!alloc(fresh.q, d.q)) { err = "dflash2: scratch allocation failed: q"; return false; }
+            if (!alloc(fresh.qn, d.qn)) { err = "dflash2: scratch allocation failed: qn"; return false; }
+            if (!alloc(fresh.k, d.k)) { err = "dflash2: scratch allocation failed: k"; return false; }
+            if (!alloc(fresh.v, d.v)) { err = "dflash2: scratch allocation failed: v"; return false; }
+            if (!alloc(fresh.kblk, d.kblk)) { err = "dflash2: scratch allocation failed: kblk"; return false; }
+            if (!alloc(fresh.ao, d.ao)) { err = "dflash2: scratch allocation failed: ao"; return false; }
+            if (!alloc(fresh.o, d.o)) { err = "dflash2: scratch allocation failed: o"; return false; }
+            if (!alloc(fresh.gate, d.gate)) { err = "dflash2: scratch allocation failed: gate"; return false; }
+            if (!alloc(fresh.up, d.up)) { err = "dflash2: scratch allocation failed: up"; return false; }
+            if (!alloc(fresh.sw, d.sw)) { err = "dflash2: scratch allocation failed: sw"; return false; }
+            if (!alloc(fresh.mlp, d.mlp)) { err = "dflash2: scratch allocation failed: mlp"; return false; }
+            if (!alloc(fresh.fn, d.fn)) { err = "dflash2: scratch allocation failed: fn"; return false; }
+            if (!alloc(fresh.hsel, d.hsel)) { err = "dflash2: scratch allocation failed: hsel"; return false; }
+            if (!alloc(fresh.logits, d.logits)) { err = "dflash2: scratch allocation failed: logits"; return false; }
+            if (!alloc(fresh.topval, d.topval)) { err = "dflash2: scratch allocation failed: topval"; return false; }
+            if (!alloc(fresh.toptok, d.toptok)) { err = "dflash2: scratch allocation failed: toptok"; return false; }
+            if (!alloc(fresh.tkv, d.tkv)) { err = "dflash2: scratch allocation failed: tkv"; return false; }
+            if (!alloc(fresh.tki, d.tki)) { err = "dflash2: scratch allocation failed: tki"; return false; }
+            if (!alloc(fresh.part, d.part)) { err = "dflash2: scratch allocation failed: part"; return false; }
+            if (!alloc(fresh.outbuf, d.outbuf)) { err = "dflash2: scratch allocation failed: outbuf"; return false; }
+            if (!alloc(fresh.tap_dec, tap_dec_) || !alloc(fresh.act_fn, d.A_fn.b)) { err = "dflash2: lane input allocation failed"; return false; }
+        }
         d.parked[lane] = std::move(fresh);
         d.lane_ready[lane] = true;
     }
     auto exchange = [&](Df2::Lane& p) {
+        if (isolate) {
+            std::swap(d.xh, p.xh);
+            std::swap(d.ctxpos, p.ctxpos);
+            std::swap(d.rtctx, p.rtctx);
+            std::swap(d.dpos, p.dpos);
+            std::swap(d.rtd, p.rtd);
+            std::swap(d.bpos, p.bpos);
+            std::swap(d.rtb, p.rtb);
+            std::swap(d.anchor, p.anchor);
+            std::swap(d.fcy, p.fcy);
+            std::swap(d.hctx, p.hctx);
+            std::swap(d.kc, p.kc);
+            std::swap(d.vc, p.vc);
+            std::swap(d.h, p.h);
+            std::swap(d.xn, p.xn);
+            std::swap(d.xc, p.xc);
+            std::swap(d.dyn, p.dyn);
+            std::swap(d.q, p.q);
+            std::swap(d.qn, p.qn);
+            std::swap(d.k, p.k);
+            std::swap(d.v, p.v);
+            std::swap(d.kblk, p.kblk);
+            std::swap(d.ao, p.ao);
+            std::swap(d.o, p.o);
+            std::swap(d.gate, p.gate);
+            std::swap(d.up, p.up);
+            std::swap(d.sw, p.sw);
+            std::swap(d.mlp, p.mlp);
+            std::swap(d.fn, p.fn);
+            std::swap(d.hsel, p.hsel);
+            std::swap(d.logits, p.logits);
+            std::swap(d.topval, p.topval);
+            std::swap(d.toptok, p.toptok);
+            std::swap(d.tkv, p.tkv);
+            std::swap(d.tki, p.tki);
+            std::swap(d.part, p.part);
+            std::swap(d.outbuf, p.outbuf);
+            std::swap(tap_dec_, p.tap_dec);
+            std::swap(d.A_fn.b, p.act_fn);
+        }
         for (int l = 0; l < d.L; ++l) { std::swap(d.kring[l], p.kring[l]); std::swap(d.vring[l], p.vring[l]); }
         std::swap(d.rowlog, p.rowlog); std::swap(d.stash, p.stash);
         std::swap(d.stash_tick, p.stash_tick); std::swap(d.floor, p.floor);
