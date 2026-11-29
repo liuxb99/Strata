@@ -100,7 +100,12 @@ struct Window::Df2 {
         bool built[DF2_ROWS + 1] = {};
     };
     Lane parked[5];
-    struct Pending { void* token = nullptr; int32_t* out = nullptr; int cap = 0; };
+    struct Pending {
+        void* token = nullptr; int32_t* out = nullptr; int cap = 0;
+        bool ready = false;
+        std::vector<mtl::Dispatch> graph;
+        std::map<const mtl::Buffer*, mtl::Buffer> buffers;
+    };
     Pending pending[5];
     int active_lane = 0;
     bool lane_ready[5] = {true, false, false, false, false};
@@ -801,12 +806,22 @@ bool Window::df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts,
     const double tr = now_ms();
     if (async) {
         auto& p = d.pending[d.active_lane];
-        if (p.token) { err = "dflash2: pending lane"; return false; }
+        if (p.token || p.ready || !p.graph.empty()) { err = "dflash2: pending lane"; return false; }
         static unsigned long launches = 0;
         if (++launches <= 8 || launches % 150 == 0) std::fprintf(stderr, "DF2_ASYNC_SUBMIT count=%lu lane=%d\n", launches, d.active_lane);
         p.out = ot; p.cap = d.ndraft;
         const char* independent = std::getenv("STRATA_DF2_INDEPENDENT_QUEUES");
-        p.token = cx_->run_graph_async(d.list[n_new], independent && independent[0] == '1' ? d.active_lane : 0);
+        const char* interleave = std::getenv("STRATA_DF2_INTERLEAVE");
+        if (interleave && interleave[0] == '1') {
+            p.graph = d.list[n_new];
+            auto freeze = [&](const mtl::Buffer* b) -> const mtl::Buffer* {
+                return b ? &p.buffers.emplace(b, *b).first->second : nullptr;
+            };
+            for (auto& x : p.graph) {
+                for (auto& a : x.args) a.buf = freeze(a.buf);
+                x.indirect = freeze(x.indirect);
+            }
+        } else p.token = cx_->run_graph_async(d.list[n_new], independent && independent[0] == '1' ? d.active_lane : 0);
         return true;
     }
     const double g = cx_->run_graph(d.list[n_new]);
@@ -879,9 +894,37 @@ void Window::df2_prof(const std::vector<mtl::Dispatch>& ds) {
 bool Window::df2_collect(int lane, int32_t* picks, float* probs) {
     if (!df2_ || lane < 0 || lane > 4) return false;
     auto& p = df2_->pending[lane];
-    if (!p.token) return false;
-    const double g = cx_->wait_async(p.token);
-    p.token = nullptr;
+    double g = 0;
+    if (!p.graph.empty()) {
+        std::vector<mtl::Dispatch> merged;
+        size_t cursor[5] = {};
+        int lanes = 0;
+        for (const auto& q : df2_->pending) if (!q.graph.empty()) ++lanes;
+        for (;;) {
+            const size_t start = merged.size();
+            for (int l = 0; l < 5; ++l) {
+                const auto& graph = df2_->pending[l].graph;
+                auto& i = cursor[l];
+                if (i == graph.size()) continue;
+                do {
+                    auto x = graph[i++];
+                    x.barrier = merged.size() == start && start != 0;
+                    merged.push_back(std::move(x));
+                } while (i < graph.size() && !graph[i].barrier);
+            }
+            if (merged.size() == start) break;
+        }
+        g = cx_->wait_async(cx_->run_graph_async(merged));
+        static unsigned long groups = 0;
+        if (++groups <= 8 || groups % 150 == 0)
+            std::fprintf(stderr, "DF2_INTERLEAVE lanes=%d dispatches=%zu gpu_ms=%.3f\n", lanes, merged.size(), g*1000);
+        for (auto& q : df2_->pending) if (!q.graph.empty()) {
+            q.graph.clear(); q.buffers.clear(); q.ready = true;
+        }
+    }
+    if (p.token) { g = cx_->wait_async(p.token); p.token = nullptr; }
+    else if (!p.ready) return false;
+    p.ready = false;
     if (g > 0) { df2_->gpu_ms += g * 1000; ++df2_->gpu_samples; }
     ++df2_->rounds;
     for (int i=0; i<DF2_DRAFTS; ++i) {
