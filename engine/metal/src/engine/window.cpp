@@ -1847,6 +1847,15 @@ double Window::run_ds(Cached& c) {
             extern void df2_main_pump();
             df2_main_pump();
         }
+        const char* event_wait=std::getenv("STRATA_DF2_MAIN_EVENT");
+        if (event_wait && event_wait[0]=='1') {
+            std::promise<void> done;
+            auto ready=done.get_future();
+            cx_->async_notify(token, [](void* p) {
+                static_cast<std::promise<void>*>(p)->set_value();
+            }, &done);
+            ready.wait();
+        }
         return cx_->wait_async(token);
     }
     if (!stream_) return cx_->run_graph(c.ds);
