@@ -76,6 +76,7 @@ constexpr int DF2_RING = 2064, DF2_ROWS = 8, DF2_DRAFTS = 7, DF2_CTX_MAX = 2048,
 }
 
 struct Window::Df2 {
+    mtl::Buffer draft_taps;
     // the pack
     std::string path;
     mtl::Buffer xh;                             // half copy of the activation a matrix kernel reads (df2_f16)
@@ -759,6 +760,8 @@ bool Window::df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts,
     if (!d.bound) { err = "dflash2: not bound"; return false; }
     if (n_new < 1 || n_new > DF2_ROWS) { err = "dflash2: draft rows out of range"; return false; }
     const double t0 = now_ms();
+    mtl::Buffer& input = d.draft_taps.handle ? d.draft_taps : tap_dec_;
+    if (d.draft_taps.handle) std::memcpy(input.ptr, tap_dec_.ptr, (size_t)n_new * d.taps.size() * N * sizeof(float));
     const int64_t s = pos0 + n_new;
     int32_t* dp = d.dpos.as<int32_t>();
     int32_t* bp = d.bpos.as<int32_t>();
@@ -778,14 +781,14 @@ bool Window::df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts,
         for (int i = 1; i < DF2_ROWS; ++i) std::memcpy(h + (size_t) i * N, d.mask_emb.data(), (size_t) N * 4);
     }
     if (!d.dump_path.empty()) {
-        df2_dump_rows(tap_dec_, 0, n_new, pos0);
+        df2_dump_rows(input, 0, n_new, pos0);
         d.dump_anchor_emb.assign(h, h + N);
     }
     d.last_build_ms = 0;
     if (!d.built[n_new]) {
         const double tb = now_ms();
         nb_ = false;
-        df2_ctx_list(d.list[n_new], tap_dec_, 0, n_new, d.dpos, 0, d.rtd, 0);
+        df2_ctx_list(d.list[n_new], input, 0, n_new, d.dpos, 0, d.rtd, 0);
         df2_block_list(d.list[n_new]);
         d.built[n_new] = true;
         d.last_build_ms = now_ms() - tb;   // the list and its pipelines (compiled on first use) - once per window size, not a per-round cost
@@ -875,6 +878,10 @@ bool Window::df2_select_lane(int lane, std::string& err) {
     Df2& d = *df2_;
     if (lane == d.active_lane) return true;
     static const bool isolate = [] { const char* e = std::getenv("STRATA_DF2_ISOLATE_SCRATCH"); return e && e[0] == '1'; }();
+    if (isolate && !d.draft_taps.handle) {
+        d.draft_taps = cx_->alloc(tap_dec_.bytes);
+        for (int i = 0; i <= DF2_ROWS; ++i) { d.built[i] = false; d.list[i].clear(); }
+    }
     if (!d.lane_ready[lane]) {
         Df2::Lane fresh;
         for (int l = 0; l < d.L; ++l) {
@@ -965,7 +972,7 @@ bool Window::df2_select_lane(int lane, std::string& err) {
             std::swap(d.tki, p.tki);
             std::swap(d.part, p.part);
             std::swap(d.outbuf, p.outbuf);
-            std::swap(tap_dec_, p.tap_dec);
+            std::swap(d.draft_taps, p.tap_dec);
             std::swap(d.A_fn.b, p.act_fn);
         }
         for (int l = 0; l < d.L; ++l) { std::swap(d.kring[l], p.kring[l]); std::swap(d.vring[l], p.vring[l]); }
@@ -1003,7 +1010,7 @@ bool Window::df2_prepare(std::string& err) {
         if (!d.built[n]) {
             const double tb = now_ms();
             nb_ = false;
-            df2_ctx_list(d.list[n], tap_dec_, 0, n, d.dpos, 0, d.rtd, 0);
+            df2_ctx_list(d.list[n], d.draft_taps.handle ? d.draft_taps : tap_dec_, 0, n, d.dpos, 0, d.rtd, 0);
             df2_block_list(d.list[n]);
             d.built[n] = true;
             d.build_ms += now_ms() - tb;
