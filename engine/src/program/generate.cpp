@@ -17574,6 +17574,16 @@ int main(int argc, char** argv) {
                     const int32_t y = outb[first[t] + j];
                     sl.ids.push_back(tok[first[t] + j]);
                     std::printf("BT %d %d\n", b, (int) y);
+                    static const bool lane_timing = [] {
+                        const char* e=std::getenv("STRATA_DF2_LANE_TIMING");
+                        return e && e[0]=='1';
+                    }();
+                    if (lane_timing)
+                        std::fprintf(stderr,"DF2_LANE_TOKEN %d %lld %lld\n",b,
+                            (long long)sl.produced,
+                            (long long)std::chrono::duration_cast<std::chrono::microseconds>(
+                                Clock::now().time_since_epoch()).count());
+
                     ++sl.produced;
                     strata::core::slot_hold_emitted(sl.hold, (int64_t) y);
                     const bool eos = std::find(o.eos_ids.begin(), o.eos_ids.end(), (int64_t) y) != o.eos_ids.end();
@@ -23933,6 +23943,11 @@ int main(int argc, char** argv) {
                     sl.x = x;
                     sl.p = p;
                     sl.produced = 1;
+                    if (const char* e=std::getenv("STRATA_DF2_LANE_TIMING"); e && e[0]=='1')
+                        std::fprintf(stderr,"DF2_LANE_TOKEN %d 0 %lld\n",admit_slot,
+                            (long long)std::chrono::duration_cast<std::chrono::microseconds>(
+                                Clock::now().time_since_epoch()).count());
+
                     sl.max_new = admit_max_new;
                     sl.hold = strata::core::slot_hold_from(req_hold_n, req_hold_id, hold_on);   // the thinking budget goes on in the slot's windows (hold_on: the first token was not ID)
                     sl.t0 = Clock::now();
