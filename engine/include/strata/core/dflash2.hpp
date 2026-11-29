@@ -144,6 +144,7 @@ public:
     bool draft_finish(int32_t* drafts, float* probs, std::string& err);
 #if defined(STRATA_GPU_METAL)
     bool draft_ready();
+    void draft_notify(void (*notify)(void*), void* user);
 #endif
 
     /// Captures the eight round graphs (n_new = 1..8) on `taps` now, so no round pays for a capture.

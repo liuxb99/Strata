@@ -1,3 +1,9 @@
+#if defined(STRATA_GPU_METAL)
+#include <coroutine>
+#include <condition_variable>
+#include <deque>
+#include <mutex>
+#endif
 #include "strata/core/logit_bias.hpp"
 // src/program/generate.cpp - P2.S6: `strata generate`.
 //
@@ -17493,6 +17499,60 @@ int main(int argc, char** argv) {
                 }
             }
 #if defined(STRATA_HAVE_DFLASH2)
+#if defined(STRATA_GPU_METAL)
+            const char* event_co = std::getenv("STRATA_DF2_EVENT_CO");
+            const char* interleave_co = std::getenv("STRATA_DF2_INTERLEAVE");
+            if (event_co && event_co[0]=='1' && !(interleave_co && interleave_co[0]=='1') && !df2_launched.empty()) {
+                struct Loop {
+                    std::mutex m; std::condition_variable cv; std::deque<std::coroutine_handle<>> q;
+                    void post(std::coroutine_handle<> h) { {std::lock_guard l(m); q.push_back(h);} cv.notify_one(); }
+                    void step() { std::unique_lock l(m); cv.wait(l,[&]{return !q.empty();}); auto h=q.front(); q.pop_front(); l.unlock(); h.resume(); }
+                } loop;
+                struct Task {
+                    struct promise_type {
+                        Task get_return_object(){return Task{std::coroutine_handle<promise_type>::from_promise(*this)};}
+                        std::suspend_always initial_suspend(){return {};}
+                        std::suspend_always final_suspend() noexcept{return {};}
+                        void return_void(){} void unhandled_exception(){std::terminate();}
+                    };
+                    std::coroutine_handle<promise_type> h;
+                    ~Task(){if(h)h.destroy();}
+                    explicit Task(std::coroutine_handle<promise_type> x):h(x){}
+                    Task(Task&& x) noexcept:h(x.h){x.h={};}
+                };
+                struct Await {
+                    Loop& loop; strata::core::Dflash2Drafter& d; std::coroutine_handle<> h;
+                    bool await_ready() const noexcept{return false;}
+                    void await_suspend(std::coroutine_handle<> x){
+                        h=x; d.draft_notify([](void* p){auto* a=static_cast<Await*>(p); a->loop.post(a->h);},this);
+                    }
+                    void await_resume() noexcept{}
+                };
+                size_t done=0; bool ok=true;
+                auto collect = [&](int b)->Task {
+                    auto& d=*slot_df2[(size_t)b];
+                    co_await Await{loop,d,{}};
+                    int32_t dd[strata::core::Dflash2Drafter::kDrafts];
+                    float pp[strata::core::Dflash2Drafter::kDrafts];
+                    std::string e;
+                    if (!d.draft_finish(dd,pp,e)) {ok=false; err=e;}
+                    else {
+                        auto& sl=bs[(size_t)b];
+                        for(int j=0;j<strata::core::Dflash2Drafter::kDrafts && j<(int)sl.draft.size();++j){sl.draft[j]=dd[j];sl.dprob[j]=pp[j];}
+                        sl.draft_ready=true;
+                    }
+                    ++done;
+                };
+                std::vector<Task> tasks; tasks.reserve(df2_launched.size());
+                for(int b:df2_launched) tasks.push_back(collect(b));
+                for(auto& t:tasks)loop.post(t.h);
+                while(done<tasks.size())loop.step();
+                static unsigned long rounds=0;
+                if(++rounds<=8 || rounds%150==0)std::fprintf(stderr,"DF2_EVENT_CO lanes=%zu round=%lu\n",done,rounds);
+                if(!ok)return false;
+                df2_launched.clear();
+            }
+#endif
             for (size_t di = 0; di < df2_launched.size(); ++di) {
 #if defined(STRATA_GPU_METAL)
                 const char* co = std::getenv("STRATA_DF2_COROUTINE");

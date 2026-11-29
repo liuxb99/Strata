@@ -671,6 +671,12 @@ void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
     }
 }
 
+void Context::async_notify(void* token, void (*notify)(void*), void* user) {
+    if (!token) { notify(user); return; }
+    id<MTLCommandBuffer> cb = (__bridge id<MTLCommandBuffer>) token;
+    [cb addCompletedHandler:^(id<MTLCommandBuffer>) { notify(user); }];
+}
+
 bool Context::async_ready(void* token) {
     if (!token) return false;
     id<MTLCommandBuffer> cb = (__bridge id<MTLCommandBuffer>) token;

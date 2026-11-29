@@ -320,6 +320,7 @@ public:
     int64_t df2_floor() const;
     bool df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts, float* probs, std::string& err, bool async = false);
     bool df2_ready(int lane);
+    void df2_notify(int lane, void (*notify)(void*), void* user);
     bool df2_collect(int lane, int32_t* picks, float* probs);
     uint64_t df2_bytes() const;
     double df2_gpu_ms() const;

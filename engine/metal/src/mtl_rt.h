@@ -184,6 +184,7 @@ public:
     // different buffers).  Returns a token; wait_async(token) blocks until it has completed (returns its GPU time in seconds).
     void* run_graph_async(const std::vector<Dispatch>& ds, int lane = 0);
     bool async_ready(void* token);
+    void async_notify(void* token, void (*notify)(void*), void* user);
     double wait_async(void* token);
     // run_graph in segments: the dispatches [cuts[s-1], cuts[s]) are one concurrent encoder; after segment s (for
     // s < cuts.size()) the GPU signals a shared event and waits until the host has run at_cut(s) - the host's turn

@@ -891,6 +891,11 @@ void Window::df2_prof(const std::vector<mtl::Dispatch>& ds) {
     for (const auto& [m, c] : rows) std::fprintf(stderr, "strata metal df2 prof: %8.3f ms %5.1f%%  %s\n", m, 100.0 * m / sum, c.c_str());
 }
 
+void Window::df2_notify(int lane, void (*notify)(void*), void* user) {
+    if (!df2_ || lane < 0 || lane > 4) { notify(user); return; }
+    cx_->async_notify(df2_->pending[lane].token, notify, user);
+}
+
 bool Window::df2_ready(int lane) {
     if (!df2_ || lane < 0 || lane > 4) return false;
     auto& p = df2_->pending[lane];
@@ -1463,6 +1468,12 @@ bool Dflash2Drafter::draft_launch(const float* taps, int n, int64_t pos, int32_t
     } else metal_pending_ = draft(taps, n, pos, anchor, metal_picks_, metal_probs_, err);
     return metal_pending_;
 }
+void Dflash2Drafter::draft_notify(void (*notify)(void*), void* user) {
+    auto* w = strata::metal_engine::g_window;
+    if (metal_pending_ && metal_async_ && w) w->df2_notify(metal_lane_+1, notify, user);
+    else notify(user);
+}
+
 bool Dflash2Drafter::draft_ready() {
     auto* w = strata::metal_engine::g_window;
     return metal_pending_ && (!metal_async_ || (w && w->df2_ready(metal_lane_+1)));
