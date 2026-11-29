@@ -50,6 +50,7 @@ namespace strata::gpu { void* host_view(const void* device_pointer); }
 #include <filesystem>
 #include <functional>
 #include <future>
+#include <coroutine>
 #include <signal.h>
 #include <unistd.h>
 #include <map>
@@ -1846,6 +1847,41 @@ double Window::run_ds(Cached& c) {
         if (pump && pump[0]=='1') {
             extern void df2_main_pump();
             df2_main_pump();
+        }
+        const char* main_co=std::getenv("STRATA_DF2_MAIN_CO");
+        if (main_co && main_co[0]=='1') {
+            struct Task {
+                struct promise_type {
+                    Task get_return_object(){return {std::coroutine_handle<promise_type>::from_promise(*this)};}
+                    std::suspend_never initial_suspend(){return {};}
+                    std::suspend_always final_suspend() noexcept{return {};}
+                    void return_void(){}
+                    void unhandled_exception(){std::terminate();}
+                };
+                std::coroutine_handle<promise_type> h;
+                ~Task(){h.destroy();}
+            };
+            std::promise<void> signal;
+            auto event=signal.get_future();
+            struct Await {
+                decltype(&*cx_) cx;
+                void* token;
+                std::promise<void>* signal;
+                bool await_ready() const noexcept {return false;}
+                void await_suspend(std::coroutine_handle<>) {
+                    cx->async_notify(token,[](void* p){static_cast<std::promise<void>*>(p)->set_value();},signal);
+                }
+                void await_resume() noexcept {}
+            };
+            double seconds=0;
+            auto collect=[&]()->Task {
+                co_await Await{&*cx_,token,&signal};
+                seconds=cx_->wait_async(token);
+            };
+            auto task=collect();
+            event.wait();
+            task.h.resume();
+            return seconds;
         }
         const char* event_wait=std::getenv("STRATA_DF2_MAIN_EVENT");
         if (event_wait && event_wait[0]=='1') {
