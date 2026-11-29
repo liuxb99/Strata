@@ -8,3 +8,9 @@ P31–P33 使用初版 binary；P34 起使用多訂閱修復版。時間區間�
 新增 STRATA_DF2_COALESCE_US，預設關閉。跨輪合併仍使用事件驅動 condition_variable，非完整 coroutine。動態窗口為 pending 數量啟發式。
 修復 Metal completion 單訂閱覆蓋問題；編譯通過，真機驗收未完成。
 P34–P36 待測完；不部署正式版。CPU等待及GPU記憶體完整量測尚缺。
+
+## 20:57 補測結果
+P34: 130.820 t/s, main=2391, draft=2093, overlap=0.554357s (14.57%), SHA=8/8
+P35: 131.260 t/s, main=2361, draft=2092, overlap=0.518660s (13.68%), SHA=8/8
+P36: 130.415 t/s, main=2413, draft=2098, overlap=0.581243s (15.16%), SHA=8/8
+未超越 P30；不部署。P31–P33 仍須同版複測。
