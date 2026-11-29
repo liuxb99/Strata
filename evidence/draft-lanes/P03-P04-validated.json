@@ -1,0 +1,28 @@
+{
+  "P03": {
+    "tps": [
+      118.73,
+      121.51
+    ],
+    "sha": "4/4",
+    "acceptance": [
+      61.8,
+      61.8
+    ]
+  },
+  "P04": {
+    "tps": [
+      136.06,
+      138.59
+    ],
+    "sha": "8/8",
+    "acceptance": [
+      71.7,
+      71.9
+    ]
+  },
+  "gpu_overlap": "NOT_MEASURED",
+  "context": 8192,
+  "queue": "independent",
+  "baseline_tps": 132.225
+}

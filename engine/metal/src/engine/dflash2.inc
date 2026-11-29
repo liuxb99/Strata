@@ -805,7 +805,8 @@ bool Window::df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts,
         static unsigned long launches = 0;
         if (++launches <= 8 || launches % 150 == 0) std::fprintf(stderr, "DF2_ASYNC_SUBMIT count=%lu lane=%d\n", launches, d.active_lane);
         p.out = ot; p.cap = d.ndraft;
-        p.token = cx_->run_graph_async(d.list[n_new]);
+        const char* independent = std::getenv("STRATA_DF2_INDEPENDENT_QUEUES");
+        p.token = cx_->run_graph_async(d.list[n_new], independent && independent[0] == '1' ? d.active_lane : 0);
         return true;
     }
     const double g = cx_->run_graph(d.list[n_new]);

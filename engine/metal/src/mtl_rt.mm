@@ -38,6 +38,7 @@ std::string read_file(const std::string& path) {
 struct Context::Impl {
     id<MTLDevice> dev;
     id<MTLCommandQueue> q;
+    id<MTLCommandQueue> lane_q[5] = {};
     id<MTLCommandQueue> q2 = nil;   // run_graph_async's queue
     std::vector<id<MTLLibrary>> libs;
     id<MTLSharedEvent> ev = nil;   // run_graph_seg's handshake timeline
@@ -649,10 +650,15 @@ double Context::run_graph(const std::vector<Dispatch>& ds, size_t count) {
     }
 }
 
-void* Context::run_graph_async(const std::vector<Dispatch>& ds) {
+void* Context::run_graph_async(const std::vector<Dispatch>& ds, int lane) {
     @autoreleasepool {
         if (impl_->q2 == nil) impl_->q2 = [impl_->dev newCommandQueue];
-        id<MTLCommandBuffer> cb = [impl_->q2 commandBufferWithUnretainedReferences];
+        id<MTLCommandQueue> q = impl_->q2;
+        if (lane > 0 && lane < 5) {
+            if (impl_->lane_q[lane] == nil) impl_->lane_q[lane] = [impl_->dev newCommandQueue];
+            q = impl_->lane_q[lane];
+        }
+        id<MTLCommandBuffer> cb = [q commandBufferWithUnretainedReferences];
         id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent];
         for (size_t i = 0; i < ds.size(); ++i) {
             if (i > 0 && ds[i].barrier) [enc memoryBarrierWithScope:MTLBarrierScopeBuffers];
