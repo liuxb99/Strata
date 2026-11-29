@@ -17155,6 +17155,33 @@ int main(int argc, char** argv) {
                     }
                     if (act_ids[k] < (int) (sizeof df2_extra / sizeof df2_extra[0])) df2_extra[act_ids[k]] = want;
                 }
+                // Opt-in: redistribute unused rows to ready slots by marginal prefix confidence.
+                static const bool df2_redistribute = [] {
+                    const char* e = std::getenv("STRATA_BATCH_DF2_REDISTRIBUTE");
+                    return e && e[0] == '1';
+                }();
+                if (df2_redistribute) {
+                    int remaining = spare;
+                    for (int k = 0; k < nact; ++k) remaining -= df2_extra[act_ids[k]];
+                    while (remaining > 0) {
+                        int best = -1;
+                        double score = 0.0;
+                        for (int k = 0; k < nact; ++k) {
+                            const int b = act_ids[k];
+                            const BSlot& q = bs[(size_t)b];
+                            const int n = df2_extra[b];
+                            if (!q.draft_ready || n >= df2_cap || n >= (int)strata::core::Dflash2Drafter::kDrafts ||
+                                n >= (int)q.dprob.size() || q.produced + n + 2 > strata::core::slot_cap(q.max_new, q.hold) ||
+                                q.p + n + 3 > o.max_context) continue;
+                            double chain = 1.0;
+                            for (int j = 0; j <= n; ++j) chain *= (double)q.dprob[(size_t)j];
+                            if (chain > score && chain >= df2_conf) { best = b; score = chain; }
+                        }
+                        if (best < 0) break;
+                        ++df2_extra[best];
+                        --remaining;
+                    }
+                }
 #if defined(STRATA_HAVE_DFLASH2)
                 // A slot that sat out earlier rounds (no spare rows: its drafter did no work, the committed rows' taps wait on the host) gets its ring brought
                 // up to date and its first drafts now, before the window is built.  If that cannot be done it takes no drafts this round.
