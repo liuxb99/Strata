@@ -1,0 +1,12 @@
+lanes=2 rt=1 sg=2 baseline_ms=0.3342 fused_ms=0.4403 speedup=0.759 mismatch=171 maxerr=4.76837e-07
+lanes=2 rt=1 sg=4 baseline_ms=0.3398 fused_ms=0.3922 speedup=0.866 mismatch=84 maxerr=2.38419e-07
+lanes=2 rt=1 sg=8 baseline_ms=0.3405 fused_ms=0.3770 speedup=0.903 mismatch=0 maxerr=0
+lanes=2 rt=2 sg=2 baseline_ms=0.3343 fused_ms=0.5533 speedup=0.604 mismatch=171 maxerr=4.76837e-07
+lanes=2 rt=2 sg=4 baseline_ms=0.3371 fused_ms=0.5159 speedup=0.653 mismatch=84 maxerr=2.38419e-07
+lanes=2 rt=2 sg=8 baseline_ms=0.3378 fused_ms=0.4530 speedup=0.746 mismatch=0 maxerr=0
+lanes=4 rt=1 sg=2 baseline_ms=0.4557 fused_ms=0.3445 speedup=1.323 mismatch=413 maxerr=4.76837e-07
+lanes=4 rt=1 sg=4 baseline_ms=0.2499 fused_ms=0.2316 speedup=1.079 mismatch=176 maxerr=4.76837e-07
+lanes=4 rt=1 sg=8 baseline_ms=0.2043 fused_ms=0.1569 speedup=1.302 mismatch=0 maxerr=0
+lanes=4 rt=2 sg=2 baseline_ms=0.1428 fused_ms=0.5387 speedup=0.265 mismatch=413 maxerr=4.76837e-07
+lanes=4 rt=2 sg=4 baseline_ms=0.3281 fused_ms=0.1950 speedup=1.683 mismatch=176 maxerr=4.76837e-07
+lanes=4 rt=2 sg=8 baseline_ms=0.1392 fused_ms=0.1889 speedup=0.737 mismatch=0 maxerr=0
