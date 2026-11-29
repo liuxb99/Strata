@@ -17279,7 +17279,9 @@ int main(int argc, char** argv) {
                     return serial_keep[b] = accepted_prefix(bs[(size_t) b], first[a], picks, n);
                 };
                 verified = ver.run_grouped_slot_prefix(A, group_slots, group_lengths, tok, group_pos, accepts, outb, err);
-                std::fprintf(stderr, "DF2_FUSED_VERIFY ok=%d groups=%d rows=%d\n", (int) verified, A, S);
+                static const bool fused_trace = std::getenv("STRATA_DF2_FUSED_TRACE") != nullptr;
+                if (!verified || fused_trace)
+                    std::fprintf(stderr, "DF2_FUSED_VERIFY ok=%d groups=%d rows=%d\n", (int) verified, A, S);
                 if (verified) {
                     const size_t stride = (size_t) ver.tap_total() * g.n_embd;
                     const float* taps = ver.tap_dev();

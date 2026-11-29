@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-29T17:43:54.769237+08:00",
+  "baseline": "65835c1a6",
+  "binary": "build-metal-minimal/strata",
+  "sha256": "cabde89bf9a8d980be5b117379d7821822d9ab5c044a25fe12b04db70118eeba",
+  "build": "PASS",
+  "version_smoke": "PASS",
+  "gpu_ab": "NOT_TESTED",
+  "production_changed": false,
+  "matrix": [
+    {
+      "id": "A0",
+      "binary": "baseline",
+      "env": {}
+    },
+    {
+      "id": "A1",
+      "binary": "baseline",
+      "unset": [
+        "STRATA_VERIFY_PROFILE",
+        "STRATA_DF2_STATS"
+      ]
+    },
+    {
+      "id": "A2",
+      "binary": "minimal",
+      "unset": [
+        "STRATA_VERIFY_PROFILE",
+        "STRATA_DF2_STATS",
+        "STRATA_DF2_FUSED_TRACE"
+      ]
+    }
+  ]
+}
