@@ -1833,10 +1833,20 @@ bool Window::finish_rows(int Tn, const int32_t* tokens, int32_t* out, double t0)
     return true;
 }
 
+thread_local std::function<void()> df2_main_pump_hook;
+void df2_main_pump() { if (df2_main_pump_hook) df2_main_pump_hook(); }
+
 double Window::run_ds(Cached& c) {
     const char* ma=std::getenv("STRATA_DF2_MAIN_ASYNC");
     if (!stream_ && rows_group_ && ma && ma[0]=='1') {
         void* token=cx_->run_graph_async(c.ds,-1);
+        // Collect only completed, isolated draft lanes on the owner thread.
+        // Never mutate the active verifier rows or submit another graph here.
+        const char* pump=std::getenv("STRATA_DF2_MAIN_PUMP");
+        if (pump && pump[0]=='1') {
+            extern void df2_main_pump();
+            df2_main_pump();
+        }
         return cx_->wait_async(token);
     }
     if (!stream_) return cx_->run_graph(c.ds);

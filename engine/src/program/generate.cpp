@@ -204,6 +204,7 @@
 #include <cuda_runtime.h>
 #if defined(STRATA_GPU_METAL)
 namespace strata::metal_engine {
+extern thread_local std::function<void()> df2_main_pump_hook;
 void set_model_shard(const char* shard1);   // metal/src/engine/window.cpp
 void set_batch_slots(int n);   // metal/src/engine/window.cpp: how many --batch slots the window keeps state for
 // batch slot b <-> the main sequence: the running state (unless kv_only) and the first `upto` cells of K/V
@@ -17438,7 +17439,29 @@ int main(int argc, char** argv) {
                     const int b = active[a];
                     return serial_keep[b] = accepted_prefix(bs[(size_t) b], first[a], picks, n);
                 };
+                bool pump_ok=true;
+#if defined(STRATA_GPU_METAL) && defined(STRATA_HAVE_DFLASH2)
+                const char* pump=std::getenv("STRATA_DF2_MAIN_PUMP");
+                if (cross_round && pump && pump[0]=='1') {
+                    strata::metal_engine::df2_main_pump_hook=[&] {
+                        for(size_t b=0;b<bs.size();++b) {
+                            auto& q=bs[b];
+                            if(!q.active || !q.df2_pending || !slot_df2[b]->draft_ready()) continue;
+                            int32_t dd[strata::core::Dflash2Drafter::kDrafts];
+                            float pp[strata::core::Dflash2Drafter::kDrafts];
+                            if(!slot_df2[b]->draft_finish(dd,pp,err)){pump_ok=false;return;}
+                            for(int j=0;j<strata::core::Dflash2Drafter::kDrafts && j<(int)q.draft.size();++j){q.draft[j]=dd[j];q.dprob[j]=pp[j];}
+                            q.df2_pending=false;q.draft_ready=true;
+                            std::fprintf(stderr,"DF2_MAIN_PUMP lane=%zu\n",b);
+                        }
+                    };
+                }
+#endif
                 verified = ver.run_grouped_slot_prefix(A, group_slots, group_lengths, tok, group_pos, accepts, outb, err);
+#if defined(STRATA_GPU_METAL) && defined(STRATA_HAVE_DFLASH2)
+                strata::metal_engine::df2_main_pump_hook={};
+#endif
+                verified=verified && pump_ok;
                 static const bool fused_trace = std::getenv("STRATA_DF2_FUSED_TRACE") != nullptr;
                 if (!verified || fused_trace)
                     std::fprintf(stderr, "DF2_FUSED_VERIFY ok=%d groups=%d rows=%d\n", (int) verified, A, S);
