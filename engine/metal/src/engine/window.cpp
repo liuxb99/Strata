@@ -318,7 +318,8 @@ public:
     int64_t df2_restore_lineage(const std::vector<int32_t>& cur_hist, int64_t cur_hi, const int32_t* ids, int64_t resume, std::string& err);
     void df2_kv_list(std::vector<mtl::Dispatch>& ds, int n, const mtl::Buffer& pos, size_t pos_off, const mtl::Buffer& rt, size_t rt_off);
     int64_t df2_floor() const;
-    bool df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts, float* probs, std::string& err);
+    bool df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts, float* probs, std::string& err, bool async = false);
+    bool df2_collect(int lane, int32_t* picks, float* probs);
     uint64_t df2_bytes() const;
     double df2_gpu_ms() const;
     double df2_last_build_ms() const;

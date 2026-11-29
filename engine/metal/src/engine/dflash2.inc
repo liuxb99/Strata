@@ -100,6 +100,8 @@ struct Window::Df2 {
         bool built[DF2_ROWS + 1] = {};
     };
     Lane parked[5];
+    struct Pending { void* token = nullptr; int32_t* out = nullptr; int cap = 0; };
+    Pending pending[5];
     int active_lane = 0;
     bool lane_ready[5] = {true, false, false, false, false};
     int64_t floor = 0;                          // first ring position that belongs to the current request (a restarted lineage)
@@ -755,7 +757,7 @@ void Window::df2_dump_write(int64_t s, int32_t anchor) {
     std::fprintf(stderr, "strata metal: STRATA_DF2_DUMP: %lld context rows and the answer of round %lld written to %s\n", (long long) s, (long long) d.rounds, d.dump_path.c_str());
 }
 
-bool Window::df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts, float* probs, std::string& err) {
+bool Window::df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts, float* probs, std::string& err, bool async) {
     Df2& d = *df2_;
     if (!d.bound) { err = "dflash2: not bound"; return false; }
     if (n_new < 1 || n_new > DF2_ROWS) { err = "dflash2: draft rows out of range"; return false; }
@@ -797,6 +799,15 @@ bool Window::df2_draft(int n_new, int64_t pos0, int32_t anchor, int32_t* drafts,
     int32_t* ot = d.outbuf.as<int32_t>();
     for (int i = 0; i < DF2_DRAFTS; ++i) ot[i] = -1;   // (draft ids past the cap stay -1)
     const double tr = now_ms();
+    if (async) {
+        auto& p = d.pending[d.active_lane];
+        if (p.token) { err = "dflash2: pending lane"; return false; }
+        static unsigned long launches = 0;
+        if (++launches <= 8 || launches % 150 == 0) std::fprintf(stderr, "DF2_ASYNC_SUBMIT count=%lu lane=%d\n", launches, d.active_lane);
+        p.out = ot; p.cap = d.ndraft;
+        p.token = cx_->run_graph_async(d.list[n_new]);
+        return true;
+    }
     const double g = cx_->run_graph(d.list[n_new]);
     const double wall = now_ms() - tr;
     // Metal timestamps can be invalid; keep wall time independent of GPU telemetry.
@@ -864,7 +875,23 @@ void Window::df2_prof(const std::vector<mtl::Dispatch>& ds) {
     for (const auto& [m, c] : rows) std::fprintf(stderr, "strata metal df2 prof: %8.3f ms %5.1f%%  %s\n", m, 100.0 * m / sum, c.c_str());
 }
 
+bool Window::df2_collect(int lane, int32_t* picks, float* probs) {
+    if (!df2_ || lane < 0 || lane > 4) return false;
+    auto& p = df2_->pending[lane];
+    if (!p.token) return false;
+    const double g = cx_->wait_async(p.token);
+    p.token = nullptr;
+    if (g > 0) { df2_->gpu_ms += g * 1000; ++df2_->gpu_samples; }
+    ++df2_->rounds;
+    for (int i=0; i<DF2_DRAFTS; ++i) {
+        if (picks) picks[i] = i < p.cap ? p.out[i] : 0;
+        if (probs) probs[i] = i < p.cap ? reinterpret_cast<float*>(p.out)[16+i] : 0;
+    }
+    return true;
+}
+
 void Window::df2_free() {
+    if (df2_) for (int i=0; i<5; ++i) df2_collect(i, nullptr, nullptr);
     if (df2_ && df2_->rounds > 0)
         std::fprintf(stderr, "strata metal: DFlash2 %lld rounds: GPU %.2f ms/round, run_graph %.2f ms (steady, %lld rounds), host before %.2f ms, lists and pipelines built once: %.0f ms\n",
                      (long long) df2_->rounds, df2_->gpu_samples ? df2_->gpu_ms / (double) df2_->gpu_samples : -1.0, df2_->steady ? df2_->run_ms / (double) df2_->steady : 0.0,
@@ -1196,7 +1223,10 @@ namespace {
 std::string g_df2_pack_path;
 }
 
-Dflash2Drafter::~Dflash2Drafter() {}
+Dflash2Drafter::~Dflash2Drafter() {
+    if (metal_pending_ && metal_lane_ >= 0)
+        if (auto* w = strata::metal_engine::g_window) w->df2_collect(metal_lane_+1, nullptr, nullptr);
+}
 
 bool Dflash2Drafter::load(const std::string& pack_path, int device, std::string& err) {
     device_ = device;
@@ -1371,11 +1401,25 @@ bool Dflash2Drafter::catch_up(int64_t upto, std::string& err) {
 }
 bool Dflash2Drafter::draft_launch(const float* taps, int n, int64_t pos, int32_t anchor, std::string& err) {
     if (metal_pending_) { err = "dflash2: pending draft"; return false; }
-    metal_pending_ = draft(taps, n, pos, anchor, metal_picks_, metal_probs_, err);
+    const char* a = std::getenv("STRATA_DF2_ASYNC");
+    const char* iso = std::getenv("STRATA_DF2_ISOLATE_SCRATCH");
+    if (a && a[0]=='1' && iso && iso[0]=='1' && metal_lane_ >= 0) {
+        auto* w = strata::metal_engine::g_window;
+        if (!w || !bound_ || n<1 || n>kRows || !w->df2_select_lane(metal_lane_+1, err)) return false;
+        if (taps && taps != w->tap_dec_ptr()) std::memcpy(const_cast<float*>(w->tap_dec_ptr()), taps, (size_t)n*taps_.size()*N_*sizeof(float));
+        metal_pending_ = w->df2_draft(n,pos,anchor,nullptr,nullptr,err,true);
+        metal_async_ = metal_pending_;
+        if (metal_pending_) { ++rounds; have_ctx_=std::max<int64_t>(have_ctx_,pos+n); ring_hi_=std::max<int64_t>(ring_hi_,pos+n); }
+    } else metal_pending_ = draft(taps, n, pos, anchor, metal_picks_, metal_probs_, err);
     return metal_pending_;
 }
 bool Dflash2Drafter::draft_finish(int32_t* picks, float* probs, std::string& err) {
     if (!metal_pending_ || !picks || !probs) { err = "dflash2: no pending draft or invalid output"; return false; }
+    if (metal_async_) {
+        auto* w = strata::metal_engine::g_window;
+        if (!w || !w->df2_collect(metal_lane_+1,picks,probs)) { err="dflash2: async collect failed"; return false; }
+        metal_async_=false; metal_pending_=false; return true;
+    }
     std::copy_n(metal_picks_, kDrafts, picks);
     std::copy_n(metal_probs_, kDrafts, probs);
     metal_pending_ = false;
