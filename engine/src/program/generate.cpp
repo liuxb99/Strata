@@ -17175,10 +17175,16 @@ int main(int argc, char** argv) {
                 int act_ids[64] = {}, nact = 0;
                 for (size_t b = 0; b < bs.size() && nact < (int) (sizeof act_ids / sizeof act_ids[0]); ++b)
                     if (bs[b].active && !(cross_round && bs[b].df2_pending)) act_ids[nact++] = (int) b;
-                const int spare = std::max(0, win_cap - nact);
+                int quota_slots=nact;
+                const char* fixed_quota=std::getenv("STRATA_DF2_FIXED_QUOTA");
+                if(cross_round && fixed_quota && fixed_quota[0]=='1'){
+                    quota_slots=0;
+                    for(const auto& slot:bs)if(slot.active)++quota_slots;
+                }
+                const int spare = std::max(0, win_cap - quota_slots);
                 for (int k = 0; k < nact && nact > 0; ++k) {
                     const BSlot& q = bs[(size_t) act_ids[k]];
-                    int want = spare / nact + (k < spare % nact ? 1 : 0);
+                    int want = spare / quota_slots + (k < spare % quota_slots ? 1 : 0);
                     want = std::min(want, (int) strata::core::Dflash2Drafter::kDrafts);
                     want = std::min<int>(want, (int) std::max<int64_t>(0, strata::core::slot_cap(q.max_new, q.hold) - q.produced - 1));
                     want = std::min<int>(want, (int) std::max<int64_t>(0, (int64_t) o.max_context - q.p - 2));
