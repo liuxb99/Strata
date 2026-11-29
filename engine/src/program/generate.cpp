@@ -16760,6 +16760,7 @@ int main(int argc, char** argv) {
             int32_t x = 0;                 ///< the token the next window feeds (not yet in the slot's state)
             std::array<int32_t, strata::kernels::kVerifyNarrowT> draft{}; ///< the slot's next MTP proposal
             bool draft_ready = false;
+            bool df2_pending = false;
             std::array<float, strata::kernels::kVerifyNarrowT> dprob{};   ///< DFlash2 slot drafts: the selector's probability of each draft
             int n_drafts = 1;              ///< STRATA_PIPED_MTP: how many of `draft` its next window checks
             // STRATA_PIPED_LOOKUP: the lookup's proposal at position lk_at (asked once a position: lk_n tokens behind a
@@ -17126,6 +17127,35 @@ int main(int argc, char** argv) {
         // one batch window over the active slots only (row t is the t-th active slot): an idle slot is not touched,
         // so it keeps the conversation it holds
         auto batch_step = [&]() -> bool {
+            bool cross_round=false;
+#if defined(STRATA_GPU_METAL) && defined(STRATA_HAVE_DFLASH2)
+            const char* cr=std::getenv("STRATA_DF2_CROSS_ROUND");
+            const char* il=std::getenv("STRATA_DF2_INTERLEAVE");
+            cross_round=batch_df2 && cr && cr[0]=='1' && !(il && il[0]=='1');
+            if(cross_round) {
+                auto finish_pending=[&](size_t b)->bool {
+                    auto& q=bs[b];
+                    int32_t dd[strata::core::Dflash2Drafter::kDrafts];
+                    float pp[strata::core::Dflash2Drafter::kDrafts];
+                    if(!slot_df2[b]->draft_finish(dd,pp,err))return false;
+                    for(int j=0;j<strata::core::Dflash2Drafter::kDrafts && j<(int)q.draft.size();++j){q.draft[j]=dd[j];q.dprob[j]=pp[j];}
+                    q.df2_pending=false;q.draft_ready=true;return true;
+                };
+                size_t ready=0, pending=0, first_pending=0;
+                for(size_t b=0;b<bs.size();++b)if(bs[b].active){
+                    if(bs[b].df2_pending && slot_df2[b]->draft_ready())if(!finish_pending(b))return false;
+                    if(bs[b].df2_pending){++pending;first_pending=b;}else ++ready;
+                }
+                if(!ready && pending){
+                    std::mutex m;std::condition_variable cv;bool done=false;
+                    struct Signal {std::mutex& m;std::condition_variable& cv;bool& done;} sig{m,cv,done};
+                    slot_df2[first_pending]->draft_notify([](void* v){auto& x=*static_cast<Signal*>(v);std::lock_guard l(x.m);x.done=true;x.cv.notify_one();},&sig);
+                    {std::unique_lock l(m);cv.wait(l,[&]{return done;});}
+                    if(!finish_pending(first_pending))return false;
+                    for(size_t b=0;b<bs.size();++b)if(bs[b].active && bs[b].df2_pending && slot_df2[b]->draft_ready())if(!finish_pending(b))return false;
+                }
+            }
+#endif
             int S = 0;
             int rows[strata::kernels::kVerifyMaxT] = {};
             int32_t tok[strata::kernels::kVerifyMaxT] = {}, outb[strata::kernels::kVerifyMaxT] = {};
@@ -17144,7 +17174,7 @@ int main(int argc, char** argv) {
             if (batch_df2) {
                 int act_ids[64] = {}, nact = 0;
                 for (size_t b = 0; b < bs.size() && nact < (int) (sizeof act_ids / sizeof act_ids[0]); ++b)
-                    if (bs[b].active) act_ids[nact++] = (int) b;
+                    if (bs[b].active && !(cross_round && bs[b].df2_pending)) act_ids[nact++] = (int) b;
                 const int spare = std::max(0, win_cap - nact);
                 for (int k = 0; k < nact && nact > 0; ++k) {
                     const BSlot& q = bs[(size_t) act_ids[k]];
@@ -17217,7 +17247,7 @@ int main(int argc, char** argv) {
             }
             for (size_t offset = 0; offset < bs.size(); ++offset) {
                 const int b = (int) ((next_slot + offset) % bs.size());
-                if (!bs[(size_t) b].active) continue;
+                if (!bs[(size_t) b].active || (cross_round && bs[(size_t)b].df2_pending)) continue;
                 const int extra = batch_df2 ? (b < (int) (sizeof df2_extra / sizeof df2_extra[0]) ? df2_extra[b] : 0) : batch_mtp ? 1 : 0;
                 if (S + 1 + extra > win_cap) break;
                 BSlot& q = bs[(size_t) b];
@@ -17463,7 +17493,8 @@ int main(int argc, char** argv) {
                             std::printf("ERR batch DFlash2 slot %d: %s\n", b, err.c_str());
                             return false;
                         }
-                        df2_launched.push_back(b);   // finished after the loop: the slots' graphs run at the same time
+                        if(cross_round){sl.df2_pending=true;sl.draft_ready=false;}
+                        else df2_launched.push_back(b);   // finished after the loop: the slots' graphs run at the same time
                         (void) dd; (void) pp;
                     } else {
                         // no spare row for the slot: no draft, no drafter work; the rows' taps wait on the host until spare rows return
