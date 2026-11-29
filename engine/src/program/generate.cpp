@@ -17148,6 +17148,42 @@ int main(int argc, char** argv) {
                 }
                 const char* mr=std::getenv("STRATA_DF2_MIN_READY");
                 const size_t min_ready=mr?std::max(1,atoi(mr)):1;
+                const char* cw=std::getenv("STRATA_DF2_COALESCE_US");
+                const int configured_us=cw?atoi(cw):0;
+                if(configured_us && pending) {
+                    struct Wake { std::mutex m; std::condition_variable cv; size_t events=0; };
+                    auto wake=std::make_shared<Wake>();
+                    for(size_t b=0;b<bs.size();++b) if(bs[b].active && bs[b].df2_pending) {
+                        auto* hold=new std::shared_ptr<Wake>(wake);
+                        slot_df2[b]->draft_notify([](void* v){
+                            std::unique_ptr<std::shared_ptr<Wake>> owner(static_cast<std::shared_ptr<Wake>*>(v));
+                            auto w=*owner;
+                            std::lock_guard l(w->m); ++w->events; w->cv.notify_one();
+                        },hold);
+                    }
+                    using C=std::chrono::steady_clock;
+                    auto scan=[&]()->bool {
+                        ready=0; pending=0;
+                        for(size_t b=0;b<bs.size();++b) if(bs[b].active) {
+                            if(bs[b].df2_pending && slot_df2[b]->draft_ready()) if(!finish_pending(b))return false;
+                            if(bs[b].df2_pending){++pending;first_pending=b;}else ++ready;
+                        }
+                        return true;
+                    };
+                    std::unique_lock l(wake->m);
+                    size_t seen=0;
+                    while(!ready && pending) {
+                        wake->cv.wait(l,[&]{return wake->events!=seen;});
+                        seen=wake->events; l.unlock(); if(!scan())return false; l.lock();
+                    }
+                    const int us=configured_us<0?std::min(1000,250*(int)pending):std::min(10000,configured_us);
+                    const auto deadline=C::now()+std::chrono::microseconds(us);
+                    while(pending && C::now()<deadline) {
+                        if(!wake->cv.wait_until(l,deadline,[&]{return wake->events!=seen;}))break;
+                        seen=wake->events; l.unlock(); if(!scan())return false; l.lock();
+                    }
+                    l.unlock(); if(!scan())return false;
+                }
                 while(ready<std::min(min_ready,ready+pending) && pending){
                     std::mutex m;std::condition_variable cv;bool done=false;
                     struct Signal {std::mutex& m;std::condition_variable& cv;bool& done;} sig{m,cv,done};

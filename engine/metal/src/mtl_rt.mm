@@ -655,15 +655,14 @@ double Context::run_graph(const std::vector<Dispatch>& ds, size_t count) {
 struct AsyncCompletion {
     std::mutex m;
     bool done=false;
-    void (*notify)(void*)=nullptr;
-    void* user=nullptr;
+    std::vector<std::pair<void (*)(void*),void*>> subscribers;
     void complete() {
-        void (*f)(void*)=nullptr; void* u=nullptr;
-        {std::lock_guard l(m); done=true; f=notify; u=user;}
-        if(f)f(u);
+        decltype(subscribers) callbacks;
+        {std::lock_guard l(m); done=true; callbacks.swap(subscribers);}
+        for(auto [f,u]:callbacks) if(f)f(u);
     }
     void subscribe(void (*f)(void*),void* u) {
-        {std::lock_guard l(m); if(!done){notify=f;user=u;return;}}
+        {std::lock_guard l(m); if(!done){subscribers.emplace_back(f,u);return;}}
         f(u);
     }
 };
