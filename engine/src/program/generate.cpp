@@ -17566,7 +17566,11 @@ int main(int argc, char** argv) {
             };
             std::vector<PendingSlotMtp> pending_mtp;
             if (try_fused_mtp) pending_mtp.reserve((size_t) A);
-            for (int t = 0; t < A; ++t) {
+            static size_t df2_order_round=0;
+            const char* order=std::getenv("STRATA_DF2_SUBMIT_ORDER");
+            const size_t shift=(batch_df2 && order && order[0]=='2') ? df2_order_round++ % (size_t)A : 0;
+            for (int ti = 0; ti < A; ++ti) {
+                const int t=(batch_df2 && order && order[0]=='1') ? A-1-ti : (ti+(int)shift)%A;
                 const int b = active[t];
                 BSlot& sl = bs[(size_t) b];
                 bool nf = false;   // #879: a row of this slot held non-finite logits: the slot ends, nothing emitted
