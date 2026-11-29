@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-29T19:00:24.480375+08:00",
+  "baseline": {
+    "commit": "d0889c3ec",
+    "tps": 132.225,
+    "sha_matches": 8,
+    "sha_total": 8
+  },
+  "repeat_serial": false,
+  "context_initial": 8192,
+  "cases": [
+    {
+      "id": "P01",
+      "method": "async_submit",
+      "lanes": 2,
+      "status": "PLANNED"
+    },
+    {
+      "id": "P02",
+      "method": "async_submit",
+      "lanes": 4,
+      "status": "PLANNED"
+    },
+    {
+      "id": "P03",
+      "method": "independent_queues",
+      "lanes": 2,
+      "status": "PLANNED"
+    },
+    {
+      "id": "P04",
+      "method": "independent_queues",
+      "lanes": 4,
+      "status": "PLANNED"
+    },
+    {
+      "id": "P05",
+      "method": "interleaved_graph",
+      "lanes": 2,
+      "status": "PLANNED"
+    },
+    {
+      "id": "P06",
+      "method": "interleaved_graph",
+      "lanes": 4,
+      "status": "PLANNED"
+    },
+    {
+      "id": "P07",
+      "method": "batched_shared_weights",
+      "lanes": 2,
+      "status": "PLANNED"
+    },
+    {
+      "id": "P08",
+      "method": "batched_shared_weights",
+      "lanes": 4,
+      "status": "PLANNED"
+    }
+  ],
+  "gates": [
+    "SHA256 parity",
+    "GPU errors zero",
+    "draft acceptance",
+    "GPU overlap measured",
+    "aggregate throughput",
+    "memory and swap"
+  ],
+  "production_unchanged": true
+}
