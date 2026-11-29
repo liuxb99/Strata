@@ -1843,6 +1843,21 @@ void df2_main_pump() { if (df2_main_pump_hook) df2_main_pump_hook(); }
 double Window::run_ds(Cached& c) {
     const char* ma=std::getenv("STRATA_DF2_MAIN_ASYNC");
     if (!stream_ && rows_group_ && ma && ma[0]=='1') {
+        const char* chunk_env=std::getenv("STRATA_DF2_MAIN_CHUNK");
+        const int chunk=chunk_env ? std::atoi(chunk_env) : 0;
+        if (chunk>0) {
+            std::vector<void*> tokens;
+            size_t begin=0;
+            for(size_t i=1;i<=c.ds.size();++i) {
+                if(i!=c.ds.size() && (i-begin<(size_t)chunk || !c.ds[i].barrier)) continue;
+                std::vector<mtl::Dispatch> part(c.ds.begin()+begin,c.ds.begin()+i);
+                tokens.push_back(cx_->run_graph_async(part,-1));
+                begin=i;
+            }
+            double seconds=0;
+            for(auto* t:tokens) { seconds+=cx_->wait_async(t); df2_main_pump(); }
+            return seconds;
+        }
         void* token=cx_->run_graph_async(c.ds,-1);
         // Collect only completed, isolated draft lanes on the owner thread.
         // Never mutate the active verifier rows or submit another graph here.
