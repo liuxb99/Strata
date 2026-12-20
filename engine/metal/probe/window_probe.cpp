@@ -86,6 +86,49 @@ static int external_kv_guard_probe(const std::string& mode) {
     if (qsa_kv_accessible(borrowed) ||
         conversation_kv_validate(image,borrowed,g,0,true,err) ||
         err.find("unbound or expired")==std::string::npos) return 45;
+    // Test every public generic capture/replay entry against pending, live
+    // and expired native views; a captured graph must not bypass the guard.
+    SessionGraphs gr{};
+    gr.captured=true; gr.n=g.n_layers;
+    TokenGraph tg{}; tg.captured=true;
+    double ms=0,a=0,b=0;
+    std::vector<double> per, stages;
+    std::array<QsaState,2> q{};
+    q[0].kv_backing=QsaKvBacking::ArenaOwned;
+    auto live_owner=std::make_shared<const uint8_t>(0);
+    s.qsa_states=q.data(); s.qsa_alloc=2; s.qsa_ord0=0;
+    // The second ordinal catches an implementation that checks only primary.
+    int tested=0;
+    for(int mode=0;mode<3;mode++){
+        q[1].kv_backing=mode==0?QsaKvBacking::PendingExternal:QsaKvBacking::CheckedNativeBorrowed;
+        if(mode==1)q[1].kv_owner=live_owner;
+        if(mode==2)live_owner.reset();
+        auto denied=[&](const std::function<bool()>& f){
+            err.clear();
+            if(f()||err.find("native external KV")==std::string::npos)return false;
+            ++tested;return true;
+        };
+        if(!denied([&]{return session_capture(wt,g,s,nullptr,gr,err);}) ||
+           !denied([&]{return session_replay(g,0,0,s,gr,nullptr,err);}) ||
+           !denied([&]{return session_replay_full(g,0,0,s,gr,nullptr,err);}) ||
+           !denied([&]{return session_replay_stages_per_layer(g,0,0,s,gr,nullptr,per,a,b,err);}) ||
+           !denied([&]{return session_replay_stages(g,0,0,s,gr,nullptr,ms,a,b,err);}) ||
+           !denied([&]{return session_replay_stage_sweep(g,0,0,s,gr,nullptr,1,ms,err);}) ||
+           !denied([&]{return session_replay_stage_prefixes(g,0,0,s,gr,nullptr,stages,per,err);}) ||
+           !denied([&]{return session_loop(g,0,0,s,gr,nullptr,nullptr,nullptr,false,nullptr,err,nullptr,nullptr);}) ||
+           !denied([&]{return session_token(wt,g,0,0,s,nullptr,nullptr,false,err);}) ||
+           !denied([&]{return session_capture_token(wt,g,s,nullptr,nullptr,0,tg,err);}) ||
+           !denied([&]{return session_run_token(g,0,0,s,tg,nullptr,nullptr,nullptr,nullptr,err);}))return 48;
+    }
+    if(tested!=33 || gr.calls_total!=0 || tg.calls!=0)return 49;
+    // The old pre-captured no-op remains a no-op in both legacy layouts.
+    for(auto backing:{QsaKvBacking::ArenaOwned,QsaKvBacking::NativeBorrowed}){
+        q[1].kv_backing=backing;
+        err.clear();
+        if(!session_capture(wt,g,s,nullptr,gr,err) ||
+           !session_capture_token(wt,g,s,nullptr,nullptr,0,tg,err))return 50;
+    }
+    std::printf("PASS generic session graph entry guards: %d refusals, no submissions or token-path progress\n",tested);
     std::printf("PASS external KV guard: native byte-copy lease, generic paged compute/cross-layout copy refusal, stale Window refusal, pending/expired snapshot refusal; no model or GPU\n");
     return 0;
 }
