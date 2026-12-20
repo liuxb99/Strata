@@ -887,6 +887,19 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         st.k_pool = c.take<uint16_t>(rows * s.head_dim);
         st.v_pool = c.take<uint16_t>(rows * s.head_dim);
     }
+#if defined(STRATA_GPU_METAL)
+    if(strata::gpu::owner_trace_enabled() && p.mode==0 && !g_kv_elastic && !st.kv_hybrid && !st.kv_q4){
+        if(st.kv_int8) {
+            strata::gpu::register_owner_kv_span(st.k_q,rows*s.head_dim);
+            strata::gpu::register_owner_kv_span(st.v_q,rows*s.head_dim);
+            strata::gpu::register_owner_kv_span(st.k_scale,rows*(s.head_dim/strata::kernels::KV_Q8_GROUP)*2);
+            strata::gpu::register_owner_kv_span(st.v_scale,rows*(s.head_dim/strata::kernels::KV_Q8_GROUP)*2);
+        } else {
+            strata::gpu::register_owner_kv_span(st.k_pool,rows*s.head_dim*2);
+            strata::gpu::register_owner_kv_span(st.v_pool,rows*s.head_dim*2);
+        }
+    }
+#endif
     st.page_table = c.take<int32_t>((uint64_t) pages);
     st.n_pages = pages;
     st.max_cells = max_cells;
