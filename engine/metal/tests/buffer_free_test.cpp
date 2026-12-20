@@ -55,7 +55,27 @@ int main() {
         d.p = &p;
         d.args = {mtl::Arg::B(v[0])};
         d.tg[0] = 32;
-        cx.run({d});
+        if(trace) {
+            auto pre=cx.owner_snapshot("before_submit");
+            void* token=cx.run_graph_async({d});
+            auto pending=cx.owner_snapshot("before_wait");
+            check(pending.active_fences==pre.active_fences+1 &&
+                  pending.inflight_handles==1 && pending.submitted_fences==pre.submitted_fences+1,
+                  "async submission retains one diagnostic root until wait");
+            cx.wait_async(token);
+            auto done=cx.owner_snapshot("after_wait");
+            check(done.active_fences==0 && done.inflight_handles==0 &&
+                  done.completed_fences==pre.completed_fences+1 && done.unresolved_bindings==0 &&
+                  done.lifetime_violations==0,"async wait closes submission");
+            mtl::FlatDispatch flat;flat.p=&p;flat.push_arg(mtl::FlatArg::B(v[0]));
+            cx.run_graph_flat(&flat,1);
+            cx.run_graph({d});cx.run_wall({d},1);
+            auto sync=cx.owner_snapshot("after_sync");
+            check(sync.active_fences==0 && sync.inflight_handles==0 &&
+                  sync.submitted_fences==sync.completed_fences &&
+                  sync.unresolved_bindings==0 && sync.lifetime_violations==0,
+                  "synchronous dispatch paths close all diagnostic fences");
+        } else cx.run({d});
         const double held = footprint_gb();
         if(trace) {
             auto live=cx.owner_snapshot("held");
