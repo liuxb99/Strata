@@ -218,6 +218,7 @@ static bool g_nv8211_main = false;
 #if defined(STRATA_GPU_METAL)
 namespace strata::metal_engine {
 void set_model_shard(const char* shard1);   // metal/src/engine/window.cpp
+void window_expert_usage_snapshot(const char* reason);
 void set_batch_slots(int n);   // metal/src/engine/window.cpp: how many --batch slots the window keeps state for
 #if defined(STRATA_GPU_METAL)  // loop-metal
 void loop_adapter_set(const char* path, int passes);   // metal/src/engine/loop.inc: --loop-adapter
@@ -18759,6 +18760,12 @@ int main(int argc, char** argv) {
             if (!batch_on() && bt_windows > 0) {
 #if defined(STRATA_GPU_METAL)
                 strata::gpu::owner_access_snapshot("batch_idle");
+                if(strata::gpu::owner_trace_enabled()){
+                    std::fprintf(stderr,"strata generic experts: reason=batch_idle slots=%lld admitted=%lld bytes=%lld hits_total=%lld lookups_total=%lld (zero lookups means NOT_VERIFIED)\n",
+                        (long long)xcache.slots(),(long long)xcache.resident(),(long long)xcache.bytes(),
+                        (long long)drive.d.cache_hits,(long long)(drive.d.cache_hits+drive.d.cache_admitted+drive.d.cache_refused));
+                    strata::metal_engine::window_expert_usage_snapshot("batch_idle");
+                }
 #endif
 
                 const double w = (double) bt_windows, wall = msd(bt_start, Clock::now());
@@ -19730,6 +19737,12 @@ int main(int argc, char** argv) {
             if (!pipe_inflight() && !batch_on() && bt_windows > 0) {   // all idle: the timing line, as batch_step
 #if defined(STRATA_GPU_METAL)
                 strata::gpu::owner_access_snapshot("piped_batch_idle");
+                if(strata::gpu::owner_trace_enabled()){
+                    std::fprintf(stderr,"strata generic experts: reason=piped_batch_idle slots=%lld admitted=%lld bytes=%lld hits_total=%lld lookups_total=%lld (zero lookups means NOT_VERIFIED)\n",
+                        (long long)xcache.slots(),(long long)xcache.resident(),(long long)xcache.bytes(),
+                        (long long)drive.d.cache_hits,(long long)(drive.d.cache_hits+drive.d.cache_admitted+drive.d.cache_refused));
+                    strata::metal_engine::window_expert_usage_snapshot("piped_batch_idle");
+                }
 #endif
 
                 const double w = (double) bt_windows, wall = std::chrono::duration<double, std::milli>(Clock::now() - bt_start).count();
@@ -25419,6 +25432,15 @@ int main(int argc, char** argv) {
             // the VRAM share of the experts the pool looked up while decoding; experts it sent over PCIe for the GPU
             // to read (--pcie-frac) are in neither count - #588: so that share is said beside it (raising --pcie-frac
             // raises the hit rate while the PCIe reads may make the decode slower)
+#if defined(STRATA_GPU_METAL)
+            if(strata::gpu::owner_trace_enabled()){
+                strata::gpu::owner_access_snapshot("solo_request_end");
+                std::fprintf(stderr,"strata generic experts: reason=solo_request_end slots=%lld admitted=%lld bytes=%lld hits=%lld lookups=%lld (zero lookups means NOT_VERIFIED)\n",
+                    (long long)xcache.slots(),(long long)xcache.resident(),(long long)xcache.bytes(),
+                    (long long)req_hits,(long long)req_look);
+                strata::metal_engine::window_expert_usage_snapshot("solo_request_end");
+            }
+#endif
             if (req_look > 0) {
                 char off[160] = "";
                 if (req_offload > 0)
