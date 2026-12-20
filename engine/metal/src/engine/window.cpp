@@ -2636,6 +2636,7 @@ static void bind_qsa(strata::core::QsaState& st, const mtl::Buffer& kq, const mt
     st.k_q = (int8_t*) kq.ptr; st.v_q = (int8_t*) vq.ptr;
     st.k_scale = (uint16_t*) ksc.ptr; st.v_scale = (uint16_t*) vsc.ptr;
     st.k_pool = nullptr; st.v_pool = nullptr;
+    st.kv_backing = strata::core::QsaKvBacking::NativeBorrowed;
     st.kv_mode = 0;
     st.n_pages = cells / page; st.n_slots = st.n_pages;
     st.max_cells = std::min<int64_t>(st.max_cells > 0 ? st.max_cells : cells, st.n_pages * page);
