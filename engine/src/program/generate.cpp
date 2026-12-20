@@ -216,6 +216,8 @@
 // STRATA_SOLO_DF2_DEFER, the pipelined-groups MTP rows and the suffix index; each switch still wins in both directions).
 static bool g_nv8211_main = false;
 #if defined(STRATA_GPU_METAL)
+#include <mach/mach.h>
+#include <mach/mach_host.h>
 namespace strata::metal_engine {
 void set_model_shard(const char* shard1);   // metal/src/engine/window.cpp
 void window_expert_usage_snapshot(const char* reason);
@@ -778,6 +780,7 @@ bool resident_stage_swaps(strata::core::FileExpertSource& src, const std::vector
 }
 
 struct Options {
+    bool research_native_kv = false; // isolated branch, explicit, fail-closed admission before allocation
     std::string pack = "pack/full";
     std::vector<int64_t> tokens;      // the prompt, PRE-TOKENIZED
     int64_t max_new = 16;
@@ -4130,6 +4133,7 @@ int main(int argc, char** argv) {
         else if (a == "--native-router") o.native_router = true;
         else if (a == "--cpu-oracle-q8-0") o.cpu_oracle_q8_0 = true;
         else if (a == "--native") o.native_preset = next("--native");
+        else if (a == "--research-native-kv") o.research_native_kv = true;
         else if (a == "--native-head-gguf") o.native_head_gguf = next("--native-head-gguf");
         else if (a == "--embd-gguf") o.embd_gguf = next("--embd-gguf");
         else if (a == "--native-dense-gguf") o.native_dense_gguf.push_back(next("--native-dense-gguf"));
@@ -4513,6 +4517,47 @@ int main(int argc, char** argv) {
         }
         }
     }
+    // Isolated research only: the original allocation mode is the default.
+    // Conservative raw physical free floor, before model or GPU loading.
+    // This is an admission floor, not a claim that 64 GiB guarantees the run:
+    // the existing engine allocation/safety checks still apply. No override.
+    if(o.research_native_kv) {
+#if defined(STRATA_GPU_METAL) && !defined(STRATA_WITH_LOOP)
+        auto env_on=[](const char* key){const char* e=std::getenv(key);return e && *e && std::string(e)!="0";};
+        if(!o.serve || o.native_preset.empty() || o.mtp.empty() || o.max_context!=262144 ||
+           o.batch!=4 || o.spec!=3 || o.prefill_chunk!=4096 || o.prefill_auto ||
+           o.no_capture || o.no_pool || o.no_ple || (!o.draft.empty() && o.draft!="mtp") ||
+           !o.loop_adapter.empty() || !o.layer_split.empty() || o.peer_device>=0 ||
+           o.kv_resident!=0 || o.kv_grow || o.vram_elastic || o.batch_mtp ||
+           (o.kv!="fp16" && o.kv!="int8") || o.expert_cache!=-1 || o.expert_profile.empty() ||
+           env_on("STRATA_KV_GROW") || env_on("STRATA_KV_ROT") || env_on("STRATA_METAL_STREAM") ||
+           std::getenv("STRATA_STATE_HASH")) {
+            std::fprintf(stderr,"strata research: native KV requires the isolated resident Metal serve profile, 4x256K/spec3/MTP/prefill4096, auto expert cache; no generic or unverified fallback\n");
+            return 2;
+        }
+        vm_statistics64_data_t vm{};
+        mach_msg_type_number_t count=HOST_VM_INFO64_COUNT;
+        mach_port_t host=mach_host_self();
+        vm_size_t page=0;
+        const bool read=host_page_size(host,&page)==KERN_SUCCESS &&
+            host_statistics64(host,HOST_VM_INFO64,(host_info64_t)&vm,&count)==KERN_SUCCESS;
+        mach_port_deallocate(mach_task_self(),host);
+        const uint64_t rawfree=read?(uint64_t)vm.free_count*page:0;
+        constexpr uint64_t floor=64ull<<30;
+        if(!read || rawfree<floor){
+            std::fprintf(stderr,"strata research: BLOCKED physical free %.3f GiB < conservative 64 GiB floor; model/GPU not loaded\n",
+                         (double)rawfree/1073741824.0);
+            return 2;
+        }
+        std::fprintf(stderr,"strata research: raw physical free %.3f GiB passes floor; existing allocation guards remain active\n",
+                     (double)rawfree/1073741824.0);
+#else
+        std::fprintf(stderr,"strata research: native KV is Metal-only, no loop build\n");
+        return 2;
+#endif
+    }
+    const auto session_backing=o.research_native_kv?strata::core::QsaKvBacking::PendingExternal:
+                                                   strata::core::QsaKvBacking::ArenaOwned;
     {   // --ram-keep-gib W (or STRATA_RAM_KEEP_GIB, for a program that cannot pass the flag; the flag wins): the RAM to leave free.  It also
         // raises the headroom of the explicit RAM modes (--resident-budget-gib, --resident-experts) to at least W, unless
         // STRATA_RESIDENT_HEADROOM_GIB is set (that value wins).
@@ -5908,6 +5953,10 @@ int main(int argc, char** argv) {
         }
     }
     const bool native_pack = strata::kernels::cpu::expert_layout().native;
+    if(o.research_native_kv && (!native_pack || multi_gpu || o.batch!=4)) {
+        std::fprintf(stderr,"strata research: native one-device four-slot geometry required, refusing fallback\n");
+        return 2;
+    }
     // STRATA_MMQ_DIRECT: the room each sized expert slot keeps after its blob (0 unless it is on: the slot costs and
     // the arena are then today's, byte for byte)
     const int64_t slot_guard = native_pack ? (int64_t) strata::prefill::Prefill::slot_guard_bytes() : 0;
@@ -8391,14 +8440,16 @@ int main(int argc, char** argv) {
 #if defined(STRATA_GPU_METAL)
         strata::gpu::ScopedAllocationOwner main_owner(strata::gpu::AllocationRole::session_main);
 #endif
-        if (cudaMalloc(&sbuf, strata::core::session_bytes(g, o.max_context, K, 0, hi0)) != cudaSuccess) {
+        const uint64_t main_bytes=strata::core::session_bytes(g,o.max_context,K,0,hi0,session_backing);
+        if (!main_bytes || cudaMalloc(&sbuf, main_bytes) != cudaSuccess) {
             std::fprintf(stderr, "strata generate: session state allocation failed\n");
             return 1;
         }
-        if (strata::core::session_init(g, o.max_context, K, sbuf, ss, 0, hi0) == 0) {
+        if (strata::core::session_init(g, o.max_context, K, sbuf, ss, 0, hi0,session_backing) == 0) {
             std::fprintf(stderr, "strata generate: session_init failed\n");
             return 1;
         }
+        if(o.research_native_kv)std::fprintf(stderr,"strata research: main metadata bytes=%llu (generic K/V not allocated)\n",(unsigned long long)main_bytes);
         if (g.n_qsa_layers() > 0 && ss.qsa_states[ss.qsa_primary()].kv_mode == 1)
             std::fprintf(stderr, "strata generate: KV streaming: %lld of %lld cells per QSA layer in VRAM, the K/V in "
                                  "%.2f GiB of pinned RAM\n",
@@ -8740,7 +8791,8 @@ int main(int argc, char** argv) {
             const int64_t lo = k == 0 ? 0 : stages[k - 1]->lb;
             const int64_t hi = k == 0 ? (multi_gpu ? split_at[0] : -1) : stages[k - 1]->le;
             const strata::core::OnDevice on_k(dev);
-            const uint64_t bytes = strata::core::session_bytes(g, o.max_context, K, lo, hi);
+            const uint64_t bytes = strata::core::session_bytes(g, o.max_context, K, lo, hi,session_backing);
+            if(o.research_native_kv && !bytes){std::fprintf(stderr,"strata research: invalid metadata slot sizing\n");return 1;}
             if (k == 0) bytes0 = bytes;
             for (int b = 0; b < fit; ++b) {
 #if defined(STRATA_GPU_METAL)
@@ -8748,7 +8800,7 @@ int main(int argc, char** argv) {
 #endif
                 auto u = std::make_unique<strata::core::SessionState>();
                 void* buf = nullptr;
-                if (cudaMalloc(&buf, bytes) != cudaSuccess || strata::core::session_init(g, o.max_context, K, buf, *u, lo, hi) == 0) {
+                if (cudaMalloc(&buf, bytes) != cudaSuccess || strata::core::session_init(g, o.max_context, K, buf, *u, lo, hi,session_backing) == 0) {
                     cudaGetLastError();
                     if (buf != nullptr) cudaFree(buf);
                     size_t fb = 0, tb = 0;
@@ -8759,6 +8811,7 @@ int main(int argc, char** argv) {
                     fit = b;
                     break;
                 }
+                if(o.research_native_kv)std::fprintf(stderr,"strata research: slot=%d metadata bytes=%llu (generic K/V not allocated)\n",b,(unsigned long long)bytes);
                 strata::core::session_zero(*u, g, nullptr, nullptr);
                 bslot_ss[k].push_back(std::move(u));
             }
@@ -8790,6 +8843,10 @@ int main(int argc, char** argv) {
                                  "expert cache would otherwise hold\n", o.batch,
                          (double) bytes0 * o.batch / 1073741824.0);
         }
+    }
+
+    if(o.research_native_kv && (o.batch!=4 || bslot_ss.size()!=1 || bslot_ss[0].size()!=4)){
+        std::fprintf(stderr,"strata research: all four metadata slots required, refusing reduced parallelism\n");return 1;
     }
 
     // STRATA_PIPED_MTP is decided again now that the slots that fit and the groups are final.  Recommend, never force: when
