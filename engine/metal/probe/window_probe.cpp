@@ -21,6 +21,7 @@
 #include <array>
 #include <cstring>
 #include <unistd.h>
+#include <thread>
 
 #include <chrono>
 #include <fstream>
@@ -295,7 +296,24 @@ static int external_kv_checkpoint_probe() {
     if(!conversation_kv_restore(loaded.kv[0],states[1],g,captured,true,err)||!check(captured))return 72;
     std::printf("PASS typed legacy-native direct copy, checked prefix reuse and actual disk-source tagged round trip, bytes=%zu\n",written);
 
+    std::array<uint8_t,16> other_thread_read{};other_thread_read.fill(0xea);
+    bool other_thread_ok=true;
+    std::thread outsider([&]{
+        other_thread_ok=stream_source.read(0,0,other_thread_read.data(),other_thread_read.size());
+    });
+    outsider.join();
+    if(other_thread_ok)return 75;
+    for(auto x:other_thread_read)if(x!=0xea)return 76;
     reset();owner.reset();err.clear();
+    // Leave the fixture's storage allocated while invalidating its owner:
+    // the read must refuse, before it can become an actual use-after-free.
+    std::array<uint8_t,16> stale_read{};stale_read.fill(0xea);
+    if(stream_source.read(0,0,stale_read.data(),stale_read.size())){
+        std::fprintf(stderr,"FAIL cached streaming source read after checked owner expired\n");return 73;
+    }
+    for(auto x:stale_read)if(x!=0xea)return 74;
+    if(!stream_source.error || stream_source.error().find("owner invalidation")==std::string::npos)return 77;
+    std::printf("PASS checked streamed source refuses cross-thread and expired owner reads, no destination writes\n");
     if(conversation_kv_restore(image,states[1],g,captured,true,err)||err.find("unbound or expired")==std::string::npos)
         return 55;
     for(const auto& x:dst)for(size_t j=0;j<x.bytes;++j)if(static_cast<const uint8_t*>(x.data)[j]!=0xea)return 56;

@@ -1040,7 +1040,18 @@ bool conversation_kv_source(SessionKvSource& out, const QsaState& st, const Mode
     const auto src = pools(st);
     const auto sizes = s.sizes;
     auto why = std::make_shared<std::string>();
-    s.read = [src, sizes, why](size_t part, size_t offset, void* dst, size_t n) {
+    // SAVE writes the source synchronously on the serving thread. A checked
+    // source must neither outlive its Window nor escape that thread. The
+    // weak marker is NOT an allocation lease: the caller must continue to
+    // serialize Window mutation/destruction with the synchronous SAVE.
+    const bool checked=st.kv_backing==QsaKvBacking::CheckedNativeBorrowed;
+    const auto owner=st.kv_owner;
+    const auto source_thread=std::this_thread::get_id();
+    s.read = [src, sizes, why, checked, owner, source_thread](size_t part, size_t offset, void* dst, size_t n) {
+        if(checked && (std::this_thread::get_id()!=source_thread || owner.expired())){
+            *why="checked native K/V source must be read synchronously before owner invalidation";
+            return false;
+        }
         if (part >= 5 || offset > sizes[part] || n > sizes[part] - offset) { *why = "K/V read out of range"; return false; }
         return transfer(dst, src[part] ? static_cast<const uint8_t*>(src[part]) + offset : nullptr, n, *why);
     };
