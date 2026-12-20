@@ -1069,13 +1069,21 @@ void qsa_state_zero(const QsaState& st, const ModelGeometry& g, void* stream) {
 bool qsa_validate_native_kv(const QsaState& st, const ModelGeometry& g, const NativeKvBinding& b,
                             const std::shared_ptr<const void>& owner, std::string& error) {
     const auto fail=[&](const char* why){error=why;return false;};
-    if(st.kv_backing!=QsaKvBacking::PendingExternal || !owner || b.cells!=st.max_cells ||
-       b.cells<=0 || st.kv_mode!=0 || st.kv_elastic>=0)
+    // Window allocates padded physical rows (at least 4096, and decode
+    // headroom). The session's max_cells remains the logical request limit.
+    // Do not require these two capacities to be equal, or expose padding as
+    // legal context merely to make the borrow succeed.
+    if(st.kv_backing!=QsaKvBacking::PendingExternal || !owner || st.max_cells<=0 ||
+       b.cells<st.max_cells || st.kv_mode!=0 || st.kv_elastic>=0)
         return fail("QSA: native binding state or owner mismatch");
     const auto s=qsa_shapes(g);
     if(s.page_size<=0 || b.cells%s.page_size || s.n_head_kv<=0 || s.head_dim<=0 ||
        s.head_dim%strata::kernels::KV_Q8_GROUP || s.idx_block<=0 || s.idx_dim<=0)
         return fail("QSA: native binding geometry mismatch");
+    const int64_t logical_pages=st.max_cells/s.page_size+(st.max_cells%s.page_size!=0);
+    if(st.n_pages!=logical_pages || st.n_slots!=logical_pages ||
+       logical_pages>b.cells/s.page_size)
+        return fail("QSA: native binding logical page count mismatch");
     uint64_t rows,data,scales,pooled,tail,dead;
     if(__builtin_mul_overflow((uint64_t)b.cells,(uint64_t)s.n_head_kv,&rows) ||
        __builtin_mul_overflow(rows,(uint64_t)s.head_dim,&data) ||
