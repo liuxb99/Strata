@@ -15021,6 +15021,9 @@ int main(int argc, char** argv) {
                     c.switches.push_back({"loop_core_end", lad.core_end});
                 }
 #endif
+                // Do not collide with untagged legacy snapshots. The old
+                // configuration fingerprint is unchanged when research is off.
+                if(o.research_native_kv)c.switches.push_back({"research_native_kv_cell_major",1});
                 config_fp = strata::core::session_config_fingerprint(c);
             }
             id.model = *model_fp;

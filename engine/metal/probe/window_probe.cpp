@@ -20,6 +20,7 @@
 #include "../src/mtl_rt.h"
 #include <array>
 #include <cstring>
+#include <unistd.h>
 
 #include <chrono>
 #include <fstream>
@@ -242,6 +243,58 @@ static int external_kv_checkpoint_probe() {
     if(!conversation_kv_copy(states[0],states[1],g,captured,true,err,false)||!check(captured)){
         std::fprintf(stderr,"copy: %s\n",err.c_str());return 54;
     }
+    // A generic page/head/cell state may have exactly the same byte lengths
+    // as the cell-major Window. The two fixture roots keep all addresses valid.
+    QsaState generic_dst=states[1]; generic_dst.kv_backing=QsaKvBacking::ArenaOwned;
+    generic_dst.kv_owner.reset();
+    QsaState generic_src=states[0]; generic_src.kv_backing=QsaKvBacking::ArenaOwned;
+    generic_src.kv_owner.reset();
+    reset();err.clear();
+    if(conversation_kv_restore(image,generic_dst,g,captured,true,err)){
+        std::fprintf(stderr,"FAIL checked cell-major image accepted by generic paged state\n");return 61;
+    }
+    ConversationKv generic_image;
+    if(!conversation_kv_save(generic_image,generic_src,g,captured,true,err))return 62;
+    err.clear();
+    if(conversation_kv_restore(generic_image,states[1],g,captured,true,err)){
+        std::fprintf(stderr,"FAIL generic paged image accepted by checked cell-major state\n");return 63;
+    }
+    for(const auto& x:dst)for(size_t j=0;j<x.bytes;++j)
+        if(static_cast<const uint8_t*>(x.data)[j]!=0xea)return 64;
+    const int untagged=generic_image.format;
+    if(conversation_kv_save(generic_image,states[0],g,captured,true,err,sh.page_size) ||
+       generic_image.format!=untagged)return 65;
+    std::printf("PASS opposite-layout snapshot restore and incremental reuse rejected before any writes\n");
+    // Typed legacy native -> checked direct copy is same-layout and stays
+    // supported. The untyped legacy disk image above remains incompatible.
+    QsaState legacy_src=states[0];legacy_src.kv_backing=QsaKvBacking::NativeBorrowed;
+    legacy_src.kv_owner.reset();
+    reset();
+    if(!conversation_kv_copy(legacy_src,states[1],g,captured,true,err,false)||!check(captured))return 66;
+    // Same checked snapshot prefix reuse and on-disk streaming round trip.
+    err.clear();
+    if(!conversation_kv_save(image,states[0],g,captured,true,err,sh.page_size))return 67;
+    SessionKvSource stream_source;
+    if(!conversation_kv_source(stream_source,states[0],g,captured,true,err)||stream_source.format!=image.format)return 68;
+    SavedConversation meta;meta.live.ids.resize(captured,1);
+    SessionConfig normal, research;research.switches.push_back({"research_native_kv_cell_major",1});
+    const SessionFileIdentity identity{1,session_config_fingerprint(research)};
+    if(identity.config==session_config_fingerprint(normal))return 69;
+    char tmp[]="/tmp/strata-checked-kv-XXXXXX";
+    if(!mkdtemp(tmp))return 70;
+    const std::string file=std::string(tmp)+"/snapshot.bin";
+    size_t written=0,read=0;
+    SavedConversation loaded;
+    const bool disk_ok=session_file_write(file,meta,std::vector<SessionKvSource>{stream_source},identity,written,err)
+        && session_file_read(file,identity,loaded,read,err);
+    std::remove(file.c_str());rmdir(tmp);
+    if(!disk_ok||loaded.kv.size()!=1||loaded.kv[0].format!=image.format){
+        std::fprintf(stderr,"file roundtrip: %s\n",err.c_str());return 71;
+    }
+    reset();
+    if(!conversation_kv_restore(loaded.kv[0],states[1],g,captured,true,err)||!check(captured))return 72;
+    std::printf("PASS typed legacy-native direct copy, checked prefix reuse and actual disk-source tagged round trip, bytes=%zu\n",written);
+
     reset();owner.reset();err.clear();
     if(conversation_kv_restore(image,states[1],g,captured,true,err)||err.find("unbound or expired")==std::string::npos)
         return 55;
