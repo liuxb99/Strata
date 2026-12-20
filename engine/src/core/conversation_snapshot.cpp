@@ -632,6 +632,19 @@ bool copy_residency(const QsaState& from, const QsaState& to, const ModelGeometr
 
 bool conversation_kv_copy(const QsaState& from, const QsaState& to, const ModelGeometry& g,
                           int64_t upto, bool index, std::string& error, bool queued) {
+    // Checked Window views are cell-major. Matching format/length does not
+    // make a generic page/head/cell arena byte-compatible. Preserve all
+    // legacy copy paths; fail closed only for the opt-in external layout.
+    const bool checked=from.kv_backing==QsaKvBacking::CheckedNativeBorrowed ||
+                       to.kv_backing==QsaKvBacking::CheckedNativeBorrowed;
+    const auto native=[](const QsaState& q) {
+        return q.kv_backing==QsaKvBacking::CheckedNativeBorrowed ||
+               q.kv_backing==QsaKvBacking::NativeBorrowed;
+    };
+    if (checked && (!native(from) || !native(to))) {
+        error="conversation snapshot: external native and generic paged layouts cannot be copied directly";
+        return false;
+    }
     Layout lf{}, lt{};
     if (!layout(from, g, upto, index, lf, error) || !valid(from, lf, upto, error) ||
         !layout(to, g, upto, index, lt, error) || !valid(to, lt, upto, error)) return false;

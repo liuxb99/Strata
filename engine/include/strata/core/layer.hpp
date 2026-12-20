@@ -358,6 +358,14 @@ inline bool qsa_kv_accessible(const QsaState& s) {
     return s.kv_backing != QsaKvBacking::PendingExternal &&
            (s.kv_backing != QsaKvBacking::CheckedNativeBorrowed || !s.kv_owner.expired());
 }
+// The Metal Window addresses (cell, head); generic attention addresses
+// (page, head, cell-in-page). A valid borrowed byte span can be copied by
+// the existing same-backend snapshot path but is not a generic compute pool.
+// Do not route a metadata-only experiment through a generic fallback.
+inline bool qsa_generic_compute_compatible(const QsaState& s) {
+    return s.kv_backing != QsaKvBacking::PendingExternal &&
+           s.kv_backing != QsaKvBacking::CheckedNativeBorrowed;
+}
 /// KV streaming: the pools a reader sees (the VRAM slots) and, when streamed, make the selection's blocks resident.
 strata::kernels::QsaAttnPools qsa_attn_pools(const QsaState& st);
 void qsa_kv_resolve(const QsaState& st, const ModelGeometry& g, const int32_t* ids, const int32_t* steps, int64_t n_q,

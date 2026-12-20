@@ -13,6 +13,8 @@
 #include "strata/core/session.hpp"
 #include "strata/core/geometry.hpp"
 #include "strata/core/layer.hpp"
+#include "strata/core/weights.hpp"
+#include "strata/core/conversation_snapshot.hpp"
 #include "strata/kernels/ngram.hpp"
 #include <cuda_runtime.h>
 
@@ -37,7 +39,60 @@ bool prompt_run(const int64_t* tokens, int64_t n, int64_t pos0, const float* con
                 const std::function<bool(const float*, int64_t, int64_t, std::string&)>& on_chunk, std::string& err);
 }  // namespace strata::metal_engine
 
+// Existing Window probe: negative control only, no model, no GPU allocation.
+static int external_kv_guard_probe(const std::string& mode) {
+    using namespace strata::core;
+    const ModelGeometry& g=kCompiledGeometry;
+    QsaState pending{}, borrowed{}, arena{}, legacy{};
+    pending.kv_backing=QsaKvBacking::PendingExternal;
+    borrowed.kv_backing=QsaKvBacking::CheckedNativeBorrowed;
+    legacy.kv_backing=QsaKvBacking::NativeBorrowed;
+    auto owner=std::make_shared<const uint8_t>(0);
+    borrowed.kv_owner=owner;
+    if (mode=="--external-kv-attn-deny") { (void)qsa_attn_pools(borrowed); return 99; }
+    if (mode=="--external-kv-zero-deny") { qsa_state_zero(pending,g,nullptr); return 99; }
+    if (!qsa_generic_compute_compatible(arena) || !qsa_generic_compute_compatible(legacy) ||
+        qsa_generic_compute_compatible(pending) || qsa_generic_compute_compatible(borrowed) ||
+        qsa_kv_accessible(pending) || !qsa_kv_accessible(borrowed)) return 41;
+    WeightTable wt;
+    QsaBuffers bufs{};
+    std::string err;
+    // Real qsa_layer must fail before reading weights or touching a GPU.
+    for (auto* st:{&pending,&borrowed}) {
+        err.clear();
+        if (qsa_layer(wt,g,0,0,0,*st,bufs,nullptr,nullptr,nullptr,err,nullptr) ||
+            err.find("native external")==std::string::npos) return 42;
+    }
+    err.clear();
+    if (conversation_kv_copy(borrowed,arena,g,0,true,err,false) ||
+        err.find("cannot be copied directly")==std::string::npos) return 46;
+    err.clear();
+    if (conversation_kv_copy(arena,borrowed,g,0,true,err,false) ||
+        err.find("cannot be copied directly")==std::string::npos) return 47;
+    SessionState s{};
+    s.qsa_states=&pending; s.qsa_alloc=1; s.qsa_ord0=0;
+    int64_t vocab=0; err.clear();
+    if (strata::metal_engine::window_init(nullptr,g,s,1,0,&vocab,err) ||
+        err.find("stale Window")==std::string::npos) return 43;
+    ConversationKv image;
+    err.clear();
+    if (conversation_kv_validate(image,pending,g,0,true,err) ||
+        err.find("unbound or expired")==std::string::npos) return 44;
+    owner.reset();
+    err.clear();
+    if (qsa_kv_accessible(borrowed) ||
+        conversation_kv_validate(image,borrowed,g,0,true,err) ||
+        err.find("unbound or expired")==std::string::npos) return 45;
+    std::printf("PASS external KV guard: native byte-copy lease, generic paged compute/cross-layout copy refusal, stale Window refusal, pending/expired snapshot refusal; no model or GPU\n");
+    return 0;
+}
+
 int main(int argc, char** argv) {
+    if (argc > 1) {
+        std::string mode(argv[1]);
+        if (mode=="--external-kv-guard" || mode=="--external-kv-attn-deny" ||
+            mode=="--external-kv-zero-deny") return external_kv_guard_probe(mode);
+    }
     if (argc < 2) { std::fprintf(stderr, "usage: window_probe <model-metal.gguf> [tokens N]\n"); return 2; }
     int n = argc > 2 && argv[2][0] >= '0' && argv[2][0] <= '9' ? std::atoi(argv[2]) : 4;
     setenv("STRATA_METAL_STREAM", "0", 1);
