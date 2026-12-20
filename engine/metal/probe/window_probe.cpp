@@ -139,10 +139,12 @@ static int external_kv_checkpoint_probe() {
     using namespace strata::core;
     const ModelGeometry& g=kCompiledGeometry;
     const auto sh=qsa_shapes(g);
-    constexpr int64_t cells=96,captured=13,prefix=7;
-    const size_t data=cells*sh.n_head_kv*sh.head_dim;
-    const size_t scale=cells*sh.n_head_kv*(sh.head_dim/64)*2;
-    const size_t pooled=(cells/sh.idx_block+2)*sh.idx_dim*4;
+    // Real Window minimum padding, not an equal-sized stand-in.
+    constexpr int64_t cells=95,captured=13,prefix=7;
+    constexpr int64_t physical=4096;
+    const size_t data=physical*sh.n_head_kv*sh.head_dim;
+    const size_t scale=physical*sh.n_head_kv*(sh.head_dim/64)*2;
+    const size_t pooled=(physical/sh.idx_block+2)*sh.idx_dim*4;
     const size_t tail=(sh.idx_block-1)*sh.idx_dim*4, dead=sh.idx_dim*4;
     auto align=[](size_t n){return (n+255)&~size_t(255);};
     const size_t rootbytes=2*align(data)+2*align(scale)+align(pooled)+align(tail)+align(dead);
@@ -155,16 +157,23 @@ static int external_kv_checkpoint_probe() {
     for(size_t i=0;i<roots.size();++i){
         size_t off=0;
         auto take=[&](size_t n){NativeKvSpan x{static_cast<uint8_t*>(roots[i].ptr)+off,n};off+=align(n);return x;};
-        views[i]={take(data),take(data),take(scale),take(scale),take(pooled),take(tail),take(dead),cells};
+        views[i]={take(data),take(data),take(scale),take(scale),take(pooled),take(tail),take(dead),physical};
         auto& q=states[i]; q.kv_backing=QsaKvBacking::PendingExternal;q.max_cells=cells;
-        q.n_pages=q.n_slots=cells/sh.page_size;
+        q.n_pages=q.n_slots=(cells+sh.page_size-1)/sh.page_size;
+        auto short_view=views[i];short_view.cells=sh.page_size;
+        if(qsa_validate_native_kv(q,g,short_view,owner,err))return 55;
+        short_view=views[i];short_view.k.bytes=data-1;
+        if(qsa_validate_native_kv(q,g,short_view,owner,err))return 56;
+        ++q.n_pages;
+        if(qsa_validate_native_kv(q,g,views[i],owner,err))return 57;
+        --q.n_pages;
         if(!qsa_bind_native_kv(q,g,views[i],owner,err)){std::fprintf(stderr,"%s\n",err.c_str());return 51;}
     }
     auto parts=[](const NativeKvBinding& b){return std::array<NativeKvSpan,5>{b.k,b.v,b.k_scale,b.v_scale,b.pooled};};
     const auto src=parts(views[0]),dst=parts(views[1]);
     const auto rounded=[&](int64_t n){return ((n+sh.page_size-1)/sh.page_size)*sh.page_size;};
     auto extent=[&](int64_t n){return std::array<size_t,5>{
-        data/cells*rounded(n),data/cells*rounded(n),scale/cells*rounded(n),scale/cells*rounded(n),
+        data/physical*rounded(n),data/physical*rounded(n),scale/physical*rounded(n),scale/physical*rounded(n),
         static_cast<size_t>(n/sh.idx_block+1)*sh.idx_dim*4};};
     for(size_t i=0;i<src.size();++i){
         for(size_t j=0;j<src[i].bytes;++j)static_cast<uint8_t*>(src[i].data)[j]=(uint8_t)((j*17+j/257+i*41)%231);
@@ -181,6 +190,10 @@ static int external_kv_checkpoint_probe() {
     };
     auto reset=[&](){for(auto& x:dst)std::memset(x.data,0xea,x.bytes);};
     ConversationKv image;
+    if(states[0].max_cells!=cells || states[0].n_pages!=(cells+sh.page_size-1)/sh.page_size ||
+       conversation_kv_save(image,states[0],g,cells+1,true,err))return 58;
+    std::printf("PASS padded native binding: logical=%lld physical=%lld, insufficient spans and invalid extents refused\n",
+                (long long)cells,(long long)physical);
     if(!conversation_kv_save(image,states[0],g,captured,true,err)||
        !conversation_kv_restore(image,states[1],g,captured,true,err)||!check(captured)){
         std::fprintf(stderr,"save/restore: %s\n",err.c_str());return 52;

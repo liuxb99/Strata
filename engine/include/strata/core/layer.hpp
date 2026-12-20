@@ -348,7 +348,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
 struct NativeKvSpan { void* data = nullptr; size_t bytes = 0; };
 struct NativeKvBinding {
     NativeKvSpan k, v, k_scale, v_scale, pooled, tail, dead;
-    int64_t cells = 0;
+    int64_t cells = 0;  ///< physical native capacity, including Window padding; never expands QsaState::max_cells
 };
 bool qsa_validate_native_kv(const QsaState&, const ModelGeometry&, const NativeKvBinding&,
                             const std::shared_ptr<const void>& owner, std::string& error);
