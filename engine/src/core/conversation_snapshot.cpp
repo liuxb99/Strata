@@ -30,6 +30,7 @@ struct Layout {
 };
 
 bool valid_extent(const QsaState& st, int64_t upto, std::string& error) {
+    if(!qsa_kv_accessible(st)){error="conversation snapshot: unbound or expired native K/V";return false;}
     const int64_t page = strata::kernels::qsa_real_shapes().page_size;
     if (upto < 0 || upto > st.max_cells || upto > std::numeric_limits<int64_t>::max() - (page - 1)) {
         error = "conversation snapshot: invalid K/V extent";

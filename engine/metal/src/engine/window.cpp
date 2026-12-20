@@ -271,7 +271,8 @@ public:
         return t >= 0 && t < head_rows_ ? lm_.as<float>() + (size_t) t * (size_t) n_vocab_ : nullptr;
     }
     int64_t vocab() const { return n_vocab_; }
-    bool ready() const { return cx_ != nullptr; }
+    bool ready() const { return cx_ != nullptr && !kv_bind_failed_; }
+    bool kv_bind_failed() const { return kv_bind_failed_; }
     bool streaming() const { return stream_; }
     // --serve's conversation checkpoints: the window's running state (the GDN recurrences and conv histories, the
     // PLE history, each QSA layer's indexer tail and tail-block key); the KV and pooled keys are positional
@@ -281,6 +282,11 @@ public:
     // (the session's own pools are never written), so each owned QsaState is pointed at the window's buffers: the same
     // cell-major layout the generic snapshot copies as byte prefixes (kq/vq cells*512 B, scales cells*16 B, pooled rows*512 B).
     void bind_session(strata::core::SessionState& ss);
+    bool bind_pending_views(strata::core::SessionState& ss,
+        const std::vector<mtl::Buffer>& k,const std::vector<mtl::Buffer>& v,
+        const std::vector<mtl::Buffer>& ks,const std::vector<mtl::Buffer>& vs,
+        const std::vector<mtl::Buffer>& pooled,const std::vector<mtl::Buffer>& tail,
+        const std::vector<mtl::Buffer>& dead,bool validate_only,std::string& err);
     void bind_draft(strata::core::QsaState& st);
     bool mtp_ready() const { return mtp_on_; }
     void reset();   // a new sequence (session_zero): the running state zeroed
@@ -290,6 +296,9 @@ public:
     // where they are (the cached dispatches point at them), only their contents are exchanged.
     bool slots_init(const std::vector<strata::core::SessionState*>& slots, std::string& err);
     int n_slots() const { return sets_.empty() ? 0 : (int) sets_.size() - 1; }
+    bool owns_session(const strata::core::SessionState* s) const {
+        return s && (s==ss_ || set_of_ss_.find(s)!=set_of_ss_.end());
+    }
     int set_of(const strata::core::SessionState* s) const {
         auto it = set_of_ss_.find(s);
         return it == set_of_ss_.end() ? 0 : it->second;
@@ -398,6 +407,11 @@ private:
     strata::core::SessionState* main_ss_ = nullptr;   // the main session: it owns the PLE table (read by every slot)
     gguf::File f_;
     std::unique_ptr<mtl::Context> cx_;
+    // Lazily created only for explicit research metadata-only sessions. No strong
+    // ownership edge from a SessionState back to Window or its Metal allocations.
+    std::shared_ptr<const void> kv_lifetime_;
+    bool kv_bind_failed_=false;
+    strata::core::ModelGeometry kv_geometry_{};
     mtl::Buffer W_;
     // a model wrapped in chunks (mtl::Context::wrap): the routed experts are bound at the layer's first expert tensor,
     // their offsets made relative to it; returns that binding offset (0 when W_ is one buffer or the experts stream)
@@ -1067,7 +1081,10 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
         dead_.push_back(SV(deadBig_, DEAD_B, st_dead_));
         pooled_.push_back(SV(pooledBig_, 4 * (size_t) MB * G_ID, st_pooled_));
     }
-    bind_session(ss);
+    kv_geometry_=g;
+    if(ss.qsa_states && ss.qsa_states[ss.qsa_primary()].kv_backing==strata::core::QsaKvBacking::PendingExternal) {
+        if(!bind_pending_views(ss,kq_,vq_,ksc_,vsc_,pooled_,tail_,dead_,false,err)){kv_bind_failed_=true;kv_lifetime_.reset();return false;}
+    } else bind_session(ss);
     // ---- the HC read in Q8_0 (the owner's default on Metal, as STRATA_HC_Q8 on gfx12): the BF16 down / up / inject
     // matrices quantized once at load (ggml's q8_0 rule, ref_quant), read by gr_down_q8 / gr_up_q8
     {
@@ -2347,6 +2364,8 @@ void Window::stepprof(const std::vector<mtl::Dispatch>& ds, int Tn) {
 }
 
 Window::~Window() {
+    // Subsequent checked snapshot/attention consumers must fail before using stale pointers.
+    kv_lifetime_.reset();
     df2_free();
     if (logpos_) std::fclose(logpos_);
     print_prof();
@@ -2527,7 +2546,6 @@ bool Window::slots_init(const std::vector<strata::core::SessionState*>& slots, s
     v.push_back(std::make_unique<SeqSet>());
     alloc_set(*v[0], false);
     v[0]->ss = ss_;
-    set_of_ss_[ss_] = 0;
     uint64_t bytes = 0;
     for (size_t b = 0; b < slots.size(); ++b) {
         if ((int) b >= g_slot_cap) bigs_ok_ = false;   // more slots than the window was sized for: serial windows only
@@ -2536,9 +2554,24 @@ bool Window::slots_init(const std::vector<strata::core::SessionState*>& slots, s
         x->ss = slots[b];
         for (auto* vec : {&x->gst, &x->gh0, &x->gh1, &x->kq, &x->vq, &x->ksc, &x->vsc, &x->tail, &x->dead, &x->pooled})
             for (const auto& bf : *vec) bytes += bf.bytes;
-        set_of_ss_[slots[b]] = (int) b + 1;
         v.push_back(std::move(x));
     }
+    // Validate every pending slot before publishing any native references. The legacy
+    // allocation path leaves its existing generic state untouched.
+    for(size_t i=1;i<v.size();++i) {
+        auto& x=*v[i];
+        if(x.ss && x.ss->qsa_states &&
+           x.ss->qsa_states[x.ss->qsa_primary()].kv_backing==strata::core::QsaKvBacking::PendingExternal &&
+           !bind_pending_views(*x.ss,x.kq,x.vq,x.ksc,x.vsc,x.pooled,x.tail,x.dead,true,err)){kv_bind_failed_=true;kv_lifetime_.reset();return false;}
+    }
+    for(size_t i=1;i<v.size();++i) {
+        auto& x=*v[i];
+        if(x.ss && x.ss->qsa_states &&
+           x.ss->qsa_states[x.ss->qsa_primary()].kv_backing==strata::core::QsaKvBacking::PendingExternal &&
+           !bind_pending_views(*x.ss,x.kq,x.vq,x.ksc,x.vsc,x.pooled,x.tail,x.dead,false,err)){kv_bind_failed_=true;kv_lifetime_.reset();return false;}
+    }
+    set_of_ss_[ss_]=0;
+    for(size_t b=0;b<slots.size();++b)set_of_ss_[slots[b]]=(int)b+1;
     sets_ = std::move(v);
     active_ = 0;
     cx_->owner_snapshot("slots_init");
@@ -2643,6 +2676,41 @@ static void bind_qsa(strata::core::QsaState& st, const mtl::Buffer& kq, const mt
     if (pooled) { st.idx_pooled = (float*) pooled->ptr; st.idx_pooled_rows = (int64_t) (pooled->bytes / (G_ID * 4)); }
     if (tail) st.idx_tail = (float*) tail->ptr;
     if (dead) st.idx_dead = (float*) dead->ptr;
+}
+
+bool Window::bind_pending_views(strata::core::SessionState& ss,
+        const std::vector<mtl::Buffer>& k,const std::vector<mtl::Buffer>& v,
+        const std::vector<mtl::Buffer>& ks,const std::vector<mtl::Buffer>& vs,
+        const std::vector<mtl::Buffer>& pooled,const std::vector<mtl::Buffer>& tail,
+        const std::vector<mtl::Buffer>& dead,bool validate_only,std::string& err) {
+    using namespace strata::core;
+    const size_t n=(size_t)ss.qsa_alloc;
+    if(!ss.qsa_states || ss.qsa_ord0!=0 || n!=(size_t)(G_NL/G_QI) ||
+       n!=k.size()||n!=v.size()||n!=ks.size()||n!=vs.size()||
+       n!=pooled.size()||n!=tail.size()||n!=dead.size()){
+        err="metal: external K/V requires full-model slot geometry";return false;
+    }
+    if(!kv_lifetime_)kv_lifetime_=std::make_shared<const uint8_t>(0);
+    auto span=[](const mtl::Buffer& b){return NativeKvSpan{b.ptr,b.bytes};};
+    std::vector<NativeKvBinding> bindings;
+    std::vector<std::pair<uintptr_t,uintptr_t>> ranges;
+    for(size_t i=0;i<n;i++){
+        NativeKvBinding b{span(k[i]),span(v[i]),span(ks[i]),span(vs[i]),
+                          span(pooled[i]),span(tail[i]),span(dead[i]),max_cells_};
+        if(!qsa_validate_native_kv(ss.qsa_states[i],kv_geometry_,b,kv_lifetime_,err))return false;
+        for(auto q:{b.k,b.v,b.k_scale,b.v_scale,b.pooled,b.tail,b.dead}){
+            const auto lo=(uintptr_t)q.data;ranges.emplace_back(lo,lo+q.bytes);
+        }
+        bindings.push_back(b);
+    }
+    std::sort(ranges.begin(),ranges.end());
+    for(size_t i=1;i<ranges.size();++i)if(ranges[i-1].second>ranges[i].first){
+        err="metal: native K/V layers overlap";return false;
+    }
+    if(validate_only)return true;
+    for(size_t i=0;i<n;i++)
+        if(!qsa_bind_native_kv(ss.qsa_states[i],kv_geometry_,bindings[i],kv_lifetime_,err))return false;
+    return true;
 }
 
 void Window::bind_session(strata::core::SessionState& ss) {
@@ -3981,6 +4049,7 @@ void window_destroy(void* w) {
 bool window_init(void* w, const strata::core::ModelGeometry& g, strata::core::SessionState& ss, int max_t, int64_t max_cells,
                  int64_t* n_vocab, std::string& err) {
     Window* x = (Window*) w;
+    if(x->kv_bind_failed()){err="metal window: external KV bind failed; discard isolated owner";return false;}
     if (!x->ready()) {
         if (g_shard1.empty()) { err = "metal window: the model shard is not set (--native SHARD1)"; return false; }
         if (!x->init(g, ss, g_shard1, MAXT, max_cells, err)) return false;
@@ -4009,14 +4078,27 @@ bool window_run(void* w, int T, const int32_t* tokens, int64_t pos0, bool head, 
     if (!win->run(T, tokens, pos0, head || logpos, out, err)) return false;
     return !head || win->sample_rows(T, out, err);   // a sampled / penalised / biased request: the head rows' tokens by the sampler chain (nothing to do for greedy)
 }
+// The legacy layout retains the old route. Research external sessions must be
+// bound to this exact Window before a checkpoint/reset can touch a sequence.
+static bool external_session_ready(const strata::core::SessionState* ss,const Window& w) {
+    if(!ss||!ss->qsa_states)return true;
+    for(int64_t j=0;j<ss->qsa_alloc;j++){
+        const auto& q=ss->qsa_states[ss->qsa_ord0+j];
+        if(q.kv_backing==strata::core::QsaKvBacking::PendingExternal ||
+           (q.kv_backing==strata::core::QsaKvBacking::CheckedNativeBorrowed &&
+            (!strata::core::qsa_kv_accessible(q)||!w.owns_session(ss))))return false;
+    }
+    return true;
+}
 void window_reset(const strata::core::SessionState* ss) {
-    if (g_the_window == nullptr || !g_the_window->ready()) return;
+    if (g_the_window == nullptr || !g_the_window->ready() || !external_session_ready(ss,*g_the_window)) return;
     g_the_window->activate(g_the_window->set_of(ss));
     g_the_window->reset();
     g_the_window->activate(0);
 }
 bool window_checkpoint_save(strata::core::ConversationCheckpoint& c, const strata::core::SessionState* ss, std::string& err) {
     if (g_the_window == nullptr || !g_the_window->ready()) { err = "metal window: not up"; return false; }
+    if(!external_session_ready(ss,*g_the_window)){err="metal window: unbound or expired external KV session";return false;}
     g_the_window->activate(g_the_window->set_of(ss));   // a batch slot's session: that slot's running state
     const bool ok = g_the_window->checkpoint_save(c, err);
     g_the_window->activate(0);
@@ -4024,6 +4106,7 @@ bool window_checkpoint_save(strata::core::ConversationCheckpoint& c, const strat
 }
 bool window_checkpoint_restore(const strata::core::ConversationCheckpoint& c, const strata::core::SessionState* ss, std::string& err) {
     if (g_the_window == nullptr || !g_the_window->ready()) { err = "metal window: not up"; return false; }
+    if(!external_session_ready(ss,*g_the_window)){err="metal window: unbound or expired external KV session";return false;}
     g_the_window->activate(g_the_window->set_of(ss));
     const bool ok = g_the_window->checkpoint_restore(c, err);
     g_the_window->activate(0);
