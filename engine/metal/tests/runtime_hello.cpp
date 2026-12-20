@@ -59,6 +59,7 @@ int main() {
     { gpu::ScopedAllocationOwner o(gpu::AllocationRole::expert_cache);
       CHECK(gpu::malloc_device((void**) &ds, 4) == gpu::kSuccess, "malloc s"); }
     if(gpu::owner_trace_enabled()) {
+      CHECK(gpu::register_owner_kv_span(dx,N*4) && gpu::register_owner_kv_span(dy,N*4),"register traced KV ranges");
       auto a=gpu::allocation_owner_totals(gpu::AllocationRole::session_main);
       auto b=gpu::allocation_owner_totals(gpu::AllocationRole::session_slot,2);
       auto c=gpu::allocation_owner_totals(gpu::AllocationRole::expert_cache);
@@ -163,6 +164,15 @@ int main() {
     const auto st = gpu::metal::stats();
     std::printf("stats: %llu dispatches, %llu command buffers, %llu blits, %llu host syncs\n", (unsigned long long) st.dispatches,
                 (unsigned long long) st.command_buffers, (unsigned long long) st.blits, (unsigned long long) st.host_syncs);
+    if(gpu::owner_trace_enabled()){
+        auto a=gpu::allocation_owner_access(gpu::AllocationRole::session_main);
+        auto b=gpu::allocation_owner_access(gpu::AllocationRole::session_slot,2);
+        auto c=gpu::allocation_owner_access(gpu::AllocationRole::expert_cache);
+        CHECK(a.candidate_dispatches>0&&a.candidate_kv_dispatches==a.candidate_dispatches&&
+              b.candidate_dispatches>0&&b.candidate_kv_dispatches==b.candidate_dispatches&&
+              c.candidate_dispatches>0&&c.candidate_kv_dispatches==0,"raw candidate root and KV distinction");
+        gpu::owner_access_snapshot("hello_raw_candidates");
+    }
     gpu::free_device(dx); gpu::free_device(dy); gpu::free_device(ds); gpu::free_host(hx);
     if(gpu::owner_trace_enabled()) {
       for(auto role:{gpu::AllocationRole::session_main,gpu::AllocationRole::session_slot,gpu::AllocationRole::expert_cache,gpu::AllocationRole::unknown}) {

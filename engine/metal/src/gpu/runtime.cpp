@@ -49,6 +49,7 @@ struct Alloc {
     struct Span { size_t lo, hi; };
     std::vector<Span> kv_spans;
     OwnerAccessTotals access{};
+    std::chrono::steady_clock::time_point last_observed{};
 };
 
 struct Op {
@@ -102,7 +103,7 @@ struct Runtime {
     std::map<std::string, MTL::ComputePipelineState*> pipes;
     std::map<std::string, MTL::Library*> libs;
     metal::Stats stats;
-    uint64_t raw_dispatches=0, rejected_span_regs=0;
+    uint64_t raw_dispatches=0, raw_candidate_dispatches=0, rejected_span_regs=0;
 };
 
 Runtime& rt() {
@@ -185,6 +186,7 @@ void owner_access_event(const void* p,size_t n,OwnerAccessKind kind) {
     if(!owner_trace_enabled() || !p) return;
     Runtime& r=rt(); std::lock_guard<std::mutex> lk(r.mu);
     size_t off=0; auto* a=trace_find_locked(r,p,off); if(!a || !a->owner_id) return;
+    a->last_observed=std::chrono::steady_clock::now();
     if(kind==OwnerAccessKind::host_view) {
         for(auto sp:a->kv_spans)if(off>=sp.lo && off<sp.hi){++a->access.kv_host_views;break;}
         return;
@@ -277,7 +279,30 @@ Error encode_fill(StreamImpl* s, void* p, int value, size_t n) {
 }
 
 Error encode_dispatch(StreamImpl* s, const Op& o) {
-    if(owner_trace_enabled()){auto& r=rt();std::lock_guard<std::mutex> lk(r.mu);++r.raw_dispatches;}
+    if(owner_trace_enabled()){
+        auto& r=rt();std::lock_guard<std::mutex> lk(r.mu);++r.raw_dispatches;
+        const auto* raw=o.big_args.empty()?o.args:o.big_args.data();
+        const size_t n=o.big_args.empty()?o.arg_bytes:o.big_args.size();
+        // Read aligned GPU virtual address candidates. A scalar can match, and
+        // indirect device pointers do not appear here; this is not a kernel access trace.
+        std::map<Alloc*,bool> candidates;
+        for(size_t i=0;i+sizeof(uint64_t)<=n;i+=alignof(uint64_t)){
+            uint64_t v;std::memcpy(&v,raw+i,sizeof(v));
+            auto it=r.by_gpu.upper_bound(v);if(it==r.by_gpu.begin())continue;
+            --it;auto& a=it->second;
+            if(v<it->first||v-it->first>=a.bytes||!a.owner_id)continue;
+            const size_t off=v-it->first;
+            auto& hit=candidates[&a];
+            for(auto sp:a.kv_spans)if(off>=sp.lo&&off<sp.hi){hit=true;break;}
+        }
+        if(!candidates.empty())++r.raw_candidate_dispatches;
+        const auto now=std::chrono::steady_clock::now();
+        for(auto& c:candidates){
+            ++c.first->access.candidate_dispatches;
+            if(c.second)++c.first->access.candidate_kv_dispatches;
+            c.first->last_observed=now;
+        }
+    }
     MTL::ComputeCommandEncoder* e = encoder(s);
     e->setComputePipelineState(o.pipe);
     if (o.big_args.empty()) e->setBytes(o.args, o.arg_bytes, 0);
@@ -400,6 +425,7 @@ bool register_owner_kv_span(const void* p,size_t n) {
 static void add_access(OwnerAccessTotals& t,const OwnerAccessTotals& a){
     t.kv_spans+=a.kv_spans;t.kv_bytes+=a.kv_bytes;t.kv_read_bytes+=a.kv_read_bytes;t.kv_write_bytes+=a.kv_write_bytes;
     t.kv_host_views+=a.kv_host_views;t.root_read_bytes+=a.root_read_bytes;t.root_write_bytes+=a.root_write_bytes;
+    t.candidate_dispatches+=a.candidate_dispatches;t.candidate_kv_dispatches+=a.candidate_kv_dispatches;
 }
 OwnerAccessTotals allocation_owner_access(AllocationRole role,int slot) {
     OwnerAccessTotals out;if(!owner_trace_enabled())return out;
@@ -410,10 +436,16 @@ void owner_access_snapshot(const char* reason) {
     if(!owner_trace_enabled())return;
     Runtime& r=rt();std::lock_guard<std::mutex> lk(r.mu);
     std::map<std::pair<unsigned,int>,OwnerAccessTotals> totals;
-    for(auto& p:r.by_gpu){auto& a=p.second;add_access(totals[{(unsigned)a.owner.role,a.owner.slot}],a.access);}
-    for(auto& p:totals){auto& a=p.second;std::fprintf(stderr,"strata generic access: reason=%s role=%u slot=%d kv_spans=%llu kv_bytes=%llu kv_read=%llu kv_write=%llu host_views=%llu root_read=%llu root_write=%llu\n",
-        reason,p.first.first,p.first.second,(unsigned long long)a.kv_spans,(unsigned long long)a.kv_bytes,(unsigned long long)a.kv_read_bytes,(unsigned long long)a.kv_write_bytes,(unsigned long long)a.kv_host_views,(unsigned long long)a.root_read_bytes,(unsigned long long)a.root_write_bytes);}
-    std::fprintf(stderr,"strata generic access: reason=%s unresolved_raw_dispatches=%llu rejected_span_regs=%llu\n",reason,(unsigned long long)r.raw_dispatches,(unsigned long long)r.rejected_span_regs);
+    std::map<std::pair<unsigned,int>,uint64_t> unobserved120;
+    const auto now=std::chrono::steady_clock::now();
+    for(auto& p:r.by_gpu){auto& a=p.second;const auto key=std::make_pair((unsigned)a.owner.role,a.owner.slot);
+        add_access(totals[key],a.access);
+        if(a.last_observed.time_since_epoch().count() && now-a.last_observed>std::chrono::seconds(120))
+            unobserved120[key]+=a.bytes;
+    }
+    for(auto& p:totals){auto& a=p.second;std::fprintf(stderr,"strata generic access: reason=%s role=%u slot=%d kv_spans=%llu kv_bytes=%llu kv_read=%llu kv_write=%llu host_views=%llu root_read=%llu root_write=%llu candidate_dispatches=%llu candidate_kv_dispatches=%llu unobserved120_bytes=%llu\n",
+        reason,p.first.first,p.first.second,(unsigned long long)a.kv_spans,(unsigned long long)a.kv_bytes,(unsigned long long)a.kv_read_bytes,(unsigned long long)a.kv_write_bytes,(unsigned long long)a.kv_host_views,(unsigned long long)a.root_read_bytes,(unsigned long long)a.root_write_bytes,(unsigned long long)a.candidate_dispatches,(unsigned long long)a.candidate_kv_dispatches,(unsigned long long)unobserved120[p.first]);}
+    std::fprintf(stderr,"strata generic access: reason=%s raw_dispatches=%llu raw_candidate_dispatches=%llu unknown_indirect_or_untyped_access=1 rejected_span_regs=%llu\n",reason,(unsigned long long)r.raw_dispatches,(unsigned long long)r.raw_candidate_dispatches,(unsigned long long)r.rejected_span_regs);
 }
 void* host_view(const void* p) {
     owner_access_event(p,0,OwnerAccessKind::host_view);

@@ -615,6 +615,18 @@ public:
     bool prompt_chunk(const int32_t* tokens, int Tn, int64_t pos0, std::string& err);
     int prompt_chunk_rows() const;
     void prompt_region(bool hold) { if (stream_ && st_ && st_->ready()) st_->hold_region(hold); }
+    void expert_usage_snapshot(const char* reason) const {
+        if(stream_ && st_){
+            std::fprintf(stderr,"strata native experts: reason=%s mode=stream slots=%d live_arena_bytes=%llu hits=%llu misses=%llu read_bytes=%llu demand_bytes=%llu wait_ms=%.3f\n",
+                reason,st_->n_slots(),(unsigned long long)st_->arena_used_bytes(),(unsigned long long)st_->hits(),
+                (unsigned long long)st_->misses(),(unsigned long long)st_->bytes_read(),
+                (unsigned long long)st_->demand_bytes(),st_->wait_ms());
+        }else{
+            // Resident file-backed native model is not a slot cache; do not invent a hit rate.
+            std::fprintf(stderr,"strata native experts: reason=%s mode=resident model_view_bytes=%llu separate_expert_view_bytes=%llu cache_hit_rate=NOT_APPLICABLE\n",
+                reason,(unsigned long long)W_.bytes,(unsigned long long)sx4_.bytes);
+        }
+    }
     void stream_report(FILE* f) const {
         if (!st_) return;
         st_->report(f);
@@ -4027,6 +4039,9 @@ bool draft_vocab_whole_head() {
 // One decode window per process: the prompt path (Prefill::init) may bring it up before the Verifier does.
 namespace {
 Window* g_the_window = nullptr;
+}
+void window_expert_usage_snapshot(const char* reason) {
+    if(g_the_window && g_the_window->ready())g_the_window->expert_usage_snapshot(reason);
 }
 void* window_create() {
     if (g_the_window == nullptr) {
