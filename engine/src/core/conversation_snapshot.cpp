@@ -23,6 +23,10 @@
 
 namespace strata::core {
 namespace {
+// Persisted snapshot-format discriminator for the opt-in checked native
+// (cell-major) layout. The old generic and legacy-native modes retain their
+// original format numbers. Untagged images have no proof of checked layout.
+constexpr int kCheckedNativeCellMajorFormat=64;
 struct Layout {
     int format;
     int64_t cells, pooled_rows, page_size;
@@ -69,7 +73,8 @@ bool layout(const QsaState& st, const ModelGeometry& g, int64_t upto, bool index
 #else
     const int fp8 = 0;
 #endif
-    l = {(st.kv_hybrid ? 3 : qsa_kv_format(st)) + rotated + fp8, cells, pooled, s.page_size, 0, 0, 0, 0, 0};
+    const int checked_layout=st.kv_backing==QsaKvBacking::CheckedNativeBorrowed?kCheckedNativeCellMajorFormat:0;
+    l = {(st.kv_hybrid ? 3 : qsa_kv_format(st)) + rotated + fp8 + checked_layout, cells, pooled, s.page_size, 0, 0, 0, 0, 0};
     using conversation_detail::product;
     if (!product(l.data, {(uint64_t) cells, (uint64_t) g.n_head_kv, per}) ||
         !product(l.scales, {(uint64_t) cells, (uint64_t) g.n_head_kv,
@@ -433,6 +438,11 @@ bool conversation_kv_save(ConversationKv& image, const QsaState& st, const Model
         error = "conversation snapshot: invalid unchanged prefix";
         return false;
     }
+    if(unchanged_tokens>0 && ((image.format|l.format)&kCheckedNativeCellMajorFormat) &&
+       image.format!=l.format){
+        error="conversation snapshot: incompatible checked layout for reusable prefix";
+        return false;
+    }
     const int64_t whole_cells = (unchanged_tokens / l.page_size) * l.page_size;
     image.format = l.format;
     image.cells = l.cells;
@@ -648,7 +658,11 @@ bool conversation_kv_copy(const QsaState& from, const QsaState& to, const ModelG
     Layout lf{}, lt{};
     if (!layout(from, g, upto, index, lf, error) || !valid(from, lf, upto, error) ||
         !layout(to, g, upto, index, lt, error) || !valid(to, lt, upto, error)) return false;
-    if (lf.format != lt.format || lf.cells != lt.cells || lf.page_size != lt.page_size ||
+    // Direct copies have live typed backing provenance, unlike serialized
+    // images. Both native layouts are cell-major, as guarded above.
+    const int ff=checked?lf.format&~kCheckedNativeCellMajorFormat:lf.format;
+    const int tf=checked?lt.format&~kCheckedNativeCellMajorFormat:lt.format;
+    if (ff != tf || lf.cells != lt.cells || lf.page_size != lt.page_size ||
         lf.pooled_rows != lt.pooled_rows || lf.data != lt.data || lf.value_data != lt.value_data ||
         lf.scales != lt.scales || lf.value_scales != lt.value_scales || lf.pooled != lt.pooled) {
         error = "conversation snapshot: direct K/V copy between different layouts";
