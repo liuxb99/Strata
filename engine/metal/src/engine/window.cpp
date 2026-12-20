@@ -2549,10 +2549,57 @@ void Window::alloc_set(SeqSet& o, bool real, int idx) {
     if (real) o.ple_hist.assign(ple_hist_.size(), 0.0f);
 }
 
+// A metadata-only session must never silently reuse a Window that belongs
+// to another session. Legacy arena-owned callers keep their original route.
+static bool uses_checked_external_kv(const strata::core::SessionState* ss) {
+    if (!ss || !ss->qsa_states) return false;
+    for (int64_t j=0; j<ss->qsa_alloc; ++j) {
+        const auto backing=ss->qsa_states[ss->qsa_ord0+j].kv_backing;
+        if (backing==strata::core::QsaKvBacking::PendingExternal ||
+            backing==strata::core::QsaKvBacking::CheckedNativeBorrowed) return true;
+    }
+    return false;
+}
 bool Window::slots_init(const std::vector<strata::core::SessionState*>& slots, std::string& err) {
-    if (!sets_.empty()) return true;   // (asked once)
+    if (kv_bind_failed_) {err="metal: external KV binding previously failed";return false;}
+    if (!sets_.empty()) {
+        // Reinitialization can otherwise return success for an unbound new
+        // session, leading to fallback set 0 and cross-conversation state.
+        // Window's lifetime marker records whether any checked view was
+        // ever published; don't dereference stale slot pointers to discover it.
+        bool checked=(bool)kv_lifetime_;
+        for (const auto* x:slots) checked=checked || uses_checked_external_kv(x);
+        if (checked) {
+            if (slots.size()!=sets_.size()-1) {err="metal: external KV slot count changed";return false;}
+            for (size_t b=0;b<slots.size();++b) {
+                const auto* x=slots[b];
+                if (!x || !owns_session(x) || set_of(x)!=(int)b+1) {
+                    err="metal: external KV slot identity changed";return false;
+                }
+                if (uses_checked_external_kv(x)) {
+                    for (int64_t j=0;j<x->qsa_alloc;++j)
+                        if (!strata::core::qsa_kv_accessible(x->qsa_states[x->qsa_ord0+j])) {
+                            err="metal: external KV slot unbound or expired";return false;
+                        }
+                }
+            }
+        }
+        return true;
+    }
     if (cx_ == nullptr) { err = "metal window: slots before the window is up"; return false; }
     if (lp_) { err = "metal window: --loop-adapter does not run batch slots (--batch) yet"; return false; }
+    bool checked=(bool)kv_lifetime_;
+    for (const auto* x:slots) checked=checked || uses_checked_external_kv(x);
+    if (checked) {
+        // Reject a duplicate identity before allocating roots, rather than
+        // binding two overlapping logical sessions and invalidating them later.
+        for (size_t b=0;b<slots.size();++b) {
+            const auto* x=slots[b];
+            if (!x || x==ss_ || std::find(slots.begin(),slots.begin()+b,x)!=slots.begin()+b) {
+                err="metal: duplicate or missing external KV slot identity";return false;
+            }
+        }
+    }
     if (mrope_on() && bigs_ok_) { mropeBig_ = cx_->alloc(st_mrope_ * (1 + (size_t) std::max(0, g_slot_cap))); cx_->mark_owner(mropeBig_,mtl::Context::OwnerRole::native_state); }
     std::vector<std::unique_ptr<SeqSet>> v;
     v.push_back(std::make_unique<SeqSet>());
@@ -4061,15 +4108,25 @@ void window_destroy(void* w) {
         window_register(nullptr);
     }
 }
+static bool external_session_ready(const strata::core::SessionState* ss,const Window& w);
 bool window_init(void* w, const strata::core::ModelGeometry& g, strata::core::SessionState& ss, int max_t, int64_t max_cells,
                  int64_t* n_vocab, std::string& err) {
     Window* x = (Window*) w;
+    if(uses_checked_external_kv(&ss) && (x==nullptr || x!=g_the_window)) {
+        err="metal: external KV requested through stale Window";return false;
+    }
     if(x->kv_bind_failed()){err="metal window: external KV bind failed; discard isolated owner";return false;}
     if (!x->ready()) {
         if (g_shard1.empty()) { err = "metal window: the model shard is not set (--native SHARD1)"; return false; }
         if (!x->init(g, ss, g_shard1, MAXT, max_cells, err)) return false;
         window_register(w);
         if (!mtp_load_pending(x, err)) return false;
+    }
+    // Prefill::init and Verifier::init share the singleton. A second call
+    // must validate the external session rather than treating ready() alone
+    // as proof that the current caller's views have been bound.
+    if(!external_session_ready(&ss,*x)) {
+        err="metal: external KV session is not bound to this Window";return false;
     }
     x->set_max_t(max_t);
     *n_vocab = x->vocab();
