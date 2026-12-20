@@ -177,6 +177,10 @@ bool session_file_write(const std::string& path, const SavedConversation& image,
 // without a full host copy first.  `read(part, offset, dst, n)` copies bytes [offset, offset+n) of part
 // 0..4 = k, v, k_scale, v_scale, pooled; after a failed read `error()` (optional) says why.  The file bytes are
 // identical to writing a captured ConversationKv.
+// This descriptor borrows the source buffers; it does not retain or freeze
+// their owners. Caller must serialize the source lifetime and mutations with
+// the write. Checked native Window sources additionally reject reads on a
+// different thread or after owner invalidation.
 struct SessionKvSource {
     int format = 0;
     int64_t cells = 0, heads = 0, head_dim = 0, page_size = 0, pooled_rows = 0, idx_dim = 0;
