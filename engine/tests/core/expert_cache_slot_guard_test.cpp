@@ -2,6 +2,13 @@
 // (open: off_ empty, the stride is the largest blob) and on the sized one (open_sized: off_ holds each slot's start).
 // No guard asked (the default) must give today's sized layout byte for byte.  Needs a CUDA device (exits 77 without).
 #include "strata/core/expert_cache.hpp"
+#include "strata/core/auto_cache.hpp"
+#if defined(STRATA_GPU_METAL)
+#include "strata/gpu/runtime.hpp"
+#include <mach/mach.h>
+#include <chrono>
+#include <thread>
+#endif
 
 #include <cuda_runtime.h>
 
@@ -108,6 +115,45 @@ int main() {
         check(c.slot_guard() == 0 && c.slot_offset((int64_t) blobs.size()) == plain.back(), "sized: guard reset to 0");
     }
 
+#if defined(STRATA_GPU_METAL)
+    // A scaled actual Metal allocation with the measured number of profile pairs.
+    // Each blob is 1/256 of the representative 1.625 MiB stride; no model weights.
+    {
+        constexpr size_t stride=1664*1024/256, total=10240*stride, grant=1500*stride;
+        auto footprint=[](){
+            task_vm_info_data_t v{};mach_msg_type_number_t n=TASK_VM_INFO_COUNT;
+            return task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&v,&n)==KERN_SUCCESS?v.phys_footprint:0ull;
+        };
+        for(bool preserve:{false,true}){
+            const auto cap=strata::core::sized_expert_cache_cap(grant,total,true,preserve);
+            std::vector<int64_t> profile;
+            for(size_t i=0,used=0;i<10240&&used+stride<=cap;++i,used+=stride)
+                profile.push_back(stride);
+            check(profile.size()==(preserve?1500:10240),"scaled profile respects the exact auto cap");
+            ExpertCache c;
+            const auto before=footprint();
+            if(!c.open_sized(profile,40,256,err)){std::fprintf(stderr,"%s\n",err.c_str());return 1;}
+            check(c.bytes()==(int64_t)cap && c.slots()==(int64_t)profile.size(),"actual Metal sized cache geometry");
+            std::vector<uint8_t> data(stride,0x39);
+            for(size_t i=0;i<profile.size();++i)
+                if(c.admit(i/256,i%256)!=(int32_t)i){check(false,"actual sized cache admission");break;}
+            const auto tail=(int32_t)profile.size()-1;
+            check(c.fill_slot_blocking(0,data.data(),err,stride)&&c.fill_slot_blocking(tail,data.data(),err,stride)&&
+                  c.verify_slot(0,data.data(),err,stride)&&c.verify_slot(tail,data.data(),err,stride),
+                  "first and last admitted blob byte comparison");
+            const auto held=footprint();
+            const auto a=strata::gpu::allocation_owner_totals(strata::gpu::AllocationRole::expert_cache);
+            check(a.roots==1&&a.logical_bytes==cap,"actual single backing capacity");
+            c.close();
+            std::this_thread::sleep_for(std::chrono::seconds(2));
+            const auto after=footprint();
+            auto z=strata::gpu::allocation_owner_totals(strata::gpu::AllocationRole::expert_cache);
+            check(z.roots==0,"cache backing released after close");
+            std::printf("scaled Metal auto cap preserve=%d slots=%zu bytes=%llu footprint_before=%llu held=%llu after=%llu (not inference)\n",
+               preserve?1:0,profile.size(),(unsigned long long)cap,(unsigned long long)before,(unsigned long long)held,(unsigned long long)after);
+        }
+    }
+#endif
     if (g_fail != 0) {
         std::fprintf(stderr, "expert cache slot guard: %d checks failed\n", g_fail);
         return 1;

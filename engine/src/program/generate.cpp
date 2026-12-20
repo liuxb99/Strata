@@ -10295,7 +10295,14 @@ int main(int argc, char** argv) {
         const size_t keep_free = ((size_t) o.vram_reserve_mib << 20) + (size_t) pipe_first +
                                  (auto_cache && post_cache_extra_b > 0 ? (size_t) post_cache_extra_b : 0);
         size_t free_room = free_b > keep_free ? free_b - keep_free : 0;
-        const uint64_t cap = auto_cache ? (uint64_t) free_room : std::min<uint64_t>(budget, (uint64_t) free_room);
+        // Metal's earlier 1500-slot auto grant (the native Window owns experts)
+        // must survive converting uniform slots to per-blob sized slots.
+#if defined(STRATA_GPU_METAL)
+        constexpr bool preserve_auto_grant = true;
+#else
+        constexpr bool preserve_auto_grant = false;
+#endif
+        const uint64_t cap = strata::core::sized_expert_cache_cap(budget,(uint64_t)free_room,auto_cache,preserve_auto_grant);
         for (const auto& pr : profile) {
             const uint64_t b = (uint64_t) strata::core::ExpertCache::slot_stride((int64_t) nib::slot_bytes(pr.first), slot_guard);
             if (used + b > cap) break;
