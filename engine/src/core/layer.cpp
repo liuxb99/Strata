@@ -796,11 +796,21 @@ int64_t qsa_kv_resident_min() {
 }
 uint64_t qsa_kv_host_bytes() { return g_kv_host_bytes; }
 
-uint64_t qsa_state_bytes(const ModelGeometry& g, int64_t max_cells, bool with_rope, int64_t ring_cells) {
+static bool kv_layout_allowed(QsaKvBacking backing, const KvPlan& p, int64_t ring_cells) {
+    if (backing == QsaKvBacking::ArenaOwned) return true;
+#if defined(STRATA_GPU_METAL) && !defined(STRATA_WITH_LOOP)
+    return backing == QsaKvBacking::PendingExternal && p.mode == 0 &&
+           ring_cells == 0 && !g_kv_elastic && !g_kv_hybrid && !g_kv_q4 && !g_kv_int8_rot;
+#else
+    return false;
+#endif
+}
+uint64_t qsa_state_bytes(const ModelGeometry& g, int64_t max_cells, bool with_rope, int64_t ring_cells, QsaKvBacking backing) {
     const QsaShapes s = qsa_shapes(g);
     const KvPlan p = kv_plan(s, max_cells, ring_cells);
+    if (!kv_layout_allowed(backing,p,ring_cells)) return 0;
     uint64_t n = 0;
-    if (!(g_kv_elastic && p.mode == 0))   // the elastic K/V's pools are in their own VMM range
+    if (backing == QsaKvBacking::ArenaOwned && !(g_kv_elastic && p.mode == 0))   // the elastic K/V's pools are in their own VMM range
         n += kv_pool_bytes(s, p.slots, g_kv_hybrid && ring_cells <= 0,
                            g_kv_int8 || g_kv_hybrid) + 4 * 16;   // K/V pools (the VRAM slots)
     n += (uint64_t) p.pages * 4;                                               // page_table
@@ -816,9 +826,13 @@ uint64_t qsa_state_bytes(const ModelGeometry& g, int64_t max_cells, bool with_ro
 }
 
 uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, QsaState& st,
-                        const QsaState* share_rope, int64_t ring_cells) {
+                        const QsaState* share_rope, int64_t ring_cells, QsaKvBacking backing) {
     const QsaShapes s = qsa_shapes(g);
     const KvPlan p = kv_plan(s, max_cells, ring_cells);
+    if (!kv_layout_allowed(backing,p,ring_cells)) return 0;
+    if (backing != QsaKvBacking::ArenaOwned && (st.k_pool || st.v_pool || st.k_q || st.v_q ||
+        st.k_q4 || st.v_q4 || st.host_step || st.host_pos || st.page_table)) return 0;
+    st.kv_backing = backing;
     const int64_t pages = p.pages;
     Cursor c{(uint8_t*) base};
     st.kv_int8 = g_kv_int8 && !g_kv_q4;
@@ -836,7 +850,13 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
     const uint64_t rows = (uint64_t) p.slots * s.n_head_kv * s.page_size;   // VRAM rows: the slots
     const uint64_t q4_row = strata::kernels::kv_q4_bytes_per_head((int) s.head_dim);
     st.kv_elastic = -1;
-    if (g_kv_elastic && p.mode == 0) {
+    if (backing == QsaKvBacking::PendingExternal) {
+        // Metadata-only carve. No dummy pointers or fake one-page aliases.
+        st.k_pool = st.v_pool = nullptr;
+        st.k_q = st.v_q = nullptr;
+        st.k_scale = st.v_scale = nullptr;
+        st.k_q4 = st.v_q4 = nullptr;
+    } else if (g_kv_elastic && p.mode == 0) {
         // the elastic K/V: each array at a chunk boundary of the state's own range, the first cells mapped
         const uint64_t slot_rows = (uint64_t) s.n_head_kv * s.page_size;
         const uint64_t scale_row = (uint64_t) (s.head_dim / strata::kernels::KV_Q8_GROUP) * 2;
@@ -888,7 +908,7 @@ uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, Q
         st.v_pool = c.take<uint16_t>(rows * s.head_dim);
     }
 #if defined(STRATA_GPU_METAL)
-    if(strata::gpu::owner_trace_enabled() && p.mode==0 && !g_kv_elastic && !st.kv_hybrid && !st.kv_q4){
+    if(backing==QsaKvBacking::ArenaOwned && strata::gpu::owner_trace_enabled() && p.mode==0 && !g_kv_elastic && !st.kv_hybrid && !st.kv_q4){
         if(st.kv_int8) {
             strata::gpu::register_owner_kv_span(st.k_q,rows*s.head_dim);
             strata::gpu::register_owner_kv_span(st.v_q,rows*s.head_dim);
@@ -1043,6 +1063,10 @@ void qsa_state_zero(const QsaState& st, const ModelGeometry& g, void* stream) {
 }
 
 strata::kernels::QsaAttnPools qsa_attn_pools(const QsaState& st) {
+    if (st.kv_backing == QsaKvBacking::PendingExternal) {
+        std::fprintf(stderr,"QSA: unbound external K/V cannot enter an attention consumer\n");
+        std::abort();
+    }
     strata::kernels::QsaAttnPools pools;
     pools.page_table = st.page_table;
     if (st.kv_hybrid) { pools.k_q = st.k_q; pools.k_scale = st.k_scale; pools.v_q4 = st.v_q4; }
