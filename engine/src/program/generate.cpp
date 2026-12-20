@@ -17462,6 +17462,11 @@ int main(int argc, char** argv) {
             }
         }
         g_gpu_pause_idle.idle(gpu_pause_now());   // AMD on Linux: the gap before the first request starts here (the start-up's own pauses are not a "between")
+#if defined(STRATA_GPU_METAL)
+        // Profile prefill/zeroing is startup work, not request-time use.
+        strata::gpu::owner_access_snapshot("serve_ready");
+        strata::gpu::expert_cache_epoch("serve_ready");
+#endif
         std::printf("READY %lld stop hold holdb\n", (long long) o.max_context);   // "stop": this engine honours STOP; "hold": GEN hold=N:ID; "holdb": the --batch slots end at the hold too (BDONE hold)
         std::fflush(stdout);
         std::string line;
@@ -18824,6 +18829,7 @@ int main(int argc, char** argv) {
             if (!batch_on() && bt_windows > 0) {
 #if defined(STRATA_GPU_METAL)
                 strata::gpu::owner_access_snapshot("batch_idle");
+                strata::gpu::expert_cache_epoch("batch_idle");
                 if(strata::gpu::owner_trace_enabled()){
                     std::fprintf(stderr,"strata generic experts: reason=batch_idle slots=%lld admitted=%lld bytes=%lld hits_total=%lld lookups_total=%lld (zero lookups means NOT_VERIFIED)\n",
                         (long long)xcache.slots(),(long long)xcache.resident(),(long long)xcache.bytes(),
@@ -19801,6 +19807,7 @@ int main(int argc, char** argv) {
             if (!pipe_inflight() && !batch_on() && bt_windows > 0) {   // all idle: the timing line, as batch_step
 #if defined(STRATA_GPU_METAL)
                 strata::gpu::owner_access_snapshot("piped_batch_idle");
+                strata::gpu::expert_cache_epoch("piped_batch_idle");
                 if(strata::gpu::owner_trace_enabled()){
                     std::fprintf(stderr,"strata generic experts: reason=piped_batch_idle slots=%lld admitted=%lld bytes=%lld hits_total=%lld lookups_total=%lld (zero lookups means NOT_VERIFIED)\n",
                         (long long)xcache.slots(),(long long)xcache.resident(),(long long)xcache.bytes(),
@@ -25499,6 +25506,7 @@ int main(int argc, char** argv) {
 #if defined(STRATA_GPU_METAL)
             if(strata::gpu::owner_trace_enabled()){
                 strata::gpu::owner_access_snapshot("solo_request_end");
+                strata::gpu::expert_cache_epoch("solo_request_end");
                 std::fprintf(stderr,"strata generic experts: reason=solo_request_end slots=%lld admitted=%lld bytes=%lld hits=%lld lookups=%lld (zero lookups means NOT_VERIFIED)\n",
                     (long long)xcache.slots(),(long long)xcache.resident(),(long long)xcache.bytes(),
                     (long long)req_hits,(long long)req_look);

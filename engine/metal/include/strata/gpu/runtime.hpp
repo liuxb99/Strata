@@ -83,6 +83,15 @@ struct OwnerAccessTotals { uint64_t kv_bytes=0, kv_spans=0, kv_read_bytes=0, kv_
 bool register_owner_kv_span(const void* gpu_pointer, size_t bytes);
 OwnerAccessTotals allocation_owner_access(AllocationRole role,int slot=-1);
 void owner_access_snapshot(const char* reason);
+// Interval witness for the generic expert arena only. Identity changes invalidate
+// the interval: a deleted/replaced root is not proof of no use. Explicit traffic
+// and candidate dispatches are diagnostic evidence, never safe-to-free authority.
+enum class ExpertEpochStatus : unsigned { disabled, baseline, stable, root_changed };
+struct ExpertEpoch {
+    ExpertEpochStatus status=ExpertEpochStatus::disabled;
+    uint64_t roots=0, logical_bytes=0, read_bytes=0, write_bytes=0, candidate_dispatches=0;
+};
+ExpertEpoch expert_cache_epoch(const char* reason);
 
 
 

@@ -172,9 +172,32 @@ int main() {
               b.candidate_dispatches>0&&b.candidate_kv_dispatches==b.candidate_dispatches&&
               c.candidate_dispatches>0&&c.candidate_kv_dispatches==0,"raw candidate root and KV distinction");
         gpu::owner_access_snapshot("hello_raw_candidates");
+        const auto first=gpu::expert_cache_epoch("hello_epoch_start");
+        CHECK(first.status==gpu::ExpertEpochStatus::baseline && first.roots==1 &&
+              first.logical_bytes==4,"expert epoch excludes startup traffic");
+        const auto quiet=gpu::expert_cache_epoch("hello_epoch_quiet");
+        CHECK(quiet.status==gpu::ExpertEpochStatus::stable && quiet.read_bytes==0 &&
+              quiet.write_bytes==0 && quiet.candidate_dispatches==0,"expert epoch no intervening transfers");
+        float value=2.5f, result=0;
+        CHECK(gpu::memcpy_sync(ds,&value,4,gpu::kHostToDevice)==gpu::kSuccess &&
+              gpu::memcpy_sync(&result,ds,4,gpu::kDeviceToHost)==gpu::kSuccess &&
+              result==value,"expert epoch explicit transfer");
+        const auto traffic=gpu::expert_cache_epoch("hello_epoch_transfer");
+        CHECK(traffic.status==gpu::ExpertEpochStatus::stable && traffic.read_bytes==4 &&
+              traffic.write_bytes==4 && traffic.candidate_dispatches==0,"expert epoch exact interval bytes");
+        void* temporary=nullptr;
+        {gpu::ScopedAllocationOwner o(gpu::AllocationRole::expert_cache);
+         CHECK(gpu::malloc_device(&temporary,4)==gpu::kSuccess,"temporary expert root");}
+        CHECK(gpu::free_device(temporary)==gpu::kSuccess,"temporary expert root released");
+        const auto transient=gpu::expert_cache_epoch("hello_epoch_transient");
+        CHECK(transient.status==gpu::ExpertEpochStatus::root_changed && transient.roots==1,
+              "expert epoch catches a root created and retired between snapshots");
     }
     gpu::free_device(dx); gpu::free_device(dy); gpu::free_device(ds); gpu::free_host(hx);
     if(gpu::owner_trace_enabled()) {
+      const auto changed=gpu::expert_cache_epoch("hello_epoch_freed");
+      CHECK(changed.status==gpu::ExpertEpochStatus::root_changed && changed.roots==0 &&
+            changed.logical_bytes==0,"expert epoch root removal invalidates comparison");
       for(auto role:{gpu::AllocationRole::session_main,gpu::AllocationRole::session_slot,gpu::AllocationRole::expert_cache,gpu::AllocationRole::unknown}) {
         auto a=gpu::allocation_owner_totals(role);
         CHECK(a.roots==0 && a.logical_bytes==0,"owner removal role=%u",(unsigned)role);
