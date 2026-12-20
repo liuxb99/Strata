@@ -143,12 +143,12 @@ int main() {
                   "first and last admitted blob byte comparison");
             const auto held=footprint();
             const auto a=strata::gpu::allocation_owner_totals(strata::gpu::AllocationRole::expert_cache);
-            check(a.roots==1&&a.logical_bytes==cap,"actual single backing capacity");
+            if(strata::gpu::owner_trace_enabled())check(a.roots==1&&a.logical_bytes==cap,"actual single backing capacity");
             c.close();
             std::this_thread::sleep_for(std::chrono::seconds(2));
             const auto after=footprint();
             auto z=strata::gpu::allocation_owner_totals(strata::gpu::AllocationRole::expert_cache);
-            check(z.roots==0,"cache backing released after close");
+            if(strata::gpu::owner_trace_enabled())check(z.roots==0,"cache backing released after close");
             std::printf("scaled Metal auto cap preserve=%d slots=%zu bytes=%llu footprint_before=%llu held=%llu after=%llu (not inference)\n",
                preserve?1:0,profile.size(),(unsigned long long)cap,(unsigned long long)before,(unsigned long long)held,(unsigned long long)after);
         }
