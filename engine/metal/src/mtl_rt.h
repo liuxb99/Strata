@@ -156,7 +156,10 @@ public:
     // The interval union is CPU virtual bytes, not actual physical/resident pages.
     enum class OwnerRole : unsigned { unknown, model, window_scratch, native_state, mtp_weights, mtp_state,
                                       mtp_scratch, prompt_scratch, prompt_arena_alias, stream_arena, stream_map, sampler };
-    struct OwnerSnapshot { uint64_t handles=0, handle_bytes=0, virtual_union_bytes=0, device_allocated_bytes=0; };
+    struct OwnerSnapshot {
+        uint64_t handles=0, handle_bytes=0, virtual_union_bytes=0, device_allocated_bytes=0;
+        uint64_t active_fences=0, submitted_fences=0, completed_fences=0, unresolved_bindings=0, lifetime_violations=0, inflight_handles=0;
+    };
     void mark_owner(const Buffer& root, OwnerRole role);
     OwnerSnapshot owner_snapshot(const char* reason) const;
 

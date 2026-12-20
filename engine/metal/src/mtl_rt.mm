@@ -61,7 +61,34 @@ struct Context::Impl {
     std::thread ka;
     std::mutex all_mu;
     NSMutableArray<id<MTLBuffer>>* all = [NSMutableArray new];
-    struct Owner { uint64_t id; Context::OwnerRole role; };
+    struct Owner { uint64_t id; Context::OwnerRole role; uint64_t inflight=0; double last_use=0; };
+    using TraceRefs=std::vector<std::pair<void*,uint64_t>>;
+    std::map<void*,TraceRefs> fences;
+    uint64_t submitted_fences=0,completed_fences=0,unresolved_bindings=0,lifetime_violations=0;
+    void fence_start(id<MTLCommandBuffer> cb,const std::vector<uintptr_t>& handles) {
+        std::lock_guard<std::mutex> lk(all_mu);
+        auto [it,fresh]=fences.emplace((__bridge void*)cb,TraceRefs{});
+        if(!fresh){++lifetime_violations;return;}
+        ++submitted_fences;const double now=up_s();
+        for(auto h:handles) {
+            auto x=owners.find((void*)h);
+            if(x==owners.end()){++unresolved_bindings;continue;}
+            it->second.emplace_back(x->first,x->second.id);
+            ++x->second.inflight;x->second.last_use=now;
+        }
+    }
+    void fence_done(id<MTLCommandBuffer> cb) {
+        std::lock_guard<std::mutex> lk(all_mu);
+        auto it=fences.find((__bridge void*)cb);
+        if(it==fences.end()){++lifetime_violations;return;}
+        for(auto p:it->second) {
+            auto x=owners.find(p.first);
+            if(x==owners.end()||x->second.id!=p.second||!x->second.inflight){++lifetime_violations;continue;}
+            --x->second.inflight;
+        }
+        fences.erase(it);++completed_fences;
+    }
+
     std::map<void*,Owner> owners; // no retain
     uint64_t owner_seq=0;
     static bool trace_owners() {
@@ -97,7 +124,7 @@ struct Context::Impl {
         std::lock_guard<std::mutex> lk(all_mu);
         if(trace_owners()) {
             auto it=owners.find((__bridge void*)b);
-            if(it!=owners.end()){owner_event("untrack",it->second,[b length]);owners.erase(it);}
+            if(it!=owners.end()){if(it->second.inflight)++lifetime_violations;owner_event("untrack",it->second,[b length]);owners.erase(it);}
         }
         [all removeObjectIdenticalTo:b];
         if (@available(macOS 15.0, *)) {
@@ -205,10 +232,18 @@ Context::OwnerSnapshot Context::owner_snapshot(const char* reason) const {
         std::vector<std::pair<uintptr_t,uintptr_t>> intervals;
         std::lock_guard<std::mutex> lk(impl_->all_mu);
         out.device_allocated_bytes=[impl_->dev currentAllocatedSize];
+        out.active_fences=impl_->fences.size();out.submitted_fences=impl_->submitted_fences;out.completed_fences=impl_->completed_fences;
+        out.unresolved_bindings=impl_->unresolved_bindings;out.lifetime_violations=impl_->lifetime_violations;
+        uint64_t cold_handles=0,cold_handle_bytes=0;
+        const double now=Impl::up_s();
         for(id<MTLBuffer> b in impl_->all) {
             const auto len=(uint64_t)[b length];
             auto it=impl_->owners.find((__bridge void*)b);
             unsigned role=it==impl_->owners.end()?0:(unsigned)it->second.role;
+            if(it!=impl_->owners.end()){
+                if(it->second.inflight)++out.inflight_handles;
+                else if(it->second.last_use>0 && now-it->second.last_use>120.0){++cold_handles;cold_handle_bytes+=len;}
+            }
             ++out.handles;out.handle_bytes+=len;
             ++roles[role].first;roles[role].second+=len;
             auto lo=(uintptr_t)[b contents];
@@ -219,6 +254,7 @@ Context::OwnerSnapshot Context::owner_snapshot(const char* reason) const {
         for(auto r:intervals)if(r.second>end){out.virtual_union_bytes+=r.second-std::max(r.first,end);end=r.second;}
         for(const auto& p:roles)std::fprintf(stderr,"strata native ownertrace: snapshot=%s role=%u handles=%llu handle_bytes=%llu\n",reason,p.first,(unsigned long long)p.second.first,(unsigned long long)p.second.second);
         std::fprintf(stderr,"strata native ownertrace: snapshot=%s handles=%llu sum_handle_bytes=%llu cpu_virtual_union=%llu device_allocated=%llu\n",reason,(unsigned long long)out.handles,(unsigned long long)out.handle_bytes,(unsigned long long)out.virtual_union_bytes,(unsigned long long)out.device_allocated_bytes);
+        std::fprintf(stderr,"strata native fence: snapshot=%s active=%llu submitted=%llu completed=%llu unresolved=%llu violations=%llu inflight_handles=%llu cold120_handles=%llu cold120_handle_bytes=%llu\n",reason,(unsigned long long)out.active_fences,(unsigned long long)out.submitted_fences,(unsigned long long)out.completed_fences,(unsigned long long)out.unresolved_bindings,(unsigned long long)out.lifetime_violations,(unsigned long long)out.inflight_handles,(unsigned long long)cold_handles,(unsigned long long)cold_handle_bytes);
         return out;
     }
 }
@@ -602,6 +638,26 @@ void Context::free(Buffer& b) {
     b = Buffer{};
 }
 
+static void trace_ref(std::vector<uintptr_t>& out,const Buffer* b,size_t off) {
+    if(b){size_t o;id<MTLBuffer> x=BO(*b,off,o);if(x)out.push_back((uintptr_t)(__bridge void*)x);}
+}
+static void trace_unique(std::vector<uintptr_t>& out){std::sort(out.begin(),out.end());out.erase(std::unique(out.begin(),out.end()),out.end());}
+static std::vector<uintptr_t> trace_refs(const std::vector<Dispatch>& ds,size_t n,bool indirect=true){
+    std::vector<uintptr_t> out;
+    for(size_t i=0;i<std::min(n,ds.size());i++){
+        for(auto& a:ds[i].args)trace_ref(out,a.buf,a.off);
+        if(indirect&&ds[i].indirect)out.push_back((uintptr_t)(__bridge void*)B(*ds[i].indirect));
+    }
+    trace_unique(out);return out;
+}
+static std::vector<uintptr_t> trace_refs(const FlatDispatch* ds,size_t n){
+    std::vector<uintptr_t> out;
+    for(size_t i=0;i<n;i++){
+        for(size_t k=0;k<ds[i].n_args;k++)trace_ref(out,ds[i].args[k].buf,ds[i].args[k].off);
+        if(ds[i].indirect)out.push_back((uintptr_t)(__bridge void*)B(*ds[i].indirect));
+    }
+    trace_unique(out);return out;
+}
 static void encode(id<MTLComputeCommandEncoder> enc, const Dispatch& d) {
     require_fit(d, "dispatch");
     [enc setComputePipelineState:P(d.p)];
@@ -636,9 +692,11 @@ double Context::run(const std::vector<Dispatch>& ds, int reps, bool concurrent, 
                 if (barrier_between) [enc memoryBarrierWithScope:MTLBarrierScopeBuffers];
             }
         [enc endEncoding];
+        if(Impl::trace_owners())impl_->fence_start(cb,trace_refs(ds,ds.size()));
         [cb commit];
         impl_->touch();
         [cb waitUntilCompleted];
+        if(Impl::trace_owners())impl_->fence_done(cb);
         if (cb.status != MTLCommandBufferStatusCompleted) {
             std::fprintf(stderr, "mtl: command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
             std::exit(5);
@@ -687,6 +745,7 @@ double Context::run_graph_flat(const FlatDispatch* ds, size_t count) {
             encode_flat(enc, ds[i], cur_pso);
         }
         [enc endEncoding];
+        if(Impl::trace_owners())impl_->fence_start(cb,trace_refs(ds,count));
         [cb commit];
         impl_->touch();
         if (spin) {
@@ -695,6 +754,7 @@ double Context::run_graph_flat(const FlatDispatch* ds, size_t count) {
                    std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 20e-3) {}
         }
         if (cb.status < MTLCommandBufferStatusCompleted) [cb waitUntilCompleted];
+        if(Impl::trace_owners())impl_->fence_done(cb);
         if (cb.status != MTLCommandBufferStatusCompleted) {
             std::fprintf(stderr, "mtl: flat command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
             std::exit(5);
@@ -718,6 +778,7 @@ double Context::run_graph(const std::vector<Dispatch>& ds, size_t count) {
             encode(enc, ds[i]);
         }
         [enc endEncoding];
+        if(Impl::trace_owners())impl_->fence_start(cb,trace_refs(ds,nd));
         [cb commit];
         impl_->touch();
         if (spin) {
@@ -726,6 +787,7 @@ double Context::run_graph(const std::vector<Dispatch>& ds, size_t count) {
                    std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() < 20e-3) {}
         }
         if (cb.status < MTLCommandBufferStatusCompleted) [cb waitUntilCompleted];
+        if(Impl::trace_owners())impl_->fence_done(cb);
         if (cb.status != MTLCommandBufferStatusCompleted) {
             std::fprintf(stderr, "mtl: command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
             std::exit(5);
@@ -745,6 +807,7 @@ void* Context::run_graph_async(const std::vector<Dispatch>& ds) {
             encode(enc, ds[i]);
         }
         [enc endEncoding];
+        if(Impl::trace_owners())impl_->fence_start(cb,trace_refs(ds,ds.size()));
         [cb commit];
         impl_->touch();
         return (__bridge_retained void*) cb;
@@ -756,6 +819,7 @@ double Context::wait_async(void* token) {
     @autoreleasepool {
         id<MTLCommandBuffer> cb = (__bridge_transfer id<MTLCommandBuffer>) token;
         if (cb.status < MTLCommandBufferStatusCompleted) [cb waitUntilCompleted];
+        if(Impl::trace_owners())impl_->fence_done(cb);
         if (cb.status != MTLCommandBufferStatusCompleted) {
             std::fprintf(stderr, "mtl: command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
             std::exit(5);
@@ -1054,6 +1118,7 @@ double Context::run_graph_seg(const std::vector<Dispatch>& ds, const std::vector
         }
         seg_tm_.encode_ms += (now_s() - t_enc0) * 1e3;
         const double t_commit0 = now_s();
+        if(Impl::trace_owners())impl_->fence_start(cb,trace_refs(ds,ds.size()));
         [cb commit];
         impl_->touch();
         seg_tm_.commit_ms += (now_s() - t_commit0) * 1e3;
@@ -1120,6 +1185,7 @@ double Context::run_graph_seg(const std::vector<Dispatch>& ds, const std::vector
         impl_->ev_v = base + 2 * cuts.size() + 2;
         const double t_wait0 = now_s();
         [cb waitUntilCompleted];
+        if(Impl::trace_owners())impl_->fence_done(cb);
         seg_tm_.wait_ms += (now_s() - t_wait0) * 1e3;
         if (cb.status != MTLCommandBufferStatusCompleted) {
             std::fprintf(stderr, "mtl: command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
@@ -1140,9 +1206,11 @@ double Context::run_wall(const std::vector<Dispatch>& ds, int reps, double* gpu_
             id<MTLComputeCommandEncoder> enc = [cb computeCommandEncoder];
             for (const auto& d : ds) encode(enc, d);
             [enc endEncoding];
+            if(Impl::trace_owners())impl_->fence_start(cb,trace_refs(ds,ds.size()));
             [cb commit];
             impl_->touch();
             [cb waitUntilCompleted];
+            if(Impl::trace_owners())impl_->fence_done(cb);
             gpu += cb.GPUEndTime - cb.GPUStartTime;
         }
     }
@@ -1196,9 +1264,11 @@ double Context::run_icb(const std::vector<Dispatch>& ds, int reps, bool barrier_
             if (barrier_between) [enc memoryBarrierWithScope:MTLBarrierScopeBuffers];
         }
         [enc endEncoding];
+        if(Impl::trace_owners())impl_->fence_start(cb,trace_refs(ds,ds.size(),false));
         [cb commit];
         impl_->touch();
         [cb waitUntilCompleted];
+        if(Impl::trace_owners())impl_->fence_done(cb);
         if (cb.status != MTLCommandBufferStatusCompleted) {
             std::fprintf(stderr, "mtl: icb command buffer failed: %s\n", [[cb.error localizedDescription] UTF8String]);
             std::exit(5);
