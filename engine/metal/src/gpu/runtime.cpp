@@ -104,6 +104,10 @@ struct Runtime {
     std::map<std::string, MTL::Library*> libs;
     metal::Stats stats;
     uint64_t raw_dispatches=0, raw_candidate_dispatches=0, rejected_span_regs=0;
+    struct ExpertRootEpoch { size_t bytes; bool purged; OwnerAccessTotals access; };
+    bool expert_epoch_valid=false;
+    uint64_t expert_root_events=0, expert_epoch_events=0;
+    std::map<uint64_t, ExpertRootEpoch> expert_epoch;
 };
 
 Runtime& rt() {
@@ -123,6 +127,7 @@ thread_local AllocationOwner current_owner{};
 std::atomic<uint64_t> owner_seq{0};
 void owner_event(const char* action, const Alloc& a, Runtime& r) {
     if (!a.owner_id) return;
+    if(a.owner.role==AllocationRole::expert_cache)++r.expert_root_events;
     // No raw addresses or request data; currentAllocatedSize is Metal-device total,
     // not the physical footprint or the sum of this allocator's logical roots.
     std::fprintf(stderr,"strata ownertrace: action=%s id=%llu role=%u slot=%d bytes=%llu purged=%d device_allocated=%llu\n",
@@ -431,6 +436,48 @@ OwnerAccessTotals allocation_owner_access(AllocationRole role,int slot) {
     OwnerAccessTotals out;if(!owner_trace_enabled())return out;
     Runtime& r=rt();std::lock_guard<std::mutex> lk(r.mu);
     for(auto& p:r.by_gpu){auto& a=p.second;if(a.owner.role==role&&(slot==-1||slot==a.owner.slot))add_access(out,a.access);}return out;
+}
+ExpertEpoch expert_cache_epoch(const char* reason) {
+    ExpertEpoch out;
+    if(!owner_trace_enabled())return out;
+    Runtime& r=rt();std::lock_guard<std::mutex> lk(r.mu);
+    std::map<uint64_t,Runtime::ExpertRootEpoch> now;
+    for(const auto& p:r.by_gpu){
+        const auto& a=p.second;
+        if(a.owner.role!=AllocationRole::expert_cache)continue;
+        now.emplace(a.owner_id,Runtime::ExpertRootEpoch{a.bytes,a.purged,a.access});
+        ++out.roots;out.logical_bytes+=a.bytes;
+    }
+    out.status=r.expert_epoch_valid?ExpertEpochStatus::stable:ExpertEpochStatus::baseline;
+    if(r.expert_epoch_valid){
+        if(now.size()!=r.expert_epoch.size() || r.expert_root_events!=r.expert_epoch_events)
+            out.status=ExpertEpochStatus::root_changed;
+        for(const auto& p:now){
+            const auto it=r.expert_epoch.find(p.first);
+            if(it==r.expert_epoch.end() || it->second.bytes!=p.second.bytes ||
+               it->second.purged!=p.second.purged){
+                out.status=ExpertEpochStatus::root_changed;continue;
+            }
+            const auto& a=p.second.access;const auto& b=it->second.access;
+            if(a.root_read_bytes<b.root_read_bytes || a.root_write_bytes<b.root_write_bytes ||
+               a.candidate_dispatches<b.candidate_dispatches){
+                out.status=ExpertEpochStatus::root_changed;continue;
+            }
+            out.read_bytes+=a.root_read_bytes-b.root_read_bytes;
+            out.write_bytes+=a.root_write_bytes-b.root_write_bytes;
+            out.candidate_dispatches+=a.candidate_dispatches-b.candidate_dispatches;
+        }
+    }
+    if(out.status!=ExpertEpochStatus::stable)
+        out.read_bytes=out.write_bytes=out.candidate_dispatches=0;
+    r.expert_epoch=std::move(now);r.expert_epoch_valid=true;
+    r.expert_epoch_events=r.expert_root_events;
+    const char* status=out.status==ExpertEpochStatus::stable?"STABLE_ROOTS":
+        out.status==ExpertEpochStatus::baseline?"BASELINE":"ROOT_CHANGED";
+    std::fprintf(stderr,"strata generic expert interval: reason=%s status=%s roots=%llu bytes=%llu read_delta=%llu write_delta=%llu candidate_dispatch_delta=%llu unknown_indirect_or_untyped_access=1 reclaim_authority=0\n",
+        reason,status,(unsigned long long)out.roots,(unsigned long long)out.logical_bytes,
+        (unsigned long long)out.read_bytes,(unsigned long long)out.write_bytes,(unsigned long long)out.candidate_dispatches);
+    return out;
 }
 void owner_access_snapshot(const char* reason) {
     if(!owner_trace_enabled())return;
