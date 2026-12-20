@@ -57,6 +57,22 @@ struct Caps {
 };
 inline Caps caps() { return Caps{}; }
 void* host_view(const void* device_pointer);
+// Research-only allocation ownership trace. No changes to allocation, scheduling,
+// residency or free; enabled only with STRATA_METAL_OWNER_TRACE=1.
+enum class AllocationRole : unsigned { unknown, session_main, session_slot, expert_cache };
+struct AllocationOwner { AllocationRole role = AllocationRole::unknown; int slot = -1; };
+bool owner_trace_enabled();
+AllocationOwner exchange_allocation_owner(AllocationOwner owner);
+struct ScopedAllocationOwner {
+    AllocationOwner old;
+    explicit ScopedAllocationOwner(AllocationRole role, int slot=-1) : old(exchange_allocation_owner({role,slot})) {}
+    ~ScopedAllocationOwner() { exchange_allocation_owner(old); }
+    ScopedAllocationOwner(const ScopedAllocationOwner&) = delete;
+    ScopedAllocationOwner& operator=(const ScopedAllocationOwner&) = delete;
+};
+struct OwnerTotals { uint64_t roots=0, logical_bytes=0, purged_bytes=0; };
+OwnerTotals allocation_owner_totals(AllocationRole role, int slot=-1);
+
 
 Error get_last_error();
 Error peek_last_error();

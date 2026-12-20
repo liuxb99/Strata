@@ -604,6 +604,9 @@ void ExpertCache::set_vmm(bool enabled) { g_cache_vmm = enabled; }
 
 bool ExpertCache::open(int64_t n_slots, int64_t n_layers, int64_t n_expert, int64_t blob_bytes,
                        std::string& err) {
+#if defined(STRATA_GPU_METAL)
+    strata::gpu::ScopedAllocationOwner cache_owner(strata::gpu::AllocationRole::expert_cache);
+#endif
     close();
     if (n_slots <= 0) {
         err = "ExpertCache: n_slots must be positive";

@@ -44,6 +44,8 @@ struct Alloc {
     size_t bytes = 0;
     bool host = false;   // from host_alloc (the host code holds the CPU address)
     bool purged = false; // purge_device_allocations: its memory given back (any later copy is an error)
+    AllocationOwner owner{};
+    uint64_t owner_id=0;
 };
 
 struct Op {
@@ -112,6 +114,16 @@ Runtime& rt() {
     return *r;
 }
 
+thread_local AllocationOwner current_owner{};
+std::atomic<uint64_t> owner_seq{0};
+void owner_event(const char* action, const Alloc& a, Runtime& r) {
+    if (!a.owner_id) return;
+    // No raw addresses or request data; currentAllocatedSize is Metal-device total,
+    // not the physical footprint or the sum of this allocator's logical roots.
+    std::fprintf(stderr,"strata ownertrace: action=%s id=%llu role=%u slot=%d bytes=%llu purged=%d device_allocated=%llu\n",
+        action,(unsigned long long)a.owner_id,(unsigned)a.owner.role,a.owner.slot,
+        (unsigned long long)a.bytes,(int)a.purged,(unsigned long long)r.dev->currentAllocatedSize());
+}
 thread_local Error t_last = kSuccess;
 Error fail(Error e) {
     if (e != kSuccess && e != kNotReady) t_last = e;
@@ -281,6 +293,7 @@ Error new_alloc(void** p, size_t bytes, bool host) {
     MTL::Buffer* b = r.dev->newBuffer(n, MTL::ResourceStorageModeShared | MTL::ResourceHazardTrackingModeUntracked);
     if (!b) return fail(kErrorMemoryAllocation);
     Alloc a{b, b->gpuAddress(), (uint8_t*) b->contents(), n, host};
+    if (owner_trace_enabled()) { a.owner=current_owner; a.owner_id=++owner_seq; }
     alloc_log(host ? "host alloc" : "device alloc", n);
     {
         std::lock_guard<std::mutex> lk(r.mu);
@@ -288,6 +301,7 @@ Error new_alloc(void** p, size_t bytes, bool host) {
         r.by_cpu[(uintptr_t) a.cpu] = a.gpu;
         r.rs->addAllocation(b);
         r.rs->commit();
+        owner_event("alloc",a,r);
     }
     *p = host ? (void*) a.cpu : (void*) (uintptr_t) a.gpu;
     return kSuccess;
@@ -303,17 +317,40 @@ Error free_alloc(void* p) {
     std::lock_guard<std::mutex> lk(r.mu);
     MTL::Buffer* b = a->buf;
     const uint64_t g = a->gpu;
+    const Alloc receipt = *a;
     r.by_cpu.erase((uintptr_t) a->cpu);
     r.by_gpu.erase(g);
     r.rs->removeAllocation(b);
     r.rs->commit();
     b->release();
+    owner_event("free",receipt,r);
     return kSuccess;
 }
 
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------------- runtime.hpp
+bool owner_trace_enabled() {
+    static const bool on=[] { const char* s=std::getenv("STRATA_METAL_OWNER_TRACE"); return s && std::strcmp(s,"1")==0; }();
+    return on;
+}
+AllocationOwner exchange_allocation_owner(AllocationOwner owner) {
+    AllocationOwner old=current_owner;
+    if (owner_trace_enabled()) current_owner=owner;
+    return old;
+}
+OwnerTotals allocation_owner_totals(AllocationRole role,int slot) {
+    OwnerTotals totals;
+    if(!owner_trace_enabled()) return totals;
+    Runtime& r=rt(); std::lock_guard<std::mutex> lk(r.mu);
+    for (const auto& item:r.by_gpu) {
+        const Alloc& a=item.second;
+        if(a.owner.role!=role || (slot!=-1 && a.owner.slot!=slot)) continue;
+        ++totals.roots; totals.logical_bytes+=a.bytes;
+        if(a.purged) totals.purged_bytes+=a.bytes;
+    }
+    return totals;
+}
 void* host_view(const void* p) {
     size_t off = 0;
     const Alloc* a = find(p, &off);
@@ -334,6 +371,7 @@ uint64_t purge_device_allocations(size_t min_bytes) {
         r.rs->removeAllocation(a.buf);
         a.buf->setPurgeableState(MTL::PurgeableStateEmpty);
         a.purged = true;
+        owner_event("purge_requested",a,r);
         n += a.bytes;
     }
     r.rs->commit();
