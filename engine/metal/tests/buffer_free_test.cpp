@@ -8,6 +8,10 @@
 #include <mach/mach.h>
 
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <thread>
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -28,22 +32,43 @@ int main() {
     mtl::Context cx;
     const int lib = cx.compile({"mm_bench.metal"}, "#define NO_GGML_COMMON 1\n");
     mtl::Pipeline p = cx.pipeline(lib, "coop_layout_16_64_32");
-    const int nbuf = 40;
-    const size_t bytes = 100u << 20;
+    const char* env=std::getenv("STRATA_METAL_OWNER_TRACE");
+    const bool trace=env && std::strcmp(env,"1")==0;
+    const int nbuf=trace?4:40;
+    const size_t bytes=(trace?16u:100u)<<20;
+    // In trace mode account for one-time GPU initialization, not the transient buffers.
+    if(trace) {
+        auto b=cx.alloc(16384); mtl::Dispatch warm; warm.p=&p; warm.args={mtl::Arg::B(b)}; warm.tg[0]=32;
+        cx.run({warm});cx.free(b);
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    }
+    const auto warm=cx.owner_snapshot("before");
+
     const double set_gb = nbuf * bytes / 1e9, start = footprint_gb();
     std::printf("device %s; %d x %zu MB a round (%.2f GB); footprint at start %.2f GB\n", cx.device_name().c_str(), nbuf,
                 bytes >> 20, set_gb, start);
     double after_first = 0;
     for (int round = 0; round < 4; ++round) {
         std::vector<mtl::Buffer> v;
-        for (int i = 0; i < nbuf; ++i) v.push_back(cx.alloc(bytes));
+        for (int i = 0; i < nbuf; ++i) {v.push_back(cx.alloc(bytes));if(trace)cx.mark_owner(v.back(),mtl::Context::OwnerRole::window_scratch);}
         mtl::Dispatch d;   // one dispatch on the first buffer (the GPU holds no reference after run returns)
         d.p = &p;
         d.args = {mtl::Arg::B(v[0])};
         d.tg[0] = 32;
         cx.run({d});
         const double held = footprint_gb();
+        if(trace) {
+            auto live=cx.owner_snapshot("held");
+            check(live.handles==warm.handles+nbuf && live.handle_bytes==warm.handle_bytes+nbuf*bytes &&
+                  live.virtual_union_bytes==warm.virtual_union_bytes+nbuf*bytes,"owner held root and virtual union");
+        }
         for (auto& b : v) cx.free(b);
+        if(trace) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            auto free=cx.owner_snapshot("freed");
+            check(free.handles==warm.handles && free.handle_bytes==warm.handle_bytes &&
+                  free.virtual_union_bytes==warm.virtual_union_bytes && free.device_allocated_bytes==warm.device_allocated_bytes,"owner returns to warm baseline");
+        }
         const double freed = footprint_gb();
         std::printf("round %d: %.2f GB allocated, %.2f GB after free\n", round, held, freed);
         if (round == 0) after_first = freed;

@@ -819,8 +819,10 @@ bool Window::sx_open(const std::string& path, int layers, mtl::Buffer& b4, mtl::
         (void) sink;
     }
     b4 = cx_->wrap(map, len, (size_t) 8 << 20);
+    cx_->mark_owner(b4,mtl::Context::OwnerRole::model);
     if (b4.handle == nullptr) { err = "metal window: cannot wrap the experts of " + path + " as a Metal buffer"; return false; }
     bd = cx_->alloc(want * sizeof(SxDescH));
+    cx_->mark_owner(bd,mtl::Context::OwnerRole::model);
     std::memcpy(bd.ptr, d.data(), want * sizeof(SxDescH));
     std::fprintf(stderr, "strata metal: Qwen4 .strata experts from %s (%.2f GiB, %zu experts)\n", path.c_str(), len / 1073741824.0, want);
     return true;
@@ -911,6 +913,7 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
             W_ = cx_->wrap(f_.map, f_.map_bytes, span);
         }
         if (W_.handle == nullptr) { err = "metal window: cannot wrap " + shard1 + " as a Metal buffer"; return false; }
+        cx_->mark_owner(W_,mtl::Context::OwnerRole::model);
     }
     n_vocab_ = (int64_t) T("output.weight").shape[1];
     if (const gguf::Tensor* e0 = f_.find("blk.0.ffn_gate_exps.weight")) gyro_dense_ = e0->type >= 144;
@@ -928,7 +931,7 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
 
     const int MAXC = (int) std::max<int64_t>(4096, (max_cells + 64) / 4 * 4 + 64), MB = MAXC / 4 + 2;
     max_cells_ = MAXC;
-    auto A = [&](size_t bytes) { return cx_->alloc(bytes); };
+    auto A = [&](size_t bytes,mtl::Context::OwnerRole role=mtl::Context::OwnerRole::window_scratch) { auto b=cx_->alloc(bytes); cx_->mark_owner(b,role); return b; };
     R_ = A(4 * MAXT * HC * N); bo_ = A(4 * MAXT * N); inj_[0] = A(4 * MAXT * HC); inj_[1] = A(4 * MAXT * HC);
     xn_ = A(4 * MAXT * HC * N); lo_ = A(4 * MAXT * LR); qkv_ = A(4 * MAXT * G_CONV); z_ = A(4 * MAXT * G_ZV);
     al_ = A(4 * MAXT * G_HV); be_ = A(4 * MAXT * G_HV); yg_ = A(4 * MAXT * G_ZV); logits_ = A(4 * MAXT * 512);
@@ -955,11 +958,11 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
     st_pooled_ = R256(4 * (size_t) MB * G_ID); st_ple_ = R256(PLEH_B);
     // the set-0 view of a new buffer of `bytes` per set (or a plain buffer when there are no batch slots)
     auto SV = [&](std::vector<mtl::Buffer>& bigs, size_t bytes, size_t stride, size_t per = 1, size_t which = 0) {
-        if (!bigs_ok_) { bigs.push_back(mtl::Buffer()); return A(bytes); }
-        if (which == 0) bigs.push_back(A(stride * per * NSET));
+        if (!bigs_ok_) { bigs.push_back(mtl::Buffer()); return A(bytes,mtl::Context::OwnerRole::native_state); }
+        if (which == 0) bigs.push_back(A(stride * per * NSET,mtl::Context::OwnerRole::native_state));
         return view_of(bigs.back(), which * stride, bytes);
     };
-    if (bigs_ok_) { pleBig_ = A(st_ple_ * NSET); pleHist_ = view_of(pleBig_, 0, PLEH_B); } else pleHist_ = A(PLEH_B);
+    if (bigs_ok_) { pleBig_ = A(st_ple_ * NSET,mtl::Context::OwnerRole::native_state); pleHist_ = view_of(pleBig_, 0, PLEH_B); } else pleHist_ = A(PLEH_B,mtl::Context::OwnerRole::native_state);
     rinfo_ = A(4 * (8 + 4 * MAXT));
     st_mrope_ = R256(12 * (size_t) (MAXC + 16));
     auto act = [&](int n) {
@@ -1087,7 +1090,7 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
             names.push_back(x.name);
             tot += ne / 32 * 34;
         }
-        Q8_ = cx_->alloc((tot + 4095) / 4096 * 4096 + 4096);   // + a page: a file with Q8_0 HC already has no copies
+        Q8_ = cx_->alloc((tot + 4095) / 4096 * 4096 + 4096); cx_->mark_owner(Q8_,mtl::Context::OwnerRole::model);   // + a page: a file with Q8_0 HC already has no copies
         std::vector<std::thread> th;
         const unsigned nth = std::max(1u, std::min(16u, std::thread::hardware_concurrency()));
         for (unsigned k = 0; k < nth; ++k)
@@ -1148,7 +1151,7 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
         }
         if (kp != PleConvKw::file_f16) {
             const size_t ne = ple_conv_kw_elems(k.type, k.bytes);
-            plekw_ = cx_->alloc((ne * 2 + 4095) / 4096 * 4096);
+            plekw_ = cx_->alloc((ne * 2 + 4095) / 4096 * 4096); cx_->mark_owner(plekw_,mtl::Context::OwnerRole::model);
             ple_conv_kw_narrow(k.type, (const uint8_t*) W_.ptr + k.offset, ne, plekw_.as<uint16_t>());
             plekw_own_ = true;
         }
@@ -2496,7 +2499,7 @@ void Window::alloc_set(SeqSet& o, bool real, int idx) {
         o.ple_hist.assign(ple_hist_.size(), 0.0f);
         return;
     }
-    auto A = [&](size_t bytes) { return real ? cx_->alloc(bytes) : mtl::Buffer(); };
+    auto A = [&](size_t bytes) { auto b=real ? cx_->alloc(bytes) : mtl::Buffer(); if(real)cx_->mark_owner(b,mtl::Context::OwnerRole::native_state); return b; };
     for (size_t i = 0; i < gst_.size(); ++i) {
         o.gst.push_back(A(GST_B));
         o.gh0.push_back(A(HIST_B));
@@ -2519,7 +2522,7 @@ bool Window::slots_init(const std::vector<strata::core::SessionState*>& slots, s
     if (!sets_.empty()) return true;   // (asked once)
     if (cx_ == nullptr) { err = "metal window: slots before the window is up"; return false; }
     if (lp_) { err = "metal window: --loop-adapter does not run batch slots (--batch) yet"; return false; }
-    if (mrope_on() && bigs_ok_) mropeBig_ = cx_->alloc(st_mrope_ * (1 + (size_t) std::max(0, g_slot_cap)));
+    if (mrope_on() && bigs_ok_) { mropeBig_ = cx_->alloc(st_mrope_ * (1 + (size_t) std::max(0, g_slot_cap))); cx_->mark_owner(mropeBig_,mtl::Context::OwnerRole::native_state); }
     std::vector<std::unique_ptr<SeqSet>> v;
     v.push_back(std::make_unique<SeqSet>());
     alloc_set(*v[0], false);
@@ -2538,6 +2541,7 @@ bool Window::slots_init(const std::vector<strata::core::SessionState*>& slots, s
     }
     sets_ = std::move(v);
     active_ = 0;
+    cx_->owner_snapshot("slots_init");
     if (bigs_ok_) {   // the strides the row kernels need (elements of each array's type)
         uint32_t* h = rinfo_.as<uint32_t>();
         h[0] = (uint32_t) st_kq_; h[1] = (uint32_t) (st_sc_ / 2); h[2] = (uint32_t) (st_tail_ / 4); h[3] = (uint32_t) (st_dead_ / 4);
@@ -2697,6 +2701,7 @@ bool Window::checkpoint_save(strata::core::ConversationCheckpoint& c, std::strin
 }
 
 void Window::reset() {
+    cx_->owner_snapshot("window_reset");
     pend_fold_ = 0;
     last_T_ = 0;
     auto zero = [](const mtl::Buffer& b, size_t n) { std::memset(b.ptr, 0, n); };
@@ -2810,12 +2815,13 @@ bool Window::mtp_load(const std::string& gguf_path, int max_t, std::string& err)
     }
     madvise(fm_.map, fm_.map_bytes, MADV_WILLNEED);
     Wm_ = cx_->wrap(fm_.map, fm_.map_bytes);
+    cx_->mark_owner(Wm_,mtl::Context::OwnerRole::mtp_weights);
     if (Wm_.handle == nullptr) { err = "metal mtp: cannot wrap " + gguf_path; return false; }
     // vLLM's GemmaRMSNorm scales by (1 + w): the F32 norms folded once (tools/mtp_rt.py does the same for CUDA)
     size_t tot = 0;
     for (const auto& kv : fm_.tensors)
         if (kv.second.type == 0) { mnorm_off_[kv.first] = tot; tot += (kv.second.bytes + 255) / 256 * 256; }
-    mnorm_ = cx_->alloc(tot + 256);
+    mnorm_ = cx_->alloc(tot + 256); cx_->mark_owner(mnorm_,mtl::Context::OwnerRole::mtp_weights);
     for (const auto& kv : mnorm_off_) {
         const gguf::Tensor& x = fm_.tensors.at(kv.first);
         const float* src = (const float*) ((const uint8_t*) fm_.map + x.offset);
@@ -2844,7 +2850,7 @@ bool Window::mtp_load(const std::string& gguf_path, int max_t, std::string& err)
                 names.push_back(x.name);
                 tot += (q.bytes + 255) / 256 * 256;
             }
-            mq8_ = cx_->alloc(tot + 4096);
+            mq8_ = cx_->alloc(tot + 4096); cx_->mark_owner(mq8_,mtl::Context::OwnerRole::mtp_weights);
             std::vector<std::thread> th;
             const unsigned nth = std::max(1u, std::min(16u, std::thread::hardware_concurrency()));
             for (unsigned k = 0; k < nth; ++k)
@@ -2861,7 +2867,7 @@ bool Window::mtp_load(const std::string& gguf_path, int max_t, std::string& err)
             for (auto& x : th) x.join();
         }
     }
-    auto A = [&](size_t bytes) { return cx_->alloc(bytes); };
+    auto A = [&](size_t bytes) { auto b=cx_->alloc(bytes); cx_->mark_owner(b,mtl::Context::OwnerRole::mtp_scratch); return b; };
     const int MAXC = (int) max_cells_, MB = MAXC / 4 + 2;
     mR_ = A(4 * MAXT * HC * N); memb_ = A(4 * MAXT * N); men_ = A(4 * MAXT * N); me2_ = A(4 * MAXT * N);
     mhn_ = A(4 * MAXT * HC * N); mh2_ = A(4 * HC * MAXT * N); midx_ = A(4 * MAXT * (G_IQR + G_ID)); mbo_ = A(4 * MAXT * N);
@@ -2893,7 +2899,7 @@ bool Window::mtp_load(const std::string& gguf_path, int max_t, std::string& err)
         if (!dvocab_.empty()) {
             const gguf::Tensor& h = T("output.weight");
             const size_t rb = ref::row_bytes(h.type, N);
-            mhead_ = A(dvocab_.size() * rb + 4096);
+            mhead_ = A(dvocab_.size() * rb + 4096); cx_->mark_owner(mhead_,mtl::Context::OwnerRole::mtp_weights);
             for (size_t i = 0; i < dvocab_.size(); ++i)
                 std::memcpy(mhead_.as<uint8_t>() + i * rb, (const uint8_t*) W_.ptr + h.offset + (size_t) dvocab_[i] * rb, rb);
             mhead_t_ = h;
@@ -2902,6 +2908,7 @@ bool Window::mtp_load(const std::string& gguf_path, int max_t, std::string& err)
             mhead_t_.bytes = dvocab_.size() * rb;
         }
     }
+    for(auto* vec:{&mkq_,&mvq_,&mksc_,&mvsc_,&mtail_,&mdead_,&mpooled_})for(auto& b:*vec)cx_->mark_owner(b,mtl::Context::OwnerRole::mtp_state);
     mtp_on_ = true;
     if (g_draft_state) bind_draft(*g_draft_state);
     {
@@ -3230,6 +3237,7 @@ bool Window::mtp_prefill(const int32_t* next_tokens, int64_t n, int64_t cell0, s
         if (mpemb_rows_ > 0) cx_->free(mpemb_);
         mpemb_rows_ = (size_t) std::max<int64_t>(n, 64);
         mpemb_ = cx_->alloc(4 * mpemb_rows_ * N);
+        cx_->mark_owner(mpemb_,mtl::Context::OwnerRole::mtp_scratch);
     }
     membp_ = &mpemb_;
     std::vector<mtl::Dispatch> ds;
@@ -3419,8 +3427,9 @@ bool Window::prompt_gemm_init(std::string& err) {
     auto AB = [&](size_t bytes) -> mtl::Buffer {
         const size_t b = (bytes + 16383) / 16384 * 16384;
         if (measure) { need += b; return mtl::Buffer{}; }
-        if (region == nullptr) return cx_->alloc(bytes);
+        if (region == nullptr) { auto r=cx_->alloc(bytes); cx_->mark_owner(r,mtl::Context::OwnerRole::prompt_scratch); return r; }
         mtl::Buffer r = cx_->wrap(region, b);
+        cx_->mark_owner(r,mtl::Context::OwnerRole::prompt_arena_alias);
         region += b;
         return r;
     };
@@ -3464,6 +3473,7 @@ bool Window::prompt_gemm_init(std::string& err) {
     }
     make();
     pg_ = pg.release();
+    cx_->owner_snapshot("prompt_init");
     std::fprintf(stderr, "strata metal: prompts on the matrix units in chunks of %d (experts %s, QSA %s, matmul2d layout %s; "
                          "%.2f GB of buffers%s)\n", C, p.gu_v3 ? "v3" : "v2", p.flash ? "flash" : "v1", p.k4 ? "K4" : "other",
                  need / 1e9, stream_ ? ", in the expert arena while a prompt runs" : "");
@@ -3859,8 +3869,8 @@ bool Window::sample_run(int row0, int n, const strata::kernels::SamplerParams& s
     constexpr uint32_t PARTS = 64;
     if (V > (int64_t) PARTS * 4096) { err = "metal sampler: the vocabulary is wider than 64 parts of 4096"; return false; }
     if (!scv_.handle) {
-        scv_ = cx_->alloc(4 * (size_t) MAXT * PARTS * 64);
-        sci_ = cx_->alloc(4 * (size_t) MAXT * PARTS * 64);
+        scv_ = cx_->alloc(4 * (size_t) MAXT * PARTS * 64); cx_->mark_owner(scv_,mtl::Context::OwnerRole::sampler);
+        sci_ = cx_->alloc(4 * (size_t) MAXT * PARTS * 64); cx_->mark_owner(sci_,mtl::Context::OwnerRole::sampler);
     }
     const bool greedy = sp.greedy || sp.temperature <= 0.0f;
     uint32_t flags = greedy ? 2u : 0u;
@@ -3868,24 +3878,24 @@ bool Window::sample_run(int row0, int n, const strata::kernels::SamplerParams& s
     if (sp.logit_bias != nullptr) {
         if (sbias_cap_ < 4 * (size_t) V) {   // (an earlier request without a bias left the 16-byte stand-in)
             if (sbias_.handle) cx_->free(sbias_);
-            sbias_ = cx_->alloc(4 * (size_t) V);
+            sbias_ = cx_->alloc(4 * (size_t) V); cx_->mark_owner(sbias_,mtl::Context::OwnerRole::sampler);
             sbias_cap_ = 4 * (size_t) V;
         }
         std::memcpy(sbias_.ptr, strata::gpu::host_view(sp.logit_bias), 4 * (size_t) V);   // (a cudaMalloc'd array: the runtime's CPU view)
         flags |= 1u;
     } else if (!sbias_.handle) {
-        sbias_ = cx_->alloc(16);
+        sbias_ = cx_->alloc(16); cx_->mark_owner(sbias_,mtl::Context::OwnerRole::sampler);
         sbias_cap_ = 16;
     }
     uint32_t pen_n = 0;
     if (hist_in != nullptr && hl > 0 && sp.penalty_last_n > 0) {
         pen_n = (uint32_t) std::min(sp.penalty_last_n, hl);
         const size_t need = 4 * (size_t) MAXT * (size_t) hl;
-        if (shist_cap_ < need) { if (shist_.handle) cx_->free(shist_); shist_ = cx_->alloc(need); shist_cap_ = need; }
+        if (shist_cap_ < need) { if (shist_.handle) cx_->free(shist_); shist_ = cx_->alloc(need); cx_->mark_owner(shist_,mtl::Context::OwnerRole::sampler); shist_cap_ = need; }
         std::memcpy(shist_.ptr, strata::gpu::host_view(hist_in), 4 * (size_t) Tn * (size_t) hl);
         flags |= 4u;
     } else if (!shist_.handle) {
-        shist_ = cx_->alloc(16); shist_cap_ = 16;
+        shist_ = cx_->alloc(16); cx_->mark_owner(shist_,mtl::Context::OwnerRole::sampler); shist_cap_ = 16;
     }
     struct SampArgs {
         uint32_t n_vocab, parts, k, hist_len, pen_n, min_keep, flags;

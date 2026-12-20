@@ -228,6 +228,7 @@ bool ExpertStream::load_dense(gguf::File& f, mtl::Context& cx, const std::vector
         tot += (t.bytes + 255) / 256 * 256;
     }
     out = cx.alloc((tot + PAGE - 1) / PAGE * PAGE);
+    cx.mark_owner(out,mtl::Context::OwnerRole::model);
     std::vector<uint64_t> src(ts.size()), dst(ts.size());
     uint64_t o = 0;
     for (size_t i = 0; i < ts.size(); ++i) {
@@ -502,6 +503,7 @@ bool ExpertStream::make_arena(mtl::Context& cx, uint64_t budget, const std::stri
         void* m = mmap(nullptr, (size_t) b, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
         if (m == MAP_FAILED) { err = "metal stream: cannot map the arena"; return false; }
         chunks_.push_back(cx.wrap(m, (size_t) b));
+        cx.mark_owner(chunks_.back(),mtl::Context::OwnerRole::stream_arena);
         arena_bytes_ += b;
     }
     for (int s = 0; s < base; ++s) {
@@ -509,6 +511,7 @@ bool ExpertStream::make_arena(mtl::Context& cx, uint64_t budget, const std::stri
         host_[(size_t) s] = chunks_[(size_t) at[(size_t) s].first].as<uint8_t>() + at[(size_t) s].second * PAGE;
     }
     smap_ = cx.alloc((size_t) nl_ * NE * 4);
+    cx.mark_owner(smap_,mtl::Context::OwnerRole::stream_map);
     std::memset(smap_.ptr, 0xFF, (size_t) nl_ * NE * 4);
     slots_ = std::vector<Slot>((size_t) base);
     retired_.assign((size_t) base, 0);
