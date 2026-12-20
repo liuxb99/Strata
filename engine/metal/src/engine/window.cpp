@@ -273,6 +273,11 @@ public:
     int64_t vocab() const { return n_vocab_; }
     bool ready() const { return cx_ != nullptr && !kv_bind_failed_; }
     bool kv_bind_failed() const { return kv_bind_failed_; }
+    bool checked_kv_owner() const { return (bool)kv_lifetime_; }
+    int64_t checked_logical_cells() const { return kv_logical_cells_; }
+    void invalidate_checked_kv() { kv_bind_failed_=true;kv_lifetime_.reset(); }
+    bool checked_session_ready(const strata::core::SessionState* s) const;
+
     bool streaming() const { return stream_; }
     // --serve's conversation checkpoints: the window's running state (the GDN recurrences and conv histories, the
     // PLE history, each QSA layer's indexer tail and tail-block key); the KV and pooled keys are positional
@@ -411,6 +416,7 @@ private:
     // ownership edge from a SessionState back to Window or its Metal allocations.
     std::shared_ptr<const void> kv_lifetime_;
     bool kv_bind_failed_=false;
+    int64_t kv_logical_cells_=0;
     strata::core::ModelGeometry kv_geometry_{};
     mtl::Buffer W_;
     // a model wrapped in chunks (mtl::Context::wrap): the routed experts are bound at the layer's first expert tensor,
@@ -854,8 +860,35 @@ bool Window::sx_open(const std::string& path, int layers, mtl::Buffer& b4, mtl::
     return true;
 }
 
+// Only an entire, homogeneous metadata-only session can join a checked
+// Window. Keep the logical context independent of the padded Metal extent.
+static bool uses_checked_external_kv(const strata::core::SessionState* ss);
+static bool valid_pending_session(const strata::core::SessionState& s,
+        int64_t cells,int64_t qsa_n,std::string& err) {
+    using strata::core::QsaKvBacking;
+    if(cells<=0 || s.max_cells!=cells || !s.qsa_states || s.qsa_ord0!=0 ||
+       s.qsa_alloc!=qsa_n || qsa_n<=0) {
+        err="metal: external KV session logical capacity or layer count mismatch";return false;
+    }
+    for(int64_t j=0;j<qsa_n;++j) {
+        const auto& q=s.qsa_states[j];
+        if(q.kv_backing!=QsaKvBacking::PendingExternal || q.max_cells!=cells ||
+           q.kv_mode!=0 || q.kv_elastic>=0 || q.k_pool || q.v_pool ||
+           q.k_q || q.v_q || q.k_scale || q.v_scale || q.k_q4 || q.v_q4) {
+            err="metal: external KV session must be homogeneous pending metadata";return false;
+        }
+    }
+    return true;
+}
+
 bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionState& ss, const std::string& shard1,
                   int max_t, int64_t max_cells, std::string& err) {
+    const bool checked=uses_checked_external_kv(&ss);
+    if(checked) {
+        if(!valid_pending_session(ss,max_cells,G_NL/G_QI,err))return false;
+        if(loop_adapter_wanted()){err="metal: checked external KV does not support loop adapter";return false;}
+        kv_logical_cells_=max_cells;
+    }
     ss_ = &ss;
     main_ss_ = &ss;
     max_t_ = std::min(max_t, MAXT);
@@ -878,6 +911,11 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
     }
     if (!f_.open(shard1, err)) return false;
     cx_ = std::make_unique<mtl::Context>();
+    // The streaming path can bulk-purge generic device allocations at arena
+    // startup. It has not been proved safe for metadata-only session roots.
+    if(checked && ExpertStream::wanted(f_,*cx_)){
+        err="metal: checked external KV streaming is not verified";return false;
+    }
     if (const auto it = f_.meta_str.find("qwen4exp.strata_experts"); it != f_.meta_str.end()) {
         sx_on_ = true;
         if (!sx_open(it->second, G_NL, sx4_, sxd_, sx_map_, sx_len_, err)) return false;
@@ -2576,11 +2614,8 @@ bool Window::slots_init(const std::vector<strata::core::SessionState*>& slots, s
                 if (!x || !owns_session(x) || set_of(x)!=(int)b+1) {
                     err="metal: external KV slot identity changed";return false;
                 }
-                if (uses_checked_external_kv(x)) {
-                    for (int64_t j=0;j<x->qsa_alloc;++j)
-                        if (!strata::core::qsa_kv_accessible(x->qsa_states[x->qsa_ord0+j])) {
-                            err="metal: external KV slot unbound or expired";return false;
-                        }
+                if(!checked_session_ready(x)){
+                    err="metal: external KV slot owner or logical capacity changed";return false;
                 }
             }
         }
@@ -2597,6 +2632,10 @@ bool Window::slots_init(const std::vector<strata::core::SessionState*>& slots, s
             const auto* x=slots[b];
             if (!x || x==ss_ || std::find(slots.begin(),slots.begin()+b,x)!=slots.begin()+b) {
                 err="metal: duplicate or missing external KV slot identity";return false;
+            }
+            if(!checked_kv_owner() || !valid_pending_session(*x,kv_logical_cells_,G_NL/G_QI,err)){
+                if(!checked_kv_owner())err="metal: checked slots require a checked main session";
+                return false;
             }
         }
     }
@@ -4116,11 +4155,22 @@ bool window_init(void* w, const strata::core::ModelGeometry& g, strata::core::Se
         err="metal: external KV requested through stale Window";return false;
     }
     if(x->kv_bind_failed()){err="metal window: external KV bind failed; discard isolated owner";return false;}
+    const bool checked=uses_checked_external_kv(&ss);
     if (!x->ready()) {
+        if(checked && !valid_pending_session(ss,max_cells,G_NL/G_QI,err))return false;
         if (g_shard1.empty()) { err = "metal window: the model shard is not set (--native SHARD1)"; return false; }
-        if (!x->init(g, ss, g_shard1, MAXT, max_cells, err)) return false;
+        if (!x->init(g, ss, g_shard1, MAXT, max_cells, err)) {
+            if(checked)x->invalidate_checked_kv();
+            return false;
+        }
         window_register(w);
-        if (!mtp_load_pending(x, err)) return false;
+        if (!mtp_load_pending(x, err)) {
+            if(checked)x->invalidate_checked_kv();
+            return false;
+        }
+    }
+    if((checked || x->checked_kv_owner()) && max_cells!=x->checked_logical_cells()) {
+        err="metal: external KV Window logical context changed";return false;
     }
     // Prefill::init and Verifier::init share the singleton. A second call
     // must validate the external session rather than treating ready() alone
@@ -4152,15 +4202,20 @@ bool window_run(void* w, int T, const int32_t* tokens, int64_t pos0, bool head, 
 }
 // The legacy layout retains the old route. Research external sessions must be
 // bound to this exact Window before a checkpoint/reset can touch a sequence.
-static bool external_session_ready(const strata::core::SessionState* ss,const Window& w) {
-    if(!ss||!ss->qsa_states)return true;
-    for(int64_t j=0;j<ss->qsa_alloc;j++){
-        const auto& q=ss->qsa_states[ss->qsa_ord0+j];
-        if(q.kv_backing==strata::core::QsaKvBacking::PendingExternal ||
-           (q.kv_backing==strata::core::QsaKvBacking::CheckedNativeBorrowed &&
-            (!strata::core::qsa_kv_accessible(q)||!w.owns_session(ss))))return false;
+bool Window::checked_session_ready(const strata::core::SessionState* s) const {
+    using strata::core::QsaKvBacking;
+    if(!kv_lifetime_ || !owns_session(s) || !s->qsa_states || s->qsa_ord0!=0 ||
+       s->qsa_alloc!=G_NL/G_QI || s->max_cells!=kv_logical_cells_)return false;
+    for(int64_t j=0;j<s->qsa_alloc;++j){
+        const auto& q=s->qsa_states[j];
+        if(q.kv_backing!=QsaKvBacking::CheckedNativeBorrowed ||
+           q.max_cells!=kv_logical_cells_ || q.kv_owner.lock()!=kv_lifetime_)return false;
     }
     return true;
+}
+static bool external_session_ready(const strata::core::SessionState* ss,const Window& w) {
+    if(!w.checked_kv_owner() && !uses_checked_external_kv(ss))return true;
+    return w.checked_session_ready(ss);
 }
 void window_reset(const strata::core::SessionState* ss) {
     if (g_the_window == nullptr || !g_the_window->ready() || !external_session_ready(ss,*g_the_window)) return;
