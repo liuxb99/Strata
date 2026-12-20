@@ -72,6 +72,15 @@ struct ScopedAllocationOwner {
 };
 struct OwnerTotals { uint64_t roots=0, logical_bytes=0, purged_bytes=0; };
 OwnerTotals allocation_owner_totals(AllocationRole role, int slot=-1);
+// Off-by-default, range-based trace for explicit transfers/fills and host-view
+// exposure. GPU raw-address dispatch is not decoded; these counters cannot prove
+// absence of kernel access and are cumulative traffic, not resident bytes.
+struct OwnerAccessTotals { uint64_t kv_bytes=0, kv_spans=0, kv_read_bytes=0, kv_write_bytes=0,
+                                  kv_host_views=0, root_read_bytes=0, root_write_bytes=0; };
+bool register_owner_kv_span(const void* gpu_pointer, size_t bytes);
+OwnerAccessTotals allocation_owner_access(AllocationRole role,int slot=-1);
+void owner_access_snapshot(const char* reason);
+
 
 
 Error get_last_error();

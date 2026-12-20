@@ -18757,6 +18757,10 @@ int main(int argc, char** argv) {
             report_batch_window(S, A, !batch_on(), w0);
             pc.window(S, A);
             if (!batch_on() && bt_windows > 0) {
+#if defined(STRATA_GPU_METAL)
+                strata::gpu::owner_access_snapshot("batch_idle");
+#endif
+
                 const double w = (double) bt_windows, wall = msd(bt_start, Clock::now());
                 pc.flush(wall, pc_ex());
                 const double L = (double) g.n_layers;
@@ -19724,6 +19728,10 @@ int main(int argc, char** argv) {
             // every slot done: the last commits have run before anything reads a slot (between windows nothing does)
             if (pmtp && !pipe_inflight() && !batch_on() && !pmtp_settle()) return false;
             if (!pipe_inflight() && !batch_on() && bt_windows > 0) {   // all idle: the timing line, as batch_step
+#if defined(STRATA_GPU_METAL)
+                strata::gpu::owner_access_snapshot("piped_batch_idle");
+#endif
+
                 const double w = (double) bt_windows, wall = std::chrono::duration<double, std::milli>(Clock::now() - bt_start).count();
                 p4.span_end(wall);
                 pc.flush(wall, pc_ex());

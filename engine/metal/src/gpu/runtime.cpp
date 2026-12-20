@@ -46,6 +46,9 @@ struct Alloc {
     bool purged = false; // purge_device_allocations: its memory given back (any later copy is an error)
     AllocationOwner owner{};
     uint64_t owner_id=0;
+    struct Span { size_t lo, hi; };
+    std::vector<Span> kv_spans;
+    OwnerAccessTotals access{};
 };
 
 struct Op {
@@ -99,6 +102,7 @@ struct Runtime {
     std::map<std::string, MTL::ComputePipelineState*> pipes;
     std::map<std::string, MTL::Library*> libs;
     metal::Stats stats;
+    uint64_t raw_dispatches=0, rejected_span_regs=0;
 };
 
 Runtime& rt() {
@@ -166,6 +170,32 @@ const Alloc* find(const void* p, size_t* off) {
     return nullptr;
 }
 
+// Only trace opt-in calls. Called with Runtime::mu held, never exposes an address.
+Alloc* trace_find_locked(Runtime& r,const void* p,size_t& off) {
+    auto a=(uint64_t)(uintptr_t)p;
+    auto it=r.by_gpu.upper_bound(a);
+    if(it!=r.by_gpu.begin()){--it;if(a>=it->first && a-it->first<it->second.bytes){off=a-it->first;return &it->second;}}
+    auto ic=r.by_cpu.upper_bound((uintptr_t)p);
+    if(ic!=r.by_cpu.begin()){--ic;auto j=r.by_gpu.find(ic->second);
+        if(j!=r.by_gpu.end() && (uintptr_t)p>=ic->first && (uintptr_t)p-ic->first<j->second.bytes){off=(uintptr_t)p-ic->first;return &j->second;}}
+    return nullptr;
+}
+enum class OwnerAccessKind { read, write, host_view };
+void owner_access_event(const void* p,size_t n,OwnerAccessKind kind) {
+    if(!owner_trace_enabled() || !p) return;
+    Runtime& r=rt(); std::lock_guard<std::mutex> lk(r.mu);
+    size_t off=0; auto* a=trace_find_locked(r,p,off); if(!a || !a->owner_id) return;
+    if(kind==OwnerAccessKind::host_view) {
+        for(auto sp:a->kv_spans)if(off>=sp.lo && off<sp.hi){++a->access.kv_host_views;break;}
+        return;
+    }
+    n=std::min(n,a->bytes-off);
+    if(kind==OwnerAccessKind::read)a->access.root_read_bytes+=n;else a->access.root_write_bytes+=n;
+    for(auto sp:a->kv_spans) {
+        auto lo=std::max(off,sp.lo),hi=std::min(off+n,sp.hi);
+        if(hi>lo){if(kind==OwnerAccessKind::read)a->access.kv_read_bytes+=hi-lo;else a->access.kv_write_bytes+=hi-lo;}
+    }
+}
 MTL::CommandBuffer* open_cb(StreamImpl* s) {
     if (!s->cb) {
         s->cb = s->q->commandBufferWithUnretainedReferences();
@@ -212,6 +242,8 @@ Error encode_copy(StreamImpl* s, void* dst, const void* src, size_t n) {
     const Alloc* as = find(src, &os);
     check_purged(ad, "copy");
     check_purged(as, "copy");
+    owner_access_event(dst,n,OwnerAccessKind::write);
+    owner_access_event(src,n,OwnerAccessKind::read);
     if (ad && as) {   // buffer to buffer: a blit, in stream order
         end_encoder(s);
         MTL::BlitCommandEncoder* b = open_cb(s)->blitCommandEncoder();
@@ -235,6 +267,7 @@ Error encode_fill(StreamImpl* s, void* p, int value, size_t n) {
     const Alloc* a = find(p, &off);
     if (!a) return fail(kErrorInvalidValue);
     check_purged(a, "fill");
+    owner_access_event(p,n,OwnerAccessKind::write);
     end_encoder(s);
     MTL::BlitCommandEncoder* b = open_cb(s)->blitCommandEncoder();
     b->fillBuffer(a->buf, NS::Range::Make(off, n), (uint8_t) value);
@@ -244,6 +277,7 @@ Error encode_fill(StreamImpl* s, void* p, int value, size_t n) {
 }
 
 Error encode_dispatch(StreamImpl* s, const Op& o) {
+    if(owner_trace_enabled()){auto& r=rt();std::lock_guard<std::mutex> lk(r.mu);++r.raw_dispatches;}
     MTL::ComputeCommandEncoder* e = encoder(s);
     e->setComputePipelineState(o.pipe);
     if (o.big_args.empty()) e->setBytes(o.args, o.arg_bytes, 0);
@@ -351,7 +385,38 @@ OwnerTotals allocation_owner_totals(AllocationRole role,int slot) {
     }
     return totals;
 }
+bool register_owner_kv_span(const void* p,size_t n) {
+    if(!owner_trace_enabled())return true;
+    Runtime& r=rt();std::lock_guard<std::mutex> lk(r.mu);
+    size_t off=0;auto* a=trace_find_locked(r,p,off);
+    if(!a || !a->owner_id || !n || n>a->bytes-off){++r.rejected_span_regs;return false;}
+    // Only tag the generic main and batch sessions. Draft/unknown must not be
+    // assigned to them or counted as evidence about their unused K/V.
+    if(a->owner.role!=AllocationRole::session_main && a->owner.role!=AllocationRole::session_slot)return true;
+    for(auto sp:a->kv_spans){if(sp.lo==off&&sp.hi==off+n)return true;
+        if(off<sp.hi&&off+n>sp.lo){++r.rejected_span_regs;return false;}}
+    a->kv_spans.push_back({off,off+n});++a->access.kv_spans;a->access.kv_bytes+=n;return true;
+}
+static void add_access(OwnerAccessTotals& t,const OwnerAccessTotals& a){
+    t.kv_spans+=a.kv_spans;t.kv_bytes+=a.kv_bytes;t.kv_read_bytes+=a.kv_read_bytes;t.kv_write_bytes+=a.kv_write_bytes;
+    t.kv_host_views+=a.kv_host_views;t.root_read_bytes+=a.root_read_bytes;t.root_write_bytes+=a.root_write_bytes;
+}
+OwnerAccessTotals allocation_owner_access(AllocationRole role,int slot) {
+    OwnerAccessTotals out;if(!owner_trace_enabled())return out;
+    Runtime& r=rt();std::lock_guard<std::mutex> lk(r.mu);
+    for(auto& p:r.by_gpu){auto& a=p.second;if(a.owner.role==role&&(slot==-1||slot==a.owner.slot))add_access(out,a.access);}return out;
+}
+void owner_access_snapshot(const char* reason) {
+    if(!owner_trace_enabled())return;
+    Runtime& r=rt();std::lock_guard<std::mutex> lk(r.mu);
+    std::map<std::pair<unsigned,int>,OwnerAccessTotals> totals;
+    for(auto& p:r.by_gpu){auto& a=p.second;add_access(totals[{(unsigned)a.owner.role,a.owner.slot}],a.access);}
+    for(auto& p:totals){auto& a=p.second;std::fprintf(stderr,"strata generic access: reason=%s role=%u slot=%d kv_spans=%llu kv_bytes=%llu kv_read=%llu kv_write=%llu host_views=%llu root_read=%llu root_write=%llu\n",
+        reason,p.first.first,p.first.second,(unsigned long long)a.kv_spans,(unsigned long long)a.kv_bytes,(unsigned long long)a.kv_read_bytes,(unsigned long long)a.kv_write_bytes,(unsigned long long)a.kv_host_views,(unsigned long long)a.root_read_bytes,(unsigned long long)a.root_write_bytes);}
+    std::fprintf(stderr,"strata generic access: reason=%s unresolved_raw_dispatches=%llu rejected_span_regs=%llu\n",reason,(unsigned long long)r.raw_dispatches,(unsigned long long)r.rejected_span_regs);
+}
 void* host_view(const void* p) {
+    owner_access_event(p,0,OwnerAccessKind::host_view);
     size_t off = 0;
     const Alloc* a = find(p, &off);
     return a ? a->cpu + off : nullptr;
@@ -449,12 +514,14 @@ Error host_register(void* p, size_t bytes, unsigned) {
     MTL::Buffer* b = r.dev->newBuffer(p, n, MTL::ResourceStorageModeShared | MTL::ResourceHazardTrackingModeUntracked, nullptr);
     if (!b) return fail(kErrorMemoryAllocation);
     Alloc a{b, b->gpuAddress(), (uint8_t*) b->contents(), n, true};
+    if(owner_trace_enabled()){a.owner=current_owner;a.owner_id=++owner_seq;}
     alloc_log("host register", n);
     std::lock_guard<std::mutex> lk(r.mu);
     r.by_gpu[a.gpu] = a;
     r.by_cpu[(uintptr_t) a.cpu] = a.gpu;
     r.rs->addAllocation(b);
     r.rs->commit();
+    owner_event("host_register_alias",a,r);
     return kSuccess;
 }
 Error host_unregister(void* p) { return free_alloc(p); }

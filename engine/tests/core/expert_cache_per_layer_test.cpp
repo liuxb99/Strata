@@ -23,6 +23,15 @@ int main() {
             std::fprintf(stderr, "open: %s\n", err.c_str());
             return 1;
         }
+#if defined(STRATA_GPU_METAL)
+        if(strata::gpu::owner_trace_enabled()) {
+            auto t=strata::gpu::allocation_owner_totals(strata::gpu::AllocationRole::expert_cache);
+            auto a=strata::gpu::allocation_owner_access(strata::gpu::AllocationRole::expert_cache);
+            if(t.roots!=1||t.logical_bytes!=6*1024||a.root_write_bytes!=6*1024||a.root_read_bytes!=0) {
+                std::fprintf(stderr,"expert cache initialization owner trace mismatch\n");return 1;}
+            strata::gpu::owner_access_snapshot("expert_cache_init");
+        }
+#endif
         cache.set_per_layer_admission(true);
         for (int64_t layer = 0; layer < 3; ++layer) {
             int64_t lo = 0, hi = 0;
@@ -38,6 +47,11 @@ int main() {
                 }
             }
         }
+#if defined(STRATA_GPU_METAL)
+        cache.close();
+        if(strata::gpu::owner_trace_enabled() &&
+           strata::gpu::allocation_owner_totals(strata::gpu::AllocationRole::expert_cache).roots!=0)return 1;
+#endif
     }
     std::puts("expert cache per-layer admission: uniform and sized caches passed");
     return 0;
