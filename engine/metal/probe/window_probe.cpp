@@ -17,6 +17,9 @@
 #include "strata/core/conversation_snapshot.hpp"
 #include "strata/kernels/ngram.hpp"
 #include <cuda_runtime.h>
+#include "../src/mtl_rt.h"
+#include <array>
+#include <cstring>
 
 #include <chrono>
 #include <fstream>
@@ -87,9 +90,80 @@ static int external_kv_guard_probe(const std::string& mode) {
     return 0;
 }
 
+// Real bounded Metal shared buffers with distinct cell-major byte patterns.
+// Exercise the existing snapshot API, not a mock of its transfer functions.
+static int external_kv_checkpoint_probe() {
+    using namespace strata::core;
+    const ModelGeometry& g=kCompiledGeometry;
+    const auto sh=qsa_shapes(g);
+    constexpr int64_t cells=96,captured=13,prefix=7;
+    const size_t data=cells*sh.n_head_kv*sh.head_dim;
+    const size_t scale=cells*sh.n_head_kv*(sh.head_dim/64)*2;
+    const size_t pooled=(cells/sh.idx_block+2)*sh.idx_dim*4;
+    const size_t tail=(sh.idx_block-1)*sh.idx_dim*4, dead=sh.idx_dim*4;
+    auto align=[](size_t n){return (n+255)&~size_t(255);};
+    const size_t rootbytes=2*align(data)+2*align(scale)+align(pooled)+align(tail)+align(dead);
+    mtl::Context native;
+    std::array<mtl::Buffer,2> roots={native.alloc(rootbytes),native.alloc(rootbytes)};
+    auto owner=std::make_shared<const uint8_t>(0);
+    std::array<QsaState,2> states{};
+    std::array<NativeKvBinding,2> views{};
+    std::string err;
+    for(size_t i=0;i<roots.size();++i){
+        size_t off=0;
+        auto take=[&](size_t n){NativeKvSpan x{static_cast<uint8_t*>(roots[i].ptr)+off,n};off+=align(n);return x;};
+        views[i]={take(data),take(data),take(scale),take(scale),take(pooled),take(tail),take(dead),cells};
+        auto& q=states[i]; q.kv_backing=QsaKvBacking::PendingExternal;q.max_cells=cells;
+        q.n_pages=q.n_slots=cells/sh.page_size;
+        if(!qsa_bind_native_kv(q,g,views[i],owner,err)){std::fprintf(stderr,"%s\n",err.c_str());return 51;}
+    }
+    auto parts=[](const NativeKvBinding& b){return std::array<NativeKvSpan,5>{b.k,b.v,b.k_scale,b.v_scale,b.pooled};};
+    const auto src=parts(views[0]),dst=parts(views[1]);
+    const auto rounded=[&](int64_t n){return ((n+sh.page_size-1)/sh.page_size)*sh.page_size;};
+    auto extent=[&](int64_t n){return std::array<size_t,5>{
+        data/cells*rounded(n),data/cells*rounded(n),scale/cells*rounded(n),scale/cells*rounded(n),
+        static_cast<size_t>(n/sh.idx_block+1)*sh.idx_dim*4};};
+    for(size_t i=0;i<src.size();++i){
+        for(size_t j=0;j<src[i].bytes;++j)static_cast<uint8_t*>(src[i].data)[j]=(uint8_t)((j*17+j/257+i*41)%231);
+        std::memset(dst[i].data,0xea,dst[i].bytes);
+    }
+    const auto check=[&](int64_t n){
+        auto len=extent(n);
+        for(size_t i=0;i<src.size();++i){
+            if(std::memcmp(src[i].data,dst[i].data,len[i])!=0)return false;
+            const auto* p=static_cast<const uint8_t*>(dst[i].data);
+            for(size_t j=len[i];j<dst[i].bytes;++j)if(p[j]!=0xea)return false;
+        }
+        return true;
+    };
+    auto reset=[&](){for(auto& x:dst)std::memset(x.data,0xea,x.bytes);};
+    ConversationKv image;
+    if(!conversation_kv_save(image,states[0],g,captured,true,err)||
+       !conversation_kv_restore(image,states[1],g,captured,true,err)||!check(captured)){
+        std::fprintf(stderr,"save/restore: %s\n",err.c_str());return 52;
+    }
+    reset();
+    if(!conversation_kv_restore_prefix(image,states[1],g,captured,prefix,true,err)||!check(prefix)){
+        std::fprintf(stderr,"prefix: %s\n",err.c_str());return 53;
+    }
+    reset();
+    if(!conversation_kv_copy(states[0],states[1],g,captured,true,err,false)||!check(captured)){
+        std::fprintf(stderr,"copy: %s\n",err.c_str());return 54;
+    }
+    reset();owner.reset();err.clear();
+    if(conversation_kv_restore(image,states[1],g,captured,true,err)||err.find("unbound or expired")==std::string::npos)
+        return 55;
+    for(const auto& x:dst)for(size_t j=0;j<x.bytes;++j)if(static_cast<const uint8_t*>(x.data)[j]!=0xea)return 56;
+    for(auto& b:roots)native.free(b);
+    const auto snap=native.owner_snapshot("external_checkpoint_probe_free");
+    if(snap.handles!=0)return 57;
+    std::printf("PASS real native shared-buffer checkpoint: save/restore 13 tokens, prefix 7 tokens, direct copy, untouched tails, expired owner zero writes, freed all roots; each root %zu B; no model/decode/attention\n",rootbytes);
+    return 0;
+}
 int main(int argc, char** argv) {
     if (argc > 1) {
         std::string mode(argv[1]);
+        if (mode=="--external-kv-checkpoint") return external_kv_checkpoint_probe();
         if (mode=="--external-kv-guard" || mode=="--external-kv-attn-deny" ||
             mode=="--external-kv-zero-deny") return external_kv_guard_probe(mode);
     }
