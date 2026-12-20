@@ -52,9 +52,18 @@ int main() {
     CHECK(gpu::stream_create(&s, gpu::kStreamNonBlocking) == gpu::kSuccess, "stream");
     CHECK(gpu::stream_create(&s2, gpu::kStreamNonBlocking) == gpu::kSuccess, "stream 2");
     float *dx = nullptr, *dy = nullptr, *ds = nullptr, *hx = nullptr;
-    CHECK(gpu::malloc_device((void**) &dx, N * 4) == gpu::kSuccess, "malloc x");
-    CHECK(gpu::malloc_device((void**) &dy, N * 4) == gpu::kSuccess, "malloc y");
-    CHECK(gpu::malloc_device((void**) &ds, 4) == gpu::kSuccess, "malloc s");
+    { gpu::ScopedAllocationOwner o(gpu::AllocationRole::session_main);
+      CHECK(gpu::malloc_device((void**) &dx, N * 4) == gpu::kSuccess, "malloc x"); }
+    { gpu::ScopedAllocationOwner o(gpu::AllocationRole::session_slot,2);
+      CHECK(gpu::malloc_device((void**) &dy, N * 4) == gpu::kSuccess, "malloc y"); }
+    { gpu::ScopedAllocationOwner o(gpu::AllocationRole::expert_cache);
+      CHECK(gpu::malloc_device((void**) &ds, 4) == gpu::kSuccess, "malloc s"); }
+    if(gpu::owner_trace_enabled()) {
+      auto a=gpu::allocation_owner_totals(gpu::AllocationRole::session_main);
+      auto b=gpu::allocation_owner_totals(gpu::AllocationRole::session_slot,2);
+      auto c=gpu::allocation_owner_totals(gpu::AllocationRole::expert_cache);
+      CHECK(a.roots==1 && a.logical_bytes==N*4 && b.roots==1 && b.logical_bytes==N*4 && c.roots==1 && c.logical_bytes==4,"owner allocation accounting");
+    }
     CHECK(gpu::host_alloc((void**) &hx, N * 4, gpu::kHostAllocMapped) == gpu::kSuccess, "host_alloc");
     CHECK(gpu::host_view(dx) != nullptr && gpu::host_view(dx) != (void*) dx, "a device pointer is a GPU address, not the CPU view");
 
@@ -137,7 +146,7 @@ int main() {
     }
 
     // ---- 4. replay cost of a 1,000-dispatch window
-    {
+    if(!gpu::owner_trace_enabled()) {
         strata::core::CapturedGraph g;
         Axpy w{(uint64_t) dx, (uint64_t) dy, 0.0f, 256};
         g.begin(s, err);
@@ -155,6 +164,12 @@ int main() {
     std::printf("stats: %llu dispatches, %llu command buffers, %llu blits, %llu host syncs\n", (unsigned long long) st.dispatches,
                 (unsigned long long) st.command_buffers, (unsigned long long) st.blits, (unsigned long long) st.host_syncs);
     gpu::free_device(dx); gpu::free_device(dy); gpu::free_device(ds); gpu::free_host(hx);
+    if(gpu::owner_trace_enabled()) {
+      for(auto role:{gpu::AllocationRole::session_main,gpu::AllocationRole::session_slot,gpu::AllocationRole::expert_cache,gpu::AllocationRole::unknown}) {
+        auto a=gpu::allocation_owner_totals(role);
+        CHECK(a.roots==0 && a.logical_bytes==0,"owner removal role=%u",(unsigned)role);
+      }
+    }
     gpu::event_destroy(ev);
     gpu::stream_destroy(s); gpu::stream_destroy(s2);
     std::printf(g_fail ? "RESULT: %d FAILED\n" : "RESULT: all passed\n", g_fail);
