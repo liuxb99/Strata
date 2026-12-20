@@ -152,6 +152,14 @@ public:
     Pipeline pipeline_uncached(int lib, const std::string& fn, const Constants& c);
     size_t zc_count() const;
     uint64_t allocated() const { return allocated_; }   // bytes of alloc() + wrap() buffers so far
+    // Research-only ownership tags. Only tag a root allocation, never a SeqSet view.
+    // The interval union is CPU virtual bytes, not actual physical/resident pages.
+    enum class OwnerRole : unsigned { unknown, model, window_scratch, native_state, mtp_weights, mtp_state,
+                                      mtp_scratch, prompt_scratch, prompt_arena_alias, stream_arena, stream_map, sampler };
+    struct OwnerSnapshot { uint64_t handles=0, handle_bytes=0, virtual_union_bytes=0, device_allocated_bytes=0; };
+    void mark_owner(const Buffer& root, OwnerRole role);
+    OwnerSnapshot owner_snapshot(const char* reason) const;
+
 
     // Pins this context to safe math: STRATA_METAL_MATH=fast then ends the process instead of silently changing the
     // reduction order, and so does any of the switches deterministic_env_violation() names.  Off by default.  hy4-flash

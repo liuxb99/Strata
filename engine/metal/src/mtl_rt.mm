@@ -9,6 +9,8 @@
 #include <sys/sysctl.h>
 #include <time.h>
 
+#include <algorithm>
+#include <map>
 #include <atomic>
 #include <chrono>
 #include <cctype>
@@ -59,6 +61,18 @@ struct Context::Impl {
     std::thread ka;
     std::mutex all_mu;
     NSMutableArray<id<MTLBuffer>>* all = [NSMutableArray new];
+    struct Owner { uint64_t id; Context::OwnerRole role; };
+    std::map<void*,Owner> owners; // no retain
+    uint64_t owner_seq=0;
+    static bool trace_owners() {
+        static const bool on=[] { const char* s=std::getenv("STRATA_METAL_OWNER_TRACE");return s&&std::string(s)=="1"; }();
+        return on;
+    }
+    void owner_event(const char* action,const Owner& owner,uint64_t bytes) {
+        std::fprintf(stderr,"strata native ownertrace: action=%s id=%llu role=%u bytes=%llu\n",
+          action,(unsigned long long)owner.id,(unsigned)owner.role,(unsigned long long)bytes);
+    }
+
     id residency_set = nil;   // id<MTLResidencySet> when enable_residency_set() is opted in (macOS 15+)
     bool residency_dirty = false;
     static double up_s() { return (double) clock_gettime_nsec_np(CLOCK_UPTIME_RAW) * 1e-9; }
@@ -67,6 +81,10 @@ struct Context::Impl {
         if (b == nil) return;
         std::lock_guard<std::mutex> lk(all_mu);
         [all addObject:b];
+        if(trace_owners()) {
+            auto [it,fresh]=owners.emplace((__bridge void*)b,Owner{++owner_seq,Context::OwnerRole::unknown});
+            if(fresh)owner_event("track",it->second,[b length]);
+        }
         if (@available(macOS 15.0, *)) {
             if (residency_set != nil) {
                 [(id<MTLResidencySet>)residency_set addAllocation:b];
@@ -77,6 +95,10 @@ struct Context::Impl {
     void untrack(id<MTLBuffer> b) {
         if (b == nil) return;
         std::lock_guard<std::mutex> lk(all_mu);
+        if(trace_owners()) {
+            auto it=owners.find((__bridge void*)b);
+            if(it!=owners.end()){owner_event("untrack",it->second,[b length]);owners.erase(it);}
+        }
         [all removeObjectIdenticalTo:b];
         if (@available(macOS 15.0, *)) {
             if (residency_set != nil) {
@@ -160,6 +182,45 @@ static inline id<MTLBuffer> BO(const Buffer& b, size_t off, size_t& o) {
     const size_t k = std::min(off / b.stride, b.chunks->size() - 1);
     o = off - k * b.stride;
     return (__bridge id<MTLBuffer>)(*b.chunks)[k];
+}
+void Context::mark_owner(const Buffer& b,OwnerRole role) {
+    if(!Impl::trace_owners() || b.bias) return;
+    @autoreleasepool {
+        std::lock_guard<std::mutex> lk(impl_->all_mu);
+        auto mark=[&](void* h) {
+            auto it=impl_->owners.find(h);
+            if(it==impl_->owners.end()) return;
+            it->second.role=role;
+            id<MTLBuffer> x=(__bridge id<MTLBuffer>)h;
+            impl_->owner_event("role",it->second,[x length]);
+        };
+        if(b.chunks) for(void* h:*b.chunks) mark(h); else if(b.handle) mark(b.handle);
+    }
+}
+Context::OwnerSnapshot Context::owner_snapshot(const char* reason) const {
+    OwnerSnapshot out;
+    if(!Impl::trace_owners()) return out;
+    @autoreleasepool {
+        std::map<unsigned,std::pair<uint64_t,uint64_t>> roles;
+        std::vector<std::pair<uintptr_t,uintptr_t>> intervals;
+        std::lock_guard<std::mutex> lk(impl_->all_mu);
+        out.device_allocated_bytes=[impl_->dev currentAllocatedSize];
+        for(id<MTLBuffer> b in impl_->all) {
+            const auto len=(uint64_t)[b length];
+            auto it=impl_->owners.find((__bridge void*)b);
+            unsigned role=it==impl_->owners.end()?0:(unsigned)it->second.role;
+            ++out.handles;out.handle_bytes+=len;
+            ++roles[role].first;roles[role].second+=len;
+            auto lo=(uintptr_t)[b contents];
+            if(lo&&len&&len<=UINTPTR_MAX-lo)intervals.emplace_back(lo,lo+len);
+        }
+        std::sort(intervals.begin(),intervals.end());
+        uintptr_t end=0;
+        for(auto r:intervals)if(r.second>end){out.virtual_union_bytes+=r.second-std::max(r.first,end);end=r.second;}
+        for(const auto& p:roles)std::fprintf(stderr,"strata native ownertrace: snapshot=%s role=%u handles=%llu handle_bytes=%llu\n",reason,p.first,(unsigned long long)p.second.first,(unsigned long long)p.second.second);
+        std::fprintf(stderr,"strata native ownertrace: snapshot=%s handles=%llu sum_handle_bytes=%llu cpu_virtual_union=%llu device_allocated=%llu\n",reason,(unsigned long long)out.handles,(unsigned long long)out.handle_bytes,(unsigned long long)out.virtual_union_bytes,(unsigned long long)out.device_allocated_bytes);
+        return out;
+    }
 }
 static inline id<MTLComputePipelineState> P(const Pipeline* p) { return (__bridge id<MTLComputePipelineState>)p->handle; }
 static std::string g_device_name = "unknown GPU";
