@@ -33,6 +33,7 @@
 namespace strata::metal_engine {
 void set_model_shard(const char* shard1);
 void* window_create();
+void window_destroy(void* w);
 bool window_init(void* w, const strata::core::ModelGeometry& g, strata::core::SessionState& ss, int max_t, int64_t max_cells, int64_t* n_vocab, std::string& err);
 bool window_run(void* w, int T, const int32_t* tokens, int64_t pos0, bool head, int32_t* out, std::string& err);
 bool window_commit(void* w, int n_keep, std::string& err);
@@ -128,6 +129,41 @@ static int external_kv_guard_probe(const std::string& mode) {
         if(!session_capture(wt,g,s,nullptr,gr,err) ||
            !session_capture_token(wt,g,s,nullptr,nullptr,0,tg,err))return 50;
     }
+    // Exercise the real Window admission wrapper with a fresh, unallocated
+    // Window. No file/model is set; valid metadata stops at that later gate.
+    std::vector<QsaState> whole((size_t)g.n_qsa_layers());
+    SessionState candidate{};
+    candidate.max_cells=262144;candidate.qsa_alloc=g.n_qsa_layers();
+    candidate.qsa_states=whole.data();
+    for(auto& st:whole){st.kv_backing=QsaKvBacking::PendingExternal;st.max_cells=candidate.max_cells;}
+    void* win=strata::metal_engine::window_create();
+    int gate_tests=0;
+    auto reject=[&](const char* why,int64_t cells){
+        err.clear();
+        if(strata::metal_engine::window_init(win,g,candidate,1,cells,&vocab,err) ||
+           err.find(why)==std::string::npos)return false;
+        ++gate_tests;return true;
+    };
+    bool ok=reject("logical capacity",candidate.max_cells-1);
+    whole[0].kv_backing=QsaKvBacking::ArenaOwned;
+    ok=ok&&reject("homogeneous pending",candidate.max_cells);
+    whole[0].kv_backing=QsaKvBacking::PendingExternal;
+    whole.back().kv_backing=QsaKvBacking::CheckedNativeBorrowed;
+    ok=ok&&reject("homogeneous pending",candidate.max_cells);
+    whole.back().kv_backing=QsaKvBacking::PendingExternal;
+    whole.back().max_cells=123;
+    ok=ok&&reject("homogeneous pending",candidate.max_cells);
+    whole.back().max_cells=candidate.max_cells;
+    --candidate.qsa_alloc;
+    ok=ok&&reject("layer count mismatch",candidate.max_cells);
+    ++candidate.qsa_alloc;
+    whole.back().k_q=reinterpret_cast<int8_t*>(uintptr_t(1));
+    ok=ok&&reject("homogeneous pending",candidate.max_cells);
+    whole.back().k_q=nullptr;
+    ok=ok&&reject("model shard is not set",candidate.max_cells);
+    strata::metal_engine::window_destroy(win);
+    if(!ok||gate_tests!=7)return 60;
+    std::printf("PASS Window preflight: %d exact outcomes, no model or Metal allocation\n",gate_tests);
     std::printf("PASS generic session graph entry guards: %d refusals, no submissions or token-path progress\n",tested);
     std::printf("PASS external KV guard: native byte-copy lease, generic paged compute/cross-layout copy refusal, stale Window refusal, pending/expired snapshot refusal; no model or GPU\n");
     return 0;
