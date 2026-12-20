@@ -42,6 +42,7 @@
 
 #include <cstdio>
 #include <functional>
+#include <memory>
 
 #include "strata/core/vmm.hpp"
 #include <cstdlib>
@@ -209,9 +210,12 @@ bool layer_shared_early();
 /// fault.
 // Explicit owner for generic K/V. PendingExternal is only a research layout:
 // no K/V backing is allocated, and it must not reach an attention/fallback consumer.
-enum class QsaKvBacking : uint8_t { ArenaOwned, PendingExternal, NativeBorrowed };
+enum class QsaKvBacking : uint8_t { ArenaOwned, PendingExternal, NativeBorrowed, CheckedNativeBorrowed };
 struct QsaState {
     QsaKvBacking kv_backing = QsaKvBacking::ArenaOwned;
+    // Only the explicit research layout uses this non-owning lifetime marker.
+    // The actual native Window must serialize its destruction with in-flight work.
+    std::weak_ptr<const void> kv_owner;
     uint16_t* k_pool = nullptr;      ///< [page][kv_head][page_size][head_dim] fp16 (null in INT8 mode)
     uint16_t* v_pool = nullptr;
     /// Plan v0.3 P7: INT8 KV (qsa_set_kv_int8). Codes [page][kv_head][page_size][head_dim], one FP16 scale per 64.
@@ -339,6 +343,21 @@ inline int qsa_kv_format(const QsaState& st) {
 uint64_t qsa_state_init(const ModelGeometry& g, int64_t max_cells, void* base, QsaState& st,
                         const QsaState* share_rope = nullptr, int64_t ring_cells = 0,
                         QsaKvBacking backing = QsaKvBacking::ArenaOwned);
+/// Checked binding for the opt-in metadata-only layout. Each view is a byte range of
+/// the already-owned native INT8 Window storage, not a new allocation.
+struct NativeKvSpan { void* data = nullptr; size_t bytes = 0; };
+struct NativeKvBinding {
+    NativeKvSpan k, v, k_scale, v_scale, pooled, tail, dead;
+    int64_t cells = 0;
+};
+bool qsa_validate_native_kv(const QsaState&, const ModelGeometry&, const NativeKvBinding&,
+                            const std::shared_ptr<const void>& owner, std::string& error);
+bool qsa_bind_native_kv(QsaState&, const ModelGeometry&, const NativeKvBinding&,
+                        const std::shared_ptr<const void>& owner, std::string& error);
+inline bool qsa_kv_accessible(const QsaState& s) {
+    return s.kv_backing != QsaKvBacking::PendingExternal &&
+           (s.kv_backing != QsaKvBacking::CheckedNativeBorrowed || !s.kv_owner.expired());
+}
 /// KV streaming: the pools a reader sees (the VRAM slots) and, when streamed, make the selection's blocks resident.
 strata::kernels::QsaAttnPools qsa_attn_pools(const QsaState& st);
 void qsa_kv_resolve(const QsaState& st, const ModelGeometry& g, const int32_t* ids, const int32_t* steps, int64_t n_q,

@@ -1062,9 +1062,58 @@ void qsa_state_zero(const QsaState& st, const ModelGeometry& g, void* stream) {
     cudaMemsetAsync(st.idx_pooled, 0, (size_t) st.idx_pooled_rows * s.idx_dim * 4, cs);
 }
 
+bool qsa_validate_native_kv(const QsaState& st, const ModelGeometry& g, const NativeKvBinding& b,
+                            const std::shared_ptr<const void>& owner, std::string& error) {
+    const auto fail=[&](const char* why){error=why;return false;};
+    if(st.kv_backing!=QsaKvBacking::PendingExternal || !owner || b.cells!=st.max_cells ||
+       b.cells<=0 || st.kv_mode!=0 || st.kv_elastic>=0)
+        return fail("QSA: native binding state or owner mismatch");
+    const auto s=qsa_shapes(g);
+    if(s.page_size<=0 || b.cells%s.page_size || s.n_head_kv<=0 || s.head_dim<=0 ||
+       s.head_dim%strata::kernels::KV_Q8_GROUP || s.idx_block<=0 || s.idx_dim<=0)
+        return fail("QSA: native binding geometry mismatch");
+    uint64_t rows,data,scales,pooled,tail,dead;
+    if(__builtin_mul_overflow((uint64_t)b.cells,(uint64_t)s.n_head_kv,&rows) ||
+       __builtin_mul_overflow(rows,(uint64_t)s.head_dim,&data) ||
+       __builtin_mul_overflow(rows,(uint64_t)(s.head_dim/strata::kernels::KV_Q8_GROUP)*sizeof(uint16_t),&scales) ||
+       __builtin_mul_overflow((uint64_t)(b.cells/s.idx_block)+2,(uint64_t)s.idx_dim*sizeof(float),&pooled) ||
+       __builtin_mul_overflow((uint64_t)(s.idx_block-1),(uint64_t)s.idx_dim*sizeof(float),&tail) ||
+       __builtin_mul_overflow((uint64_t)s.idx_dim,(uint64_t)sizeof(float),&dead))
+        return fail("QSA: native binding byte count overflow");
+    const NativeKvSpan spans[]={b.k,b.v,b.k_scale,b.v_scale,b.pooled,b.tail,b.dead};
+    const uint64_t needs[]={data,data,scales,scales,pooled,tail,dead};
+    const size_t align[]={1,1,2,2,4,4,4};
+    for(size_t i=0;i<7;i++){
+        const uintptr_t p=(uintptr_t)spans[i].data;
+        if(!p || spans[i].bytes<needs[i] || p%align[i] ||
+           spans[i].bytes>UINTPTR_MAX-p) return fail("QSA: native binding range too short or invalid");
+        for(size_t j=0;j<i;j++){
+            const uintptr_t q=(uintptr_t)spans[j].data;
+            if(p<q+spans[j].bytes && q<p+spans[i].bytes) return fail("QSA: native binding ranges overlap");
+        }
+    }
+    return true;
+}
+bool qsa_bind_native_kv(QsaState& st, const ModelGeometry& g, const NativeKvBinding& b,
+                        const std::shared_ptr<const void>& owner, std::string& error) {
+    if(!qsa_validate_native_kv(st,g,b,owner,error)) return false;
+    const auto s=qsa_shapes(g);
+    st.k_q=(int8_t*)b.k.data;st.v_q=(int8_t*)b.v.data;
+    st.k_scale=(uint16_t*)b.k_scale.data;st.v_scale=(uint16_t*)b.v_scale.data;
+    st.k_pool=st.v_pool=nullptr;
+    st.kv_int8=true;st.kv_q4=st.kv_hybrid=st.kv_rot=false;
+    st.idx_pooled=(float*)b.pooled.data;
+    // Keep the original allocation metadata unchanged: a borrowed view must never be
+    // reclaimed by snapshot's VM swap path. The existing guard rejects that mismatch.
+    st.idx_pooled_rows=b.pooled.bytes/(s.idx_dim*sizeof(float));
+    st.idx_tail=(float*)b.tail.data;st.idx_dead=(float*)b.dead.data;
+    st.kv_owner=owner;st.kv_backing=QsaKvBacking::CheckedNativeBorrowed;
+    return true;
+}
+
 strata::kernels::QsaAttnPools qsa_attn_pools(const QsaState& st) {
-    if (st.kv_backing == QsaKvBacking::PendingExternal) {
-        std::fprintf(stderr,"QSA: unbound external K/V cannot enter an attention consumer\n");
+    if (!qsa_kv_accessible(st)) {
+        std::fprintf(stderr,"QSA: unbound or expired external K/V cannot enter an attention consumer\n");
         std::abort();
     }
     strata::kernels::QsaAttnPools pools;
