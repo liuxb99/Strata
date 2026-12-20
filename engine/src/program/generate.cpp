@@ -218,6 +218,7 @@ static bool g_nv8211_main = false;
 #if defined(STRATA_GPU_METAL)
 #include <mach/mach.h>
 #include <mach/mach_host.h>
+#include <sys/sysctl.h>
 namespace strata::metal_engine {
 void set_model_shard(const char* shard1);   // metal/src/engine/window.cpp
 void window_expert_usage_snapshot(const char* reason);
@@ -781,6 +782,7 @@ bool resident_stage_swaps(strata::core::FileExpertSource& src, const std::vector
 
 struct Options {
     bool research_native_kv = false; // isolated branch, explicit, fail-closed admission before allocation
+    bool research_single_replacement = false; // only after a separately verified exclusive unload
     std::string pack = "pack/full";
     std::vector<int64_t> tokens;      // the prompt, PRE-TOKENIZED
     int64_t max_new = 16;
@@ -4134,6 +4136,7 @@ int main(int argc, char** argv) {
         else if (a == "--cpu-oracle-q8-0") o.cpu_oracle_q8_0 = true;
         else if (a == "--native") o.native_preset = next("--native");
         else if (a == "--research-native-kv") o.research_native_kv = true;
+        else if (a == "--research-single-replacement") o.research_single_replacement = true;
         else if (a == "--native-head-gguf") o.native_head_gguf = next("--native-head-gguf");
         else if (a == "--embd-gguf") o.embd_gguf = next("--embd-gguf");
         else if (a == "--native-dense-gguf") o.native_dense_gguf.push_back(next("--native-dense-gguf"));
@@ -4521,6 +4524,10 @@ int main(int argc, char** argv) {
     // Conservative raw physical free floor, before model or GPU loading.
     // This is an admission floor, not a claim that 64 GiB guarantees the run:
     // the existing engine allocation/safety checks still apply. No override.
+    if(o.research_single_replacement && !o.research_native_kv) {
+        std::fprintf(stderr,"strata research: replacement admission requires native KV research mode\n");
+        return 2;
+    }
     if(o.research_native_kv) {
 #if defined(STRATA_GPU_METAL) && !defined(STRATA_WITH_LOOP)
         auto env_on=[](const char* key){const char* e=std::getenv(key);return e && *e && std::string(e)!="0";};
@@ -4543,14 +4550,47 @@ int main(int argc, char** argv) {
             host_statistics64(host,HOST_VM_INFO64,(host_info64_t)&vm,&count)==KERN_SUCCESS;
         mach_port_deallocate(mach_task_self(),host);
         const uint64_t rawfree=read?(uint64_t)vm.free_count*page:0;
-        constexpr uint64_t floor=64ull<<30;
-        if(!read || rawfree<floor){
-            std::fprintf(stderr,"strata research: BLOCKED physical free %.3f GiB < conservative 64 GiB floor; model/GPU not loaded\n",
+        constexpr uint64_t gib=1ull<<30;
+        constexpr uint64_t floor=64*gib;
+        if(o.research_single_replacement) {
+            // Same 128 GiB host, exclusive replacement only. The observed stock
+            // cold restart admitted with ~54 GiB raw free, pressure normal and
+            // ~1.12 GiB swap; file-backed pages subsequently fell ~28 GiB.
+            // Credit at most 24 GiB of this observed eviction, retaining 12 GiB
+            // of file-backed pages, and cap it again by inactive pages. This is
+            // a conditional admission estimate, NOT actual available RAM and
+            // NOT a proof that anonymous/inactive pages can be reclaimed.
+            // Require the operator/supervisor to confirm old service + GPU
+            // owner exited first and monitor pressure/swap throughout startup.
+            // The original 64 GiB isolated rule remains unchanged.
+            uint64_t total=0; size_t nt=sizeof(total);
+            int pressure=0; size_t np=sizeof(pressure);
+            xsw_usage swap{}; size_t ns=sizeof(swap);
+            const bool osread=sysctlbyname("hw.memsize",&total,&nt,nullptr,0)==0 &&
+                sysctlbyname("kern.memorystatus_vm_pressure_level",&pressure,&np,nullptr,0)==0 &&
+                sysctlbyname("vm.swapusage",&swap,&ns,nullptr,0)==0;
+            const uint64_t filebacked=read?(uint64_t)vm.external_page_count*page:0;
+            const uint64_t inactive=read?(uint64_t)vm.inactive_count*page:0;
+            const uint64_t credit=std::min<uint64_t>(24*gib,
+                std::min<uint64_t>(inactive,filebacked>12*gib?filebacked-12*gib:0));
+            // Use 66.2 GiB stock measured cold footprint + >8 GiB safety
+            // margin; do NOT subtract the theoretical KV/cache capacity delta.
+            const bool admitted=read && osread && total==128*gib && pressure==1 &&
+                swap.xsu_used<=2*gib && rawfree>=52*gib && rawfree+credit>=76*gib;
+            std::fprintf(stderr,"strata research: replacement admission %s raw=%.3f filebacked=%.3f inactive=%.3f bounded_credit=%.3f conditional_budget=%.3f GiB pressure=%d swap=%.3f GiB; not physical-free accounting\n",
+                admitted?"PASS":"BLOCKED",rawfree/(double)gib,filebacked/(double)gib,
+                inactive/(double)gib,credit/(double)gib,(rawfree+credit)/(double)gib,
+                pressure,swap.xsu_used/(double)gib);
+            if(!admitted) return 2;
+        } else {
+            if(!read || rawfree<floor){
+                std::fprintf(stderr,"strata research: BLOCKED physical free %.3f GiB < conservative 64 GiB floor; model/GPU not loaded\n",
+                             (double)rawfree/1073741824.0);
+                return 2;
+            }
+            std::fprintf(stderr,"strata research: raw physical free %.3f GiB passes floor; existing allocation guards remain active\n",
                          (double)rawfree/1073741824.0);
-            return 2;
         }
-        std::fprintf(stderr,"strata research: raw physical free %.3f GiB passes floor; existing allocation guards remain active\n",
-                     (double)rawfree/1073741824.0);
 #else
         std::fprintf(stderr,"strata research: native KV is Metal-only, no loop build\n");
         return 2;
