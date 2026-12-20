@@ -44,4 +44,14 @@ inline AutoCacheSlots auto_cache_slots(int64_t free_b, int64_t reserve_b, int64_
     return r;
 }
 
+// Sized native-pack slots may use the entire remaining room on discrete GPU auto
+// mode. Metal has deliberately capped the preceding automatic grant: its Window
+// uses its own expert storage. Keep that byte grant when walking the profile;
+// otherwise the sized-slot conversion silently recreates the duplicate cache.
+inline uint64_t sized_expert_cache_cap(uint64_t granted_bytes,uint64_t free_room,
+                                      bool automatic,bool preserve_auto_grant) {
+    return automatic && !preserve_auto_grant ? free_room
+        : (granted_bytes<free_room?granted_bytes:free_room);
+}
+
 }  // namespace strata::core

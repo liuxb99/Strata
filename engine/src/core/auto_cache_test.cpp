@@ -38,6 +38,20 @@ int main() {
     const int64_t edge_free = reserve_b + (kLateAllocMib * MiB) + min_slots * blob;
     check(auto_cache_slots(edge_free, reserve_b, blob, min_slots).late_priced, "exactly min_slots after the late allocation: priced");
     check(!auto_cache_slots(edge_free - 1, reserve_b, blob, min_slots).late_priced, "one byte less: the old sizing");
+    // 10240 profile pairs of 1.625 MiB (a representative measured uniform-shaped
+    // capacity); auto room can cover all of them, but Mac's explicit auto grant
+    // is 1500 largest slots. Native sized-slot packing must keep the grant.
+    constexpr uint64_t stride=1664ull*1024, granted=1500*stride, room=10240*stride;
+    check(sized_expert_cache_cap(granted,room,true,true)==granted,"Metal auto preserves its prior byte grant");
+    check(sized_expert_cache_cap(granted,room,true,false)==room,"non-Metal auto still uses all room");
+    check(sized_expert_cache_cap(granted,room,false,true)==granted,"explicit Metal grant unchanged");
+    check(sized_expert_cache_cap(granted,room,false,false)==granted,"explicit non-Metal grant unchanged");
+    check(sized_expert_cache_cap(granted,granted/2,true,true)==granted/2,"Metal always obeys the smaller actual room");
+    check(sized_expert_cache_cap(granted,0,true,true)==0,"no room is no cache");
+    check(sized_expert_cache_cap(0,room,true,true)==0,"zero grant cannot silently create a cache");
+    check(sized_expert_cache_cap(granted,room,true,true)/stride==1500,"uniform sized profile stops at its 1500-slot grant");
+    std::printf("Metal representative sized cache cap: %llu -> %llu bytes (capacity only)\n",
+        (unsigned long long)room,(unsigned long long)granted);
     std::printf("auto_cache_test: %d checks passed\n", checks);
     return 0;
 }
