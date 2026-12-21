@@ -2,6 +2,8 @@
 
 Status: candidate build and bounded fixtures passed; full-model acceptance BLOCKED by physical-memory admission. This is a runbook, not a benchmark result.
 
+Update: an explicitly authorized single-model replacement later passed startup and preliminary functionality. See [R21 preliminary device acceptance](METAL-MEMORY-R21-PRELIMINARY.md) for measured results and remaining gates. The isolated causal arms below have not been completed.
+
 ## Build identities and causal arms
 
 Use the same model, tokenizer, native pack, quantization, native Window INT8 KV, four 262144-token slots, spec=3, MTP, prefill=4096, profile, and sampled workload. Freeze the actual config and file hashes before any arm. Record binary hash and source revision separately: a version label is not a binary identity.
