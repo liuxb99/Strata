@@ -8037,7 +8037,12 @@ def make_handler(svc: Service):
                     return
                 if self._authorized():
                     # the last 12 requests; `?requests=all` every one kept (the Monitor's "Show all", issue #35)
-                    self._json(200, svc.metrics(all_requests="requests=all" in self.path))
+                    snapshot = svc.metrics(all_requests="requests=all" in self.path)
+                    if (sys.platform == "darwin" and
+                            parse_qs(urlsplit(self.path).query).get("memory_ledger") == ["1"]):
+                        from serve.server_parts.mac_memory_ledger import mac_memory_ledger
+                        snapshot["memoryLedger"] = mac_memory_ledger()
+                    self._json(200, snapshot)
                 return
             if path == "/v1/telemetry":
                 if self._authorized_telemetry():
