@@ -49,6 +49,22 @@ int main() {
           "HY4 runtime: unknown footprint fails closed", 0);
     check(!coexistence_fill_allowed(128.0 * (1ull << 30), 35.7 * (1ull << 30), -1),
           "HY4 runtime: invalid fill step fails closed", -1);
+    const double phys128 = 128.0 * (1ull << 30);
+    check(coexistence_resident_headroom(phys128, 35.7 * (1ull << 30),
+          45.9 * (1ull << 30), 1.0 * kGB) > 0,
+          "Resident diagnostic: mapped RSS dominates anonymous footprint", 0);
+    check(coexistence_resident_headroom(phys128, 35.7 * (1ull << 30),
+          70.0 * (1ull << 30), 1.0 * kGB) < 0,
+          "Resident diagnostic: large mapped RSS denies extra allocation", 0);
+    check(coexistence_resident_headroom(phys128, 0,
+          45.9 * (1ull << 30), 1.0 * kGB) < 0,
+          "Resident diagnostic: unknown footprint fails closed", 0);
+    check(coexistence_resident_headroom(phys128, 35.7 * (1ull << 30),
+          0, 1.0 * kGB) < 0,
+          "Resident diagnostic: unknown RSS fails closed", 0);
+    check(coexistence_resident_headroom(phys128, 35.7 * (1ull << 30),
+          45.9 * (1ull << 30), 1.0 * kGB, 0.40) < 0,
+          "Resident diagnostic: unsafe leave share fails closed", 0);
     // Explicit manual arena overrides remain a documented bypass of planning;
     // never report such a configuration as verified coexistence.
     coexist.arena_gb = 70;

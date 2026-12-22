@@ -49,3 +49,8 @@ This document is cross-project read-only evidence mirrored from `liuxb99/h3-spee
 - Four concurrent short live chat requests completed HTTP 200 with correct SLOT1–SLOT4 outputs in 0.45–0.72 s; swap remained 1150.06 MiB. This is a smoke test, not a 256K-context endurance or H3 coexistence test.
 - Added a **research-only** `BLOCKED_SAFETY` startup veto when `STRATA_H3_COEXISTENCE=1` is requested with resident experts, preventing a false admission. Native Qwen4exp rebuild PASS; 66 arena-budget unit tests PASS. This veto is NOT deployed to the running service; production remains healthy with opt-in disabled.
 - Next implementation requirement: resident model + Metal cache + KV/prompt growth admission under a measured cap, plus runtime checks. Do not enable the opt-in on resident production before this is implemented and qualified.
+
+## Resident footprint/RSS diagnostic primitive (2026-12-22)
+- Added a pure arithmetic **diagnostic**, `coexistence_resident_headroom`, using `max(TASK_VM_INFO.phys_footprint, resident_size)` rather than summing overlapping resident RSS and anonymous footprint. It subtracts the proposed next allocation from the 50%-of-physical-memory coexistence envelope and fails closed for unknown/nonfinite measurements.
+- Five resident-mode negative/positive checks added; total `arena_budget_test` 71 PASS / 0 FAIL. Isolated native Qwen4exp target rebuild PASS; production 8080 remains HTTP 200.
+- This helper is not yet wired to resident allocation call sites. No claim of H3 admission, model live memory reclamation, continuous footprint enforcement, or MP4 output. The production service is deliberately left unchanged and coexistence opt-in disabled.

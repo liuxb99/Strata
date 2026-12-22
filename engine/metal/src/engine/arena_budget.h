@@ -119,6 +119,22 @@ inline bool coexistence_fill_allowed(double phys, double live_footprint, double 
            live_footprint + next_step + ple <= phys * 0.50;
 }
 
+// Resident-mode diagnostic only. Clean mapped GGUF pages are not anonymous
+// footprint, but their resident RSS competes with a second GPU workload.
+// Use both metrics; never add RSS and footprint (they overlap). A proposed
+// future allocation is charged against the larger observed usage. This is
+// deliberately NOT an H3 admission permit or a replacement for macOS pressure.
+inline double coexistence_resident_headroom(double phys, double footprint,
+                                            double rss, double next_allocation,
+                                            double leave_share = 0.50) {
+    if (!std::isfinite(phys) || !std::isfinite(footprint) ||
+        !std::isfinite(rss) || !std::isfinite(next_allocation) ||
+        !std::isfinite(leave_share) || phys <= 0 || footprint <= 0 ||
+        rss <= 0 || next_allocation < 0 ||
+        leave_share < 0.50 || leave_share >= 1.0) return -1.0;
+    return phys * (1.0 - leave_share) - std::max(footprint, rss) - next_allocation;
+}
+
 inline double footprint_base(const ArenaMem& m) { return std::max(m.allocated, m.proc_footprint); }
 
 /// Bytes macOS can give without compressing or swapping: free + purgeable + the clean file cache (inactive and
