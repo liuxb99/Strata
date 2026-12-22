@@ -141,6 +141,41 @@
         <!-- filled by app.js: Speed, GPU load, VRAM, GPU temp, Power, PCIe, CPU, Disk read -->
       </div>
 
+      <section class="st-card terminal-memory-ledger" id="terminal-memory-ledger" aria-labelledby="terminal-memory-title">
+        <div class="state-card__head"><h2 class="card-title" id="terminal-memory-title">Physical memory ledger</h2><time class="muted small" id="mon-mem-time" hidden></time></div>
+        <p class="muted small">CPU and GPU share one physical memory pool. Do not add their readings together.</p>
+        <p class="muted small" id="mon-mem-availability">Physical partition not verified.</p>
+        <div class="terminal-memory-ledger__stack" id="mon-mem-stack" role="img" aria-label="Physical memory partition" hidden></div>
+        <dl class="terminal-memory-ledger__facts">
+          <div><dt>Physical total</dt><dd id="mon-mem-total">Unknown</dd></div>
+          <div><dt>Strict physical free</dt><dd id="mon-mem-free">Unknown</dd></div>
+          <div><dt>Wired</dt><dd id="mon-mem-wired">Unknown</dd></div>
+          <div><dt>Anonymous</dt><dd id="mon-mem-anonymous">Unknown</dd></div>
+          <div><dt>Compressed</dt><dd id="mon-mem-compressed">Unknown</dd></div>
+          <div><dt>File-backed</dt><dd id="mon-mem-file">Unknown</dd></div>
+          <div><dt>Other physical memory</dt><dd id="mon-mem-other">Unknown</dd></div>
+          <div><dt>Memory pressure level</dt><dd id="mon-mem-pressure">Unknown</dd></div>
+          <div><dt>Swap used</dt><dd id="mon-mem-swap">Unknown</dd></div>
+          <div><dt>Swap-out delta (page-equivalent)</dt><dd id="mon-mem-swapDelta">Unknown</dd></div>
+        </dl>
+        <h3 class="card-title">H3 memory readiness</h3>
+        <dl class="terminal-memory-ledger__facts">
+          <div><dt>Required strict physical free</dt><dd id="mon-mem-required">Unknown</dd></div>
+          <div><dt>Memory threshold</dt><dd id="mon-mem-gate">Unknown</dd></div>
+          <div><dt>Actual admission</dt><dd id="mon-mem-admission">Unknown</dd></div>
+        </dl>
+        <p class="muted small">Meeting the memory threshold does not grant permission to start H3.</p>
+        <h3 class="card-title">AI memory management</h3>
+        <dl class="terminal-memory-ledger__facts">
+          <div><dt>Unclassified file-backed memory</dt><dd id="mon-mem-unclassified">Unknown</dd></div>
+          <div><dt>Verified reclaimable memory</dt><dd id="mon-mem-verified">Unknown</dd></div>
+          <div><dt>Guaranteed additional capacity</dt><dd id="mon-mem-guaranteed">Unknown</dd></div>
+          <div><dt>Director approval</dt><dd id="mon-mem-action">Unknown</dd></div>
+        </dl>
+        <p class="muted small">File-backed memory is measured, not guaranteed reclaimable. Local authorization, a Director plan and actual release evidence are not connected to this page.</p>
+        <button type="button" class="st-btn st-btn--secondary" disabled>Request Director approval</button>
+      </section>
+
       <div class="monitor-row">
         <div class="st-card ctx-card">
           <span class="card-title">Context fill</span>

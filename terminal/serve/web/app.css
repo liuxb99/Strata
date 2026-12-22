@@ -375,3 +375,16 @@ a.st-header__brand:hover { color: var(--st-accent-text); text-decoration: none; 
 /* a message may use the room a wide window gives the chat column (#3176 widened the column; the kit's 720px kept the messages narrow in it) */
 .st-msg { max-width: min(100%, 900px); }
 .st-toast .st-btn { white-space: nowrap; }
+
+/* Aggregate physical memory on the existing Monitor tab. */
+.terminal-memory-ledger { padding: var(--st-s-4); }
+.terminal-memory-ledger__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--st-s-3); }
+.terminal-memory-ledger__facts dt { font-size: .82em; }
+.terminal-memory-ledger__facts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.terminal-memory-ledger__stack:not([hidden]) { display: flex; height: .65rem; border-radius: .35rem; overflow: hidden; background: #65748a; }
+.terminal-memory-ledger__stack span { flex: 0 0 auto; }
+.terminal-memory-ledger__stack [data-memory-kind="free"] { background: #258665; }
+.terminal-memory-ledger__stack [data-memory-kind="wired"] { background: #aa644d; }
+.terminal-memory-ledger__stack [data-memory-kind="anonymous"] { background: #7265ad; }
+.terminal-memory-ledger__stack [data-memory-kind="compressed"] { background: #ae791d; }
+.terminal-memory-ledger__stack [data-memory-kind="file"] { background: #3887ad; }
