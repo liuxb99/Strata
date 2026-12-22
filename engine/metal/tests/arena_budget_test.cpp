@@ -34,6 +34,13 @@ int main() {
           "H3 opt-in: proposed arena + process footprint + PLE stay under cap", coexist_plan.total);
     check(coexist_plan.total <= 0.50 * coexist.phys + 1e6,
           "H3 opt-in: plan preserves half the physical RAM", coexist_plan.total);
+    check(std::fabs(coexistence_arena_limit(128.0 * (1ull << 30),
+          35.7 * (1ull << 30), 0.5 * kGB) - (64.0 * (1ull << 30) - 35.7 * (1ull << 30) - 0.5 * kGB)) < 1e6,
+          "HY4 opt-in: limit subtracts current footprint and PLE", coexistence_arena_limit(128.0 * (1ull << 30), 35.7 * (1ull << 30), 0.5 * kGB));
+    check(coexistence_arena_limit(128.0 * (1ull << 30), 65.0 * (1ull << 30), 0.5 * kGB) == 0,
+          "HY4 opt-in: already-over-cap process cannot allocate arena", 0);
+    check(coexistence_arena_limit(128.0 * (1ull << 30), 35.7 * (1ull << 30), 0.5 * kGB, 0.40) == 0,
+          "HY4 opt-in: less than half reserved is invalid", 0);
     // Explicit manual arena overrides remain a documented bypass of planning;
     // never report such a configuration as verified coexistence.
     coexist.arena_gb = 70;

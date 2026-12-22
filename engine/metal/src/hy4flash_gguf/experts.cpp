@@ -84,7 +84,24 @@ ArenaPlan plan_arena(const Model& m, const mtl::Context& cx) {
         p.from_env = true;
         p.bound = "STRATA_METAL_ARENA_GB";
     }
+    // Disabled by default: never silently change an existing live four-slot service.
+    // Explicitly reject oversize STRATA_METAL_ARENA_GB rather than treating it as
+    // a bypass in coexistence mode. The guard applies to HY4 CLI and serve alike.
+    p.coexistence = std::getenv("STRATA_H3_COEXISTENCE") != nullptr &&
+                    std::strcmp(std::getenv("STRATA_H3_COEXISTENCE"), "1") == 0;
+    if (p.coexistence) {
+        const double limit = metal_engine::coexistence_arena_limit(
+            p.phys, p.base, metal_engine::arena_ple_reserve(am));
+        if (p.from_env && p.arena > limit) p.coexistence_blocked = true;
+        if (!p.from_env && p.arena > limit) {
+            p.arena = limit;
+            p.bound = "STRATA_H3_COEXISTENCE=1 (50% physical footprint cap)";
+        }
+        if (limit < 1.0 * kGB) p.coexistence_blocked = true;
+    }
     if (p.arena < 1.0 * kGB) p.arena = 1.0 * kGB;
+    if (p.coexistence && !p.coexistence_blocked)
+        p.bound = p.from_env ? "STRATA_H3_COEXISTENCE=1 checked manual arena" : p.bound;
     p.over_default_cap = p.arena + p.base + metal_engine::arena_ple_reserve(am) > p.default_cap + 1e6;
     return p;
 }
@@ -137,6 +154,18 @@ std::string open_experts(Model& m, bool with_mtp) {
 
 std::string make_arena(Model& m, mtl::Context& cx, const ArenaPlan& p, const std::string& profile,
                        int min_slots) {
+    if (p.coexistence_blocked)
+        return "STRATA_H3_COEXISTENCE BLOCKED_SAFETY: 50% footprint cap cannot fit the requested or minimum expert arena";
+    if (p.coexistence) {
+        // Re-check the process after planning: allocations between plan and fill
+        // must not silently consume the external workload's reserved half.
+        const double live_limit = metal_engine::coexistence_arena_limit(
+            metal_engine::sys_phys(), metal_engine::proc_mem().footprint,
+            0.5 * kGB);
+        if (p.arena > live_limit)
+            return "STRATA_H3_COEXISTENCE BLOCKED_SAFETY: footprint grew after arena planning";
+    }
+
     // hy4-flash's own read-ahead settings.  Both change WHEN an expert is read, never which one a window uses, so
     // every token is the same.
     //   depth   kHy4FlashReadAhead per token of the next ordinal's predicted top (STRATA_METAL_PREFETCH overrides);

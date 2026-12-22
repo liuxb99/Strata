@@ -39,6 +39,8 @@ struct ArenaPlan {
     double arena = 0;          ///< what will be asked for
     const char* bound = "";    ///< which limit decided
     double avail = 0;          ///< what macOS could give when the plan was made (arena_avail)
+    bool coexistence = false; ///< explicit STRATA_H3_COEXISTENCE=1 planning guard
+    bool coexistence_blocked = false; ///< less than minimum 1 GB safe arena
     bool from_env = false;     ///< STRATA_METAL_ARENA_GB said so
     bool over_default_cap = false;
 };

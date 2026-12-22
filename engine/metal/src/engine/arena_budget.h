@@ -99,6 +99,14 @@ inline double resident_cap(const ArenaMem& m) {
 
 /// What the engine holds before the arena: the Metal buffers (alloc + wrap) or, when the process holds more, all of it
 /// (host memory, mapped tables).
+// Opt-in coexistence envelope for an external GPU workload. Unlike the default
+// HY4 arena policy, this explicitly caps the entire process footprint plus the
+// prospective arena. This is a planning bound, not a grant of memory to H3.
+inline double coexistence_arena_limit(double phys, double base, double ple, double leave_share = 0.50) {
+    if (!(phys > 0) || !(base >= 0) || !(ple >= 0) || !(leave_share >= 0.50 && leave_share < 1.0)) return 0;
+    return std::max(0.0, phys * (1.0 - leave_share) - base - ple);
+}
+
 inline double footprint_base(const ArenaMem& m) { return std::max(m.allocated, m.proc_footprint); }
 
 /// Bytes macOS can give without compressing or swapping: free + purgeable + the clean file cache (inactive and
