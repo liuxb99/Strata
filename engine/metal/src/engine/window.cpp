@@ -2129,9 +2129,37 @@ bool Window::stream_arena(std::string& err) {
     const bool addback = !(std::getenv("STRATA_METAL_ARENA_ADDBACK") && std::atoi(std::getenv("STRATA_METAL_ARENA_ADDBACK")) == 0);   // 0: the fill counts its own chunk buffers as pressure (the old behaviour; for measuring)
     am.from_avail = std::getenv("STRATA_METAL_ARENA_FROM_AVAIL") && std::atoi(std::getenv("STRATA_METAL_ARENA_FROM_AVAIL")) != 0;   // the old plan for a Mac under 64 GB (arena_budget.h)
     if (const char* e = std::getenv("STRATA_METAL_LEAVE_SHARE")) am.leave_share = std::atof(e);   // for measuring; the default is kLeaveShare
+    // Opt-in only. The live service remains unchanged until explicitly deployed.
+    const bool h3_coexist = std::getenv("STRATA_H3_COEXISTENCE") &&
+                            std::strcmp(std::getenv("STRATA_H3_COEXISTENCE"), "1") == 0;
+    if (h3_coexist) {
+        if (!(pm0.footprint > 0) || !(phys_f > 0)) {
+            err = "STRATA_H3_COEXISTENCE BLOCKED_SAFETY: unavailable physical footprint";
+            return false;
+        }
+        // A manual arena may not bypass the coexistence envelope or live checks.
+        am.arena_gb = -1;
+        am.leave_share = std::max(0.50, am.leave_share);
+    }
     const double keep = arena_keep(am);
     const double avail = am.available;
     double budget = arena_budget(am);
+    if (h3_coexist) {
+        const double limit = coexistence_arena_limit(am.phys, footprint_base(am), arena_ple_reserve(am));
+        if (limit < 1.0 * gb) {
+            err = "STRATA_H3_COEXISTENCE BLOCKED_SAFETY: insufficient footprint room for minimum arena";
+            return false;
+        }
+        if (const char* manual = std::getenv("STRATA_METAL_ARENA_GB")) {
+            const double requested = std::atof(manual) * gb;
+            if (!(requested >= 1.0 * gb) || requested > limit) {
+                err = "STRATA_H3_COEXISTENCE BLOCKED_SAFETY: manual arena exceeds 50% cap";
+                return false;
+            }
+            budget = std::min(budget, requested);
+        }
+        budget = std::min(budget, limit);
+    }
     if (budget < 2 * gb) {
         std::fprintf(stderr, "strata metal stream: only %.1f GB left for the expert arena (the GPU working set %.1f GB, RAM %.1f GB, "
                              "%.1f GB allocated): expect a low hit rate\n", budget / gb, cx_->recommended_working_set() / gb,
@@ -2163,7 +2191,15 @@ bool Window::stream_arena(std::string& err) {
         const double planned = budget;
         std::function<uint64_t()> recheck = [&]() -> uint64_t { return (uint64_t) arena_shrink(am, planned, avail_now()); };
         if (st_->make_arena(*cx_, (uint64_t) budget, prof, pg_on ? 576 : 64, err, minimal ? std::function<uint64_t()>() : recheck,
-                            [&](uint64_t step) { return arena_grow(am, avail_now(), (double) step, addback ? (double) st_->arena_unfilled() : 0.0); }))
+                            [&](uint64_t step) {
+                                if (h3_coexist && !coexistence_fill_allowed(
+                                        phys_f, proc_mem().footprint, (double) step)) {
+                                    std::fprintf(stderr, "strata metal stream: STRATA_H3_COEXISTENCE BLOCKED_SAFETY at arena fill\n");
+                                    return false;
+                                }
+                                return arena_grow(am, avail_now(), (double) step,
+                                                  addback ? (double) st_->arena_unfilled() : 0.0);
+                            }))
             break;
         if (st_->shrink_to() == 0 || tries == 4) return false;
         if ((double) st_->shrink_to() + 64.0 * (1 << 20) >= budget) minimal = true;   // no smaller layout than this one

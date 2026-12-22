@@ -37,3 +37,9 @@ This document is cross-project read-only evidence mirrored from `liuxb99/h3-spee
 - Explicit `STRATA_METAL_ARENA_GB` no longer bypasses dynamic arena shrink/grow checks when coexistence is enabled. Without coexistence, prior behavior remains unchanged.
 - Four additional positive/negative unit checks PASS; isolated HY4 Metal executable native rebuild PASS; active Strata 8080 HTTP 200 and swap used 1150.06 MiB at verification.
 - Scope limitation: this is an **arena-fill guard**, not a continuous post-start runtime footprint governor, and does not establish H3 memory availability or 4-slot workload coexistence. Research branch only; not deployed to live Strata.
+
+## Actual live Qwen4exp engine integration (2026-12-22)
+- Live PID 53686 uses `R21-single-replacement/candidate/strata-native` (source `823e2573`), not HY4. The research source HEAD descends from that commit.
+- Added default-OFF `STRATA_H3_COEXISTENCE=1` planning and per-arena-fill footprint veto to `engine/metal/src/engine/window.cpp`, the Qwen4exp engine path. Manual arena cannot bypass 50% planning envelope; no live service environment changes.
+- Isolated native `strata` target built successfully, `--families` reports `qwen4exp`, and 66 arena-budget tests passed with 0 FAIL. Existing build produced compiler warnings outside the changed logic.
+- The rebuilt binary has NOT been promoted to the controller-managed live candidate, no 4-slot load test or post-start footprint governor has been validated, and the H3 safety gate remains BLOCKED. Keep rollback candidate and controller lifecycle unchanged until a controlled cutover.
