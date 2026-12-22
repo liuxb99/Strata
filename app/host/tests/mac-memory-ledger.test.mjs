@@ -17,6 +17,40 @@ Swapouts: 132563079.`;
 const total = 137438953472, swap = 'total = 2048.00M used = 373.50M free = 1674.50M (encrypted)';
 const read = (raw=vm,previous=132563079)=>parseMacMemoryLedger(raw,swap,'1',total,1,previous);
 
+test('actual before/after file-backed reductions do not certify reclaimable pages',()=>{
+  const historical=`Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free: 131683.
+Pages active: 1812882.
+Pages inactive: 3451998.
+Pages speculative: 3034.
+Pages wired down: 2779998.
+Pages purgeable: 8138.
+File-backed pages: 3278630.
+Anonymous pages: 1989284.
+Pages occupied by compressor: 157140.
+Swapouts: 132563079.`;
+  const before=read(historical), after=read();
+  assert.equal(before.status,'MEASURED');
+  assert.equal(before.fileBackedAssessment.totalBytes,3278630*16384);
+  assert.ok(before.fileBackedAssessment.totalBytes>after.fileBackedAssessment.totalBytes);
+  for(const sample of [before,after]) {
+    const a=sample.fileBackedAssessment;
+    assert.equal(a.status,'NOT_VERIFIED');
+    assert.equal(a.unclassifiedBytes,a.totalBytes);
+    assert.equal(a.guaranteedReclaimableBytes,0);
+    assert.equal(a.cleanDiscardableBytes,null);
+    assert.equal(a.needsWritebackBytes,null);
+    assert.equal(a.protectedBytes,null);
+  }
+  assert.equal(before.h3.memoryGateStatus,'BLOCKED');
+  assert.equal(after.h3.memoryGateStatus,'PASS');
+  const unknown=read(vm.replace('File-backed pages: 967460.','')).fileBackedAssessment;
+  assert.equal(unknown.totalBytes,null);
+  assert.equal(unknown.unclassifiedBytes,null);
+  assert.equal(unknown.reason,'NO_FILE_BACKED_OBSERVATION');
+  assert.equal(unknown.guaranteedReclaimableBytes,0);
+});
+
 test('history contains only the latest 60 actual samples and preserves missing readings',()=>{
   let history=[];
   for(let i=0;i<65;i++) history=recordMemoryLedgerSample(history,{...read(),observedAt:new Date(i*10000).toISOString()});

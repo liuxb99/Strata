@@ -13,6 +13,19 @@ const count = (raw, label) => {
   return Number.isSafeInteger(n) ? n : null;
 };
 
+function assessFileBacked(fileBackedBytes, physicalTotal) {
+  const totalBytes = Number.isSafeInteger(fileBackedBytes) && Number.isSafeInteger(physicalTotal)
+    && fileBackedBytes <= physicalTotal ? fileBackedBytes : null;
+  // XNU HOST_VM_INFO64 external_page_count identifies pageable file-backed
+  // pages, not a disjoint clean/dirty, protected-owner, or reclaimability split.
+  return {
+    status:'NOT_VERIFIED',totalBytes,cleanDiscardableBytes:null,needsWritebackBytes:null,protectedBytes:null,
+    unclassifiedBytes:totalBytes,guaranteedReclaimableBytes:0,
+    reason:totalBytes === null?'NO_FILE_BACKED_OBSERVATION':'NO_DISJOINT_OWNERSHIP_OR_CLEAN_DIRTY_EVIDENCE',
+    source:'DARWIN_VM_STAT_FILE_BACKED',
+  };
+}
+
 export function parseMacMemoryLedger(raw, swapRaw, pressureRaw, totalBytes, time, previousSwapOutPages = null) {
   const headers = [...raw.matchAll(/^Mach Virtual Memory Statistics: \(page size of (\d+) bytes\)$/gm)];
   const page = headers.length === 1 ? Number(headers[0][1]) : null;
@@ -39,6 +52,7 @@ export function parseMacMemoryLedger(raw, swapRaw, pressureRaw, totalBytes, time
     observedAt:new Date(time).toISOString(), status:otherBytes === null ? 'NOT_VERIFIED' : 'MEASURED',
     pageSizeBytes:page, totalBytes:physicalTotal,
     strictFreeBytes,wiredBytes,anonymousBytes,compressedBytes,fileBackedBytes,otherBytes,speculativeBytes,purgeableBytes,throttledBytes,
+    fileBackedAssessment:assessFileBacked(fileBackedBytes,physicalTotal),
     swapUsedBytes,swapOutPages,
     swapOutDeltaBytes:swapOutPages !== null && Number.isSafeInteger(previousSwapOutPages) && swapOutPages >= previousSwapOutPages
       ? bytes(swapOutPages-previousSwapOutPages,PAGE) : null,
