@@ -269,6 +269,8 @@ export interface MonitorSample {
 }
 
 export interface MonitorState {
+  memoryLedger?: import('./memory-ledger').MemoryLedger;
+  memoryLedgerHistory?: import('./memory-ledger').MemoryLedgerHistory;
   telemetry?: { throughput: string; thermals: string; memory: string; system?:string; context?: string; ttftMs?: number | null };
   phase: 'idle' | 'reading' | 'thinking' | 'generating' | 'loading' | 'error';
   phaseLabel: string;

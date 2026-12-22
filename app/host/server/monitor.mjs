@@ -3,6 +3,7 @@ import { variant as catalogVariant, footprint } from './catalog.mjs';
 import { detect, cachedHardware } from './hardware.mjs';
 import { readGpuTelemetry, gpuMemoryTotals } from './device-probes.mjs';
 import { createSystemSampler, stopSystemTelemetry } from './system-telemetry.mjs';
+import { recordMemoryLedgerSample } from './mac-memory-ledger.mjs';
 import { stopWindowsGpu } from './windows-gpu.mjs';
 import { sensorPace, WATCH_MS } from './sensor-pace.mjs';
 import { readTemperatures, stopTemperatures } from './temperature-telemetry.mjs';
@@ -76,6 +77,7 @@ export function watch() {
 }
 export function setLiveProbe(probe) { liveProbe = typeof probe === 'function' ? probe : () => false; }
 let systemReading=null;
+let memoryLedgerHistory=[];
 /* CPU and SSD temperatures (null where this PC cannot give one) and the GPU energy used since the host started (#3628). */
 let temperatures={cpuTempC:null,ssdTempC:null};
 const sampleSystem=createSystemSampler();
@@ -141,7 +143,10 @@ function tick() {
     sensorsPending=true;sensorsAt=Date.now();
     const hardware=cachedHardware()??hwCache;
     void Promise.all([readGpuTelemetry(hardware?.gpus??[],{transfer:pace.transfer,windowsPoll:allowWindowsPoll}),sampleSystem(hardware?.processors??[],{windowsPoll:allowWindowsPoll}),(process.env.STRATA_REAL_ENGINE==='1'&&Date.now()<drivesUntil&&Date.now()-hostStartedAt>DRIVES_AFTER_MS?readTemperatures():Promise.resolve(temperatures)).catch(()=>({cpuTempC:null,ssdTempC:null}))])
-      .then(([readings,system,temps])=>{state.hardware.gpus=readings;systemReading=system;temperatures=temps;})
+      .then(([readings,system,temps])=>{
+        state.hardware.gpus=readings;systemReading=system;temperatures=temps;
+        memoryLedgerHistory=recordMemoryLedgerSample(memoryLedgerHistory,system.memoryLedger,HISTORY);
+      })
       .catch(()=>{state.hardware.gpus=[];systemReading=null;})
       .finally(()=>{sensorsPending=false;});
   }
@@ -241,6 +246,7 @@ export function snapshot() {
     context: { ...state.context, parts: { ...state.contextParts } },
     expertCache: { ...state.expertCache },
     hardware: hardwareSnapshot(),
+    ...(systemReading?.memoryLedger ? {memoryLedger:systemReading.memoryLedger,memoryLedgerHistory:[...memoryLedgerHistory]} : {}),
     requests: servingState().requests,
     conversationCache: { source: 'unavailable' },
     history: state.history,

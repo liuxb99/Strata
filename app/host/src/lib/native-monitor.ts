@@ -56,7 +56,7 @@ export function withHostSensors(live:MonitorState,host:MonitorState|null):Monito
  const s=host?.hardware,h=live.hardware;if(!s||!h)return live;
  const empty=(g:GpuReading)=>![g.utilizationPct,g.temperatureC,g.memoryUsedGb,g.powerW].some(hasReading);
  const pick=<T,>(a:T,b:T)=>hasReading(a as unknown)?a:b;
- return {...live,hardware:{...h,
+ return {...live,memoryLedger:host?.memoryLedger,memoryLedgerHistory:host?.memoryLedgerHistory,hardware:{...h,
   // The fan and the clock are the host's own readings; the engine's metrics do not carry them (#3628).
   // Field by field, not card by card (#5946 #4660 #3727): an engine that reports one reading of an AMD card on Windows (its memory in use,
   // or a power of 0) kept the host's own load and temperature out of the whole tile, which then read "not available".

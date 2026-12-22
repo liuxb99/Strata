@@ -5,6 +5,7 @@ import { createPowerShellLoop, endWithHost, untrackWithHost } from './windows-po
 import { readFile, readdir } from 'node:fs/promises';
 import { availableMemoryGb } from './hardware.mjs';
 import { probe } from './util.mjs';
+import { createMacMemoryLedgerSampler } from './mac-memory-ledger.mjs';
 
 export function cpuUtilization(previous, current, ids) {
   if (!previous || !ids.length) return null;
@@ -96,19 +97,24 @@ async function disks({ windowsPoll = true } = {}) {
 
 export function createSystemSampler() {
   let previousCpu=null,previousDisk=null,lastRate={readMbs:null,writeMbs:null};
+  const sampleMacMemory=createMacMemoryLedgerSampler();
   return async (processors, { windowsPoll = true } = {}) => {
     const current=os.cpus(),time=Date.now();
     const cpuLoad=cpuUtilization(previousCpu,current,current.map((_,i)=>i));
     const cpus=processors.map(p=>({id:p.id,utilizationPct:cpuUtilization(previousCpu,current,p.logicalIds??(processors.length===1?current.map((_,i)=>i):[]))}));
     previousCpu=current;
-    const [available,counters]=await Promise.all([availableMemoryGb(process.platform),disks({ windowsPoll })]);
+    const totalBytes=os.totalmem();
+    const [available,counters,memoryLedger]=await Promise.all([
+      availableMemoryGb(process.platform),disks({ windowsPoll }),
+      process.platform==='darwin' ? sampleMacMemory(totalBytes) : null,
+    ]);
     let rate=lastRate;
     if(!(counters&&counters.at!==undefined&&previousDisk?.counters?.at===counters.at)) {
       rate=diskRate(previousDisk,counters,time);
       previousDisk={time,counters};
       lastRate=rate;
     }
-    const total=os.totalmem()/1024**3,free=available??os.freemem()/1024**3;
-    return {cpuLoad,cpus,ramUsedGb:Math.max(0,Math.min(total,total-free)),ramTotalGb:total,diskReadGbs:rate.readMbs===null?null:rate.readMbs/1024,diskWriteMbs:rate.writeMbs};
+    const total=totalBytes/1024**3,free=available??os.freemem()/1024**3;
+    return {cpuLoad,cpus,ramUsedGb:Math.max(0,Math.min(total,total-free)),ramTotalGb:total,diskReadGbs:rate.readMbs===null?null:rate.readMbs/1024,diskWriteMbs:rate.writeMbs,...(memoryLedger?{memoryLedger}:{})};
   };
 }
