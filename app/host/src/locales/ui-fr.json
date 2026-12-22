@@ -1,4 +1,11 @@
 {
+ "memoryManagement1": "Gestion de la mémoire IA",
+ "memoryManagement2": "Octets récupérables vérifiés",
+ "memoryManagement3": "Action proposée et impact attendu",
+ "memoryManagement4": "Approbation de Director",
+ "memoryManagement5": "Mémoire avant et après",
+ "memoryManagement6": "Les pages adossées à des fichiers sont mesurées, sans garantie de récupération. Aucun plan ni justificatif Director vérifié n’est connecté.",
+ "memoryManagement7": "Demander l’approbation de Director",
  "ui01": "En attente de votre réponse",
  "ui02": "En attente de votre réponse ci-dessous",
  "ui03": "Strata vérifie encore si ce modèle a des optimisations enregistrées. Dès que c’est fini, vous pourrez lancer l’optimisation.",

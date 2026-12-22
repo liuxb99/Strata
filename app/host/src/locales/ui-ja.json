@@ -1,4 +1,11 @@
 {
+ "memoryManagement1": "AI メモリ管理",
+ "memoryManagement2": "回収可能と確認済みのバイト数",
+ "memoryManagement3": "提案された操作と予想される影響",
+ "memoryManagement4": "Director の承認",
+ "memoryManagement5": "操作前後のメモリ",
+ "memoryManagement6": "ファイルに裏付けられたページは計測値で、回収できるとは限りません。検証済みの Director の計画または実行記録は接続されていません。",
+ "memoryManagement7": "Director に承認を求める",
  "ui01": "あなたの返答を待っています",
  "ui02": "下で返答をお待ちしています",
  "ui03": "Strata がこのモデルの保存済みチューニングを確認しています。確認が終わりしだい、チューニングを開始できます。",

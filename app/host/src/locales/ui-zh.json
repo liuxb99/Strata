@@ -1,4 +1,11 @@
 {
+ "memoryManagement1": "AI 記憶體管理",
+ "memoryManagement2": "已驗證可回收容量",
+ "memoryManagement3": "建議操作與預期影響",
+ "memoryManagement4": "Director 核准",
+ "memoryManagement5": "操作前後記憶體",
+ "memoryManagement6": "檔案支援頁為實測值，不保證可回收。目前未接入已驗證的 Director 計畫或回執。",
+ "memoryManagement7": "請求 Director 核准",
  "ui01": "等待你的回答",
  "ui02": "等待你在下方回答",
  "ui03": "Strata 仍在检查此模型是否有已保存的调优。检查完成后即可开始调优。",

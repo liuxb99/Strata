@@ -1,4 +1,11 @@
 {
+ "memoryManagement1": "Gestão de memória de IA",
+ "memoryManagement2": "Bytes recuperáveis verificados",
+ "memoryManagement3": "Ação proposta e impacto previsto",
+ "memoryManagement4": "Aprovação do Director",
+ "memoryManagement5": "Memória antes e depois",
+ "memoryManagement6": "As páginas apoiadas por arquivos são medidas, mas sua recuperação não é garantida. Nenhum plano ou comprovante verificado do Director está conectado.",
+ "memoryManagement7": "Solicitar aprovação do Director",
  "ui01": "Aguardando a sua resposta",
  "ui02": "Aguardando a sua resposta abaixo",
  "ui03": "O Strata ainda está verificando se este modelo tem ajustes salvos. Assim que terminar, você poderá iniciar o ajuste.",

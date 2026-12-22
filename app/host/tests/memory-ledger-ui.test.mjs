@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { memoryGateReading, physicalMemoryPartition } from '../src/lib/memory-ledger.ts';
+import { memoryGateReading, observedMemoryManagement, physicalMemoryPartition } from '../src/lib/memory-ledger.ts';
 
 const GiB = 1024 ** 3;
 const ledger = {
@@ -42,4 +42,12 @@ test('numeric threshold is validated separately and does not assert actual H3 ad
   assert.equal(memoryGateReading({ ...ledger, strictFreeBytes: 40 * GiB }), null);
   assert.deepEqual(memoryGateReading({ ...ledger, strictFreeBytes: 40 * GiB,
     h3: { ...ledger.h3, strictFreeBytes: 40 * GiB, gapBytes: 0, memoryGateStatus: 'PASS' } }), { status: 'PASS', gap: 0 });
+});
+
+test('memory management only shows measured file-backed pages and never infers usable capacity or authority', () => {
+  assert.deepEqual(observedMemoryManagement({ ...ledger, reclaimableCandidatesBytes: 30 * GiB, h3: { ...ledger.h3, admissionStatus: 'PASS' } }), {
+    fileBackedBytes: 38 * GiB, verifiedReclaimableBytes: null, actionStatus: 'BLOCKED', admissionStatus: 'NOT_VERIFIED',
+  });
+  assert.equal(observedMemoryManagement({ ...ledger, otherBytes: 0 }).fileBackedBytes, null);
+  assert.equal(observedMemoryManagement({ ...ledger, status: 'NOT_VERIFIED' }).fileBackedBytes, null);
 });

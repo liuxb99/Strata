@@ -67,3 +67,9 @@ export function memoryGateReading(ledger: MemoryLedger) {
   const status = gap === 0 ? 'PASS' : 'BLOCKED';
   return h3.gapBytes === gap && h3.memoryGateStatus === status ? { gap, status } : null;
 }
+
+/** Physical pages are observable; a reclaim plan or receipt is not currently available over this transport. */
+export function observedMemoryManagement(ledger: MemoryLedger) {
+  const fileBacked = physicalMemoryPartition(ledger)?.parts.find(part => part.key === 'fileBackedBytes')?.bytes;
+  return { fileBackedBytes: fileBacked ?? null, verifiedReclaimableBytes: null, actionStatus: 'BLOCKED', admissionStatus: 'NOT_VERIFIED' } as const;
+}

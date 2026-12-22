@@ -1,4 +1,11 @@
 {
+ "memoryManagement1": "AI memory management",
+ "memoryManagement2": "Verified reclaimable bytes",
+ "memoryManagement3": "Proposed action and expected impact",
+ "memoryManagement4": "Director approval",
+ "memoryManagement5": "Before and after memory",
+ "memoryManagement6": "File-backed pages are measured, not guaranteed reclaimable. No verified Director plan or receipt is connected.",
+ "memoryManagement7": "Request Director approval",
  "ui01": "Waiting for your answer",
  "ui02": "Waiting for your answer below",
  "ui03": "Strata is still checking this model for saved tunings. Start tuning works as soon as that is done.",

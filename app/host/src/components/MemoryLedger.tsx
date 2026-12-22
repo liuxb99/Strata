@@ -1,6 +1,6 @@
 import { ReferenceSpark } from './charts';
 import { localeTag, tr } from '../lib/i18n';
-import { memoryByteCount, memoryGateReading, physicalMemoryPartition, type MemoryLedger, type MemoryLedgerHistory } from '../lib/memory-ledger';
+import { observedMemoryManagement, memoryByteCount, memoryGateReading, physicalMemoryPartition, type MemoryLedger, type MemoryLedgerHistory } from '../lib/memory-ledger';
 
 const gib = (value: unknown) => memoryByteCount(value) ? value / 1073741824 : null;
 const count = (value: unknown) => memoryByteCount(value) ? value.toLocaleString(localeTag()) : tr('Unknown');
@@ -25,9 +25,7 @@ export function MemoryLedgerCard({ ledger, history = [] }: { ledger: MemoryLedge
     ['Swap-out delta (page-equivalent)', 'MiB', recent.map(sample => memoryByteCount(sample.swapOutDeltaBytes) ? sample.swapOutDeltaBytes / 1048576 : null)],
     ['Pressure level', tr('level'), recent.map(sample => memoryByteCount(sample.pressureLevel) ? sample.pressureLevel : null)],
   ] as const).filter(([, , samples]) => samples.filter(value => value !== null).length >= 2);
-  const processes = (ledger.processes ?? []).filter(process => memoryByteCount(process.pid) && typeof process.name === 'string')
-    .sort((a, b) => (memoryByteCount(b.physicalFootprintBytes) ? b.physicalFootprintBytes : -1) -
-      (memoryByteCount(a.physicalFootprintBytes) ? a.physicalFootprintBytes : -1)).slice(0, 8);
+  const management = observedMemoryManagement(ledger);
   return <section className="st-card monitor-ledger" aria-label={tr('Physical memory ledger')}>
     <header className="section-toolbar"><div><h2 className="h4">{tr('Physical memory ledger')}</h2>
       <p className="muted small">{tr('CPU and GPU share one physical memory pool. Do not add their readings together.')}</p></div>
@@ -65,18 +63,22 @@ export function MemoryLedgerCard({ ledger, history = [] }: { ledger: MemoryLedge
           <div><dt>{tr('Required strict free')}</dt><dd>{size(h3?.requiredStrictFreeBytes)}</dd></div>
           <div><dt>{tr('Shortfall')}</dt><dd>{size(gate?.gap)}</dd></div>
           <div><dt>{tr('Memory threshold')}</dt><dd>{state(gate?.status)}</dd></div>
-          <div><dt>{tr('Actual admission')}</dt><dd>{state(h3?.admissionStatus)}</dd></div>
+          <div><dt>{tr('Actual admission')}</dt><dd>{state(management.admissionStatus)}</dd></div>
         </dl>
         <p className="small muted">{tr('Meeting the memory threshold does not grant permission to start H3.')}</p>
       </div>
     </div>
-    <h3 className="h4">{tr('Process footprint')}</h3>
-    <p className="small muted">{tr('Process footprints can overlap and are not part of the physical total. Candidate estimate: {0}; actual memory released: unknown.', [size(ledger.reclaimableCandidatesBytes)])}</p>
-    {processes.length ? <div className="st-tablewrap"><table className="st-table">
-      <thead><tr><th>{tr('Process')}</th><th>{tr('Status')}</th><th className="num">{tr('Physical footprint')}</th></tr></thead>
-      <tbody>{processes.map(process => <tr key={process.pid}><td>{process.name} · {process.pid}</td>
-        <td>{process.status && process.status !== 'UNKNOWN' ? tr(process.status) : tr('Unknown')}</td>
-        <td className="num">{size(process.physicalFootprintBytes)}</td></tr>)}</tbody>
-    </table></div> : <p className="small muted">{tr('Process footprint readings unavailable.')}</p>}
+    <section aria-label={tr('AI memory management')}>
+      <h3 className="h4">{tr('AI memory management')}</h3>
+      <dl className="monitor-ledger__facts">
+        <div><dt>{tr('File-backed')}</dt><dd>{size(management.fileBackedBytes)}</dd></div>
+        <div><dt>{tr('Verified reclaimable bytes')}</dt><dd>{size(management.verifiedReclaimableBytes)}</dd></div>
+        <div><dt>{tr('Proposed action and expected impact')}</dt><dd>{tr('Unknown')}</dd></div>
+        <div><dt>{tr('Director approval')}</dt><dd>{state(management.actionStatus)}</dd></div>
+        <div><dt>{tr('Before and after memory')}</dt><dd>{tr('Unknown')}</dd></div>
+      </dl>
+      <p className="small muted">{tr('File-backed pages are measured, not guaranteed reclaimable. No verified Director plan or receipt is connected.')}</p>
+      <button type="button" className="btn" disabled>{tr('Request Director approval')}</button>
+    </section>
   </section>;
 }

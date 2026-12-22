@@ -1,4 +1,11 @@
 {
+ "memoryManagement1": "KI-Speicherverwaltung",
+ "memoryManagement2": "Nachweislich freigebbare Bytes",
+ "memoryManagement3": "Vorgeschlagene Aktion und erwartete Auswirkung",
+ "memoryManagement4": "Director-Freigabe",
+ "memoryManagement5": "Speicher vorher und nachher",
+ "memoryManagement6": "Dateigestützte Seiten werden gemessen; ihre Freigabe ist nicht garantiert. Kein verifizierter Director-Plan oder -Beleg ist verbunden.",
+ "memoryManagement7": "Director-Freigabe anfordern",
  "ui01": "Wartet auf Ihre Antwort",
  "ui02": "Wartet unten auf Ihre Antwort",
  "ui03": "Strata prüft dieses Modell noch auf gespeicherte Abstimmungen. Sobald das fertig ist, können Sie die Abstimmung starten.",
