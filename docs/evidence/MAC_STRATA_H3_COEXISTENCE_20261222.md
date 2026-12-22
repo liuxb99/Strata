@@ -43,3 +43,9 @@ This document is cross-project read-only evidence mirrored from `liuxb99/h3-spee
 - Added default-OFF `STRATA_H3_COEXISTENCE=1` planning and per-arena-fill footprint veto to `engine/metal/src/engine/window.cpp`, the Qwen4exp engine path. Manual arena cannot bypass 50% planning envelope; no live service environment changes.
 - Isolated native `strata` target built successfully, `--families` reports `qwen4exp`, and 66 arena-budget tests passed with 0 FAIL. Existing build produced compiler warnings outside the changed logic.
 - The rebuilt binary has NOT been promoted to the controller-managed live candidate, no 4-slot load test or post-start footprint governor has been validated, and the H3 safety gate remains BLOCKED. Keep rollback candidate and controller lifecycle unchanged until a controlled cutover.
+
+## Live resident-mode discovery and fail-closed veto (2026-12-22)
+- The actually deployed Qwen4exp uses `mode=resident` with mapped model view ~19.9 GB and does **not** call `Window::stream_arena`; the previously deployed opt-in arena guards cannot protect this production path. The environment flag was not enabled in production.
+- Four concurrent short live chat requests completed HTTP 200 with correct SLOT1–SLOT4 outputs in 0.45–0.72 s; swap remained 1150.06 MiB. This is a smoke test, not a 256K-context endurance or H3 coexistence test.
+- Added a **research-only** `BLOCKED_SAFETY` startup veto when `STRATA_H3_COEXISTENCE=1` is requested with resident experts, preventing a false admission. Native Qwen4exp rebuild PASS; 66 arena-budget unit tests PASS. This veto is NOT deployed to the running service; production remains healthy with opt-in disabled.
+- Next implementation requirement: resident model + Metal cache + KV/prompt growth admission under a measured cap, plus runtime checks. Do not enable the opt-in on resident production before this is implemented and qualified.

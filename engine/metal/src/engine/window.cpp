@@ -925,6 +925,15 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
         }
     }
     stream_ = ExpertStream::wanted(f_, *cx_);
+    // The 50% arena guard applies only to the streaming expert path. A resident
+    // model maps its experts directly, so silently accepting this flag would
+    // claim H3 isolation without enforcing any cap. Refuse until a separate
+    // resident-path admission and post-start governor are implemented.
+    if (!stream_ && std::getenv("STRATA_H3_COEXISTENCE") &&
+        std::strcmp(std::getenv("STRATA_H3_COEXISTENCE"), "1") == 0) {
+        err = "STRATA_H3_COEXISTENCE BLOCKED_SAFETY: resident expert path is not guarded";
+        return false;
+    }
     g_f16_auto = f16_auto_for(f_.path, stream_);   // STRATA_METAL_F16 unset: a resident IQ3_S / Q2_0 pack takes the fp16 decode windows
     if (stream_) {
         // the model does not fit: the dense weights are read into memory below, the experts stream from the SSD
