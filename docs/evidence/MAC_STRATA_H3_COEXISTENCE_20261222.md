@@ -31,3 +31,9 @@ This document is cross-project read-only evidence mirrored from `liuxb99/h3-spee
 - Native C++ syntax check for `experts.cpp` PASS; `arena_budget_test.cpp` ran with zero `FAIL` lines, including coexistence negative controls.
 - Live Strata HTTP `127.0.0.1:8080/` continued returning 200; swap used 1150.06 MiB in observed samples. No restart or H3 inference.
 - `STRATA_H3_COEXISTENCE=1` is **off by default** and not applied to the live engine. This is an initial planning check only: live process memory can grow after arena allocation, and full-service 4-slot / R77 H3 evidence remains absent. Coexistence is **NOT_VERIFIED**.
+
+## HY4 arena-fill runtime guard (2026-12-22)
+- `STRATA_H3_COEXISTENCE=1` now checks actual process physical footprint **before every expert arena fill step**, plus next-step bytes and 0.5 GB reserve, against 50% of physical RAM. Unknown/invalid footprint or step fails closed. Already resident arena pages are not added twice.
+- Explicit `STRATA_METAL_ARENA_GB` no longer bypasses dynamic arena shrink/grow checks when coexistence is enabled. Without coexistence, prior behavior remains unchanged.
+- Four additional positive/negative unit checks PASS; isolated HY4 Metal executable native rebuild PASS; active Strata 8080 HTTP 200 and swap used 1150.06 MiB at verification.
+- Scope limitation: this is an **arena-fill guard**, not a continuous post-start runtime footprint governor, and does not establish H3 memory availability or 4-slot workload coexistence. Research branch only; not deployed to live Strata.

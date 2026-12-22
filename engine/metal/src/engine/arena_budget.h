@@ -30,6 +30,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cmath>
 
 namespace strata::metal_engine {
 
@@ -105,6 +106,17 @@ inline double resident_cap(const ArenaMem& m) {
 inline double coexistence_arena_limit(double phys, double base, double ple, double leave_share = 0.50) {
     if (!(phys > 0) || !(base >= 0) || !(ple >= 0) || !(leave_share >= 0.50 && leave_share < 1.0)) return 0;
     return std::max(0.0, phys * (1.0 - leave_share) - base - ple);
+}
+
+// Runtime fill guard: only actual observed process footprint is counted; the
+// unfilled arena is NOT added a second time. Reserve the next fill step and PLE.
+// Unknown or non-finite measurements fail closed.
+inline bool coexistence_fill_allowed(double phys, double live_footprint, double next_step,
+                                     double ple = 0.5 * kGB) {
+    return std::isfinite(phys) && std::isfinite(live_footprint) &&
+           std::isfinite(next_step) && std::isfinite(ple) &&
+           phys > 0 && live_footprint > 0 && next_step > 0 && ple >= 0 &&
+           live_footprint + next_step + ple <= phys * 0.50;
 }
 
 inline double footprint_base(const ArenaMem& m) { return std::max(m.allocated, m.proc_footprint); }

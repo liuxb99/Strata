@@ -187,7 +187,9 @@ std::string make_arena(Model& m, mtl::Context& cx, const ArenaPlan& p, const std
     am.proc_footprint = metal_engine::proc_mem().footprint;
     am.filecache_min = metal_engine::sys_filecache_min();
     am.available = metal_engine::sys_avail(p.phys - am.allocated);
-    if (p.from_env) am.arena_gb = p.arena / kGB;
+    // In coexistence mode even an explicitly requested arena retains the live
+    // shrink/grow safety checks; manual overrides must never disable them.
+    if (p.from_env && !p.coexistence) am.arena_gb = p.arena / kGB;
 
     double budget = p.arena;
     std::string err;
@@ -203,6 +205,13 @@ std::string make_arena(Model& m, mtl::Context& cx, const ArenaPlan& p, const std
         if (m.stream.make_arena(cx, (uint64_t) budget, profile, min_slots, err,
                                 minimal ? std::function<uint64_t()>() : recheck,
                                 [&](uint64_t step) {
+                                    if (p.coexistence && !metal_engine::coexistence_fill_allowed(
+                                            metal_engine::sys_phys(), metal_engine::proc_mem().footprint,
+                                            (double) step)) {
+                                        std::fprintf(stderr, "strata_hy4_flash_metal: STRATA_H3_COEXISTENCE "
+                                                             "BLOCKED_SAFETY at arena fill step\n");
+                                        return false;
+                                    }
                                     return metal_engine::arena_grow(am, metal_engine::sys_avail(am.available),
                                                                     (double) step);
                                 }))

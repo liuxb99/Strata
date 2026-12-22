@@ -41,6 +41,14 @@ int main() {
           "HY4 opt-in: already-over-cap process cannot allocate arena", 0);
     check(coexistence_arena_limit(128.0 * (1ull << 30), 35.7 * (1ull << 30), 0.5 * kGB, 0.40) == 0,
           "HY4 opt-in: less than half reserved is invalid", 0);
+    check(coexistence_fill_allowed(128.0 * (1ull << 30), 35.7 * (1ull << 30), 1.5 * kGB),
+          "HY4 runtime: real footprint plus next step fits", 1.5 * kGB);
+    check(!coexistence_fill_allowed(128.0 * (1ull << 30), 63.0 * (1ull << 30), 1.5 * kGB),
+          "HY4 runtime: growing footprint blocks next step", 1.5 * kGB);
+    check(!coexistence_fill_allowed(128.0 * (1ull << 30), 0, 1.5 * kGB),
+          "HY4 runtime: unknown footprint fails closed", 0);
+    check(!coexistence_fill_allowed(128.0 * (1ull << 30), 35.7 * (1ull << 30), -1),
+          "HY4 runtime: invalid fill step fails closed", -1);
     // Explicit manual arena overrides remain a documented bypass of planning;
     // never report such a configuration as verified coexistence.
     coexist.arena_gb = 70;
