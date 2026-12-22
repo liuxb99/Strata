@@ -42969,6 +42969,40 @@
    "retired_in": ""
   },
   {
+   "name": "STRATA_METAL_OWNER_TRACE",
+   "backends": [
+    "metal"
+   ],
+   "reads": [
+    {
+     "file": "engine/metal/src/mtl_rt.mm",
+     "line": 95,
+     "backend": "metal",
+     "fn": "getenv"
+    },
+    {
+     "file": "engine/metal/src/gpu/runtime.cpp",
+     "line": 398,
+     "backend": "metal",
+     "fn": "getenv"
+    }
+   ],
+   "parse": "flag",
+   "default_state": null,
+   "code_default": null,
+   "engine_sets": [],
+   "engine_defaults": [],
+   "launch_files": [],
+   "launch_sets": [],
+   "launch_reads": [],
+   "doc_mentions": [],
+   "status": "research",
+   "owner": "metal/runtime",
+   "note": "Mac ownership tracing for isolated diagnostics; disabled unless the value is exactly 1 at first use. Writes allocation lifecycle, synthetic owner IDs, roles, optional slot indices and byte counts to stderr, not raw addresses or request contents. Logical allocation and Metal device bytes are not physical footprint; leave off for normal operation and performance baselines. Keep operational traces private.",
+   "retire_after": "",
+   "retired_in": ""
+  },
+  {
    "name": "STRATA_METAL_PARTIAL",
    "backends": [
     "metal"
