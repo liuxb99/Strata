@@ -18,6 +18,27 @@ int main() {
     // the M5 Max as it froze: 137.4 GB RAM, 115.4 GB working set, 7.0 GB allocated, 97.7 GB available
     ArenaMem m5{137.4 * kGB, 115.4 * kGB, 7.0 * kGB, 97.7 * kGB};
     check(std::fabs(arena_keep(m5) - 0.15 * 137.4 * kGB) < 1e6, "M5 Max: macOS keeps 15% of the RAM (20.6 GB)", arena_keep(m5));
+    // H3 coexistence planning: opt-in leaves at least half of physical RAM outside
+    // the anonymous Strata arena envelope. This is NOT a claim of H3 admission:
+    // mapped resident packs, OS cache, Metal phases and the external H3 gate remain separate.
+    ArenaMem coexist = m5;
+    coexist.leave_share = 0.50;
+    check(std::fabs(footprint_cap(coexist) - 0.50 * coexist.phys) < 1e6,
+          "H3 opt-in: Strata anonymous footprint cap is 50% of RAM", footprint_cap(coexist));
+    check(footprint_cap(coexist) <= footprint_cap(m5),
+          "H3 opt-in: coexistence cap never increases Strata allowance", footprint_cap(coexist));
+    coexist.proc_footprint = 35.7 * (1ull << 30);
+    coexist.allocated = 25.9 * (1ull << 30);
+    const FootprintPlan coexist_plan = footprint_plan(coexist, arena_budget(coexist));
+    check(!coexist_plan.over(),
+          "H3 opt-in: proposed arena + process footprint + PLE stay under cap", coexist_plan.total);
+    check(coexist_plan.total <= 0.50 * coexist.phys + 1e6,
+          "H3 opt-in: plan preserves half the physical RAM", coexist_plan.total);
+    // Explicit manual arena overrides remain a documented bypass of planning;
+    // never report such a configuration as verified coexistence.
+    coexist.arena_gb = 70;
+    check(footprint_plan(coexist, arena_budget(coexist)).over(),
+          "H3 opt-in: oversized manual arena is visibly OVER CAP, not false PASS", arena_budget(coexist));
     const double b5 = arena_budget(m5);
     check(b5 <= 97.7 * kGB - 20.6 * kGB - 0.5 * kGB + 1e6, "M5 Max: the arena leaves >= 20 GB + the n-gram reserve", b5);
     check(b5 > 70 * kGB, "M5 Max: still a large arena (UD-Q5's 98 GB of experts mostly cached)", b5);
