@@ -54,3 +54,8 @@ This document is cross-project read-only evidence mirrored from `liuxb99/h3-spee
 - Added a pure arithmetic **diagnostic**, `coexistence_resident_headroom`, using `max(TASK_VM_INFO.phys_footprint, resident_size)` rather than summing overlapping resident RSS and anonymous footprint. It subtracts the proposed next allocation from the 50%-of-physical-memory coexistence envelope and fails closed for unknown/nonfinite measurements.
 - Five resident-mode negative/positive checks added; total `arena_budget_test` 71 PASS / 0 FAIL. Isolated native Qwen4exp target rebuild PASS; production 8080 remains HTTP 200.
 - This helper is not yet wired to resident allocation call sites. No claim of H3 admission, model live memory reclamation, continuous footprint enforcement, or MP4 output. The production service is deliberately left unchanged and coexistence opt-in disabled.
+
+## Resident post-initialization observable metrics (2026-12-22)
+- Added `STRATA_H3_RESIDENT_DIAG=1`, an **independent, default-OFF, observation-only** diagnostic after the Metal resident window has initialized. It logs TASK_VM_INFO physical footprint, RSS and the conservative 50%-envelope headroom using `coexistence_resident_headroom`; an unavailable or over-budget measurement is explicitly marked `BLOCKED_SAFETY`. A positive diagnostic is `OBSERVED`, never `PASS` or H3 permission.
+- No allocations, streaming-mode selection, context size, controller flags or live service configuration are changed by this diagnostic.
+- Isolated Qwen4exp native build PASS, arena arithmetic 71 PASS / 0 FAIL; no model-load run with the diagnostic enabled yet. Live 8080 remains HTTP 200. H3 remains BLOCKED_SAFETY.

@@ -1234,6 +1234,28 @@ bool Window::init(const strata::core::ModelGeometry& g, strata::core::SessionSta
     }
     ple_hist_.assign((size_t) strata::kernels::NG_HIST * strata::kernels::NG_HC_DIM, 0.0f);
     last_norm_.assign((size_t) MAXT * strata::kernels::NG_HC_DIM, 0.0f);
+    // Research-only resident diagnostic: observed RSS includes clean mapped GGUF
+    // pages, and phys_footprint includes anonymous/wired allocations. They
+    // overlap, so report their maximum rather than adding them. Never treat
+    // this observation as an H3 admission permit or modify allocations here.
+    if (!stream_ && std::getenv("STRATA_H3_RESIDENT_DIAG") &&
+        std::strcmp(std::getenv("STRATA_H3_RESIDENT_DIAG"), "1") == 0) {
+        task_vm_info_data_t ti{};
+        mach_msg_type_number_t cnt = TASK_VM_INFO_COUNT;
+        uint64_t phys = 0;
+        size_t plen = sizeof phys;
+        const bool measured = task_info(mach_task_self(), TASK_VM_INFO,
+                                        (task_info_t) &ti, &cnt) == KERN_SUCCESS &&
+                              sysctlbyname("hw.memsize", &phys, &plen, nullptr, 0) == 0;
+        const double footprint = measured ? (double) ti.phys_footprint : 0.0;
+        const double rss = measured ? (double) ti.resident_size : 0.0;
+        const double room = coexistence_resident_headroom((double) phys, footprint, rss, 0);
+        std::fprintf(stderr,
+                     "strata metal: H3_RESIDENT_DIAG footprint=%.3f GiB rss=%.3f GiB "
+                     "headroom=%.3f GiB verdict=%s (observation only, not H3 admission)\n",
+                     footprint / (1ull << 30), rss / (1ull << 30),
+                     room / (1ull << 30), room >= 0 ? "OBSERVED" : "BLOCKED_SAFETY");
+    }
     std::fprintf(stderr, "strata metal: decode window on %s: %s %s (%.1f GB), %d cells, PLE %s, ready in %.0f ms\n",
                  cx_->device_name().c_str(), shard1.c_str(), stream_ ? "streamed from the SSD (experts)" : "wrapped",
                  f_.file_bytes / 1e9, MAXC, ple_on_ ? "on" : "OFF", now_ms() - t0);
