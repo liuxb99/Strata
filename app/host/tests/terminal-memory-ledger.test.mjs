@@ -59,3 +59,45 @@ test("absent or inconsistent data remain unknown and never inflate admission", (
   assert.equal(project({...sample, h3: {...sample.h3, gapBytes: 1}}).gate, "Not verified");
   assert.doesNotMatch(script.slice(start, script.indexOf("function renderMonitor(", end)), /innerHTML|\.processes|\.pid|admissionStatus/);
 });
+
+test("terminal ledger renders data and clears the old DOM on a failed poll", () => {
+  const attrs = new Map();
+  const elements = new Map([...html.matchAll(/id="(mon-mem-[^"]+)"/g)].map(([, id]) => [id, {
+    textContent: "", hidden: false, children: [],
+    dateTime: "",
+    removeAttribute(key) { attrs.set(key, "removed"); },
+    replaceChildren() { this.children.length = 0; },
+    append(child) { this.children.push(child); },
+  }]));
+  const $ = id => {
+    const el = elements.get(id);
+    assert.ok(el, id);
+    return el;
+  };
+  const range = script.indexOf("function renderMonitor(", end);
+  assert.ok(range > end);
+  const sandbox = {
+    $, fmt: (n, digits) => n.toFixed(digits),
+    document: {createElement: () => ({dataset: {}, style: {}})},
+    tab: "monitor", lastMetrics: {memoryLedger: ordinary()},
+  };
+  const {renderTerminalMemoryLedger, clearTerminalMemoryLedger} = runInNewContext(
+    script.slice(start, range) + "\n({renderTerminalMemoryLedger, clearTerminalMemoryLedger});", sandbox);
+  renderTerminalMemoryLedger(sandbox.lastMetrics.memoryLedger);
+  assert.equal($("mon-mem-total").textContent, "128.00 GiB");
+  assert.equal($("mon-mem-free").textContent, "43.00 GiB");
+  assert.equal($("mon-mem-gate").textContent, "Pass");
+  assert.equal($("mon-mem-admission").textContent, "Not verified");
+  assert.equal($("mon-mem-guaranteed").textContent, "0.00 GiB");
+  assert.equal($("mon-mem-time").dateTime, ordinary().observedAt);
+  assert.equal($("mon-mem-stack").children.length, 6);
+  assert.equal($("mon-mem-stack").hidden, false);
+  clearTerminalMemoryLedger();
+  assert.equal(sandbox.lastMetrics.memoryLedger, null);
+  assert.equal($("mon-mem-total").textContent, "Unknown");
+  assert.equal($("mon-mem-gate").textContent, "Not verified");
+  assert.equal($("mon-mem-time").hidden, true);
+  assert.equal(attrs.get("datetime"), "removed");
+  assert.equal($("mon-mem-stack").children.length, 0);
+  assert.equal($("mon-mem-stack").hidden, true);
+});

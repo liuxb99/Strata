@@ -644,7 +644,7 @@ function renderTerminalMemoryLedger(sample) {
   const view = terminalMemoryLedger(sample);
   const gib = n => n === null ? "Unknown" : n < 10737418 && n > 0
     ? `${fmt(n / 1048576, 2)} MiB` : `${fmt(n / 1073741824, 2)} GiB`;
-  const fmtField = (key, value) => text("mon-mem-" + key, value);
+  const fmtField = (key, value) => { $("mon-mem-" + key).textContent = String(value); };
   fmtField("total", gib(view.total));
   for (const [kind, bytes] of Object.entries(view.parts)) fmtField(kind, gib(bytes));
   for (const key of ["required", "unclassified", "guaranteed", "swap", "swapDelta"]) fmtField(key, gib(view[key]));
