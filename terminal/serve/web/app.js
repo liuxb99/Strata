@@ -220,8 +220,12 @@ const keyFrom = () => tr("toast.keyFrom", "That is the key the server was starte
 async function poll() {
   const epoch = ++metricsEpoch;
   try {
-    const r = await fetch(reqShowAll ? "metrics?requests=all" : "metrics", {headers: headers()});
+    const query = new URLSearchParams();
+    if (reqShowAll) query.set("requests", "all");
+    if (tab === "monitor") query.set("memory_ledger", "1");
+    const r = await fetch(query.size ? "metrics?" + query : "metrics", {headers: headers()});
     if (r.status === 401) {
+      clearTerminalMemoryLedger();
       setPill("error", tr("pill.keyNeeded", "API key needed"));
       if (!keyWarned) { keyWarned = true; toast("warn", tr("pill.keyNeeded", "API key needed"), tr("toast.keyAbout", "This server needs a key: add it under About > Settings.") + " " + keyFrom(), 12000); }
     } else if (r.ok) {
@@ -238,6 +242,7 @@ async function poll() {
       throw new Error(`HTTP ${r.status}`);
     }
   } catch (e) {
+    clearTerminalMemoryLedger();
     if (++metricsFailures === 3) setPill("error", tr("pill.unreachable", "Server not reachable"));
   }
   if (tab === "monitor" && ++mcpTick % 10 === 0) loadMcp();       // server states change rarely: every 10 s
@@ -406,7 +411,10 @@ function render(m) {
   modelButton(live);
   if (!modelOp && !localLoad && live.queued > 0) setPill("queued", tr("pill.queued", "{n} queued", {n: live.queued}));
   if (tab === "monitor") renderMonitor(live, hw, st, eng, h, last, m.requests || [], m.totals, m.requests_kept);
-  if (tab === "monitor") renderConvCache(m.conversation_cache);
+  if (tab === "monitor") {
+    renderConvCache(m.conversation_cache);
+    renderTerminalMemoryLedger(m.memoryLedger);
+  }
   if (tab === "about") renderAbout(eng, hw, st);
 }
 
@@ -587,6 +595,87 @@ function renderContext(live, eng, last, on) {
   }
   $("ctx-note").hidden = !c.queued;
 }
+// Consume only the optional aggregate from this server's existing /metrics.
+function terminalMemoryLedger(sample) {
+  const valid = n => Number.isSafeInteger(n) && n >= 0;
+  const numeric = key => valid(sample?.[key]) ? sample[key] : null;
+  const total = numeric("totalBytes");
+  const bounded = key => {
+    const n = numeric(key);
+    return total > 0 && n !== null && n <= total ? n : null;
+  };
+  const parts = {
+    free: bounded("strictFreeBytes"), wired: bounded("wiredBytes"),
+    anonymous: bounded("anonymousBytes"), compressed: bounded("compressedBytes"),
+    file: bounded("fileBackedBytes"), other: bounded("otherBytes"),
+  };
+  const complete = sample?.status === "MEASURED" && total > 0 &&
+    Object.values(parts).every(valid) && Object.values(parts).reduce((a, b) => a + b, 0) === total;
+  const h3 = sample?.h3;
+  const required = valid(h3?.requiredStrictFreeBytes) && h3.requiredStrictFreeBytes > 0 ? h3.requiredStrictFreeBytes : null;
+  const gap = required !== null && parts.free !== null ? Math.max(0, required - parts.free) : null;
+  const met = gap === 0 ? "PASS" : "BLOCKED";
+  const gate = parts.free !== null && parts.free === h3?.strictFreeBytes && gap !== null && gap === h3?.gapBytes && met === h3?.memoryGateStatus
+    ? (parts.free >= required ? "Pass" : "Blocked") : "Not verified";
+  const claim = sample?.fileBackedAssessment;
+  const accounted = complete && claim?.status === "NOT_VERIFIED" &&
+    claim.source === "DARWIN_VM_STAT_FILE_BACKED" &&
+    claim.reason === "NO_DISJOINT_OWNERSHIP_OR_CLEAN_DIRTY_EVIDENCE" &&
+    claim.cleanDiscardableBytes === null && claim.needsWritebackBytes === null && claim.protectedBytes === null &&
+    claim.totalBytes === parts.file && claim.unclassifiedBytes === parts.file &&
+    claim.guaranteedReclaimableBytes === 0;
+  const observedAt = typeof sample?.observedAt === "string" && Number.isFinite(Date.parse(sample.observedAt))
+    ? sample.observedAt : null;
+  return {
+    total, parts, complete, required, gate, observedAt,
+    unclassified: accounted ? parts.file : null,
+    guaranteed: accounted ? 0 : null,
+    pressure: [1, 2, 4].includes(sample?.pressureLevel) ? sample.pressureLevel : null,
+    swap: numeric("swapUsedBytes"), swapDelta: numeric("swapOutDeltaBytes"),
+  };
+}
+
+function clearTerminalMemoryLedger() {
+  if (lastMetrics?.memoryLedger) lastMetrics = {...lastMetrics, memoryLedger: null};
+  if (tab === "monitor") renderTerminalMemoryLedger(null);
+}
+
+function renderTerminalMemoryLedger(sample) {
+  const view = terminalMemoryLedger(sample);
+  const gib = n => n === null ? "Unknown" : n < 10737418 && n > 0
+    ? `${fmt(n / 1048576, 2)} MiB` : `${fmt(n / 1073741824, 2)} GiB`;
+  const fmtField = (key, value) => text("mon-mem-" + key, value);
+  fmtField("total", gib(view.total));
+  for (const [kind, bytes] of Object.entries(view.parts)) fmtField(kind, gib(bytes));
+  for (const key of ["required", "unclassified", "guaranteed", "swap", "swapDelta"]) fmtField(key, gib(view[key]));
+  fmtField("pressure", view.pressure ?? "Unknown");
+  fmtField("gate", view.gate);
+  fmtField("admission", "Not verified");
+  fmtField("verified", "Unknown");
+  fmtField("action", "Not verified");
+  fmtField("availability", view.complete ? "" : "Physical partition not verified.");
+  const clock = $("mon-mem-time");
+  clock.hidden = view.observedAt === null;
+  if (view.observedAt !== null) {
+    clock.dateTime = view.observedAt;
+    clock.textContent = new Date(view.observedAt).toLocaleString();
+  } else {
+    clock.removeAttribute("datetime");
+    clock.textContent = "";
+  }
+  const stack = $("mon-mem-stack");
+  stack.hidden = !view.complete;
+  stack.replaceChildren();
+  if (view.complete) for (const [kind, bytes] of Object.entries(view.parts)) {
+    if (bytes === 0) continue;
+    const segment = document.createElement("span");
+    segment.dataset.memoryKind = kind;
+    segment.style.flexBasis = (bytes / view.total * 100) + "%";
+    segment.title = gib(bytes);
+    stack.append(segment);
+  }
+}
+
 function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
   // model state
   // A local turn keeps metrics on "unloaded" for the whole engine start.
