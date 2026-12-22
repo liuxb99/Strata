@@ -24,3 +24,10 @@ Next action: inspect existing native phase ledger and ownership/fence paths, the
 
 ## Strata repository integration note
 This document is cross-project read-only evidence mirrored from `liuxb99/h3-speed-project` commit `9f36d39`. It does **not** modify or redeploy the live Strata engine, its four slots, or port 8080. Any future Strata-specific optimization requires independent source changes, regression evidence and an explicit safe rollout. The H3 safety gate remains in mmh3/Director, not in Strata.
+
+## Isolated native build verification (2026-12-22)
+- Sparse checkout initially omitted `engine/src/hy4flash_gguf`; added it to the local sparse view (no source change).
+- Existing isolated build tree configured with `STRATA_BUILD_HY4_FLASH_METAL=ON`; `cmake --build ... --target strata_hy4_flash_metal_host -j 1` **PASS** (exit 0), and `--target strata_hy4_flash_metal -j 1` **PASS** (exit 0). No model execution.
+- Native C++ syntax check for `experts.cpp` PASS; `arena_budget_test.cpp` ran with zero `FAIL` lines, including coexistence negative controls.
+- Live Strata HTTP `127.0.0.1:8080/` continued returning 200; swap used 1150.06 MiB in observed samples. No restart or H3 inference.
+- `STRATA_H3_COEXISTENCE=1` is **off by default** and not applied to the live engine. This is an initial planning check only: live process memory can grow after arena allocation, and full-service 4-slot / R77 H3 evidence remains absent. Coexistence is **NOT_VERIFIED**.
