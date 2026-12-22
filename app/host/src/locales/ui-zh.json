@@ -5,6 +5,8 @@
  "memoryManagement4": "Director 核准",
  "memoryManagement5": "操作前後記憶體",
  "memoryManagement6": "檔案支援頁為實測值，不保證可回收。目前未接入已驗證的 Director 計畫或回執。",
+ "memoryManagement8": "未分類的檔案支援頁容量",
+ "memoryManagement9": "可保證的額外容量",
  "memoryManagement7": "請求 Director 核准",
  "ui01": "等待你的回答",
  "ui02": "等待你在下方回答",

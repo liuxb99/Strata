@@ -5,6 +5,8 @@
  "memoryManagement4": "Director の承認",
  "memoryManagement5": "操作前後のメモリ",
  "memoryManagement6": "ファイルに裏付けられたページは計測値で、回収できるとは限りません。検証済みの Director の計画または実行記録は接続されていません。",
+ "memoryManagement8": "未分類のファイル裏付けバイト数",
+ "memoryManagement9": "保証される追加容量",
  "memoryManagement7": "Director に承認を求める",
  "ui01": "あなたの返答を待っています",
  "ui02": "下で返答をお待ちしています",

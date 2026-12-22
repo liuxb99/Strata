@@ -46,8 +46,27 @@ test('numeric threshold is validated separately and does not assert actual H3 ad
 
 test('memory management only shows measured file-backed pages and never infers usable capacity or authority', () => {
   assert.deepEqual(observedMemoryManagement({ ...ledger, reclaimableCandidatesBytes: 30 * GiB, h3: { ...ledger.h3, admissionStatus: 'PASS' } }), {
-    fileBackedBytes: 38 * GiB, verifiedReclaimableBytes: null, actionStatus: 'BLOCKED', admissionStatus: 'NOT_VERIFIED',
+    fileBackedBytes: 38 * GiB, unclassifiedBytes: null, guaranteedReclaimableBytes: null, verifiedReclaimableBytes: null, actionStatus: 'BLOCKED', admissionStatus: 'NOT_VERIFIED',
   });
   assert.equal(observedMemoryManagement({ ...ledger, otherBytes: 0 }).fileBackedBytes, null);
   assert.equal(observedMemoryManagement({ ...ledger, status: 'NOT_VERIFIED' }).fileBackedBytes, null);
+});
+
+test('a same-snapshot file-backed assessment preserves zero credit and unknown actual reclaimability', () => {
+  const fact = { source: 'DARWIN_VM_STAT_FILE_BACKED', status: 'NOT_VERIFIED',
+    reason: 'NO_DISJOINT_OWNERSHIP_OR_CLEAN_DIRTY_EVIDENCE', totalBytes: 38 * GiB, unclassifiedBytes: 38 * GiB,
+    cleanDiscardableBytes: null, needsWritebackBytes: null, protectedBytes: null, guaranteedReclaimableBytes: 0 };
+  const result = observedMemoryManagement({ ...ledger, fileBackedAssessment: fact });
+  assert.equal(result.unclassifiedBytes, 38 * GiB);
+  assert.equal(result.guaranteedReclaimableBytes, 0);
+  assert.equal(result.verifiedReclaimableBytes, null);
+  assert.equal(result.actionStatus, 'BLOCKED');
+  for (const mismatch of [{ totalBytes: 32 * GiB }, { unclassifiedBytes: 0 }, { source: 'UNAVAILABLE' },
+    { cleanDiscardableBytes: 0 }, { guaranteedReclaimableBytes: 1 }, { status: 'MEASURED' }])
+    assert.equal(observedMemoryManagement({ ...ledger, fileBackedAssessment: { ...fact, ...mismatch } }).guaranteedReclaimableBytes, null);
+  const missing = observedMemoryManagement({ ...ledger, status: 'NOT_VERIFIED', fileBackedBytes: null,
+    fileBackedAssessment: { ...fact, totalBytes: null, unclassifiedBytes: null, reason: 'NO_FILE_BACKED_OBSERVATION' } });
+  assert.equal(missing.fileBackedBytes, null);
+  assert.equal(missing.verifiedReclaimableBytes, null);
+  assert.equal(missing.guaranteedReclaimableBytes, 0);
 });

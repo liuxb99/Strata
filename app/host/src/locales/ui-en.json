@@ -5,6 +5,8 @@
  "memoryManagement4": "Director approval",
  "memoryManagement5": "Before and after memory",
  "memoryManagement6": "File-backed pages are measured, not guaranteed reclaimable. No verified Director plan or receipt is connected.",
+ "memoryManagement8": "Unclassified file-backed bytes",
+ "memoryManagement9": "Guaranteed additional capacity",
  "memoryManagement7": "Request Director approval",
  "ui01": "Waiting for your answer",
  "ui02": "Waiting for your answer below",

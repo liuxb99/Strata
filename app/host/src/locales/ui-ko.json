@@ -5,6 +5,8 @@
  "memoryManagement4": "Director 승인",
  "memoryManagement5": "작업 전후 메모리",
  "memoryManagement6": "파일 기반 페이지는 실측값이며 회수를 보장하지 않습니다. 검증된 Director 계획이나 실행 기록이 연결되지 않았습니다.",
+ "memoryManagement8": "분류되지 않은 파일 기반 바이트",
+ "memoryManagement9": "보장되는 추가 용량",
  "memoryManagement7": "Director 승인 요청",
  "ui01": "답변을 기다리는 중",
  "ui02": "아래에서 답변을 기다리는 중",

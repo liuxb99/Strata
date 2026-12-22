@@ -5,6 +5,8 @@
  "memoryManagement4": "Aprobación de Director",
  "memoryManagement5": "Memoria antes y después",
  "memoryManagement6": "Las páginas respaldadas por archivos se miden, pero no se garantiza su recuperación. No hay un plan ni un comprobante de Director verificado conectado.",
+ "memoryManagement8": "Bytes respaldados por archivos sin clasificar",
+ "memoryManagement9": "Capacidad adicional garantizada",
  "memoryManagement7": "Solicitar aprobación de Director",
  "ui01": "Esperando tu respuesta",
  "ui02": "Esperando tu respuesta abajo",

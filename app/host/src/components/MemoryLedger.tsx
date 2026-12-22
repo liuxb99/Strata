@@ -72,7 +72,9 @@ export function MemoryLedgerCard({ ledger, history = [] }: { ledger: MemoryLedge
       <h3 className="h4">{tr('AI memory management')}</h3>
       <dl className="monitor-ledger__facts">
         <div><dt>{tr('File-backed')}</dt><dd>{size(management.fileBackedBytes)}</dd></div>
+        <div><dt>{tr('Unclassified file-backed bytes')}</dt><dd>{size(management.unclassifiedBytes)}</dd></div>
         <div><dt>{tr('Verified reclaimable bytes')}</dt><dd>{size(management.verifiedReclaimableBytes)}</dd></div>
+        <div><dt>{tr('Guaranteed additional capacity')}</dt><dd>{size(management.guaranteedReclaimableBytes)}</dd></div>
         <div><dt>{tr('Proposed action and expected impact')}</dt><dd>{tr('Unknown')}</dd></div>
         <div><dt>{tr('Director approval')}</dt><dd>{state(management.actionStatus)}</dd></div>
         <div><dt>{tr('Before and after memory')}</dt><dd>{tr('Unknown')}</dd></div>

@@ -15,6 +15,17 @@ export interface MemoryLedger extends MemoryCounters {
   compressedBytes?: number | null;
   fileBackedBytes?: number | null;
   otherBytes?: number | null;
+  fileBackedAssessment?: {
+    source: 'DARWIN_VM_STAT_FILE_BACKED';
+    status: 'NOT_VERIFIED';
+    reason: 'NO_FILE_BACKED_OBSERVATION' | 'NO_DISJOINT_OWNERSHIP_OR_CLEAN_DIRTY_EVIDENCE';
+    totalBytes: number | null;
+    unclassifiedBytes: number | null;
+    cleanDiscardableBytes: null;
+    needsWritebackBytes: null;
+    protectedBytes: null;
+    guaranteedReclaimableBytes: 0;
+  };
   speculativeBytes?: number | null;
   purgeableBytes?: number | null;
   processes?: MemoryLedgerProcess[];
@@ -70,6 +81,16 @@ export function memoryGateReading(ledger: MemoryLedger) {
 
 /** Physical pages are observable; a reclaim plan or receipt is not currently available over this transport. */
 export function observedMemoryManagement(ledger: MemoryLedger) {
-  const fileBacked = physicalMemoryPartition(ledger)?.parts.find(part => part.key === 'fileBackedBytes')?.bytes;
-  return { fileBackedBytes: fileBacked ?? null, verifiedReclaimableBytes: null, actionStatus: 'BLOCKED', admissionStatus: 'NOT_VERIFIED' } as const;
+  const fileBackedBytes = physicalMemoryPartition(ledger)?.parts.find(part => part.key === 'fileBackedBytes')?.bytes ?? null;
+  const fact = ledger.fileBackedAssessment;
+  const consistent = fact?.source === 'DARWIN_VM_STAT_FILE_BACKED' && fact.status === 'NOT_VERIFIED' &&
+    fact.totalBytes === fileBackedBytes && fact.unclassifiedBytes === fileBackedBytes &&
+    fact.cleanDiscardableBytes === null && fact.needsWritebackBytes === null && fact.protectedBytes === null &&
+    fact.guaranteedReclaimableBytes === 0 &&
+    (fileBackedBytes === null
+      ? ledger.fileBackedBytes == null && fact.reason === 'NO_FILE_BACKED_OBSERVATION'
+      : fact.reason === 'NO_DISJOINT_OWNERSHIP_OR_CLEAN_DIRTY_EVIDENCE');
+  return { fileBackedBytes, unclassifiedBytes: consistent ? fact.unclassifiedBytes : null,
+    guaranteedReclaimableBytes: consistent ? fact.guaranteedReclaimableBytes : null,
+    verifiedReclaimableBytes: null, actionStatus: 'BLOCKED', admissionStatus: 'NOT_VERIFIED' } as const;
 }

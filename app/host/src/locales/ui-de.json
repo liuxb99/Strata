@@ -5,6 +5,8 @@
  "memoryManagement4": "Director-Freigabe",
  "memoryManagement5": "Speicher vorher und nachher",
  "memoryManagement6": "Dateigestützte Seiten werden gemessen; ihre Freigabe ist nicht garantiert. Kein verifizierter Director-Plan oder -Beleg ist verbunden.",
+ "memoryManagement8": "Nicht klassifizierte dateigestützte Bytes",
+ "memoryManagement9": "Garantierte zusätzliche Kapazität",
  "memoryManagement7": "Director-Freigabe anfordern",
  "ui01": "Wartet auf Ihre Antwort",
  "ui02": "Wartet unten auf Ihre Antwort",
