@@ -85,6 +85,13 @@ def parse_ledger(raw, swap, pressure, total, timestamp, previous_swapouts):
             "protectedBytes": None, "guaranteedReclaimableBytes": 0,
         },
         "processStatus": "NOT_VERIFIED", "processes": [], "reclaimableCandidatesBytes": None,
+        # This bridge has no verified owner registry or execution route. Do not infer that the OS has no eligible processes.
+        "reclaimAction": {
+            "eligibility": "NO_ELIGIBLE_TARGET",
+            "reason": "NO_VERIFIED_ENROLLED_OWNER_ROUTE",
+            "executionStatus": "NOT_VERIFIED",
+            "guaranteedReleasedBytes": 0,
+        },
         "sources": SOURCES,
         "h3": {
             "requiredStrictFreeBytes": REQUIRED, "nativeRequiredStrictFreeBytes": NATIVE_REQUIRED,

@@ -41,6 +41,12 @@ class MacMemoryLedgerTest(unittest.TestCase):
         self.assertEqual(result["processes"], [])
         self.assertEqual(result["processStatus"], "NOT_VERIFIED")
         self.assertIsNone(result["reclaimableCandidatesBytes"])
+        self.assertEqual(result["reclaimAction"], {
+            "eligibility": "NO_ELIGIBLE_TARGET",
+            "reason": "NO_VERIFIED_ENROLLED_OWNER_ROUTE",
+            "executionStatus": "NOT_VERIFIED",
+            "guaranteedReleasedBytes": 0,
+        })
 
     def test_missing_counter_and_unsupported_page_stay_unknown(self):
         missing = self.read(SMALL.replace("File-backed pages: 100.", ""))

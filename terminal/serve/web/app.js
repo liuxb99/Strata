@@ -624,10 +624,14 @@ function terminalMemoryLedger(sample) {
     claim.cleanDiscardableBytes === null && claim.needsWritebackBytes === null && claim.protectedBytes === null &&
     claim.totalBytes === parts.file && claim.unclassifiedBytes === parts.file &&
     claim.guaranteedReclaimableBytes === 0;
+  const action = sample?.reclaimAction;
+  const noEligibleTarget = action?.eligibility === "NO_ELIGIBLE_TARGET" &&
+    action.reason === "NO_VERIFIED_ENROLLED_OWNER_ROUTE" &&
+    action.executionStatus === "NOT_VERIFIED" && action.guaranteedReleasedBytes === 0;
   const observedAt = typeof sample?.observedAt === "string" && Number.isFinite(Date.parse(sample.observedAt))
     ? sample.observedAt : null;
   return {
-    total, parts, complete, required, gate, observedAt,
+    total, parts, complete, required, gate, observedAt, noEligibleTarget,
     unclassified: accounted ? parts.file : null,
     guaranteed: accounted ? 0 : null,
     pressure: [1, 2, 4].includes(sample?.pressureLevel) ? sample.pressureLevel : null,
@@ -652,7 +656,8 @@ function renderTerminalMemoryLedger(sample) {
   fmtField("gate", view.gate);
   fmtField("admission", "Not verified");
   fmtField("verified", "Unknown");
-  fmtField("action", "Not verified");
+  fmtField("action", view.noEligibleTarget ? "NO_ELIGIBLE_TARGET: no verified enrolled owner route" : "Not verified");
+  fmtField("reclaim-result", view.noEligibleTarget ? "Not verified; 0 bytes guaranteed" : "Not verified");
   fmtField("availability", view.complete ? "" : "Physical partition not verified.");
   const clock = $("mon-mem-time");
   clock.hidden = view.observedAt === null;

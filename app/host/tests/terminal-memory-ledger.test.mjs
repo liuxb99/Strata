@@ -22,6 +22,10 @@ const ordinary = (free = 43) => ({
     totalBytes: 18 * GiB, unclassifiedBytes: 18 * GiB, guaranteedReclaimableBytes: 0,
     cleanDiscardableBytes: null, needsWritebackBytes: null, protectedBytes: null,
   },
+  reclaimAction: {
+    eligibility: "NO_ELIGIBLE_TARGET", reason: "NO_VERIFIED_ENROLLED_OWNER_ROUTE",
+    executionStatus: "NOT_VERIFIED", guaranteedReleasedBytes: 0,
+  },
   h3: {
     requiredStrictFreeBytes: required, strictFreeBytes: free * GiB,
     gapBytes: Math.max(0, required - free * GiB), memoryGateStatus: free * GiB >= required ? "PASS" : "BLOCKED",
@@ -35,7 +39,9 @@ test("existing terminal Monitor polls opted-in aggregate without adding a second
   assert.match(html, /<section class="view view--monitor"[\s\S]*?id="terminal-memory-ledger"/);
   assert.match(html, /<button[^>]* disabled>Request Director approval<\/button>/);
   assert.match(script, /fmtField\("admission", "Not verified"\)/);
-  assert.match(script, /fmtField\("action", "Not verified"\)/);
+  assert.match(html, /id="mon-mem-reclaim-result">Not verified<\/dd>/);
+  assert.match(script, /NO_ELIGIBLE_TARGET: no verified enrolled owner route/);
+  assert.match(script, /Not verified; 0 bytes guaranteed/);
 });
 
 test("one measured physical partition and no invented reclaimable capacity", () => {
@@ -45,6 +51,7 @@ test("one measured physical partition and no invented reclaimable capacity", () 
   assert.equal(result.unclassified, 18 * GiB);
   assert.equal(result.guaranteed, 0);
   assert.equal(result.gate, "Pass");
+  assert.equal(result.noEligibleTarget, true);
   assert.equal(project(ordinary(18)).gate, "Blocked");
 });
 
@@ -54,6 +61,8 @@ test("absent or inconsistent data remain unknown and never inflate admission", (
   assert.equal(missing.complete, false);
   assert.equal(missing.gate, "Not verified");
   assert.equal(missing.guaranteed, null);
+  assert.equal(missing.noEligibleTarget, false);
+  assert.equal(project({...sample, reclaimAction: {...sample.reclaimAction, guaranteedReleasedBytes: 1}}).noEligibleTarget, false);
   assert.equal(project({...sample, otherBytes: sample.otherBytes + 1}).complete, false);
   assert.equal(project({...sample, fileBackedAssessment: {...sample.fileBackedAssessment, guaranteedReclaimableBytes: 1}}).guaranteed, null);
   assert.equal(project({...sample, h3: {...sample.h3, gapBytes: 1}}).gate, "Not verified");
