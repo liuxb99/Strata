@@ -1,0 +1,467 @@
+{
+ "vm": [
+  {
+   "type": "vm",
+   "tag": "census_start",
+   "ok": 1,
+   "page": 16384,
+   "total_gib": 128.0,
+   "strict_free_gib": 37.642,
+   "speculative_gib": 0.21,
+   "file_backed_gib": 31.571,
+   "anonymous_gib": 52.537,
+   "wired_gib": 4.829,
+   "compressor_gib": 0.629,
+   "purgeable_gib": 0.491,
+   "active_gib": 41.676,
+   "inactive_gib": 42.223,
+   "swap_used_gib": 0.405,
+   "swapouts": 132566219,
+   "swapins": 102579548,
+   "compressions": 1441934829,
+   "pageins": 1457343501,
+   "pressure": 1,
+   "strict_free_pages": 2466877
+  },
+  {
+   "type": "vm",
+   "tag": "census_end",
+   "ok": 1,
+   "page": 16384,
+   "total_gib": 128.0,
+   "strict_free_gib": 37.597,
+   "speculative_gib": 0.212,
+   "file_backed_gib": 31.584,
+   "anonymous_gib": 52.565,
+   "wired_gib": 4.834,
+   "compressor_gib": 0.629,
+   "purgeable_gib": 0.492,
+   "active_gib": 41.709,
+   "inactive_gib": 42.228,
+   "swap_used_gib": 0.405,
+   "swapouts": 132566219,
+   "swapins": 102579548,
+   "compressions": 1441934829,
+   "pageins": 1457344133,
+   "pressure": 1,
+   "strict_free_pages": 2463938
+  }
+ ],
+ "summary": [
+  {
+   "type": "summary",
+   "files": 1026,
+   "open_errors": 656,
+   "truncated_files": 0,
+   "pids": 758,
+   "pids_denied": 274,
+   "examined_resident_gib": 22.411,
+   "examined_mapped_resident_gib": 22.071,
+   "examined_unmapped_resident_gib": 0.34,
+   "examined_modified_gib": 0.001,
+   "vm_file_backed_gib": 31.571,
+   "unattributed_gib": 9.16,
+   "proc_scan_s": 0.8,
+   "elapsed_s": 4.88,
+   "note": "examined files may include wired pages (mincore cannot tell); unattributed = vm file-backed minus examined resident, can be negative when examined pages are wired"
+  }
+ ],
+ "top_files": [
+  {
+   "path_sha12": "6e105572adc1",
+   "ext": ".gguf",
+   "resident_gib": 18.554,
+   "size_gib": 18.554,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "strata-native"
+   ]
+  },
+  {
+   "path_sha12": "7b9f735c4f9c",
+   "ext": "",
+   "resident_gib": 0.503,
+   "size_gib": 0.503,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "Google Chrome",
+    "Google Chrome Helper (Aperitif)"
+   ]
+  },
+  {
+   "path_sha12": "44c30209ed50",
+   "ext": "",
+   "resident_gib": 0.314,
+   "size_gib": 0.314,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "claude"
+   ]
+  },
+  {
+   "path_sha12": "d6ed4b28645a",
+   "ext": "",
+   "resident_gib": 0.304,
+   "size_gib": 0.304,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "Aibo"
+   ]
+  },
+  {
+   "path_sha12": "228aa7944e3e",
+   "ext": "",
+   "resident_gib": 0.282,
+   "size_gib": 0.282,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "codex"
+   ]
+  },
+  {
+   "path_sha12": "70820c46c6d4",
+   "ext": ".dmg",
+   "resident_gib": 0.276,
+   "size_gib": 0.276,
+   "modified_gib": 0.0,
+   "mapped": 0,
+   "write_open": 0,
+   "users": []
+  },
+  {
+   "path_sha12": "5b06c91bcc7e",
+   "ext": "",
+   "resident_gib": 0.264,
+   "size_gib": 0.264,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "ChatGPT",
+    "Codex (Aperitif Renderer)",
+    "Codex (Aperitif)"
+   ]
+  },
+  {
+   "path_sha12": "a8c535d6a9f5",
+   "ext": ".strata",
+   "resident_gib": 0.25,
+   "size_gib": 0.349,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "strata-native"
+   ]
+  },
+  {
+   "path_sha12": "958ff9062eca",
+   "ext": "",
+   "resident_gib": 0.193,
+   "size_gib": 0.193,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "Claude",
+    "Claude Helper",
+    "Claude Helper (Renderer)"
+   ]
+  },
+  {
+   "path_sha12": "da007d55d9c3",
+   "ext": "",
+   "resident_gib": 0.16,
+   "size_gib": 0.16,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "WeType"
+   ]
+  },
+  {
+   "path_sha12": "9eb73a1a675e",
+   "ext": ".data",
+   "resident_gib": 0.126,
+   "size_gib": 0.489,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 1,
+   "users": [
+    "strata-native"
+   ]
+  },
+  {
+   "path_sha12": "b7baad68949c",
+   "ext": "",
+   "resident_gib": 0.118,
+   "size_gib": 0.118,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "node"
+   ]
+  },
+  {
+   "path_sha12": "c2608e6892ba",
+   "ext": "",
+   "resident_gib": 0.109,
+   "size_gib": 0.109,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "node"
+   ]
+  },
+  {
+   "path_sha12": "aded248a8e63",
+   "ext": ".gguf",
+   "resident_gib": 0.1,
+   "size_gib": 0.1,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "strata-native"
+   ]
+  },
+  {
+   "path_sha12": "f2dd2f500ffa",
+   "ext": ".dylib",
+   "resident_gib": 0.057,
+   "size_gib": 0.057,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "node"
+   ]
+  },
+  {
+   "path_sha12": "a85914f45dc1",
+   "ext": ".bin",
+   "resident_gib": 0.053,
+   "size_gib": 0.069,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "WeType"
+   ]
+  },
+  {
+   "path_sha12": "e0bfba8a9283",
+   "ext": ".log",
+   "resident_gib": 0.047,
+   "size_gib": 0.047,
+   "modified_gib": 0.0,
+   "mapped": 0,
+   "write_open": 1,
+   "users": [
+    "python3.12",
+    "strata-native",
+    "strata-vision"
+   ]
+  },
+  {
+   "path_sha12": "b989a9d93d9a",
+   "ext": "",
+   "resident_gib": 0.043,
+   "size_gib": 0.114,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "node"
+   ]
+  },
+  {
+   "path_sha12": "0eae5ccb2331",
+   "ext": ".dylib",
+   "resident_gib": 0.041,
+   "size_gib": 0.041,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "Google Chrome"
+   ]
+  },
+  {
+   "path_sha12": "546b699ad16b",
+   "ext": ".dylib",
+   "resident_gib": 0.031,
+   "size_gib": 0.031,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "node"
+   ]
+  },
+  {
+   "path_sha12": "d8fbb6829e8c",
+   "ext": "",
+   "resident_gib": 0.026,
+   "size_gib": 0.026,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "ChatGPT Dot"
+   ]
+  },
+  {
+   "path_sha12": "19ec3648d6cc",
+   "ext": "",
+   "resident_gib": 0.022,
+   "size_gib": 0.022,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "ChatGPT Dot"
+   ]
+  },
+  {
+   "path_sha12": "471edcb4491f",
+   "ext": "",
+   "resident_gib": 0.021,
+   "size_gib": 0.021,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "node_repl"
+   ]
+  },
+  {
+   "path_sha12": "1a039caedd8e",
+   "ext": ".pak",
+   "resident_gib": 0.021,
+   "size_gib": 0.021,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "ChatGPT",
+    "Codex (Aperitif Renderer)",
+    "Codex (Aperitif)",
+    "SkyComputerUseService"
+   ]
+  },
+  {
+   "path_sha12": "ea9b8ecac004",
+   "ext": "",
+   "resident_gib": 0.018,
+   "size_gib": 0.018,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "SkyComputerUseService"
+   ]
+  },
+  {
+   "path_sha12": "4187928d0d76",
+   "ext": "",
+   "resident_gib": 0.018,
+   "size_gib": 0.018,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "AiboComputerUseHelper"
+   ]
+  },
+  {
+   "path_sha12": "cd9c208fef04",
+   "ext": ".14",
+   "resident_gib": 0.018,
+   "size_gib": 0.018,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "python3.14"
+   ]
+  },
+  {
+   "path_sha12": "99be6e8f1042",
+   "ext": ".14",
+   "resident_gib": 0.018,
+   "size_gib": 0.018,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "python3.14"
+   ]
+  },
+  {
+   "path_sha12": "36c6c6e9588c",
+   "ext": ".bin",
+   "resident_gib": 0.016,
+   "size_gib": 0.016,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "WeType"
+   ]
+  },
+  {
+   "path_sha12": "ba38d74b269b",
+   "ext": "",
+   "resident_gib": 0.015,
+   "size_gib": 0.015,
+   "modified_gib": 0.0,
+   "mapped": 1,
+   "write_open": 0,
+   "users": [
+    "WeType"
+   ]
+  }
+ ],
+ "plan": {
+  "type": "plan_summary",
+  "threshold_gib": 36.22,
+  "strict_free_gib": 37.642,
+  "gap_gib": 0.0,
+  "budget_gib": 0.0,
+  "classes": {
+   "C": {
+    "files": 70,
+    "resident_gib": 0.276
+   },
+   "M": {
+    "files": 728,
+    "resident_gib": 2.336
+   },
+   "P": {
+    "files": 210,
+    "resident_gib": 19.799
+   },
+   "W": {
+    "files": 18,
+    "resident_gib": 0.0
+   }
+  },
+  "candidate_gib": 0.276,
+  "verdict": "ALREADY_ABOVE_THRESHOLD",
+  "note": "A candidate pool is not capacity. Only strict free measured after a real eviction counts."
+ }
+}
