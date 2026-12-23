@@ -696,7 +696,7 @@ function reclaimPlanView(plan) {
   return {
     planId: plan.planId, candidate: plan.candidateBytes, gap, kept, budget,
     verdict: verdicts[plan.verdict] || "Not verified",
-    canRun: budget > 0 && plan.pressureLevel === 1 && plan.verdict !== "BLOCKED_PRESSURE_NOT_NORMAL",
+    canRun: false, // Preview estimates are not an authorization or a verified reclaim.
   };
 }
 
@@ -704,51 +704,14 @@ let reclaimPlan = null;
 function reclaimGiB(n) { return n === null || n === undefined ? "Unknown" : `${fmt(n / 1073741824, 2)} GiB`; }
 
 async function previewReclaim() {
-  const btn = $("mon-reclaim-preview"), run = $("mon-reclaim-run");
-  btn.disabled = true; run.disabled = true;
-  $("mon-reclaim-status").textContent = "Reading the file cache…";
-  try {
-    const r = await fetch("mac-memory/reclaim/plan", {method: "POST", headers: headers(true), body: "{}"});
-    const j = await r.json();
-    if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
-    const v = reclaimPlanView(j);
-    if (!v) throw new Error("unexpected answer");
-    reclaimPlan = v;
-    $("mon-reclaim-facts").hidden = false;
-    $("mon-reclaim-candidate").textContent = `${reclaimGiB(v.candidate)} in ${j.candidateFiles} files`;
-    $("mon-reclaim-gap").textContent = reclaimGiB(v.gap);
-    $("mon-reclaim-kept").textContent = reclaimGiB(v.kept);
-    $("mon-reclaim-verdict").textContent = v.verdict;
-    run.textContent = v.budget > 0 ? `Reclaim ${reclaimGiB(v.budget)}` : "Reclaim";
-    run.disabled = !v.canRun;
-    $("mon-reclaim-status").textContent = "Preview ready for 2 minutes. Nothing was changed.";
-  } catch (e) {
-    reclaimPlan = null;
-    $("mon-reclaim-status").textContent = `Preview failed: ${e.message}`;
-  } finally { btn.disabled = false; }
+  $("mon-reclaim-preview").disabled = true;
+  $("mon-reclaim-run").disabled = true;
+  $("mon-reclaim-status").textContent =
+    "Not verified: file-cache inspection and reclaim require the local Director connection.";
 }
 
 async function runReclaim() {
-  const v = reclaimPlan, run = $("mon-reclaim-run");
-  if (!v || !v.canRun) return;
-  if (!confirm(`Drop ${reclaimGiB(v.budget)} of clean file cache that no process is using?\n\n` +
-               "Files and running programs are not changed. Files dropped from the cache are read from disk again " +
-               "the next time something opens them.")) return;
-  run.disabled = true;
-  $("mon-reclaim-status").textContent = "Reclaiming…";
-  try {
-    const r = await fetch("mac-memory/reclaim", {method: "POST", headers: headers(true),
-      body: JSON.stringify({planId: v.planId, budgetBytes: v.budget, confirm: "RECLAIM_CLEAN_UNUSED_FILE_CACHE"})});
-    const j = await r.json();
-    if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
-    const res = $("mon-reclaim-result");
-    res.hidden = false;
-    res.textContent = `${j.aborted ? "Stopped early (" + j.stop + ")" : "Done"}: strict free ${j.strictFreeDeltaBytes >= 0 ? "+" : ""}` +
-      `${reclaimGiB(j.strictFreeDeltaBytes)}, ${j.filesInvalidated} files dropped, swap-outs +${j.swapoutsDelta}. Receipt ${j.receipt}.`;
-    $("mon-reclaim-status").textContent = "Preview again before another reclaim.";
-  } catch (e) {
-    $("mon-reclaim-status").textContent = `Reclaim failed: ${e.message}`;
-  } finally { reclaimPlan = null; }
+  await previewReclaim();
 }
 
 function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
@@ -997,6 +960,7 @@ document.addEventListener("click", (e) => {
 $("req-all").addEventListener("click", () => { reqShowAll = !reqShowAll; if (lastMetrics) render(lastMetrics); });
 $("mon-reclaim-preview").addEventListener("click", previewReclaim);
 $("mon-reclaim-run").addEventListener("click", runReclaim);
+previewReclaim();
 
 // ------------------------------------------------------------------ MCP servers (GET /mcp)
 // Tools from the MCP servers in the run config: the chat offers them to the model (opt-in per request,
