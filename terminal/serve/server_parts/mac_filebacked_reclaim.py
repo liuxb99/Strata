@@ -82,6 +82,21 @@ def _now_iso():
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
 
 
+def census_coverage(summary):
+    """Aggregate observations only: mincore residency is not a disjoint RAM ledger."""
+    summary = summary if isinstance(summary, dict) else {}
+    result = {}
+    for key in ("files", "pids", "pids_denied", "open_errors", "open_timeouts", "dir_timeouts", "truncated_files"):
+        value = summary.get(key)
+        result[key] = value if type(value) is int and value >= 0 else None
+    for key in ("examined_resident_gib", "examined_mapped_resident_gib", "examined_unmapped_resident_gib",
+                "examined_modified_gib", "vm_file_backed_gib", "unattributed_gib"):
+        value = summary.get(key)
+        result[key] = value if type(value) in (int, float) and -1024 * 1024 <= value <= 1024 * 1024 else None
+    result["status"] = "PARTIAL_OBSERVATION" if any(v is not None for v in result.values()) else "NOT_VERIFIED"
+    return result
+
+
 def reclaim_observation(lines):
     """Report exact global counter deltas, never an attributed reclaim credit."""
     unavailable = {
@@ -234,6 +249,7 @@ class MacFileBackedReclaim:
             "unattributedBytes": None if not summary_line else int(summary_line.get("unattributed_gib", 0) * GIB),
             "openTimeouts": None if not summary_line else summary_line.get("open_timeouts"),
             "dirTimeouts": None if not summary_line else summary_line.get("dir_timeouts"),
+            "coverage": census_coverage(summary_line),
             "pressureLevel": (vm or {}).get("pressure"),
             "topCandidates": [{"name": os.path.basename(f["path"]), "residentBytes": f["resident_bytes"]}
                               for f in sorted(cands, key=lambda f: -f["resident_bytes"])[:8]],
@@ -345,7 +361,13 @@ class MacFileBackedReclaim:
                 code, plan = self._plan_locked()
                 if code != 200:
                     file_cache["stop"] = "PLAN_FAILED: " + plan.get("error", {}).get("message", "")[:200]
-                elif plan["candidateBytes"] > 0:
+                else:
+                    # Preserve the census from the actual Run, even when it finds no target.
+                    # No filenames, PIDs or new reclaim eligibility are introduced here.
+                    file_cache["coverage"] = plan.get("coverage")
+                    for key in ("candidateBytes", "candidateFiles", "protectedBytes", "inUseBytes", "dirtyBytes", "unattributedBytes"):
+                        file_cache[key] = plan.get(key)
+                if code == 200 and plan["candidateBytes"] > 0:
                     p = self._plan
                     self._plan = None
                     file_cache["candidateBytes"] = plan["candidateBytes"]

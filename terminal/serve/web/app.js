@@ -736,10 +736,16 @@ function reclaimRunText(j) {
   const delta = j.strictFreeDeltaBytes === null || j.strictFreeDeltaBytes === undefined ? "not measured"
     : `${j.strictFreeDeltaBytes >= 0 ? "+" : ""}${reclaimGiB(j.strictFreeDeltaBytes)}`;
   const head = j.nothingToRelease ? "No safe target: released 0.00 GiB" : `Released ${reclaimGiB(j.releasedBytes)}`;
+  const coverage = (j.fileCache || {}).coverage;
+  const coverageText = coverage && coverage.status === "PARTIAL_OBSERVATION"
+    ? ` File-cache census (not allocatable capacity): mapped ${coverage.examined_mapped_resident_gib == null ? "unknown" : fmt(coverage.examined_mapped_resident_gib, 2) + " GiB"}; ` +
+      `unattributed ${coverage.unattributed_gib == null ? "unknown" : fmt(coverage.unattributed_gib, 2) + " GiB"}; ` +
+      `unreadable processes ${coverage.pids_denied == null ? "unknown" : coverage.pids_denied}.`
+    : " File-cache census coverage not verified.";
   return `${head} in ${fmt(j.elapsedS || 0, 1)} s. Strict free ${reclaimGiB(j.strictFreeBeforeBytes)} → ` +
     `${reclaimGiB(j.strictFreeAfterBytes)} (${delta}, whole machine).` + (parts.length ? ` ${parts.join("; ")}.` : "") +
     ((j.skipped || []).length ? ` Left alone: ${j.skipped.map(s => `${s.label} (${s.reason})`).join("; ")}.` : "") +
-    ` Receipt ${j.receipt}.`;
+    coverageText + ` Receipt ${j.receipt}.`;
 }
 
 async function runReclaim() {

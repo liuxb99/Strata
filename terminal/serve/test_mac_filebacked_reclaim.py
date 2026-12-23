@@ -221,6 +221,27 @@ class RunAllTest(unittest.TestCase):
         self.assertTrue(res["nothingToRelease"])
         self.assertEqual(res["releasedBytes"], 0)
         self.assertEqual(res["strictFreeDeltaBytes"], 0)
+        self.assertEqual(res["fileCache"]["coverage"]["status"], "NOT_VERIFIED")
+        self.assertIsNone(res["fileCache"]["coverage"]["unattributed_gib"])
+        self.assertFalse(any("fbr_evict" in a[0] for a in fake.calls))
+
+    def test_zero_target_retains_partial_census_not_reclaim_credit(self):
+        records = [json.loads(row) for row in census().splitlines()]
+        records = [row for row in records if row["type"] != "file" or row.get("mapped")]
+        records[-1].update({"examined_mapped_resident_gib": 22.143,
+                            "examined_unmapped_resident_gib": 0.0,
+                            "unattributed_gib": 17.738, "pids_denied": 275})
+        fake = Fake("\n".join(json.dumps(row) for row in records) + "\n")
+        code, res = self.make(fake).run_all({"confirm": RUN_CONFIRM}, idle_factory=quick_idle)
+        self.assertEqual(code, 200, res)
+        self.assertEqual(res["releasedBytes"], 0)
+        self.assertTrue(res["nothingToRelease"])
+        coverage = res["fileCache"]["coverage"]
+        self.assertEqual(coverage["status"], "PARTIAL_OBSERVATION")
+        self.assertEqual(coverage["examined_mapped_resident_gib"], 22.143)
+        self.assertEqual(coverage["unattributed_gib"], 17.738)
+        self.assertEqual(coverage["pids_denied"], 275)
+        self.assertNotIn("path", coverage)
         self.assertFalse(any("fbr_evict" in a[0] for a in fake.calls))
 
     def test_pressure_not_normal_skips_file_cache(self):
@@ -296,3 +317,4 @@ class Route(unittest.TestCase):
         linux = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="linux")
         with mock.patch.object(M, "mac_filebacked_reclaim", linux):
             self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})[0], 404)
+
