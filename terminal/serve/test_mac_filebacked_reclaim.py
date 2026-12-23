@@ -4,7 +4,7 @@ import pathlib
 import tempfile
 import unittest
 
-from serve.server_parts.mac_filebacked_reclaim import GIB, PLAN_TTL, MacFileBackedReclaim
+from serve.server_parts.mac_filebacked_reclaim import GIB, PLAN_TTL, MacFileBackedReclaim, reclaim_observation
 
 PAGE = 16384
 
@@ -41,13 +41,54 @@ class Fake:
             receipt = pathlib.Path(args[args.index("--receipt") + 1])
             plan = pathlib.Path(args[args.index("--plan") + 1]).read_text()
             assert "qwen.gguf" not in plan, "a file mapped by Strata must never be in the plan"
-            lines = [{"type": "file", "action": "INVALIDATED", "path": "/Users/u/Downloads/a.mov", "freed_bytes": 30 * GIB},
+            lines = [{"type": "vm", "tag": "evict_before", "ok": 1, "page": PAGE, "strict_free_pages": int(.85 * GIB) // PAGE, "pressure": 1, "swapouts": 100},
+                     {"type": "file", "action": "INVALIDATED", "path": "/Users/u/Downloads/a.mov", "freed_bytes": 30 * GIB},
                      {"type": "file", "action": "INVALIDATED", "path": "/Users/u/Downloads/b.dmg", "freed_bytes": 7 * GIB},
-                     {"type": "vm", "tag": "evict_after", "page": PAGE, "strict_free_pages": int(37.85 * GIB) // PAGE, "pressure": 1},
+                     {"type": "vm", "tag": "evict_after", "ok": 1, "page": PAGE, "strict_free_pages": int(.85 * GIB) // PAGE + int(self.freed * GIB) // PAGE, "pressure": 1, "swapouts": 100},
                      {"type": "evict_end", "stop": self.stop, "strict_free_delta_gib": self.freed, "swapouts_delta": 0}]
             receipt.write_text("\n".join(json.dumps(x) for x in lines) + "\n")
             r.returncode = 3 if self.stop.startswith("ABORT") else 0
         return r
+
+
+class ReceiptObservationTest(unittest.TestCase):
+    def sample(self):
+        return [
+            {"type": "vm", "tag": "evict_before", "ok": 1, "page": PAGE,
+             "strict_free_pages": 1000000, "swapouts": 42, "pressure": 1},
+            {"type": "vm", "tag": "evict_after", "ok": 1, "page": PAGE,
+             "strict_free_pages": 1000001, "swapouts": 42, "pressure": 1},
+            {"type": "evict_end", "strict_free_delta_gib": 0.0, "swapouts_delta": 0},
+        ]
+
+    def test_exact_raw_delta_is_not_rounded_or_credited(self):
+        v = reclaim_observation(self.sample())
+        self.assertEqual(v["strictFreeDeltaBytes"], PAGE)
+        self.assertEqual(v["strictFreeAfterBytes"], 1000001 * PAGE)
+        self.assertEqual(v["measurementStatus"], "MEASURED_UNATTRIBUTED")
+        self.assertEqual(v["verifiedReclaimedBytes"], 0)
+
+    def test_invalid_missing_or_unordered_counters_are_unknown(self):
+        rows = self.sample()
+        variants = [rows[1:], [rows[1], rows[0], rows[2]], [rows[0], rows[0], rows[1], rows[2]],
+                    [{"type": "file"}, *rows],
+                    [rows[0], dict(rows[1], ok=0), rows[2]],
+                    [rows[0], dict(rows[1], page=4096), rows[2]],
+                    [rows[0], dict(rows[1], swapouts=41), rows[2]],
+                    [rows[0], dict(rows[1], swapouts=43), rows[2]],
+                    [rows[0], dict(rows[1], strict_free_pages=True), rows[2]]]
+        for case in variants:
+            with self.subTest(case=case):
+                v = reclaim_observation(case)
+                self.assertEqual(v["measurementStatus"], "NOT_VERIFIED")
+                self.assertIsNone(v["strictFreeDeltaBytes"])
+                self.assertEqual(v["verifiedReclaimedBytes"], 0)
+
+    def test_negative_global_delta_remains_visible(self):
+        before, after, end = self.sample()
+        v = reclaim_observation([before, dict(after, strict_free_pages=999999), end])
+        self.assertEqual(v["strictFreeDeltaBytes"], -PAGE)
+        self.assertEqual(v["verifiedReclaimedBytes"], 0)
 
 
 class ReclaimTest(unittest.TestCase):
@@ -84,6 +125,8 @@ class ReclaimTest(unittest.TestCase):
         self.assertEqual(code, 200, res)
         self.assertEqual(res["filesInvalidated"], 2)
         self.assertEqual(res["strictFreeDeltaBytes"], 37 * GIB)
+        self.assertEqual(res["measurementStatus"], "MEASURED_UNATTRIBUTED")
+        self.assertEqual(res["verifiedReclaimedBytes"], 0)
         self.assertFalse(res["aborted"])
         ev = [a for a in fake.calls if "fbr_evict" in a[0]][0]
         self.assertIn("--execute", ev)
@@ -141,7 +184,7 @@ if __name__ == "__main__":
 
 
 class Route(unittest.TestCase):
-    """The two POST routes in the running server (mock engine): JSON from Strata's own page only."""
+    """Both HTTP routes fail closed until the existing local Director authority is verified."""
 
     def setUp(self):
         import contextlib, io, http.client  # noqa: E401
@@ -168,21 +211,14 @@ class Route(unittest.TestCase):
         finally:
             c.close()
 
-    def test_json_own_page_and_platform(self):
+    def test_file_cache_http_actions_refuse_without_local_director(self):
         from unittest import mock
         import serve.server_parts.mac_filebacked_reclaim as M
-        self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "text/plain"})[0], 415)
-        self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json",
-                                                                       "Origin": "http://evil.example.com"})[0], 403)
-        self.assertEqual(self.post("/mac-memory/reclaim", b"{", {"Content-Type": "application/json"})[0], 400)
         fake = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="darwin")
         with mock.patch.object(M, "mac_filebacked_reclaim", fake):
-            code, plan = self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})
-            self.assertEqual(code, 200, plan)
-            code, res = self.post("/mac-memory/reclaim", json.dumps(
-                {"planId": plan["planId"], "budgetBytes": GIB, "confirm": "RECLAIM_CLEAN_UNUSED_FILE_CACHE"}).encode(),
-                {"Content-Type": "application/json"})
-            self.assertEqual(code, 200, res)
-        linux = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="linux")
-        with mock.patch.object(M, "mac_filebacked_reclaim", linux):
-            self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})[0], 404)
+            for endpoint in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim"):
+                with self.subTest(endpoint=endpoint):
+                    code, result = self.post(endpoint, b"{}", {"Content-Type": "application/json"})
+                    self.assertEqual(code, 403)
+                    self.assertEqual(result["error"]["code"], "DIRECTOR_LOCAL_AUTH_REQUIRED")
+            self.assertEqual(fake.run.calls, [])
