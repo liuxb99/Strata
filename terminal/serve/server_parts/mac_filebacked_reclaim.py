@@ -33,7 +33,9 @@ DEFAULT_PROTECT = {
     "protected_path_prefixes": [],
     "h3_warm_path_prefixes": [],
     "never_evict_path_prefixes": [],
-    "scan_dirs": ["~/Downloads", "~/Movies", "~/Desktop"],
+    # Privacy-protected folders (Desktop, Documents, Downloads, Music, Pictures, Mail...) are never opened by the
+    # census even if listed: a background open() there can block on a privacy decision (2026-12-23 deploy record).
+    "scan_dirs": ["~/Movies"],
 }
 LEASE = re.compile(r"[A-Za-z0-9._:-]{1,80}")
 
@@ -114,7 +116,7 @@ class MacFileBackedReclaim:
                 args += ["--scan", d]
             run_dir = self.home / "last"
             run_dir.mkdir(parents=True, exist_ok=True)
-            r = self.run(args, capture_output=True, text=True, timeout=120)
+            r = self.run(args, capture_output=True, text=True, timeout=90)
             if r.returncode != 0:
                 return 500, {"error": {"message": "census failed: " + (r.stderr or "")[-300:]}}
             census = run_dir / "census.jsonl"
@@ -144,6 +146,7 @@ class MacFileBackedReclaim:
                 "inUseBytes": sum(int(classes.get(k, {}).get("resident_gib", 0) * GIB) for k in ("M", "B", "O")),
                 "dirtyBytes": int(classes.get("D", {}).get("resident_gib", 0) * GIB),
                 "unattributedBytes": None if not summary_line else int(summary_line.get("unattributed_gib", 0) * GIB),
+                "openTimeouts": None if not summary_line else summary_line.get("open_timeouts"),
                 "pressureLevel": (vm or {}).get("pressure"),
                 "topCandidates": [{"name": os.path.basename(f["path"]), "residentBytes": f["resident_bytes"]}
                                   for f in sorted(cands, key=lambda f: -f["resident_bytes"])[:8]],

@@ -31,11 +31,13 @@ Adds "File cache reclaim" to the Monitor's physical memory ledger: a read-only p
   "protected_path_prefixes": ["~/AI/strata-models/"],
   "h3_warm_path_prefixes": ["~/AI/h3-speed-project-20261210/agent-b/mmh3-src/models/", "~/AI/h3-metal/MiniMax-H3/"],
   "never_evict_path_prefixes": [],
-  "scan_dirs": ["~/Downloads", "~/Movies", "~/Desktop", "~/models"]
+  "scan_dirs": ["~/Movies", "~/models"]
 }
 ```
 
 預設受保護程序名（只能增加、不能移除）：strata、chatgpt、hermes、parsec、tailscale、director、rdc、muse、mmh3、h3。收據在 `receipts/`，最近一次 census 與 plan 在 `last/`（含完整路徑，只留本機）。
+
+隱私權保護的位置（~/Desktop、~/Documents、~/Downloads、~/Music、~/Pictures、Mail、Messages、Safari、`Library/Containers/com.apple.*`、Group Containers 等）一律不開啟、不量測、不回收，即使寫在 scan_dirs 也會跳過；每個檔案的 open() 另有 1.5 s 時限。原因：2026-12-23 第一次部署時，census 卡在 ~/Music 資料庫檔的 open()（部署紀錄見 `deploy/mac-filebacked-reclaim-20261223`）。
 
 ## 部署與回滾 / Deploy and rollback
 

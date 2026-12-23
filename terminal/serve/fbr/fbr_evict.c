@@ -84,7 +84,7 @@ int main(int argc, char **argv) {
         line[strcspn(line, "\n")] = 0;
         if (sscanf(line, "%u\t%llu\t%lld\t%lld\t%llu\t%4095[^\n]", &dev, &ino, &size, &mtime, &planned, path) != 6) continue;
         const char *act = NULL;
-        if (fbr_path_excluded(path)) act = "SKIP_EXCLUDED_PATH";
+        if (fbr_path_excluded(path) || fbr_path_private(path)) act = "SKIP_EXCLUDED_PATH";
         if (!act && (fbr_now() - last_scan > 15 || since_scan > ((uint64_t)4 << 30))) {
             free(U.v); memset(&U, 0, sizeof U); fbr_scan_processes(&U, 30); last_scan = fbr_now(); since_scan = 0;
         }
@@ -93,7 +93,7 @@ int main(int argc, char **argv) {
                 if (U.v[j].mapped) { act = "SKIP_MAPPED_BY_PROCESS"; break; }
                 if (U.v[j].write_open) { act = "SKIP_OPEN_FOR_WRITE"; break; } } }
         int fd = -1; struct stat st; uint64_t res0 = 0, mod0 = 0, res1 = 0, mod1 = 0; double tf = fbr_now();
-        if (!act) { fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC); if (fd < 0) act = "SKIP_OPEN_FAILED"; }
+        if (!act) { fd = fbr_open_timed(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 1500); if (fd < 0) act = "SKIP_OPEN_FAILED"; }
         if (!act && (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || (unsigned)st.st_dev != dev || st.st_ino != ino ||
                      st.st_size != size || (long long)st.st_mtimespec.tv_sec * 1000000000LL + st.st_mtimespec.tv_nsec != mtime))
             act = "SKIP_IDENTITY_CHANGED";

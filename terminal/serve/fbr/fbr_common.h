@@ -15,6 +15,9 @@
 #include <mach/mach_host.h>
 #include <libproc.h>
 #include <sys/proc_info.h>
+#include <signal.h>
+#include <sys/time.h>
+#include <fcntl.h>
 
 #define FBR_FWRITE 0x0002 /* kernel FWRITE bit as reported in proc_fileinfo.fi_openflags */
 
@@ -157,5 +160,42 @@ static inline int fbr_path_excluded(const char *p) {
         "/System/Volumes/VM/", "/System/Volumes/Preboot/", "/private/var/db/dyld/", "/dev/", NULL };
     for (int i = 0; pre[i]; i++) if (strncmp(p, pre[i], strlen(pre[i])) == 0) return 1;
     return 0;
+}
+
+/* Privacy-protected (TCC) locations under the home folder. Opening a file there from a background process can block
+ * in open() while macOS waits on a privacy decision (seen on the Mac Studio 2026-12-23: ~/Music library db-shm).
+ * These are never opened, never measured, never candidates. */
+static inline int fbr_path_private(const char *p) {
+    const char *home = getenv("HOME");
+    if (!home || !*home) return 0;
+    size_t hl = strlen(home);
+    if (strncmp(p, home, hl) != 0 || p[hl] != '/') return 0;
+    const char *r = p + hl + 1;
+    static const char *pre[] = { "Music/", "Pictures/", "Desktop/", "Documents/", "Downloads/", "Library/Mail/",
+        "Library/Messages/", "Library/Safari/", "Library/Calendars/", "Library/Photos/", "Library/Containers/com.apple.",
+        "Library/Group Containers/", "Library/Application Support/AddressBook/", "Library/Application Support/CallHistory",
+        "Library/Application Support/com.apple.TCC/", "Library/Biome/", "Library/Mobile Documents/", "Library/CloudStorage/",
+        "Library/Cookies/", "Library/HomeKit/", "Library/IdentityServices/", "Library/Metadata/", "Library/Reminders/",
+        "Library/Suggestions/", "Library/Accounts/", "Library/Sharing/", "Library/Trial/", NULL };
+    for (int i = 0; pre[i]; i++) if (strncmp(r, pre[i], strlen(pre[i])) == 0) return 1;
+    return 0;
+}
+
+/* open() with a wall-clock limit: SIGALRM without SA_RESTART makes a blocked open() return EINTR.
+ * Returns -1 with errno ETIMEDOUT when the limit passed. */
+static void fbr_alarm_noop(int sig) { (void)sig; }
+static inline int fbr_open_timed(const char *path, int flags, int timeout_ms) {
+    struct sigaction sa, old; memset(&sa, 0, sizeof sa); sa.sa_handler = fbr_alarm_noop; sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0; /* no SA_RESTART */
+    sigaction(SIGALRM, &sa, &old);
+    struct itimerval it; memset(&it, 0, sizeof it);
+    it.it_value.tv_sec = timeout_ms / 1000; it.it_value.tv_usec = (timeout_ms % 1000) * 1000;
+    setitimer(ITIMER_REAL, &it, NULL);
+    int fd = open(path, flags);
+    int e = errno;
+    memset(&it, 0, sizeof it); setitimer(ITIMER_REAL, &it, NULL);
+    sigaction(SIGALRM, &old, NULL);
+    if (fd < 0 && e == EINTR) { errno = ETIMEDOUT; return -1; }
+    errno = e; return fd;
 }
 #endif

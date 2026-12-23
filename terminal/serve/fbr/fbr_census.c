@@ -44,8 +44,8 @@ static void json_str(FILE *f, const char *s) {
 /* Residency of one file. Returns 0 on success. Counts are in pages of the host page size. */
 static int residency(const char *path, uint64_t page, off_t *size_out, uint64_t *res, uint64_t *mod,
                      uint64_t *refother, struct stat *st_out) {
-    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-    if (fd < 0) return -1;
+    int fd = fbr_open_timed(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 1500);
+    if (fd < 0) return errno == ETIMEDOUT ? -5 : -1;
     struct stat st; if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) { close(fd); return -2; }
     *st_out = st; *size_out = st.st_size; *res = *mod = *refother = 0;
     if (st.st_size == 0) { close(fd); return 0; }
@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
             uint64_t addr = 0;
             for (int g = 0; g < 1000000; g++) {
                 if (proc_pidinfo(pids[i], PROC_PIDREGIONPATHINFO, addr, &rp, sizeof rp) != (int)sizeof rp) break;
-                if (rp.prp_vip.vip_path[0] && !fbr_path_excluded(rp.prp_vip.vip_path))
+                if (rp.prp_vip.vip_path[0] && !fbr_path_excluded(rp.prp_vip.vip_path) && !fbr_path_private(rp.prp_vip.vip_path))
                     cand_push(rp.prp_vip.vip_path, rp.prp_vip.vip_vi.vi_stat.vst_dev, rp.prp_vip.vip_vi.vi_stat.vst_ino);
                 uint64_t next = rp.prp_prinfo.pri_address + rp.prp_prinfo.pri_size; if (next <= addr) break; addr = next;
             }
@@ -103,12 +103,13 @@ int main(int argc, char **argv) {
         free(pids);
     }
     for (int s = 0; s < ns; s++) {
+        if (fbr_path_private(scans[s])) { fprintf(stderr, "fbr_census: skipping privacy-protected scan root %s\n", scans[s]); continue; }
         char *const roots[2] = { (char *)scans[s], NULL };
         FTS *fts = fts_open(roots, FTS_PHYSICAL | FTS_XDEV | FTS_NOCHDIR, NULL);
         if (!fts) continue;
         FTSENT *e;
         while ((e = fts_read(fts)) && Cn < max_files && fbr_now() - t0 < budget * 0.75) {
-            if (e->fts_info == FTS_F && e->fts_statp && (uint64_t)e->fts_statp->st_size >= min_bytes && !fbr_path_excluded(e->fts_path))
+            if (e->fts_info == FTS_F && e->fts_statp && (uint64_t)e->fts_statp->st_size >= min_bytes && !fbr_path_excluded(e->fts_path) && !fbr_path_private(e->fts_path))
                 cand_push(e->fts_path, (uint32_t)e->fts_statp->st_dev, e->fts_statp->st_ino);
         }
         fts_close(fts);
@@ -116,12 +117,13 @@ int main(int argc, char **argv) {
     if (Cn) qsort(C, Cn, sizeof *C, cand_cmp);
 
     uint64_t page = v0.page ? v0.page : 16384, tot_res = 0, tot_mapped_res = 0, tot_unmapped_res = 0, tot_mod = 0;
-    size_t nfiles = 0, nerr = 0, truncated = 0;
+    size_t nfiles = 0, nerr = 0, truncated = 0, ntimeout = 0;
     for (size_t i = 0; i < Cn; i++) {
         if (i && C[i].dev == C[i-1].dev && C[i].ino == C[i-1].ino) continue;
         if (fbr_now() - t0 > budget) { truncated = Cn - i; break; }
         off_t size = 0; uint64_t res = 0, mod = 0, refo = 0; struct stat st;
         int r = residency(C[i].path, page, &size, &res, &mod, &refo, &st);
+        if (r == -5) { ntimeout++; nerr++; continue; }
         if (r != 0) { nerr++; continue; }
         if ((uint32_t)st.st_dev != C[i].dev || st.st_ino != C[i].ino) { nerr++; continue; } /* path moved */
         nfiles++;
@@ -146,11 +148,11 @@ int main(int argc, char **argv) {
     fbr_vm_t v1; fbr_read_vm(&v1); fbr_print_vm_json(stdout, "census_end", &v1);
     double G = 1073741824.0;
     double fb = v0.external * (double)page / G, seen = tot_res * (double)page / G;
-    printf("{\"type\":\"summary\",\"files\":%zu,\"open_errors\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
+    printf("{\"type\":\"summary\",\"files\":%zu,\"open_errors\":%zu,\"open_timeouts\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
            "\"examined_resident_gib\":%.3f,\"examined_mapped_resident_gib\":%.3f,\"examined_unmapped_resident_gib\":%.3f,"
            "\"examined_modified_gib\":%.3f,\"vm_file_backed_gib\":%.3f,\"unattributed_gib\":%.3f,"
            "\"proc_scan_s\":%.2f,\"elapsed_s\":%.2f,\"note\":\"examined files may include wired pages (mincore cannot tell); unattributed = vm file-backed minus examined resident, can be negative when examined pages are wired\"}\n",
-           nfiles, nerr, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
+           nfiles, nerr, ntimeout, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
            tot_unmapped_res * (double)page / G, tot_mod * (double)page / G, fb, fb - seen, t_proc, fbr_now() - t0);
     return 0;
 }
