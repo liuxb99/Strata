@@ -33,7 +33,7 @@ test("existing terminal Monitor polls opted-in aggregate without adding a second
   assert.match(script, /if \(tab === "monitor"\) query\.set\("memory_ledger", "1"\)/);
   assert.match(script, /if \(reqShowAll\) query\.set\("requests", "all"\)/);
   assert.match(html, /<section class="view view--monitor"[\s\S]*?id="terminal-memory-ledger"/);
-  assert.match(html, /<button[^>]*id="mon-reclaim-preview"[^>]* disabled>Preview reclaim<\/button>/);
+  assert.match(html, /<button[^>]*id="mon-reclaim-preview"[^>]*>Preview memory<\/button>/);
   assert.match(html, /<button[^>]*id="mon-reclaim-run"[^>]* disabled>Reclaim<\/button>/);
   assert.match(script, /fmtField\("admission", "Not verified"\)/);
   assert.match(script, /fmtField\("action", "Not verified"\)/);
@@ -124,7 +124,7 @@ test("reclaim preview never offers more than the clean unused pool", () => {
   assert.equal(planView(undefined), null);
 });
 
-test("unverified local Director connection blocks both actions without an HTTP request", async () => {
+test("read-only preview reports current aggregate and zero executed reclaim without HTTP", async () => {
   const body = script.slice(script.indexOf("async function previewReclaim()"), script.indexOf("function renderMonitor("));
   const elements = new Map();
   const $ = id => {
@@ -132,14 +132,27 @@ test("unverified local Director connection blocks both actions without an HTTP r
     return elements.get(id);
   };
   let networkCalls = 0;
+  const sandbox = {$, terminalMemoryLedger: project, lastMetrics: {memoryLedger: ordinary()},
+    fmt: (n, digits) => n.toFixed(digits), reclaimGiB: n => n == null ? "Unknown" : `${(n/GiB).toFixed(2)} GiB`,
+    fetch: () => {networkCalls++; throw new Error("network must not be called");}};
   const {previewReclaim, runReclaim} = runInNewContext(
-    body + "\n({previewReclaim, runReclaim});",
-    {$, fetch: () => {networkCalls++; throw new Error("network must not be called");}}
+    body + "\n({previewReclaim, runReclaim});", sandbox
   );
   await previewReclaim();
   await runReclaim();
   assert.equal(networkCalls, 0);
-  assert.equal($("mon-reclaim-preview").disabled, true);
+  assert.equal($("mon-reclaim-preview").disabled, false);
   assert.equal($("mon-reclaim-run").disabled, true);
-  assert.match($("mon-reclaim-status").textContent, /local Director connection/);
+  assert.equal($("mon-reclaim-gap").textContent, "0.00 GiB");
+  assert.match($("mon-reclaim-status").textContent, /43.00 GiB/);
+  assert.match($("mon-reclaim-status").textContent, /verified local Director owner/);
+  assert.match($("mon-reclaim-result").textContent, /0.00 GiB.*no operation performed/);
+  assert.match($("mon-reclaim-candidate").textContent, /Unknown/);
+  sandbox.lastMetrics = {memoryLedger: null};
+  await previewReclaim();
+  assert.equal($("mon-reclaim-gap").textContent, "Unknown");
+  assert.match($("mon-reclaim-status").textContent, /No verified memory snapshot/);
+  assert.doesNotMatch($("mon-reclaim-status").textContent, /43.00 GiB/);
+  assert.equal($("mon-reclaim-run").disabled, true);
+  assert.equal(networkCalls, 0);
 });
