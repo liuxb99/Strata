@@ -255,3 +255,52 @@ d078628c782b290b354d040758f366eb0be4febfb70521604639a3ec171bc479 server_parts/ma
 ABSENT - server_parts/idle_ai_reclaim.py
 ABSENT - fbr/fbr_procs.c
 ```
+
+---
+
+# 第七次：main `b27831c`（2026-12-23）
+
+**結果：部署成功，真實回收驗收通過。現役 8080 為 `b27831c86e8c8cf3867ab2c4cbd48bc2d36ad707`。只重啟一次，未用 SIGKILL。**
+
+部署前：35 項測試通過；`fbr_procs.c` 編譯通過；`survey()` 5.4 s、候選 0、跳過 0；`plan()` 200、2.1 s、candidateBytes 0、openTimeouts 0、dirTimeouts 0。現役檔案等於 `8ecf092`，已備份。
+
+| 時間（CST） | 事件 |
+|---|---|
+| 15:39:46 | 重查 origin/main 為 `b27831c`，2 個檔案複製並核對 SHA |
+| 15:40:17 | 連續 30 秒閒置，送 SIGTERM，約 2 秒全部正常退出 |
+| 15:40:24 | `launchctl kickstart` 後 `/health` 200、四槽 idle（pid 55523 → 60421） |
+| 15:40:46 | 部署驗收完成：memoryLedger 有、plan 200、engine 欄位無差異、swapouts +0、pressure 1、設定檔／引擎／LaunchAgent SHA 不變、其他受保護程序不變 |
+| 15:40:49 | 真實回收一次 |
+
+## 真實回收：`POST /mac-memory/reclaim/run`（一次，200）
+
+| 項目 | 結果 |
+|---|---|
+| 主回執 vm 標籤 | `run_before`、`run_after`（已修正） |
+| 控制檔快取（mincore） | 100.00% → 0.00% |
+| releasedBytes／fileCacheDroppedBytes | 2147483648／2147483648，1 個檔案，stop `PLAN_END` |
+| programs／skipped | 皆為空（清單上的程式都沒在執行） |
+| strict free（全機） | 36282908672 → 38521405440（+2238496768，2.085 GiB） |
+| elapsedS | 7.73 |
+| swapouts／pressure | +0／1 |
+| receipt | `20261223-154049-run-20261223-154049.jsonl`、`20261223-154056-run-20261223-154049.jsonl` |
+
+控制檔與資料夾已刪除。Strata 與受保護程式的 PID、啟動時間在回收前後完全相同。之後 `/health` 200、四槽 idle、context 262144。
+
+未驗證：釋放閒置 AI 程式在實機上仍沒有目標可測；`launchctl list` 失敗的處理只有單元測試。
+
+## 部署的 SHA-256
+
+```
+834a91a8a5ec8af15fb6961021b81d877a79a4432759198eda30936115f3a01e server_parts/mac_filebacked_reclaim.py
+453b62a50a0317af207be301c2f45175e4ec94ba124d1d2ff2f59c8ccef787ba server_parts/idle_ai_reclaim.py
+```
+
+其餘檔案與 `8ecf092` 相同，未更換。
+
+## 部署前 SHA-256（`8ecf092`，備份）
+
+```
+d078628c782b290b354d040758f366eb0be4febfb70521604639a3ec171bc479 644 server_parts/mac_filebacked_reclaim.py
+47151d5266ab3904b580ab11908ae895997e0520416daa3065edfcbe642f3d3c 644 server_parts/idle_ai_reclaim.py
+```
