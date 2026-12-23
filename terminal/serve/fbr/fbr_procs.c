@@ -118,10 +118,10 @@ int main(int argc, char **argv) {
         printf(",\"path\":"); json_str(stdout, path);
         printf(",\"args\":[");
         for (int a = 0; a < na; a++) { if (a) putchar(','); json_str(stdout, args[a]); }
-        printf("],\"cpu_ns\":%llu,\"resident_bytes\":%llu,\"threads\":%d,\"footprint_bytes\":%llu,\"have_footprint\":%d,",
+        printf("],\"cpu_ns\":%llu,\"resident_bytes\":%llu,\"threads\":%d,\"footprint_bytes\":%llu,\"wired_bytes\":%llu,\"have_footprint\":%d,",
                have_ti ? (unsigned long long)((ti.pti_total_user + ti.pti_total_system) * tb.numer / tb.denom) : 0ULL,
                have_ti ? (unsigned long long)ti.pti_resident_size : 0ULL, have_ti ? ti.pti_threadnum : -1,
-               have_ru ? (unsigned long long)ru.ri_phys_footprint : 0ULL, have_ru);
+               have_ru ? (unsigned long long)ru.ri_phys_footprint : 0ULL, have_ru ? (unsigned long long)ru.ri_wired_size : 0ULL, have_ru);
         printf("\"have_cpu\":%d,\"listen\":[", have_ti);
         for (int q = 0; q < nl; q++) printf(q ? ",%d" : "%d", listen[q]);
         printf("],\"established\":%d,\"incoming\":%d,\"write_files_total\":%d,\"write_files\":[", est_total, incoming, nw_total);

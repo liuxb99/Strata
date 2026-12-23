@@ -210,7 +210,60 @@ class RunAllTest(unittest.TestCase):
         rows = [json.loads(x) for x in (pathlib.Path(R.home) / "receipts" / res["receipt"]).read_text().splitlines()]
         self.assertEqual([x["tag"] for x in rows if x["type"] == "vm"], ["run_before", "run_after"])
         ev = [a for a in fake.calls if "fbr_evict" in a[0]][0]
+        # R5 default goal "h3": the gap on strict free to the 36.22 GiB need, plus 2 GiB - not the whole 40 GiB pool
+        need = 2373718 * 16384
+        want = need - (int(0.85 * GIB) // PAGE) * PAGE + 2 * GIB
+        self.assertEqual(ev[ev.index("--budget-gib") + 1], f"{want / GIB:.6f}")
+        self.assertEqual(res["goal"], "h3")
+        self.assertEqual(res["admissionBefore"]["verdict"], "READY_AFTER_RECLAIM")
+        self.assertIn(res["admissionAfter"]["verdict"], ("READY_NOW", "READY_KERNEL_DROPS_CACHE"))
+
+    def test_goal_all_drops_the_whole_clean_pool(self):
+        fake = Fake(census())
+        code, res = self.make(fake).run_all({"confirm": RUN_CONFIRM, "goal": "all"}, idle_factory=quick_idle)
+        self.assertEqual(code, 200, res)
+        ev = [a for a in fake.calls if "fbr_evict" in a[0]][0]
         self.assertEqual(ev[ev.index("--budget-gib") + 1], f"{40 * GIB / GIB:.6f}")
+        self.assertEqual(self.make(Fake(census())).run_all({"confirm": RUN_CONFIRM, "goal": "x"})[0], 400)
+
+    def test_goal_h3_already_met_drops_nothing(self):
+        fake = Fake(census(strict_gib=50))
+        code, res = self.make(fake).run_all({"confirm": RUN_CONFIRM}, idle_factory=quick_idle)
+        self.assertEqual(code, 200, res)
+        self.assertEqual(res["fileCache"]["stop"], "NOT_NEEDED_FOR_GOAL")
+        self.assertFalse(any("fbr_evict" in a[0] for a in fake.calls))
+
+    def test_census_looks_beyond_movies_and_learns(self):
+        """R5: the H3 text encoder sat in ~/ComfyUI-Shared, outside ~/Movies: the census now also gets learned files,
+        Spotlight's large files, model folders and a time-limited home walk with ~/Library left out."""
+        fake = Fake(census())
+        R = self.make(fake)
+        R.plan()
+        args = [a for a in fake.calls if "fbr_census" in a[0]][-1]
+        self.assertIn("--walk-budget-s", args)
+        skips = [args[i + 1] for i, a in enumerate(args) if a == "--skip-prefix"]
+        self.assertTrue(any(x.endswith("/Library/") for x in skips), skips)
+        self.assertTrue(any(a[0] == "/usr/bin/mdfind" for a in fake.calls))
+        learned = json.loads((pathlib.Path(R.home) / "learned.json").read_text())["files"]
+        self.assertIn("/Users/u/models/qwen.gguf", learned)          # seen in use by Strata
+        self.assertIn("/Users/u/Downloads/a.mov", learned)           # cached and unused
+        R.plan()
+        args = [a for a in fake.calls if "fbr_census" in a[0]][-1]
+        named = pathlib.Path(args[args.index("--files-from") + 1]).read_text().splitlines()
+        self.assertIn("/Users/u/models/qwen.gguf", named)
+
+    def test_admission_endpoint_is_read_only(self):
+        fake = Fake(census())
+        R = self.make(fake)
+        code, a = R.admission_now({})
+        self.assertEqual(code, 200, a)
+        self.assertFalse(a["censusTaken"])
+        code, a = R.admission_now({"census": True})
+        self.assertEqual(code, 200, a)
+        self.assertTrue(a["censusTaken"])
+        self.assertEqual(a["reclaimCandidateBytes"], int(40 * GIB))
+        self.assertFalse(any("fbr_evict" in c[0] for c in fake.calls))
+        self.assertEqual(MacFileBackedReclaim(home=tempfile.mkdtemp(), run=fake, platform="linux").admission_now({})[0], 404)
 
     def test_nothing_safe_reports_zero(self):
         empty = json.dumps({"type": "vm", "tag": "census_start", "ok": 1, "page": PAGE,
@@ -293,6 +346,9 @@ class Route(unittest.TestCase):
             code, res = self.post("/mac-memory/reclaim/run", json.dumps({"confirm": "no"}).encode(),
                                   {"Content-Type": "application/json"})
             self.assertEqual(code, 400, res)
+            code, res = self.post("/mac-memory/admission", b"{}", {"Content-Type": "application/json"})
+            self.assertEqual(code, 200, res)
+            self.assertIn("verdict", res)
         linux = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="linux")
         with mock.patch.object(M, "mac_filebacked_reclaim", linux):
             self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})[0], 404)

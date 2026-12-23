@@ -7,8 +7,11 @@
  *      file data, never touches a page, munmaps immediately.
  *   4. prints one JSON line per file + summary lines. Classification is done by fbr_plan.py.
  *
- * Files examined = files mapped by any readable process  +  files under each --scan DIR.
- * Usage: fbr_census [--scan DIR]... [--min-mib N] [--max-files N] [--budget-s S] > census.jsonl
+ * Files examined = files mapped by any readable process  +  files named in --files-from (one path per line: files
+ * learned earlier, Spotlight's large files)  +  files under each --scan DIR (walked in the order given, so the likely
+ * places come first; every --skip-prefix is left out; the walks together stop after --walk-budget-s).
+ * Usage: fbr_census [--scan DIR]... [--files-from FILE] [--skip-prefix P]... [--min-mib N] [--max-files N]
+ *                   [--budget-s S] [--walk-budget-s S] > census.jsonl
  * Build: clang -O2 -Wall -o fbr_census fbr_census.c   (macOS 13+; no root needed; do NOT run as root)
  */
 #include "fbr_common.h"
@@ -44,17 +47,34 @@ static void json_str(FILE *f, const char *s) {
 
 /* Directory walk with a time limit on every directory open (fts opens subdirectories itself, unbounded: on the Mac
  * Studio it blocked in ~/Movies/TV). Privacy-protected and other-device directories are never entered. */
-static size_t walk_timeouts;
+static size_t walk_timeouts, walk_stopped;
+static const char *skips[64]; static int nskip;
+static double walk_budget = -1;
+static int skipped_dir(const char *p) {
+    char slash[MAXPATHLEN + 2];
+    snprintf(slash, sizeof slash, "%s/", p);   /* a directory matches its own prefix ("~/Library/" skips ~/Library) */
+    for (int i = 0; i < nskip; i++) if (strncmp(slash, skips[i], strlen(skips[i])) == 0) return 1;
+    const char *b = strrchr(p, '/'); b = b ? b + 1 : p;
+    /* trees of many small files: never a large cached file, slow to walk */
+    static const char *names[] = { "node_modules", ".git", "__pycache__", ".Trash", ".npm", ".venv", "site-packages", NULL };
+    for (int i = 0; names[i]; i++) if (!strcmp(b, names[i])) return 1;
+    return 0;
+}
+static int walk_over(double t0, double budget) {
+    double lim = walk_budget >= 0 ? walk_budget : budget * 0.75;
+    if (fbr_now() - t0 > lim) { walk_stopped = 1; return 1; }
+    return 0;
+}
 static void walk(const char *dir, dev_t root_dev, int depth, uint64_t min_bytes, size_t max_files, double t0, double budget) {
-    if (depth > 16 || Cn >= max_files || fbr_now() - t0 > budget * 0.75) return;
-    if (fbr_path_private(dir) || fbr_path_excluded(dir)) return;
+    if (depth > 16 || Cn >= max_files || walk_over(t0, budget)) return;
+    if (fbr_path_private(dir) || fbr_path_excluded(dir) || skipped_dir(dir)) return;
     int fd = fbr_open_timed(dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 1500);
     if (fd < 0) { if (errno == ETIMEDOUT) walk_timeouts++; return; }
     DIR *d = fdopendir(fd);
     if (!d) { close(fd); return; }
     struct dirent *e;
     char path[MAXPATHLEN];
-    while ((e = readdir(d)) && Cn < max_files && fbr_now() - t0 < budget * 0.75) {
+    while ((e = readdir(d)) && Cn < max_files && !walk_over(t0, budget)) {
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
         if (snprintf(path, sizeof path, "%s/%s", dir, e->d_name) >= (int)sizeof path) continue;
         struct stat st;
@@ -94,12 +114,17 @@ static int residency(const char *path, uint64_t page, off_t *size_out, uint64_t 
 
 int main(int argc, char **argv) {
     const char *scans[64]; int ns = 0; uint64_t min_bytes = 1 << 20; size_t max_files = 200000; double budget = 120;
+    const char *files_from = NULL;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--scan") && i + 1 < argc && ns < 64) scans[ns++] = argv[++i];
+        else if (!strcmp(argv[i], "--files-from") && i + 1 < argc) files_from = argv[++i];
+        else if (!strcmp(argv[i], "--skip-prefix") && i + 1 < argc && nskip < 64) skips[nskip++] = argv[++i];
+        else if (!strcmp(argv[i], "--walk-budget-s") && i + 1 < argc) walk_budget = atof(argv[++i]);
         else if (!strcmp(argv[i], "--min-mib") && i + 1 < argc) min_bytes = strtoull(argv[++i], 0, 10) << 20;
         else if (!strcmp(argv[i], "--max-files") && i + 1 < argc) max_files = strtoull(argv[++i], 0, 10);
         else if (!strcmp(argv[i], "--budget-s") && i + 1 < argc) budget = atof(argv[++i]);
-        else { fprintf(stderr, "usage: %s [--scan DIR]... [--min-mib N] [--max-files N] [--budget-s S]\n", argv[0]); return 2; }
+        else { fprintf(stderr, "usage: %s [--scan DIR]... [--files-from FILE] [--skip-prefix P]... [--min-mib N] [--max-files N] "
+                           "[--budget-s S] [--walk-budget-s S]\n", argv[0]); return 2; }
     }
     if (geteuid() == 0) { fprintf(stderr, "fbr_census: refusing to run as root (not needed; keeps scope to your files)\n"); return 2; }
     double t0 = fbr_now();
@@ -127,7 +152,21 @@ int main(int argc, char **argv) {
         }
         free(pids);
     }
+    size_t listed = 0;
+    if (files_from) {   /* named files: stat only (lstat, no open); a privacy-protected or system path is never taken */
+        FILE *lf = fopen(files_from, "r");
+        char line[MAXPATHLEN + 2];
+        while (lf && fgets(line, sizeof line, lf) && Cn < max_files) {
+            size_t l = strlen(line); while (l && (line[l-1] == '\n' || line[l-1] == '\r')) line[--l] = 0;
+            if (line[0] != '/' || strncmp(line, "/Volumes/", 9) == 0 || fbr_path_private(line) || fbr_path_excluded(line) || skipped_dir(line)) continue;
+            struct stat st;
+            if (lstat(line, &st) != 0 || !S_ISREG(st.st_mode) || (uint64_t)st.st_size < min_bytes) continue;
+            cand_push(line, (uint32_t)st.st_dev, st.st_ino); listed++;
+        }
+        if (lf) fclose(lf);
+    }
     for (int s = 0; s < ns; s++) {
+        if (walk_over(t0, budget)) break;
         if (fbr_path_private(scans[s])) { fprintf(stderr, "fbr_census: skipping privacy-protected scan root %s\n", scans[s]); continue; }
         struct stat rs;
         if (stat(scans[s], &rs) != 0 || !S_ISDIR(rs.st_mode)) continue;
@@ -167,11 +206,11 @@ int main(int argc, char **argv) {
     fbr_vm_t v1; fbr_read_vm(&v1); fbr_print_vm_json(stdout, "census_end", &v1);
     double G = 1073741824.0;
     double fb = v0.external * (double)page / G, seen = tot_res * (double)page / G;
-    printf("{\"type\":\"summary\",\"files\":%zu,\"open_errors\":%zu,\"open_timeouts\":%zu,\"dir_timeouts\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
+    printf("{\"type\":\"summary\",\"files\":%zu,\"listed_files\":%zu,\"walk_stopped_by_budget\":%zu,\"open_errors\":%zu,\"open_timeouts\":%zu,\"dir_timeouts\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
            "\"examined_resident_gib\":%.3f,\"examined_mapped_resident_gib\":%.3f,\"examined_unmapped_resident_gib\":%.3f,"
            "\"examined_modified_gib\":%.3f,\"vm_file_backed_gib\":%.3f,\"unattributed_gib\":%.3f,"
            "\"proc_scan_s\":%.2f,\"elapsed_s\":%.2f,\"note\":\"examined files may include wired pages (mincore cannot tell); unattributed = vm file-backed minus examined resident, can be negative when examined pages are wired\"}\n",
-           nfiles, nerr, ntimeout, walk_timeouts, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
+           nfiles, listed, walk_stopped, nerr, ntimeout, walk_timeouts, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
            tot_unmapped_res * (double)page / G, tot_mod * (double)page / G, fb, fb - seen, t_proc, fbr_now() - t0);
     return 0;
 }

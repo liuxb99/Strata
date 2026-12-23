@@ -1,4 +1,4 @@
-# Strata Monitor：Mac 檔案快取回收 / File-cache reclaim (R4)
+# Strata Monitor：Mac 檔案快取回收 / File-cache reclaim (R4, R5)
 
 ## 當前發布狀態 / Current release status
 
@@ -12,6 +12,28 @@
 
 **Formal Reclaim no longer depends on Director authorization or leases (user decision, 2026-12-23).** The Reclaim button calls `POST /mac-memory/reclaim/run`, which releases known AI programs confirmed idle (fixed profiles, five checks on two read-only snapshots, protected programs and their descendants never touched, fixed release methods, SIGTERM only, never SIGKILL, launchd jobs left alone) and then drops clean unused file cache. Nothing safe to release returns 200 with 0 GiB. Callers must come from Strata's own page and carry the API key, or, on a keyless server, come from this Mac or its tailnet.
 
+
+## R5（2026-12-23）：找得到 H3 留下的快取、准入不只看 strict free / Finding H3's leftover cache; admission beyond strict free
+
+**實機發現（Mac Studio 128 GB，唯讀探測）：**
+
+1. **H3 退出後的快取不在掃描範圍。** 一次 H3 執行讀完 25.28 GiB 的 text encoder 權重後退出，22.18 GiB 仍在檔案快取，未映射、無程序使用、非 dirty；但權重放在家目錄下的 AI 模型資料夾，不在 `scan_dirs`（只有 `~/Movies`），所以 Reclaim 放 0 GiB。
+2. **這些頁幾乎都是 speculative（預讀）。** speculative 0.23 → 22.41 GiB，free 40.3 → 17.2 GiB，兩者相加只少約 0.7 GiB。vm_stat 的 free 不含 speculative，所以 strict free 看起來少了 23 GiB；那次 H3 自己的記憶體閘門（只看 strict free）在 text encoder 之後從 40.2 掉到 15.1 GiB 而中止（exit 1）。
+3. **`vm.vm_page_filecache_min` = 2932746 頁 = 44.75 GiB。** 檔案快取低於這條線時，macOS 改壓縮（再 swap）匿名記憶體，不再丟檔案快取。所以「file-backed 多」不等於「可用多」：系統自己會丟的只有線以上、沒在使用的乾淨快取；Reclaim 主動丟的則在線以下也有效。
+4. **Strata 的 Wired 約 42 GiB 來自 GPU keep-alive**（`engine/metal/src/mtl_rt.mm`：最後一個 command buffer 後 120 s 內每 250 ms 名列所有 buffer；pressure 高於 normal 時暫停）。實測在最後一次推理後 121–139 s 自行降到 4.2 GiB。降下來的頁仍在記憶體裡（K/V 是匿名頁、模型是檔案頁），只是可以被壓縮，不是變成 free。
+5. **Strata 引擎沒有可修剪的閒置 Metal buffer 池。** 每次配置就是一個 MTLBuffer，配置時清零（整塊常駐），釋放就交還；4 個 slot 的 K/V 共 12.70 GB 是服務容量本身。對常駐 Strata 而言，安全的外部釋放手段不存在：`/unload` 會停掉模型，`/v1/vram` 只縮 expert cache 且需 `--vram-elastic`。因此 Reclaim 不動 Strata，准入把它的 wired 當成「暫時、不可用」。
+
+**修改：**
+
+- **找檔案**（`fbr_census.c`、`mac_filebacked_reclaim.py`）：census 除了程序映射的檔案與 `scan_dirs`，另看 (a) 以前任何程式用過、或曾被發現乾淨未用的大檔（`learned.json`，只存路徑，留在本機）、(b) Spotlight 的 ≥256 MiB 檔案（`mdfind`，不開檔）、(c) `model_dirs`、(d) 家目錄的限時走訪（30 s；`~/Library/`、`~/.Trash/`、`node_modules`、`.git` 等不進入；隱私資料夾與所有 `~/Library/Containers/` 一律不開）。`/Volumes/` 下的路徑不從清單取用（外接磁碟可能跳出權限詢問）。
+- **准入**（新模組 `mac_memory_admission.py`，新唯讀路由 `POST /mac-memory/admission`）：可用量依序為 free + speculative + purgeable、線以上未使用的乾淨快取、Reclaim 可丟的乾淨未用檔、正常壓縮的有限額度（預設 6 GiB，只在 pressure normal 且壓縮器 < 12% RAM 時）。判定：READY_NOW、READY_KERNEL_DROPS_CACHE、READY_AFTER_RECLAIM、READY_WITH_COMPRESSION、NOT_ENOUGH、BLOCKED_PRESSURE、NOT_MEASURED。需求預設仍是 36.22 GiB（Director `nativeVideoMinFreePages`），可在 `protect.json` 的 `"admission": {"needBytes": ...}` 改。
+- **正式 Reclaim 的目標**：預設 `goal: "h3"`，只丟到 strict free 達到需求加 2 GiB（Director 預檢與 H3 閘門讀的是 strict free；丟乾淨未用、含預讀的快取不損失什麼），不再一次丟光所有乾淨快取；`goal: "all"` 保留舊行為。回應附 `admissionBefore`、`admissionAfter`。
+- **量測工具**：`fbr/fbr_h3_measure.py`（生成前、中、後取樣：VM 計數、Strata 與工作的 footprint/wired、/health 延遲，可選每階段一次 8-token 推理探測、Reclaim 前後、准入）、`fbr/fbr_alloc_probe.m`（以 Metal shared buffer 逐 GiB 配置到目標並寫滿，遇 pressure、swapout 或低於保留量即停，報配置成功比例與每步延遲，之後全部釋放）。兩者都只由人或其代理在 Mac 上執行，伺服器不會自動執行。
+- `fbr_procs` 另報每個程序的 wired bytes；VM 行另報 filecache_min、iogpu.wired_limit_mb 與各計數的頁數。
+
+**仍需在別處處理（不在本 repo）：** H3 自己的中途閘門只看 strict free，會被它自己讀權重產生的 speculative 頁擋下；它的 text encoder 讀取路徑也把 22 GiB 留在快取。這兩點要在 mmh3 修（把 speculative 計入、或讀完後丟掉自己的快取）。Strata 的 keep-alive 若要在 H3 開跑前提早結束，需要改引擎並重建（與現役引擎版本不同），本輪未做。
+
+**R5 summary.** On-device: an exited H3 run left 22.18 GiB of its text encoder in the file cache, almost all speculative (read-ahead) pages, in an AI model folder the census never looked at, so Reclaim freed 0 GiB; H3's own strict-free guard then aborted mid-run. The file-cache floor is 44.75 GiB; Strata's 42 GiB wired is its 120 s GPU keep-alive and drops by itself; Strata's engine has no idle Metal pool to trim. Changes: the census also looks at learned files, Spotlight's large files, model_dirs and a time-limited home walk (Library, containers and privacy folders never entered); a read-only admission model and route that counts free + speculative + purgeable, clean unused cache above the floor, Reclaim's pool and a bounded compression allowance; the formal Reclaim drops only what H3 still needs (goal "h3") unless asked for all; a measurement harness and a Metal allocation probe for before/during/after acceptance.
 
 ## 做什麼 / What it does
 

@@ -26,7 +26,9 @@
 typedef struct {
     uint64_t page, total, free, speculative, active, inactive, wired, external, internal,
              compressor, purgeable, throttled, swapouts, swapins, pageins, compressions,
-             decompressions, pageable_external_sysctl, swap_used;
+             decompressions, pageable_external_sysctl, swap_used,
+             filecache_min, /* vm.vm_page_filecache_min (pages): file cache macOS keeps before it compresses anonymous memory */
+             iogpu_wired_limit_mb; /* iogpu.wired_limit_mb (0 = the default limit) */
     int pressure; /* kern.memorystatus_vm_pressure_level: 1 normal, 2 warn, 4 critical, -1 unknown */
     int ok;
 } fbr_vm_t;
@@ -64,6 +66,8 @@ static inline void fbr_read_vm(fbr_vm_t *v) {
     uint64_t pl = 0;
     if (fbr_sysctl_u64("kern.memorystatus_vm_pressure_level", &pl) == 0) v->pressure = (int)pl;
     fbr_sysctl_u64("vm.page_pageable_external_count", &v->pageable_external_sysctl);
+    fbr_sysctl_u64("vm.vm_page_filecache_min", &v->filecache_min);
+    fbr_sysctl_u64("iogpu.wired_limit_mb", &v->iogpu_wired_limit_mb);
     struct xsw_usage sw; size_t swl = sizeof sw;
     if (sysctlbyname("vm.swapusage", &sw, &swl, NULL, 0) == 0) v->swap_used = sw.xsu_used;
 }
@@ -74,13 +78,18 @@ static inline void fbr_print_vm_json(FILE *f, const char *tag, const fbr_vm_t *v
         "\"strict_free_gib\":%.3f,\"speculative_gib\":%.3f,\"file_backed_gib\":%.3f,\"anonymous_gib\":%.3f,"
         "\"wired_gib\":%.3f,\"compressor_gib\":%.3f,\"purgeable_gib\":%.3f,\"active_gib\":%.3f,\"inactive_gib\":%.3f,"
         "\"swap_used_gib\":%.3f,\"swapouts\":%llu,\"swapins\":%llu,\"compressions\":%llu,\"pageins\":%llu,"
-        "\"pressure\":%d,\"strict_free_pages\":%llu}\n",
+        "\"pressure\":%d,\"strict_free_pages\":%llu,\"speculative_pages\":%llu,\"purgeable_pages\":%llu,"
+        "\"file_backed_pages\":%llu,\"anonymous_pages\":%llu,\"wired_pages\":%llu,\"compressor_pages\":%llu,"
+        "\"inactive_pages\":%llu,\"filecache_min_pages\":%llu,\"iogpu_wired_limit_mb\":%llu,\"swap_used_bytes\":%llu}\n",
         tag, v->ok, (unsigned long long)v->page, v->total / G, v->free * p / G, v->speculative * p / G,
         v->external * p / G, v->internal * p / G, v->wired * p / G, v->compressor * p / G,
         v->purgeable * p / G, v->active * p / G, v->inactive * p / G, v->swap_used / G,
         (unsigned long long)v->swapouts, (unsigned long long)v->swapins,
         (unsigned long long)v->compressions, (unsigned long long)v->pageins, v->pressure,
-        (unsigned long long)v->free);
+        (unsigned long long)v->free, (unsigned long long)v->speculative, (unsigned long long)v->purgeable,
+        (unsigned long long)v->external, (unsigned long long)v->internal, (unsigned long long)v->wired,
+        (unsigned long long)v->compressor, (unsigned long long)v->inactive, (unsigned long long)v->filecache_min,
+        (unsigned long long)v->iogpu_wired_limit_mb, (unsigned long long)v->swap_used);
 }
 
 /* ---- process scan: which (dev,ino) are mapped or open-for-write, by whom ---- */
@@ -188,7 +197,7 @@ static inline int fbr_path_private(const char *p) {
     snprintf(r, sizeof r, "%s/", p + hl + 1);   /* trailing slash so a directory matches its own prefix */
     static const char *pre[] = { "Music/", "Pictures/", "Desktop/", "Documents/", "Downloads/", "Movies/TV/",
         "Library/Mail/", "Library/Messages/", "Library/Safari/", "Library/Calendars/", "Library/Photos/",
-        "Library/Containers/com.apple.", "Library/Group Containers/", "Library/Application Support/AddressBook/",
+        "Library/Containers/", "Library/Group Containers/", "Library/Application Support/AddressBook/",
         "Library/Application Support/CallHistory", "Library/Application Support/com.apple.TCC/", "Library/Biome/",
         "Library/Mobile Documents/", "Library/CloudStorage/", "Library/Cookies/", "Library/HomeKit/",
         "Library/IdentityServices/", "Library/Metadata/", "Library/Reminders/", "Library/Suggestions/",

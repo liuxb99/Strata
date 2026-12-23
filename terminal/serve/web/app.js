@@ -700,6 +700,24 @@ function reclaimPlanView(plan) {
   };
 }
 
+// R5: the H3 admission (serve/server_parts/mac_memory_admission.py) in one line.  Strict free is not the only test:
+// free + read-ahead + purgeable now, the clean file cache macOS drops by itself above its floor, what Reclaim can drop,
+// and a bounded allowance of normal compression.
+function reclaimAdmissionText(a) {
+  if (!a || typeof a !== "object" || typeof a.verdict !== "string") return "Not measured";
+  const g = n => Number.isSafeInteger(n) && n >= 0 ? `${(n / 1073741824).toFixed(2)} GiB` : "unknown";
+  const words = {
+    READY_NOW: "Ready now", READY_KERNEL_DROPS_CACHE: "Ready (macOS drops clean cache by itself)",
+    READY_AFTER_RECLAIM: "Ready after Reclaim", READY_WITH_COMPRESSION: "Ready with normal compression",
+    NOT_ENOUGH: "Not enough memory", BLOCKED_PRESSURE: "Blocked: memory pressure is not normal",
+    NOT_MEASURED: "Not measured",
+  };
+  const head = words[a.verdict] || "Not measured";
+  if (a.verdict === "NOT_MEASURED") return head;
+  const short = Number.isSafeInteger(a.shortBytes) && a.shortBytes > 0 ? `, ${g(a.shortBytes)} short` : "";
+  return `${head}: needs ${g(a.needBytes)}; free now ${g(a.nowBytes)}, after Reclaim ${g(a.afterReclaimBytes)}${short}`;
+}
+
 let reclaimPlan = null;
 function reclaimGiB(n) { return n === null || n === undefined ? "Unknown" : `${fmt(n / 1073741824, 2)} GiB`; }
 
@@ -719,6 +737,7 @@ async function previewReclaim() {
     $("mon-reclaim-gap").textContent = reclaimGiB(v.gap);
     $("mon-reclaim-kept").textContent = reclaimGiB(v.kept);
     $("mon-reclaim-verdict").textContent = v.verdict;
+    $("mon-reclaim-admission").textContent = reclaimAdmissionText(j.admission);
     $("mon-reclaim-status").textContent = "Preview of the file cache only. Nothing was changed.";
   } catch (e) {
     reclaimPlan = null;
@@ -739,20 +758,23 @@ function reclaimRunText(j) {
   return `${head} in ${fmt(j.elapsedS || 0, 1)} s. Strict free ${reclaimGiB(j.strictFreeBeforeBytes)} → ` +
     `${reclaimGiB(j.strictFreeAfterBytes)} (${delta}, whole machine).` + (parts.length ? ` ${parts.join("; ")}.` : "") +
     ((j.skipped || []).length ? ` Left alone: ${j.skipped.map(s => `${s.label} (${s.reason})`).join("; ")}.` : "") +
+    ((j.fileCache || {}).stop === "NOT_NEEDED_FOR_GOAL" ? " The H3 need was already met, so no file cache was dropped." : "") +
+    (j.admissionAfter ? ` H3: ${reclaimAdmissionText(j.admissionAfter)}.` : "") +
     ` Receipt ${j.receipt}.`;
 }
 
 async function runReclaim() {
   const run = $("mon-reclaim-run");
   if (!confirm("Release memory now?\n\nKnown AI programs that are idle (no client connected, no running or queued " +
-               "work, no CPU use) give back their memory, and clean file cache that no process is using is dropped. " +
+               "work, no CPU use) give back their memory, and clean file cache that no process is using is dropped, " +
+               "as much as H3 still needs. " +
                "Strata, Parsec, Tailscale, Hermes Gateway, RDC, Director, ChatGPT and Muse are never touched; " +
                "nothing is force-quit.")) return;
   run.disabled = true;
   $("mon-reclaim-status").textContent = "Reclaiming… (checking which programs are idle takes a few seconds)";
   try {
     const r = await fetch("mac-memory/reclaim/run", {method: "POST", headers: headers(true),
-      body: JSON.stringify({confirm: "RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE"})});
+      body: JSON.stringify({confirm: "RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE", goal: "h3"})});
     const j = await r.json();
     if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
     const res = $("mon-reclaim-result");

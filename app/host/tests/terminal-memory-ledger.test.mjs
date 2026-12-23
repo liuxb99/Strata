@@ -163,3 +163,16 @@ test("reclaim result reports released bytes, time and the measured whole-machine
     strictFreeAfterBytes: 30 * G, strictFreeDeltaBytes: 0, fileCacheDroppedBytes: 0, programs: [], fileCache: {}, skipped: [], receipt: "z.jsonl"});
   assert.match(r.text, /^No safe target: released 0\.00 GiB in 6\.1 s/);
 });
+
+test("R5: the H3 admission line names the verdict, the need and what Reclaim leaves; the button asks for goal h3", () => {
+  const body = script.slice(script.indexOf("function reclaimAdmissionText(a)"), script.indexOf("let reclaimPlan = null;"));
+  const text = runInNewContext(body + "\nreclaimAdmissionText;");
+  assert.equal(text(null), "Not measured");
+  assert.equal(text({verdict: "NOT_MEASURED"}), "Not measured");
+  const line = text({verdict: "READY_AFTER_RECLAIM", needBytes: 36 * GiB, nowBytes: 20 * GiB, afterReclaimBytes: 45 * GiB, shortBytes: 0});
+  assert.match(line, /^Ready after Reclaim: needs 36\.00 GiB; free now 20\.00 GiB, after Reclaim 45\.00 GiB$/);
+  assert.match(text({verdict: "NOT_ENOUGH", needBytes: 36 * GiB, nowBytes: 1, afterReclaimBytes: 2, shortBytes: 3 * GiB}), /3\.00 GiB short$/);
+  const run = script.slice(script.indexOf("async function runReclaim()"), script.indexOf("function renderMonitor("));
+  assert.match(run, /goal: "h3"/);
+  assert.match(html, /id="mon-reclaim-admission"/);
+});
