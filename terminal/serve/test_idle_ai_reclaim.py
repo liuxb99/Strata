@@ -1,3 +1,9 @@
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import time
 import json
 import signal
 import unittest
@@ -202,6 +208,30 @@ class SurveyTest(unittest.TestCase):
         self.assertEqual(e["launchdPlist"], "/Users/u/Library/LaunchAgents/com.example.h3legacy.plist")
         self.assertIn(("/bin/launchctl", "bootout", f"gui/{UID}/com.example.h3legacy"), w.http_calls)
         self.assertEqual(w.killed, [])
+
+
+@unittest.skipUnless(sys.platform == "darwin", "macOS only")
+class CpuUnits(unittest.TestCase):
+    def test_busy_process_is_measured_in_nanoseconds(self):
+        """A one-core busy loop must read as about 100 % CPU (mach ticks read as ns gave 2.4 % on Apple silicon)."""
+        src = pathlib.Path(__file__).resolve().parent / "fbr" / "fbr_procs.c"
+        with tempfile.TemporaryDirectory() as d:
+            exe = os.path.join(d, "fbr_procs")
+            subprocess.run(["/usr/bin/clang", "-O2", "-o", exe, str(src)], check=True, capture_output=True)
+            busy = subprocess.Popen([sys.executable, "-c", "while True: pass"])
+            try:
+                def cpu():
+                    out = subprocess.run([exe], capture_output=True, text=True, check=True).stdout
+                    return next(x["cpu_ns"] for x in map(json.loads, out.splitlines()) if x.get("pid") == busy.pid)
+                time.sleep(0.5)
+                t0, a = time.monotonic(), cpu()
+                time.sleep(1.5)
+                b, wall = cpu(), time.monotonic() - t0
+            finally:
+                busy.kill()
+                busy.wait()
+        self.assertGreater((b - a) / 1e9 / wall, 0.3)
+        self.assertLess((b - a) / 1e9 / wall, 1.5)
 
 
 if __name__ == "__main__":

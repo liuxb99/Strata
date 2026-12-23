@@ -13,6 +13,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/resource.h>
+#include <mach/mach_time.h>
 
 #define MAX_PORTS 16
 #define MAX_WFILES 8
@@ -54,6 +55,9 @@ int main(int argc, char **argv) {
     if (geteuid() == 0) { fprintf(stderr, "fbr_procs: refusing to run as root\n"); return 2; }
     fbr_vm_t v; fbr_read_vm(&v); fbr_print_vm_json(stdout, "procs", &v);
     uid_t me = getuid();
+    /* pti_total_user/system are mach absolute time units, not ns (Apple silicon: 1 unit = 125/3 ns). */
+    mach_timebase_info_data_t tb;
+    if (mach_timebase_info(&tb) != KERN_SUCCESS || !tb.numer || !tb.denom) { fprintf(stderr, "fbr_procs: no timebase\n"); return 1; }
     int cap = proc_listallpids(NULL, 0); if (cap <= 0) return 1;
     cap += 64; int *pids = calloc((size_t)cap, sizeof(int)); if (!pids) return 1;
     int n = proc_listallpids(pids, cap * (int)sizeof(int));
@@ -115,7 +119,7 @@ int main(int argc, char **argv) {
         printf(",\"args\":[");
         for (int a = 0; a < na; a++) { if (a) putchar(','); json_str(stdout, args[a]); }
         printf("],\"cpu_ns\":%llu,\"resident_bytes\":%llu,\"threads\":%d,\"footprint_bytes\":%llu,\"have_footprint\":%d,",
-               have_ti ? (unsigned long long)(ti.pti_total_user + ti.pti_total_system) : 0ULL,
+               have_ti ? (unsigned long long)((ti.pti_total_user + ti.pti_total_system) * tb.numer / tb.denom) : 0ULL,
                have_ti ? (unsigned long long)ti.pti_resident_size : 0ULL, have_ti ? ti.pti_threadnum : -1,
                have_ru ? (unsigned long long)ru.ri_phys_footprint : 0ULL, have_ru);
         printf("\"have_cpu\":%d,\"listen\":[", have_ti);
