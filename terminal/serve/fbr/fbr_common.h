@@ -16,6 +16,8 @@
 #include <libproc.h>
 #include <sys/proc_info.h>
 #include <signal.h>
+#include <pwd.h>
+#include <unistd.h>
 #include <sys/time.h>
 #include <fcntl.h>
 
@@ -165,18 +167,32 @@ static inline int fbr_path_excluded(const char *p) {
 /* Privacy-protected (TCC) locations under the home folder. Opening a file there from a background process can block
  * in open() while macOS waits on a privacy decision (seen on the Mac Studio 2026-12-23: ~/Music library db-shm).
  * These are never opened, never measured, never candidates. */
+static inline const char *fbr_real_home(void) {
+    /* The service may run with HOME pointing elsewhere (Strata's candidate/home), so the account's home comes from
+     * the password database, not from $HOME. */
+    static char home[1024];
+    if (!home[0]) {
+        struct passwd *pw = getpwuid(getuid());
+        const char *h = pw && pw->pw_dir ? pw->pw_dir : getenv("HOME");
+        if (h) strncpy(home, h, sizeof home - 1);
+    }
+    return home;
+}
+
 static inline int fbr_path_private(const char *p) {
-    const char *home = getenv("HOME");
+    const char *home = fbr_real_home();
     if (!home || !*home) return 0;
     size_t hl = strlen(home);
     if (strncmp(p, home, hl) != 0 || p[hl] != '/') return 0;
-    const char *r = p + hl + 1;
-    static const char *pre[] = { "Music/", "Pictures/", "Desktop/", "Documents/", "Downloads/", "Library/Mail/",
-        "Library/Messages/", "Library/Safari/", "Library/Calendars/", "Library/Photos/", "Library/Containers/com.apple.",
-        "Library/Group Containers/", "Library/Application Support/AddressBook/", "Library/Application Support/CallHistory",
-        "Library/Application Support/com.apple.TCC/", "Library/Biome/", "Library/Mobile Documents/", "Library/CloudStorage/",
-        "Library/Cookies/", "Library/HomeKit/", "Library/IdentityServices/", "Library/Metadata/", "Library/Reminders/",
-        "Library/Suggestions/", "Library/Accounts/", "Library/Sharing/", "Library/Trial/", NULL };
+    char r[4096];
+    snprintf(r, sizeof r, "%s/", p + hl + 1);   /* trailing slash so a directory matches its own prefix */
+    static const char *pre[] = { "Music/", "Pictures/", "Desktop/", "Documents/", "Downloads/", "Movies/TV/",
+        "Library/Mail/", "Library/Messages/", "Library/Safari/", "Library/Calendars/", "Library/Photos/",
+        "Library/Containers/com.apple.", "Library/Group Containers/", "Library/Application Support/AddressBook/",
+        "Library/Application Support/CallHistory", "Library/Application Support/com.apple.TCC/", "Library/Biome/",
+        "Library/Mobile Documents/", "Library/CloudStorage/", "Library/Cookies/", "Library/HomeKit/",
+        "Library/IdentityServices/", "Library/Metadata/", "Library/Reminders/", "Library/Suggestions/",
+        "Library/Accounts/", "Library/Sharing/", "Library/Trial/", NULL };
     for (int i = 0; pre[i]; i++) if (strncmp(r, pre[i], strlen(pre[i])) == 0) return 1;
     return 0;
 }

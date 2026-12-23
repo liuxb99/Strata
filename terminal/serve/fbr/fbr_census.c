@@ -14,7 +14,7 @@
 #include "fbr_common.h"
 #include <fcntl.h>
 #include <unistd.h>
-#include <fts.h>
+#include <dirent.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 
@@ -39,6 +39,31 @@ static void json_str(FILE *f, const char *s) {
         else fputc(c, f);
     }
     fputc('"', f);
+}
+
+
+/* Directory walk with a time limit on every directory open (fts opens subdirectories itself, unbounded: on the Mac
+ * Studio it blocked in ~/Movies/TV). Privacy-protected and other-device directories are never entered. */
+static size_t walk_timeouts;
+static void walk(const char *dir, dev_t root_dev, int depth, uint64_t min_bytes, size_t max_files, double t0, double budget) {
+    if (depth > 16 || Cn >= max_files || fbr_now() - t0 > budget * 0.75) return;
+    if (fbr_path_private(dir) || fbr_path_excluded(dir)) return;
+    int fd = fbr_open_timed(dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, 1500);
+    if (fd < 0) { if (errno == ETIMEDOUT) walk_timeouts++; return; }
+    DIR *d = fdopendir(fd);
+    if (!d) { close(fd); return; }
+    struct dirent *e;
+    char path[MAXPATHLEN];
+    while ((e = readdir(d)) && Cn < max_files && fbr_now() - t0 < budget * 0.75) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+        if (snprintf(path, sizeof path, "%s/%s", dir, e->d_name) >= (int)sizeof path) continue;
+        struct stat st;
+        if (fstatat(dirfd(d), e->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0 || st.st_dev != root_dev) continue;
+        if (S_ISDIR(st.st_mode)) walk(path, root_dev, depth + 1, min_bytes, max_files, t0, budget);
+        else if (S_ISREG(st.st_mode) && (uint64_t)st.st_size >= min_bytes && !fbr_path_excluded(path) && !fbr_path_private(path))
+            cand_push(path, (uint32_t)st.st_dev, st.st_ino);
+    }
+    closedir(d);
 }
 
 /* Residency of one file. Returns 0 on success. Counts are in pages of the host page size. */
@@ -104,15 +129,9 @@ int main(int argc, char **argv) {
     }
     for (int s = 0; s < ns; s++) {
         if (fbr_path_private(scans[s])) { fprintf(stderr, "fbr_census: skipping privacy-protected scan root %s\n", scans[s]); continue; }
-        char *const roots[2] = { (char *)scans[s], NULL };
-        FTS *fts = fts_open(roots, FTS_PHYSICAL | FTS_XDEV | FTS_NOCHDIR, NULL);
-        if (!fts) continue;
-        FTSENT *e;
-        while ((e = fts_read(fts)) && Cn < max_files && fbr_now() - t0 < budget * 0.75) {
-            if (e->fts_info == FTS_F && e->fts_statp && (uint64_t)e->fts_statp->st_size >= min_bytes && !fbr_path_excluded(e->fts_path) && !fbr_path_private(e->fts_path))
-                cand_push(e->fts_path, (uint32_t)e->fts_statp->st_dev, e->fts_statp->st_ino);
-        }
-        fts_close(fts);
+        struct stat rs;
+        if (stat(scans[s], &rs) != 0 || !S_ISDIR(rs.st_mode)) continue;
+        walk(scans[s], rs.st_dev, 0, min_bytes, max_files, t0, budget);
     }
     if (Cn) qsort(C, Cn, sizeof *C, cand_cmp);
 
@@ -148,11 +167,11 @@ int main(int argc, char **argv) {
     fbr_vm_t v1; fbr_read_vm(&v1); fbr_print_vm_json(stdout, "census_end", &v1);
     double G = 1073741824.0;
     double fb = v0.external * (double)page / G, seen = tot_res * (double)page / G;
-    printf("{\"type\":\"summary\",\"files\":%zu,\"open_errors\":%zu,\"open_timeouts\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
+    printf("{\"type\":\"summary\",\"files\":%zu,\"open_errors\":%zu,\"open_timeouts\":%zu,\"dir_timeouts\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
            "\"examined_resident_gib\":%.3f,\"examined_mapped_resident_gib\":%.3f,\"examined_unmapped_resident_gib\":%.3f,"
            "\"examined_modified_gib\":%.3f,\"vm_file_backed_gib\":%.3f,\"unattributed_gib\":%.3f,"
            "\"proc_scan_s\":%.2f,\"elapsed_s\":%.2f,\"note\":\"examined files may include wired pages (mincore cannot tell); unattributed = vm file-backed minus examined resident, can be negative when examined pages are wired\"}\n",
-           nfiles, nerr, ntimeout, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
+           nfiles, nerr, ntimeout, walk_timeouts, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
            tot_unmapped_res * (double)page / G, tot_mod * (double)page / G, fb, fb - seen, t_proc, fbr_now() - t0);
     return 0;
 }

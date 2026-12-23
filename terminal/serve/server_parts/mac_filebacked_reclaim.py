@@ -17,6 +17,7 @@ import importlib.util
 import json
 import os
 import pathlib
+import pwd
 import re
 import subprocess
 import sys
@@ -40,9 +41,23 @@ DEFAULT_PROTECT = {
 LEASE = re.compile(r"[A-Za-z0-9._:-]{1,80}")
 
 
+def real_home():
+    """The account's home from the password database. The service can run with HOME pointing elsewhere (Strata's
+    candidate/home), and "~" in the reclaim settings always means the person's own home folder."""
+    try:
+        return pwd.getpwuid(os.getuid()).pw_dir
+    except (KeyError, OSError):
+        return os.path.expanduser("~")
+
+
+def expand(path):
+    path = str(path)
+    return real_home() + path[1:] if path == "~" or path.startswith("~/") else path
+
+
 def default_home():
     env = os.environ.get("STRATA_FBR_HOME")
-    return pathlib.Path(env).expanduser() if env else pathlib.Path.home() / "Library" / "Application Support" / "Strata" / "fbr"
+    return pathlib.Path(expand(env)) if env else pathlib.Path(real_home()) / "Library" / "Application Support" / "Strata" / "fbr"
 
 
 def _now_iso():
@@ -84,8 +99,8 @@ class MacFileBackedReclaim:
                 if str(n).lower() not in cfg["protected_process_names"]:
                     cfg["protected_process_names"].append(str(n).lower())
         for k in ("protected_path_prefixes", "h3_warm_path_prefixes", "never_evict_path_prefixes"):
-            cfg[k] = [os.path.expanduser(p) for p in cfg[k]]
-        cfg["scan_dirs"] = [d for d in (os.path.expanduser(p) for p in cfg["scan_dirs"]) if os.path.isdir(d)]
+            cfg[k] = [expand(p) for p in cfg[k]]
+        cfg["scan_dirs"] = [d for d in (expand(p) for p in cfg["scan_dirs"]) if os.path.isdir(d)]
         return cfg
 
     def _binary(self, name):
@@ -147,6 +162,7 @@ class MacFileBackedReclaim:
                 "dirtyBytes": int(classes.get("D", {}).get("resident_gib", 0) * GIB),
                 "unattributedBytes": None if not summary_line else int(summary_line.get("unattributed_gib", 0) * GIB),
                 "openTimeouts": None if not summary_line else summary_line.get("open_timeouts"),
+                "dirTimeouts": None if not summary_line else summary_line.get("dir_timeouts"),
                 "pressureLevel": (vm or {}).get("pressure"),
                 "topCandidates": [{"name": os.path.basename(f["path"]), "residentBytes": f["resident_bytes"]}
                                   for f in sorted(cands, key=lambda f: -f["resident_bytes"])[:8]],

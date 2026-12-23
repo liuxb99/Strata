@@ -126,6 +126,15 @@ class ReclaimTest(unittest.TestCase):
         self.assertEqual(cfg["scan_dirs"], [])
         self.assertTrue(cfg["h3_warm_path_prefixes"][0].endswith("/AI/h3"))
 
+    def test_tilde_means_the_account_home_even_when_HOME_differs(self):
+        import os, pwd
+        from unittest import mock
+        import serve.server_parts.mac_filebacked_reclaim as M
+        with mock.patch.dict(os.environ, {"HOME": "/tmp/candidate-home"}):
+            self.assertEqual(M.expand("~/Movies"), pwd.getpwuid(os.getuid()).pw_dir + "/Movies")
+            self.assertEqual(M.expand("/abs/x"), "/abs/x")
+            self.assertTrue(str(M.default_home()).startswith(pwd.getpwuid(os.getuid()).pw_dir))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -37,7 +37,7 @@ Adds "File cache reclaim" to the Monitor's physical memory ledger: a read-only p
 
 預設受保護程序名（只能增加、不能移除）：strata、chatgpt、hermes、parsec、tailscale、director、rdc、muse、mmh3、h3。收據在 `receipts/`，最近一次 census 與 plan 在 `last/`（含完整路徑，只留本機）。
 
-隱私權保護的位置（~/Desktop、~/Documents、~/Downloads、~/Music、~/Pictures、Mail、Messages、Safari、`Library/Containers/com.apple.*`、Group Containers 等）一律不開啟、不量測、不回收，即使寫在 scan_dirs 也會跳過；每個檔案的 open() 另有 1.5 s 時限。原因：2026-12-23 第一次部署時，census 卡在 ~/Music 資料庫檔的 open()（部署紀錄見 `deploy/mac-filebacked-reclaim-20261223`）。
+隱私權保護的位置（~/Desktop、~/Documents、~/Downloads、~/Music、~/Pictures、Mail、Messages、Safari、`Library/Containers/com.apple.*`、Group Containers 等）一律不開啟、不量測、不回收，即使寫在 scan_dirs 也會跳過；每個檔案與每個資料夾的 open() 另有 1.5 s 時限（不用 fts，避免它自行開啟子資料夾而卡住）；`~/Movies/TV`（Apple TV 資料庫）也排除。「~」與隱私判斷一律用帳號的真正家目錄（password database），不用 `$HOME`，因為現役服務的 HOME 指向 Strata 的 candidate/home。設定資料夾預設也在真正家目錄下。原因：2026-12-23 第一次部署時，census 卡在 ~/Music 資料庫檔的 open()（部署紀錄見 `deploy/mac-filebacked-reclaim-20261223`）。
 
 ## 部署與回滾 / Deploy and rollback
 
