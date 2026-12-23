@@ -304,3 +304,95 @@ ABSENT - fbr/fbr_procs.c
 d078628c782b290b354d040758f366eb0be4febfb70521604639a3ec171bc479 644 server_parts/mac_filebacked_reclaim.py
 47151d5266ab3904b580ab11908ae895997e0520416daa3065edfcbe642f3d3c 644 server_parts/idle_ai_reclaim.py
 ```
+
+---
+
+# 第八次：R5，main `5bedd05`（2026-12-23）
+
+**結果：部署成功，H3 兩次都 exit 0。但 Reclaim 本身沒有釋放任何東西，且發現 census 走訪家目錄會自己丟掉未開啟檔案的快取（見「重要發現」）。**
+
+## 換檔前
+- 4 個測試檔全過（機上沒有 pytest，以服務自帶 Python 的 unittest 執行）；4 個工具編譯 0 警告。
+- `plan()` 唯讀，未見權限詢問：
+
+| 環境 | 秒 | examinedFiles | namedFiles | walkStoppedByTimeLimit | open／dir timeouts | candidateBytes | admission |
+|---|---|---|---|---|---|---|---|
+| shell | 19.6 | 15618 | 86 | false | 0／0 | 161447936 | NOT_ENOUGH（當時另有一個 H3 在跑） |
+| 模擬服務 | 17.2 | 15605 | 86 | false | 0／0 | 470482944 | READY_NOW |
+
+H3 模型資料夾 16 個檔、157.6 GiB 都有列入，常駐量讀到 0。
+
+## 換檔
+- 18:20:31 SIGTERM，約 2 s 全部退出；18:20:38 `/health` 200、四槽 idle；pid 60421 → 22492，只重啟一次，未用 SIGKILL，未回滾。
+- `POST /mac-memory/admission` 200（0.59 s，READY_NOW）；`POST /mac-memory/reclaim/plan` 200（17.0 s）。
+- 設定檔、引擎、LaunchAgent SHA 不變；engine 欄位無差異；其他受保護程序 PID 與啟動時間不變。
+
+## 驗收 A、B（GiB，中位數）
+
+| 階段 | free | speculative | file-backed | wired | 壓縮器 | Strata footprint／wired | /health p50／p95 ms |
+|---|---|---|---|---|---|---|---|
+| A pre | 47.12 | 0.09 | 13.27 | 38.81 | 0.62 | 24.68／15.69 | 2.1／2.6 |
+| A pre_reclaim | 47.36 | 0.06 | 13.22 | 38.81 | 0.62 | 24.75／15.69 | 1.8／2.4 |
+| A during（free 最低 17.03） | 45.49 | 0.07 | 13.58 | 39.69 | 0.62 | 24.75／15.69 | 1.4／2.0 |
+| A post | 22.50 | 24.52 | 38.10 | 38.81 | 0.62 | 24.75／15.69 | 1.8／2.6 |
+| A post_reclaim | 46.70 | 0.12 | 13.80 | 38.82 | 0.62 | 24.75／15.69 | 1.5／2.3 |
+| B pre | 45.88 | 1.43 | 14.70 | 38.80 | 0.62 | 24.74／15.69 | 2.1／3.3 |
+| B pre_reclaim | 47.41 | 0.04 | 31.85 | 4.18 | 0.62 | 24.64／0 | 1.6／2.7 |
+| B during（free 最低 13.70） | 43.32 | 0.12 | 32.39 | 5.55 | 0.62 | 24.64／0 | 1.1／2.0 |
+| B post | 19.71 | 24.58 | 56.85 | 4.25 | 0.62 | 24.64／0 | 1.1／2.1 |
+
+全程 swapouts +0、pressure 最大 1。
+
+| 項目 | A | B |
+|---|---|---|
+| H3 exit／秒／峰值 footprint | 0／20.2／5.65 GiB | 0／21.1／6.79 GiB |
+| H3 記憶體訊息 | 自身閘門每次都通過，無 OOM | 同左 |
+| Reclaim（前） | 釋放 0，`NOT_NEEDED_FOR_GOAL`，strict free 23.35 → 47.36 | 釋放 0，`NOT_NEEDED_FOR_GOAL`，46.57 → 47.41 |
+| Reclaim（後） | 釋放 0，`NOT_NEEDED_FOR_GOAL`，47.40 → 46.70 | 未要求 |
+| admission | 四次皆 READY_NOW | 三次皆 READY_NOW |
+| Metal 配置 24 GiB | 三次皆 100%，每 GiB 中位 48.3／47.9／48.3 ms | 未要求 |
+| 8-token 推理探測 | 0.167／0.067（H3 執行中）／0.066／0.065 s | 未要求 |
+
+A 的「23.35 → 47.36」是配置探測剛結束、24 GiB 還沒歸還完，不是 Reclaim 的效果。
+
+## 重要發現：census 的家目錄走訪會丟掉快取
+- A 的 H3 結束後，speculative 穩定停在 24.5 GiB 達 60 s；接著的 admission（含 census）一跑完，strict free 就從 22.5 回到 47.4 GiB，當時 Reclaim 尚未執行。
+- B 之後的 census 自身紀錄：開始 strict free 6.81、file-backed 72.59；結束 47.59、31.81。
+- 控制實驗（2 GiB 自建檔）：只掃該資料夾兩次，快取維持 100%；接著只對家目錄 `lstat` 809445 個檔（5.7 s，不跑 census），快取變 0%。`kern.num_recycledvnodes` 增加約 64 萬，`kern.num_vnodes` 已達上限 263168。
+- 判讀：走訪大量檔案使 vnode 回收，沒有程式開著的檔案連同快取一起被丟。
+- 影響：`plan` 與 `admission`（census=true）標示唯讀，實際會清掉全機未開啟檔案的快取，不受預算、`h3_warm`、`never_evict` 約束，也沒有回執；常駐量在丟掉之後才量，所以候選幾乎是 0。
+
+## 限制
+- 逐檔回收對 H3 殘留快取是否有效，這次**沒有證明**。
+- 配置成功與連續 H3 成功，發生在快取已被走訪丟掉之後，不能歸功於 Reclaim。
+- 本機另有其他人啟動的 H3：一個與 A 最後約 22 s（post_reclaim 的最後一次 admission、配置與推理探測）重疊；一個與 B 的 H3 全程及 post 大部分重疊。A 與 B 之間也隔了約 67 s 等它結束。B 的數字因此受干擾。
+
+## 部署的 SHA-256
+
+```
+0cd1d28b86f37c02c3bd44198f299aa270d0725e718a2c046d62860af113344e server_parts/mac_memory_admission.py
+ae0f241af7cf8cd72c7731a83f49af769c75c48db7a377e3e90d622ca4db2b18 server_parts/mac_filebacked_reclaim.py
+e49459340691da5b0654bcc273119887c151ceb1044786ca96aee3310b0a1146 fbr/fbr_common.h
+63bbc5546c4c02dea9a9eb3528d23bf55ddc6de7785b6fa0c55be4bfacc56b91 fbr/fbr_census.c
+303fbd8789874c11b9bb3b149fc101ebba8f0a8bb616457d054c474b3afe816e fbr/fbr_procs.c
+3eabebc2b4a58266c9f686fc1eb617c40a3ca8eb3a3c3a66c4782e629e8dcad7 fbr/fbr_alloc_probe.m
+bd5828daf812581732f907f043aafa10b2f4b0ffe9db2082946eb850ca4a363f fbr/fbr_h3_measure.py
+0d2c8ad6c0f669e73cf5fc57225cefe4d04101bbf5071d6b572daabb49c589dd web/index.html
+4c1e70a1aac9144b88ab7a5626113d166fbd86c089b314992601a3da64b88ee5 web/app.js
+d7408af1cb4c650207b862be7f6192d75bbd8cb07e75d77e470de60f14a145f8 server.py
+```
+
+## 部署前 SHA-256（`b27831c`，備份）
+
+```
+ABSENT server_parts/mac_memory_admission.py
+834a91a8a5ec8af15fb6961021b81d877a79a4432759198eda30936115f3a01e server_parts/mac_filebacked_reclaim.py
+7bfd26798781510ab6f32953a683e479b5976b4daada0a37b20749bc8600ea00 fbr/fbr_common.h
+09fdb549ca44dd67afd86bbc28b522829235f34eec04f3982cf71787e6be0115 fbr/fbr_census.c
+8f8fa250bd903b7d79ea0d003cb8c8308b1ef2fd27a5707aed0870320b2b60fa fbr/fbr_procs.c
+ABSENT fbr/fbr_alloc_probe.m
+ABSENT fbr/fbr_h3_measure.py
+654616f7902af31ea70ec3203bba61703914940e255a50120bc27c4f66a627f3 web/index.html
+12ec1bbf37c2303a694311ca8f90b125ce8e1237fca6fe8d3b7551b49ccd5932 web/app.js
+07714a0f7ec117e698b91093d11aa1616ce30bdddc5203f58474ee297e74f703 server.py
+```
