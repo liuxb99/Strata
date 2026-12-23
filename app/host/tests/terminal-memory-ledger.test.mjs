@@ -33,7 +33,8 @@ test("existing terminal Monitor polls opted-in aggregate without adding a second
   assert.match(script, /if \(tab === "monitor"\) query\.set\("memory_ledger", "1"\)/);
   assert.match(script, /if \(reqShowAll\) query\.set\("requests", "all"\)/);
   assert.match(html, /<section class="view view--monitor"[\s\S]*?id="terminal-memory-ledger"/);
-  assert.match(html, /<button[^>]* disabled>Request Director approval<\/button>/);
+  assert.match(html, /<button[^>]*id="mon-reclaim-preview"[^>]*>Preview reclaim<\/button>/);
+  assert.match(html, /<button[^>]*id="mon-reclaim-run"[^>]* disabled>Reclaim<\/button>/);
   assert.match(script, /fmtField\("admission", "Not verified"\)/);
   assert.match(script, /fmtField\("action", "Not verified"\)/);
 });
@@ -100,4 +101,33 @@ test("terminal ledger renders data and clears the old DOM on a failed poll", () 
   assert.equal(attrs.get("datetime"), "removed");
   assert.equal($("mon-mem-stack").children.length, 0);
   assert.equal($("mon-mem-stack").hidden, true);
+});
+
+const rstart = script.indexOf("function reclaimPlanView(plan)");
+const rend = script.indexOf("let reclaimPlan = null;", rstart);
+assert.ok(rstart >= 0 && rend > rstart);
+const planView = runInNewContext(script.slice(rstart, rend) + "\nreclaimPlanView;");
+
+test("reclaim preview never offers more than the clean unused pool", () => {
+  const base = {planId: "p", candidateBytes: 40 * GiB, gapBytes: 35 * GiB, protectedBytes: 19 * GiB,
+                inUseBytes: 2 * GiB, pressureLevel: 1, verdict: "CANDIDATE_POOL_SUFFICIENT_PENDING_MEASURED_TRIAL"};
+  const v = planView(base);
+  assert.equal(v.budget, 37 * GiB);
+  assert.equal(v.kept, 21 * GiB);
+  assert.equal(v.canRun, true);
+  assert.equal(planView({...base, candidateBytes: 5 * GiB}).budget, 5 * GiB);
+  assert.equal(planView({...base, gapBytes: 0}).budget, 40 * GiB);
+  assert.equal(planView({...base, pressureLevel: 2, verdict: "BLOCKED_PRESSURE_NOT_NORMAL"}).canRun, false);
+  assert.equal(planView({...base, candidateBytes: 0}).canRun, false);
+  assert.equal(planView({...base, gapBytes: null}).canRun, false);
+  assert.equal(planView({planId: 3}), null);
+  assert.equal(planView(undefined), null);
+});
+
+test("reclaim runs only after an explicit confirm and sends the fixed confirmation token", () => {
+  const body = script.slice(script.indexOf("async function runReclaim()"), script.indexOf("function renderMonitor("));
+  assert.match(body, /if \(!confirm\(/);
+  assert.match(body, /confirm: "RECLAIM_CLEAN_UNUSED_FILE_CACHE"/);
+  assert.match(body, /fetch\("mac-memory\/reclaim"/);
+  assert.doesNotMatch(body, /purge|kill|sudo/);
 });

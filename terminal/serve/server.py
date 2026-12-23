@@ -8383,6 +8383,20 @@ def make_handler(svc: Service):
             if path == "/config":
                 self._config_post()
                 return
+            if path in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim"):
+                # R4: opt-in reclaim of clean, unused file cache (serve/server_parts/mac_filebacked_reclaim.py)
+                if not self._own_page("file cache can be reclaimed"):
+                    return
+                try:
+                    body = json.loads(self._body() or b"{}")
+                except ValueError:
+                    self._json(400, {"error": {"message": "invalid JSON"}})
+                    return
+                from serve.server_parts.mac_filebacked_reclaim import mac_filebacked_reclaim
+                code, obj = (mac_filebacked_reclaim.plan() if path.endswith("/plan")
+                             else mac_filebacked_reclaim.reclaim(body))
+                self._json(code, obj)
+                return
             if path in ("/unload", "/load") and not self._control_body():
                 return
             # JSON from Strata's own page only, as /settings: else a plain form POST from any site unloads the model

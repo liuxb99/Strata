@@ -1,0 +1,179 @@
+"""R4 file-cache reclaim: plan/reclaim gating with fake tools (runs on any OS; no memory is touched)."""
+import json
+import pathlib
+import tempfile
+import unittest
+
+from serve.server_parts.mac_filebacked_reclaim import GIB, PLAN_TTL, MacFileBackedReclaim
+
+PAGE = 16384
+
+
+def census(strict_gib=0.85, pressure=1):
+    vm = {"type": "vm", "tag": "census_start", "ok": 1, "page": PAGE,
+          "strict_free_pages": int(strict_gib * GIB) // PAGE, "pressure": pressure}
+    def f(path, gib, users=(), mapped=0, atime=0):
+        return {"type": "file", "path": path, "dev": 1, "ino": abs(hash(path)) % 10**9, "size": int(gib * GIB),
+                "mtime_ns": 7, "atime": atime, "uid": 501, "resident_bytes": int(gib * GIB), "modified_bytes": 0,
+                "referenced_other_bytes": 0, "users": list(users), "mapped": mapped, "write_open": 0}
+    rows = [vm,
+            f("/Users/u/models/qwen.gguf", 18.55, users=[{"pid": 1, "name": "strata-native", "mapped": 1, "write_open": 0}], mapped=1),
+            f("/Users/u/Downloads/a.mov", 30, atime=1),
+            f("/Users/u/Downloads/b.dmg", 10, atime=2),
+            {"type": "summary", "unattributed_gib": 3.0}]
+    return "\n".join(json.dumps(r) for r in rows) + "\n"
+
+
+class Fake:
+    def __init__(self, census_out, evict_stop="BUDGET_REACHED", freed_gib=37.0):
+        self.calls, self.census_out, self.stop, self.freed = [], census_out, evict_stop, freed_gib
+
+    def __call__(self, args, **kw):
+        self.calls.append(args)
+        class R:
+            returncode, stdout, stderr = 0, "", ""
+        r = R()
+        if args[0].endswith("clang"):
+            pathlib.Path(args[args.index("-o") + 1]).write_text("bin")
+        elif "fbr_census" in args[0]:
+            r.stdout = self.census_out
+        elif "fbr_evict" in args[0]:
+            receipt = pathlib.Path(args[args.index("--receipt") + 1])
+            plan = pathlib.Path(args[args.index("--plan") + 1]).read_text()
+            assert "qwen.gguf" not in plan, "a file mapped by Strata must never be in the plan"
+            lines = [{"type": "file", "action": "INVALIDATED", "path": "/Users/u/Downloads/a.mov", "freed_bytes": 30 * GIB},
+                     {"type": "file", "action": "INVALIDATED", "path": "/Users/u/Downloads/b.dmg", "freed_bytes": 7 * GIB},
+                     {"type": "vm", "tag": "evict_after", "page": PAGE, "strict_free_pages": int(37.85 * GIB) // PAGE, "pressure": 1},
+                     {"type": "evict_end", "stop": self.stop, "strict_free_delta_gib": self.freed, "swapouts_delta": 0}]
+            receipt.write_text("\n".join(json.dumps(x) for x in lines) + "\n")
+            r.returncode = 3 if self.stop.startswith("ABORT") else 0
+        return r
+
+
+class ReclaimTest(unittest.TestCase):
+    def make(self, fake, now=None):
+        self.tmp = tempfile.mkdtemp()
+        self.now = now or [100.0]
+        return MacFileBackedReclaim(home=self.tmp, run=fake, clock=lambda: self.now[0], platform="darwin")
+
+    def test_plan_excludes_strata_and_sizes_budget(self):
+        fake = Fake(census())
+        R = self.make(fake)
+        code, p = R.plan()
+        self.assertEqual(code, 200, p)
+        self.assertEqual(p["candidateBytes"], 40 * GIB)
+        self.assertEqual(p["verdict"], "CANDIDATE_POOL_SUFFICIENT_PENDING_MEASURED_TRIAL")
+        self.assertGreaterEqual(p["protectedBytes"], int(18.5 * GIB))
+        self.assertEqual([c["name"] for c in p["topCandidates"]], ["a.mov", "b.dmg"])
+        self.assertFalse(any("evict" in a[0] for a in fake.calls), "a plan never evicts")
+
+    def test_reclaim_needs_confirm_fresh_plan_and_bounded_budget(self):
+        fake = Fake(census())
+        R = self.make(fake)
+        _, p = R.plan()
+        ok = {"planId": p["planId"], "budgetBytes": 37 * GIB, "confirm": "RECLAIM_CLEAN_UNUSED_FILE_CACHE"}
+        self.assertEqual(R.reclaim({**ok, "confirm": "yes"})[0], 400)
+        self.assertEqual(R.reclaim({**ok, "planId": "other"})[0], 409)
+        self.assertEqual(R.reclaim({**ok, "budgetBytes": 41 * GIB})[0], 400)
+        self.assertEqual(R.reclaim({**ok, "budgetBytes": 1.5})[0], 400)
+        self.assertEqual(R.reclaim({**ok, "lease": "bad lease!"})[0], 400)
+        self.now[0] += PLAN_TTL + 1
+        self.assertEqual(R.reclaim(ok)[0], 409)
+        self.now[0] -= PLAN_TTL + 1
+        code, res = R.reclaim(ok)
+        self.assertEqual(code, 200, res)
+        self.assertEqual(res["filesInvalidated"], 2)
+        self.assertEqual(res["strictFreeDeltaBytes"], 37 * GIB)
+        self.assertFalse(res["aborted"])
+        ev = [a for a in fake.calls if "fbr_evict" in a[0]][0]
+        self.assertIn("--execute", ev)
+        self.assertIn("--lease", ev)
+        self.assertEqual(R.reclaim(ok)[0], 409, "a plan is used once")
+
+    def test_pressure_blocks_reclaim(self):
+        R = self.make(Fake(census(pressure=2)))
+        _, p = R.plan()
+        self.assertEqual(p["verdict"], "BLOCKED_PRESSURE_NOT_NORMAL")
+        code, _ = R.reclaim({"planId": p["planId"], "budgetBytes": GIB, "confirm": "RECLAIM_CLEAN_UNUSED_FILE_CACHE"})
+        self.assertEqual(code, 409)
+
+    def test_abort_is_reported(self):
+        R = self.make(Fake(census(), evict_stop="ABORT_NEW_SWAPOUT", freed_gib=3))
+        _, p = R.plan()
+        code, res = R.reclaim({"planId": p["planId"], "budgetBytes": GIB, "confirm": "RECLAIM_CLEAN_UNUSED_FILE_CACHE"})
+        self.assertEqual(code, 200)
+        self.assertTrue(res["aborted"])
+        self.assertEqual(res["stop"], "ABORT_NEW_SWAPOUT")
+
+    def test_not_darwin_and_busy(self):
+        R = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="linux")
+        self.assertEqual(R.plan()[0], 404)
+        self.assertEqual(R.reclaim({})[0], 404)
+        D = self.make(Fake(census()))
+        D._lock.acquire()
+        try:
+            self.assertEqual(D.plan()[0], 409)
+        finally:
+            D._lock.release()
+
+    def test_user_config_cannot_remove_protected_names(self):
+        R = self.make(Fake(census()))
+        pathlib.Path(self.tmp, "protect.json").write_text(json.dumps(
+            {"protected_process_names": ["Hermes Gateway"], "h3_warm_path_prefixes": ["~/AI/h3"], "scan_dirs": ["/nonexistent"]}))
+        cfg = R.protect_config()
+        self.assertIn("strata", cfg["protected_process_names"])
+        self.assertIn("hermes gateway", cfg["protected_process_names"])
+        self.assertEqual(cfg["scan_dirs"], [])
+        self.assertTrue(cfg["h3_warm_path_prefixes"][0].endswith("/AI/h3"))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class Route(unittest.TestCase):
+    """The two POST routes in the running server (mock engine): JSON from Strata's own page only."""
+
+    def setUp(self):
+        import contextlib, io, http.client  # noqa: E401
+        from serve.frontend import ChatTemplate
+        from serve.server import ByteTokenizer, MockEngine, Service, serve
+        root = pathlib.Path(__file__).resolve().parents[1]
+        tok = ByteTokenizer()
+        svc = Service(MockEngine(tok, "ok", max_context=4096), tok, ChatTemplate(root / "serve/chat_template.jinja"))
+        self.httpd = serve(svc, port=0)
+        self.port = self.httpd.server_address[1]
+        self.http, self.io, self.ctx = http.client, io, contextlib
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+    def post(self, path, body, headers):
+        c = self.http.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        try:
+            with self.ctx.redirect_stdout(self.io.StringIO()):
+                c.request("POST", path, body=body, headers=headers)
+                r = c.getresponse()
+                return r.status, json.loads(r.read() or b"{}")
+        finally:
+            c.close()
+
+    def test_json_own_page_and_platform(self):
+        from unittest import mock
+        import serve.server_parts.mac_filebacked_reclaim as M
+        self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "text/plain"})[0], 415)
+        self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json",
+                                                                       "Origin": "http://evil.example.com"})[0], 403)
+        self.assertEqual(self.post("/mac-memory/reclaim", b"{", {"Content-Type": "application/json"})[0], 400)
+        fake = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="darwin")
+        with mock.patch.object(M, "mac_filebacked_reclaim", fake):
+            code, plan = self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})
+            self.assertEqual(code, 200, plan)
+            code, res = self.post("/mac-memory/reclaim", json.dumps(
+                {"planId": plan["planId"], "budgetBytes": GIB, "confirm": "RECLAIM_CLEAN_UNUSED_FILE_CACHE"}).encode(),
+                {"Content-Type": "application/json"})
+            self.assertEqual(code, 200, res)
+        linux = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="linux")
+        with mock.patch.object(M, "mac_filebacked_reclaim", linux):
+            self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})[0], 404)
