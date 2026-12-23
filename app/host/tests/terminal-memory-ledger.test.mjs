@@ -33,7 +33,7 @@ test("existing terminal Monitor polls opted-in aggregate without adding a second
   assert.match(script, /if \(tab === "monitor"\) query\.set\("memory_ledger", "1"\)/);
   assert.match(script, /if \(reqShowAll\) query\.set\("requests", "all"\)/);
   assert.match(html, /<section class="view view--monitor"[\s\S]*?id="terminal-memory-ledger"/);
-  assert.match(html, /<button[^>]*id="mon-reclaim-preview"[^>]*>Preview reclaim<\/button>/);
+  assert.match(html, /<button[^>]*id="mon-reclaim-preview"[^>]* disabled>Preview reclaim<\/button>/);
   assert.match(html, /<button[^>]*id="mon-reclaim-run"[^>]* disabled>Reclaim<\/button>/);
   assert.match(script, /fmtField\("admission", "Not verified"\)/);
   assert.match(script, /fmtField\("action", "Not verified"\)/);
@@ -114,7 +114,7 @@ test("reclaim preview never offers more than the clean unused pool", () => {
   const v = planView(base);
   assert.equal(v.budget, 37 * GiB);
   assert.equal(v.kept, 21 * GiB);
-  assert.equal(v.canRun, true);
+  assert.equal(v.canRun, false); // Estimates do not authorize file-cache operations.
   assert.equal(planView({...base, candidateBytes: 5 * GiB}).budget, 5 * GiB);
   assert.equal(planView({...base, gapBytes: 0}).budget, 40 * GiB);
   assert.equal(planView({...base, pressureLevel: 2, verdict: "BLOCKED_PRESSURE_NOT_NORMAL"}).canRun, false);
@@ -124,10 +124,22 @@ test("reclaim preview never offers more than the clean unused pool", () => {
   assert.equal(planView(undefined), null);
 });
 
-test("reclaim runs only after an explicit confirm and sends the fixed confirmation token", () => {
-  const body = script.slice(script.indexOf("async function runReclaim()"), script.indexOf("function renderMonitor("));
-  assert.match(body, /if \(!confirm\(/);
-  assert.match(body, /confirm: "RECLAIM_CLEAN_UNUSED_FILE_CACHE"/);
-  assert.match(body, /fetch\("mac-memory\/reclaim"/);
-  assert.doesNotMatch(body, /purge|kill|sudo/);
+test("unverified local Director connection blocks both actions without an HTTP request", async () => {
+  const body = script.slice(script.indexOf("async function previewReclaim()"), script.indexOf("function renderMonitor("));
+  const elements = new Map();
+  const $ = id => {
+    if (!elements.has(id)) elements.set(id, {disabled: false, textContent: ""});
+    return elements.get(id);
+  };
+  let networkCalls = 0;
+  const {previewReclaim, runReclaim} = runInNewContext(
+    body + "\n({previewReclaim, runReclaim});",
+    {$, fetch: () => {networkCalls++; throw new Error("network must not be called");}}
+  );
+  await previewReclaim();
+  await runReclaim();
+  assert.equal(networkCalls, 0);
+  assert.equal($("mon-reclaim-preview").disabled, true);
+  assert.equal($("mon-reclaim-run").disabled, true);
+  assert.match($("mon-reclaim-status").textContent, /local Director connection/);
 });
