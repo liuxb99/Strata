@@ -1,0 +1,12 @@
+1 20 engine/include/strata/core/auto_cache.hpp
+3 46 engine/include/strata/core/layer.hpp
+2 16 engine/include/strata/core/session.hpp
+1 5 engine/metal/src/engine/stream.cpp
+8 390 engine/metal/src/engine/window.cpp
+3 190 engine/metal/src/gpu/runtime.cpp
+2 72 engine/metal/src/mtl_rt.mm
+1 24 engine/src/core/auto_cache_test.cpp
+1 8 engine/src/core/conversation_snapshot.cpp
+4 328 engine/src/core/layer.cpp
+5 87 engine/src/core/session.cpp
+10 200 engine/src/program/generate.cpp
