@@ -2,11 +2,12 @@
 
 ## 當前發布狀態 / Current release status
 
-- **唯讀監控，回收停用。** 現有 HTTP 預覽及回收入口在未完成可信本機 Director 授權整合前一律拒絕；UI 清楚顯示原因。唯讀 Preview memory 可讀取既有原生聚合帳本，顯示所觀測的空閒與缺口，不觸發檔案掃描或回收；未執行時顯示實際已回收 0 GiB。下方 R4 操作流程是先前研究候選的描述，不代表已開放。
-- 回執以原始頁面計數計算精確 strict free 前後差值；映射駐留變化與全機可用容量差分分開，不將兩者歸因為實際已回收量。缺失或不一致的原始計數標記 NOT_VERIFIED。
-- 獨立 macOS 隔離驗收：原生 C 語法檢查 PASS，回收模擬及唯讀回執測試 10/10、隔離 HTTP 拒絕測試 1/1、原有記憶體帳本 5/5、UI 6/6。原生單一自建 8 MiB 測試檔唯讀預覽 PASS；未執行實際回收。真實 Director 授權、GPU 回收與 H3 共存仍 NOT_VERIFIED。
+- **2026-12-23 起回收已開放（使用者決定）。** 使用者要求上線可回收版本，因此 Monitor 的「Preview reclaim／Reclaim」與 `POST /mac-memory/reclaim/plan`、`POST /mac-memory/reclaim` 重新啟用；`b87f5e8` 曾以 403 停用，理由是可信本機 Director 授權尚未整合，這項仍未完成。
+- 保留的安全條件：只接受 Strata 自己頁面送出的 JSON；回收需要 2 分鐘內的預覽、固定確認字串、壓力等級 1、不超過候選量；只丟棄沒有程序映射或寫入開啟的乾淨檔案快取；壓力升高或出現新 swap-out 立即停止；每次留回執。
+- 回執以原始頁面計數計算 strict free 前後差值，標為 MEASURED_UNATTRIBUTED（全機差值，不歸因為回收量）；計數缺失或不一致標 NOT_VERIFIED。`verifiedReclaimedBytes` 一律為 0。
+- 仍為 NOT_VERIFIED：Director 授權、GPU 回收、H3 共存。
 
-**Read-only Monitor release; reclaim remains disabled.** No HTTP request authorizes inspection or reclamation until the trusted native Director path is integrated and verified. The prior R4 procedure below describes a research candidate, not an enabled capability. The local read-only UI preview displays the existing aggregate snapshot and explicitly reports 0 GiB when no reclaim operation was performed; it never calls an action endpoint. Raw memory counter deltas are observed, not attributed reclamation. Real Director authorization and production reclaim remain NOT_VERIFIED.
+**Reclaim is enabled again at the user's request (2026-12-23).** The HTTP routes accept JSON from Strata's own page only and keep every gate above. Trusted native Director authorization is still not integrated; receipts report whole-machine counter deltas, never attributed reclamation.
 
 
 ## 做什麼 / What it does

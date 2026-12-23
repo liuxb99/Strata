@@ -172,9 +172,9 @@
           <div><dt>Guaranteed additional capacity</dt><dd id="mon-mem-guaranteed">Unknown</dd></div>
           <div><dt>Director approval</dt><dd id="mon-mem-action">Unknown</dd></div>
         </dl>
-        <p class="muted small">File-backed memory is measured, not guaranteed reclaimable. Reclaim requires a verified local resource owner and remains disabled until that authority is available.</p>
+        <p class="muted small">File-backed memory is measured, not guaranteed reclaimable. Only clean file cache that no process is using can be dropped below; Strata's model and every file in use are left alone.</p>
         <h3 class="card-title">File cache reclaim</h3>
-        <p class="muted small" id="mon-reclaim-status">Preview displays the existing measured memory snapshot; it changes nothing.</p>
+        <p class="muted small" id="mon-reclaim-status">Preview lists clean, unused file cache. It changes nothing.</p>
         <dl class="terminal-memory-ledger__facts" id="mon-reclaim-facts" hidden>
           <div><dt>Clean unused cache</dt><dd id="mon-reclaim-candidate">Unknown</dd></div>
           <div><dt>Gap to H3 threshold</dt><dd id="mon-reclaim-gap">Unknown</dd></div>
@@ -183,7 +183,7 @@
         </dl>
         <p class="muted small" id="mon-reclaim-result" hidden></p>
         <div class="terminal-memory-reclaim__actions">
-          <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-preview">Preview memory</button>
+          <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-preview">Preview reclaim</button>
           <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-run" disabled>Reclaim</button>
         </div>
       </section>

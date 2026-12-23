@@ -184,7 +184,7 @@ if __name__ == "__main__":
 
 
 class Route(unittest.TestCase):
-    """Both HTTP routes fail closed until the existing local Director authority is verified."""
+    """The two POST routes in the running server (mock engine): JSON from Strata's own page only."""
 
     def setUp(self):
         import contextlib, io, http.client  # noqa: E401
@@ -211,14 +211,21 @@ class Route(unittest.TestCase):
         finally:
             c.close()
 
-    def test_file_cache_http_actions_refuse_without_local_director(self):
+    def test_json_own_page_and_platform(self):
         from unittest import mock
         import serve.server_parts.mac_filebacked_reclaim as M
+        self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "text/plain"})[0], 415)
+        self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json",
+                                                                       "Origin": "http://evil.example.com"})[0], 403)
+        self.assertEqual(self.post("/mac-memory/reclaim", b"{", {"Content-Type": "application/json"})[0], 400)
         fake = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="darwin")
         with mock.patch.object(M, "mac_filebacked_reclaim", fake):
-            for endpoint in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim"):
-                with self.subTest(endpoint=endpoint):
-                    code, result = self.post(endpoint, b"{}", {"Content-Type": "application/json"})
-                    self.assertEqual(code, 403)
-                    self.assertEqual(result["error"]["code"], "DIRECTOR_LOCAL_AUTH_REQUIRED")
-            self.assertEqual(fake.run.calls, [])
+            code, plan = self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})
+            self.assertEqual(code, 200, plan)
+            code, res = self.post("/mac-memory/reclaim", json.dumps(
+                {"planId": plan["planId"], "budgetBytes": GIB, "confirm": "RECLAIM_CLEAN_UNUSED_FILE_CACHE"}).encode(),
+                {"Content-Type": "application/json"})
+            self.assertEqual(code, 200, res)
+        linux = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="linux")
+        with mock.patch.object(M, "mac_filebacked_reclaim", linux):
+            self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})[0], 404)

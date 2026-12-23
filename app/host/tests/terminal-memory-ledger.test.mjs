@@ -33,7 +33,7 @@ test("existing terminal Monitor polls opted-in aggregate without adding a second
   assert.match(script, /if \(tab === "monitor"\) query\.set\("memory_ledger", "1"\)/);
   assert.match(script, /if \(reqShowAll\) query\.set\("requests", "all"\)/);
   assert.match(html, /<section class="view view--monitor"[\s\S]*?id="terminal-memory-ledger"/);
-  assert.match(html, /<button[^>]*id="mon-reclaim-preview"[^>]*>Preview memory<\/button>/);
+  assert.match(html, /<button[^>]*id="mon-reclaim-preview"[^>]*>Preview reclaim<\/button>/);
   assert.match(html, /<button[^>]*id="mon-reclaim-run"[^>]* disabled>Reclaim<\/button>/);
   assert.match(script, /fmtField\("admission", "Not verified"\)/);
   assert.match(script, /fmtField\("action", "Not verified"\)/);
@@ -114,7 +114,7 @@ test("reclaim preview never offers more than the clean unused pool", () => {
   const v = planView(base);
   assert.equal(v.budget, 37 * GiB);
   assert.equal(v.kept, 21 * GiB);
-  assert.equal(v.canRun, false); // Estimates do not authorize file-cache operations.
+  assert.equal(v.canRun, true);
   assert.equal(planView({...base, candidateBytes: 5 * GiB}).budget, 5 * GiB);
   assert.equal(planView({...base, gapBytes: 0}).budget, 40 * GiB);
   assert.equal(planView({...base, pressureLevel: 2, verdict: "BLOCKED_PRESSURE_NOT_NORMAL"}).canRun, false);
@@ -124,35 +124,35 @@ test("reclaim preview never offers more than the clean unused pool", () => {
   assert.equal(planView(undefined), null);
 });
 
-test("read-only preview reports current aggregate and zero executed reclaim without HTTP", async () => {
-  const body = script.slice(script.indexOf("async function previewReclaim()"), script.indexOf("function renderMonitor("));
+test("reclaim runs only after an explicit confirm and sends the fixed confirmation token", () => {
+  const body = script.slice(script.indexOf("async function runReclaim()"), script.indexOf("function renderMonitor("));
+  assert.match(body, /if \(!confirm\(/);
+  assert.match(body, /confirm: "RECLAIM_CLEAN_UNUSED_FILE_CACHE"/);
+  assert.match(body, /fetch\("mac-memory\/reclaim"/);
+  assert.doesNotMatch(body, /purge|kill|sudo/);
+});
+
+test("reclaim result shows unattributed or unverified counters, never a credited amount", async () => {
+  const body = script.slice(script.indexOf("let reclaimPlan = null;"), script.indexOf("function renderMonitor("));
   const elements = new Map();
   const $ = id => {
-    if (!elements.has(id)) elements.set(id, {disabled: false, textContent: ""});
+    if (!elements.has(id)) elements.set(id, {disabled: false, hidden: true, textContent: ""});
     return elements.get(id);
   };
-  let networkCalls = 0;
-  const sandbox = {$, terminalMemoryLedger: project, lastMetrics: {memoryLedger: ordinary()},
-    fmt: (n, digits) => n.toFixed(digits), reclaimGiB: n => n == null ? "Unknown" : `${(n/GiB).toFixed(2)} GiB`,
-    fetch: () => {networkCalls++; throw new Error("network must not be called");}};
-  const {previewReclaim, runReclaim} = runInNewContext(
-    body + "\n({previewReclaim, runReclaim});", sandbox
-  );
-  await previewReclaim();
-  await runReclaim();
-  assert.equal(networkCalls, 0);
-  assert.equal($("mon-reclaim-preview").disabled, false);
-  assert.equal($("mon-reclaim-run").disabled, true);
-  assert.equal($("mon-reclaim-gap").textContent, "0.00 GiB");
-  assert.match($("mon-reclaim-status").textContent, /43.00 GiB/);
-  assert.match($("mon-reclaim-status").textContent, /verified local Director owner/);
-  assert.match($("mon-reclaim-result").textContent, /0.00 GiB.*no operation performed/);
-  assert.match($("mon-reclaim-candidate").textContent, /Unknown/);
-  sandbox.lastMetrics = {memoryLedger: null};
-  await previewReclaim();
-  assert.equal($("mon-reclaim-gap").textContent, "Unknown");
-  assert.match($("mon-reclaim-status").textContent, /No verified memory snapshot/);
-  assert.doesNotMatch($("mon-reclaim-status").textContent, /43.00 GiB/);
-  assert.equal($("mon-reclaim-run").disabled, true);
-  assert.equal(networkCalls, 0);
+  const run = async (answer) => {
+    elements.clear();
+    let sent = null;
+    const ctx = {$, fmt: (n, d) => n.toFixed(d), headers: () => ({}), confirm: () => true,
+      fetch: async (url, opts) => { sent = {url, body: JSON.parse(opts.body)}; return {ok: true, json: async () => answer}; }};
+    runInNewContext(body + "\nreclaimPlan = {planId: 'p1', budget: 1073741824, canRun: true};\nglobalThis.go = runReclaim;", ctx);
+    await ctx.go();
+    return {sent, text: $("mon-reclaim-result").textContent};
+  };
+  const base = {aborted: false, stop: "DONE", filesInvalidated: 2, receipt: "r.jsonl"};
+  let r = await run({...base, measurementStatus: "MEASURED_UNATTRIBUTED", strictFreeDeltaBytes: 2 * 1073741824, swapoutsDelta: 0});
+  assert.equal(r.sent.url, "mac-memory/reclaim");
+  assert.equal(r.sent.body.confirm, "RECLAIM_CLEAN_UNUSED_FILE_CACHE");
+  assert.match(r.text, /strict free \+2\.00 GiB \(whole machine, not attributed\), swap-outs \+0/);
+  r = await run({...base, measurementStatus: "NOT_VERIFIED", strictFreeDeltaBytes: null, swapoutsDelta: null});
+  assert.match(r.text, /strict free not verified, swap-outs not verified/);
 });
