@@ -69,3 +69,28 @@ fede38184b976848a9d0f1efaac6ae75b32415522738aa7d3c95e5acc2b1a1c6 fbr/fbr_evict.c
 1c1792705daa6aafc85d9d32f83f54e9907ea4d4c1df643d15b0f78be5fa4dcb fbr/fbr_common.h
 97faed8dabfd69c37c9e297d5fccd02af291221bc884dbd05f62ce81d2816a46 fbr/fbr_plan.py
 ```
+
+---
+
+# 第二次嘗試：main `76113c2`（2026-12-23）
+
+**結果：部署前的 shell 實測未通過，因此沒有換檔，也沒有重啟。現役 8080 仍是 `388b556` 的檔案，`/health` 200。**
+
+單元測試（現役 strata-control python）：12 項通過。
+
+`MacFileBackedReclaim(home=<暫存>).plan()`，只預覽：
+
+| 環境 | 回應 | 耗時 | candidateBytes | openTimeouts |
+|---|---|---|---|---|
+| 一般 shell（`HOME` 為真正家目錄，會掃描 `~/Movies`） | **500，逾時** | 90.1 s | 無 | 無 |
+| 模擬 LaunchAgent 環境變數（`HOME=.../candidate/home`，該處沒有 Movies） | 200 | 4.2 s | 0 | 1 |
+
+swapouts 前後皆為 132566219。
+
+## 原因與待修
+
+1. `sample` 顯示卡在 `fts_read → fts_build → open$NOCANCEL`：`--scan` 走訪時由 fts 自行開啟子資料夾，沒有經過 `fbr_open_timed`。不加 `--scan` 即正常完成。
+2. `fbr_path_private()` 以環境變數 `HOME` 判斷，但現役服務的 `HOME` 是 `candidate/home`，所以真正家目錄下的受保護路徑不會被排除，仍會嘗試開啟，只靠 1.5 秒上限擋下（上表 openTimeouts=1）。應改用 `getpwuid(getuid())->pw_dir`。
+3. 同一個 `HOME` 也使預設的 `~/Movies` 在現役服務中不存在，因此服務只會看到程序映射中的檔案，candidateBytes 為 0。
+
+卡住的子資料夾是 `~/Movies/TV`（Apple TV 資料庫）；`~/Movies` 其他第一層子資料夾列出時都沒有卡住。
