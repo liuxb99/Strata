@@ -175,3 +175,21 @@ d4903ca052b34c2737868d3949a3c880be853c168d1c30aa8b45558b5e4ba9ef 644 fbr/fbr_evi
 7bfd26798781510ab6f32953a683e479b5976b4daada0a37b20749bc8600ea00 644 fbr/fbr_common.h
 97faed8dabfd69c37c9e297d5fccd02af291221bc884dbd05f62ce81d2816a46 644 fbr/fbr_plan.py
 ```
+
+---
+
+# 第五次：main `ea35286`（2026-12-23）
+
+**結果：換檔前停下。沒有換檔、沒有重啟、沒有執行回收。現役 8080 仍是 `2ffbf70`。**
+
+- 單元測試 33 項通過；`/usr/bin/clang` 編譯 `fbr_procs.c` 通過；origin/main 為 `ea35286`。
+- 唯讀 `survey()`：5.4 s，看到 517 個程序，47 個受保護；候選 0、跳過 0（固定清單的程式目前都沒有在執行）。
+- 唯讀 `plan()`：200，2.1 s，candidateBytes 0，openTimeouts 0，dirTimeouts 0。
+
+## 停下的原因：I3 閒置判斷的 CPU 單位錯誤
+
+`fbr_procs.c` 把 `pti_total_user + pti_total_system` 當成 ns 輸出，但它是 mach absolute time（本機 24 MHz，1 單位約 41.7 ns）。
+以吃滿一顆核心的測試程序實測，工具只回報 **2.40%**。2% 門檻實際約等於 83% 的一顆核心，忙碌中的程式可能通過 I3 而被 SIGTERM。
+
+修正在分支 `fix/idle-reclaim-cpu-timebase`（以 `ea35286` 為底，用 `mach_timebase_info` 換算，並新增實測測試）。
+修正後同一測試量到 100.03%，34 項測試通過。尚未合入 main，也尚未部署。
