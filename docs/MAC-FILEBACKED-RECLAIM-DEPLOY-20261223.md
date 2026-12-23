@@ -94,3 +94,25 @@ swapouts 前後皆為 132566219。
 3. 同一個 `HOME` 也使預設的 `~/Movies` 在現役服務中不存在，因此服務只會看到程序映射中的檔案，candidateBytes 為 0。
 
 卡住的子資料夾是 `~/Movies/TV`（Apple TV 資料庫）；`~/Movies` 其他第一層子資料夾列出時都沒有卡住。
+
+---
+
+# 第三次嘗試：main `d62642b`（2026-12-23）
+
+**結果：測試與兩種環境的實測都通過，但沒有部署。現役服務已由另一個工作階段換成更新的 main `b87f5e8`（唯讀，回收停用）。本次沒有換檔，也沒有重啟。**
+
+單元測試（現役 strata-control python）：13 項通過。
+
+| `plan()` 環境 | 回應 | 耗時 | candidateBytes | openTimeouts | dirTimeouts |
+|---|---|---|---|---|---|
+| 一般 shell | 200 | 2.4 s | 0 | 0 | 0 |
+| 模擬現役服務（`HOME=.../candidate/home`） | 200 | 2.4 s | 0 | 0 | 0 |
+
+## 停下的原因
+
+- 14:20 起現役 `serve/` 的檔案被替換，14:27:08 服務重啟（pid 9133 → 32999）。不是本紀錄的部署腳本所為。
+- 8 個檔案逐一比對，全部等於 main `b87f5e8`。
+- `b87f5e8` 讓 `/mac-memory/reclaim/plan` 與 `/mac-memory/reclaim` 一律回 403（`DIRECTOR_LOCAL_AUTH_REQUIRED`），並停用 UI 的兩個按鈕。
+- 部署 `d62642b` 會退回較舊版本並重新開放這兩個入口，也不符合原本「現役檔案須與備份一致」的前置條件。
+
+14:33 前後讀回：`/health` 200、四槽 idle、context 262144、swapouts 132566219（未增加）；設定檔、引擎執行檔、LaunchAgent SHA 不變。
