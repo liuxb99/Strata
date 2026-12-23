@@ -64,6 +64,52 @@ def _now_iso():
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
 
 
+def reclaim_observation(lines):
+    """Report exact global counter deltas, never an attributed reclaim credit."""
+    unavailable = {
+        "measurementStatus": "NOT_VERIFIED",
+        "strictFreeBeforeBytes": None, "strictFreeAfterBytes": None,
+        "strictFreeDeltaBytes": None, "swapoutsDelta": None, "pressureAfter": None,
+        "verifiedReclaimedBytes": 0,
+    }
+    if not isinstance(lines, list) or any(not isinstance(x, dict) for x in lines):
+        return unavailable
+    before = [(i, x) for i, x in enumerate(lines) if x.get("type") == "vm" and x.get("tag") == "evict_before"]
+    after = [(i, x) for i, x in enumerate(lines) if x.get("type") == "vm" and x.get("tag") == "evict_after"]
+    ends = [(i, x) for i, x in enumerate(lines) if x.get("type") == "evict_end"]
+    if len(before) != 1 or len(after) != 1 or len(ends) != 1:
+        return unavailable
+    (bi, b), (ai, a), (ei, end) = before[0], after[0], ends[0]
+    if not bi < ai < ei:
+        return unavailable
+    if any(not bi < i < ai for i, x in enumerate(lines) if x.get("type") == "file"):
+        return unavailable
+    page = b.get("page")
+    if type(page) is not int or page not in (4096, 16384) or a.get("page") != page:
+        return unavailable
+    limit = (1 << 53) - 1
+    for v in (b, a):
+        if type(v.get("ok")) is not int or v["ok"] != 1:
+            return unavailable
+        if type(v.get("strict_free_pages")) is not int or not 0 <= v["strict_free_pages"] <= limit // page:
+            return unavailable
+        if type(v.get("swapouts")) is not int or not 0 <= v["swapouts"] <= limit:
+            return unavailable
+        if type(v.get("pressure")) is not int or v["pressure"] not in (1, 2, 4):
+            return unavailable
+    swap_delta = a["swapouts"] - b["swapouts"]
+    if swap_delta < 0 or type(end.get("swapouts_delta")) is not int or end["swapouts_delta"] != swap_delta:
+        return unavailable
+    free_before, free_after = b["strict_free_pages"] * page, a["strict_free_pages"] * page
+    return {
+        "measurementStatus": "MEASURED_UNATTRIBUTED",
+        "strictFreeBeforeBytes": free_before, "strictFreeAfterBytes": free_after,
+        "strictFreeDeltaBytes": free_after - free_before,
+        "swapoutsDelta": swap_delta, "pressureAfter": a["pressure"],
+        "verifiedReclaimedBytes": 0,
+    }
+
+
 class Busy(Exception):
     pass
 
@@ -207,15 +253,14 @@ class MacFileBackedReclaim:
             if end is None:
                 return 500, {"error": {"message": "reclaim left no receipt: " + (r.stderr or "")[-300:]}}
             files = [x for x in lines if x.get("type") == "file"]
-            after = next((x for x in reversed(lines) if x.get("type") == "vm" and x.get("tag") == "evict_after"), {})
+            observation = reclaim_observation(lines)
             return 200, {
                 "lease": lease, "receipt": receipt.name, "stop": end["stop"], "observedAt": _now_iso(),
                 "filesInvalidated": sum(1 for x in files if x.get("action") == "INVALIDATED"),
                 "filesSkipped": sum(1 for x in files if x.get("action", "").startswith("SKIP")),
                 "freedByFileBytes": sum(x.get("freed_bytes", 0) for x in files),
-                "strictFreeDeltaBytes": int(end["strict_free_delta_gib"] * GIB),
-                "strictFreeAfterBytes": after.get("strict_free_pages", 0) * after.get("page", 0) or None,
-                "swapoutsDelta": end["swapouts_delta"], "pressureAfter": after.get("pressure"),
+                "freedByFileMeaning": "FILE_MAPPING_RESIDENCY_NOT_NET_PHYSICAL_FREE",
+                **observation,
                 "aborted": end["stop"].startswith(("ABORT", "PRECHECK")),
             }
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
