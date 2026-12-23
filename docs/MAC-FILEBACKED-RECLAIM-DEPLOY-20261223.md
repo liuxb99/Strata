@@ -193,3 +193,65 @@ d4903ca052b34c2737868d3949a3c880be853c168d1c30aa8b45558b5e4ba9ef 644 fbr/fbr_evi
 
 修正在分支 `fix/idle-reclaim-cpu-timebase`（以 `ea35286` 為底，用 `mach_timebase_info` 換算，並新增實測測試）。
 修正後同一測試量到 100.03%，34 項測試通過。尚未合入 main，也尚未部署。
+
+---
+
+# 第六次：main `8ecf092`（2026-12-23）
+
+**結果：部署成功，真實回收驗收通過。現役 8080 為 `8ecf09269b32fedb448919598d28982216fd02c9`。只重啟一次，未用 SIGKILL。**
+
+部署前：34 項測試通過；`fbr_procs.c` 編譯通過；吃滿一顆核心的測試程序量到 99.95%；`survey()` 5.2 s、候選 0、跳過 0；`plan()` 200、1.8 s、candidateBytes 0、openTimeouts 0、dirTimeouts 0。現役檔案等於 `2ffbf70`，已備份。
+
+| 時間（CST） | 事件 |
+|---|---|
+| 15:27:05 | 重查 origin/main 為 `8ecf092`，6 個檔案複製並核對 SHA |
+| 15:27:36 | 連續 30 秒閒置，送 SIGTERM，約 2 秒全部正常退出 |
+| 15:27:43 | `launchctl kickstart` 後 `/health` 200、四槽 idle（pid 48673 → 55523） |
+| 15:28:05 | 部署驗收完成：memoryLedger 有、plan 200、engine 欄位無差異、swapouts +0、pressure 1、設定檔／引擎／LaunchAgent SHA 不變 |
+| 15:28:23 | 真實回收一次 |
+
+## 真實回收：`POST /mac-memory/reclaim/run`（一次，200）
+
+目標為自建的 `~/Movies/strata-reclaim-acceptance/` 2 GiB 控制檔，事前確認沒有程序開著。
+
+| 項目 | 結果 |
+|---|---|
+| 控制檔快取（mincore） | 100.00% → 0.00% |
+| releasedBytes | 2147483648（2.000 GiB） |
+| fileCacheDroppedBytes | 2147483648，1 個檔案，stop `PLAN_END` |
+| programsReleasedBytes | 0；programs 空、skipped 空（清單上的程式都沒在執行） |
+| strict free | 42949066752 → 45009928192（+2060861440，1.919 GiB，全機） |
+| evict 前後 strict free 差 | 1.997 GiB |
+| elapsedS | 8.22 |
+| swapouts／pressure | +0／1 |
+| receipt | `20261223-152823-run-20261223-152823.jsonl`、`20261223-152831-run-20261223-152823.jsonl` |
+
+控制檔與資料夾已刪除。回收前後 Strata 與受保護程式原有程序的 PID、啟動時間都不變；ChatGPT 於 15:28:25 自行新增兩個子程序（node、node_repl）。之後 `/health` 200、四槽 idle、context 262144。
+
+未驗證：釋放閒置 AI 程式（卸載 API、SIGTERM）在實機上沒有目標可測。
+
+已知小問題：主回執的兩筆 vm 紀錄 tag 都是 `procs`，不是 `run_before`／`run_after`（`{"tag": ..., **vm}` 被後者覆蓋）。數值與順序正確。
+
+## 部署的 SHA-256
+
+```
+07714a0f7ec117e698b91093d11aa1616ce30bdddc5203f58474ee297e74f703 server.py
+654616f7902af31ea70ec3203bba61703914940e255a50120bc27c4f66a627f3 web/index.html
+12ec1bbf37c2303a694311ca8f90b125ce8e1237fca6fe8d3b7551b49ccd5932 web/app.js
+d078628c782b290b354d040758f366eb0be4febfb70521604639a3ec171bc479 server_parts/mac_filebacked_reclaim.py
+47151d5266ab3904b580ab11908ae895997e0520416daa3065edfcbe642f3d3c server_parts/idle_ai_reclaim.py
+8f8fa250bd903b7d79ea0d003cb8c8308b1ef2fd27a5707aed0870320b2b60fa fbr/fbr_procs.c
+```
+
+`fbr_census.c`、`fbr_evict.c`、`fbr_common.h`、`fbr_plan.py` 與 `2ffbf70` 相同，未更換。
+
+## 部署前 SHA-256（`2ffbf70`，備份）
+
+```
+80a104064059e8abe1029f51b8af5a98574bf48b94485b42d04264208810bcb0 644 server.py
+30580833d71275e44908aa2e29b31b461990c643124e4c81fb101271c6ddfa80 644 web/index.html
+7ba972763ee968942acf86b7b8f455778b6507b6b41e5461cc16d1dfe8519ae6 644 web/app.js
+1308ee4aeaa660c33d48c447e861adae34a0b89744a9f90d92d47650e51942f1 644 server_parts/mac_filebacked_reclaim.py
+ABSENT - server_parts/idle_ai_reclaim.py
+ABSENT - fbr/fbr_procs.c
+```
