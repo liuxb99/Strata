@@ -8383,9 +8383,10 @@ def make_handler(svc: Service):
             if path == "/config":
                 self._config_post()
                 return
-            if path in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim"):
-                # R4: opt-in reclaim of clean, unused file cache (serve/server_parts/mac_filebacked_reclaim.py)
-                if not self._own_page("file cache can be reclaimed"):
+            if path in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim", "/mac-memory/reclaim/run"):
+                # Memory reclaim (serve/server_parts/mac_filebacked_reclaim.py, idle_ai_reclaim.py): JSON from
+                # Strata's own page, from a caller whose identity is checked (API key, or this Mac / its tailnet)
+                if not self._own_page("memory can be reclaimed") or not self._reclaim_caller():
                     return
                 try:
                     body = json.loads(self._body() or b"{}")
@@ -8394,6 +8395,7 @@ def make_handler(svc: Service):
                     return
                 from serve.server_parts.mac_filebacked_reclaim import mac_filebacked_reclaim
                 code, obj = (mac_filebacked_reclaim.plan() if path.endswith("/plan")
+                             else mac_filebacked_reclaim.run_all(body) if path.endswith("/run")
                              else mac_filebacked_reclaim.reclaim(body))
                 self._json(code, obj)
                 return
@@ -8694,6 +8696,18 @@ def make_handler(svc: Service):
             if not complete:
                 self._json(400, {"error": {"message": "incomplete control request body"}})
             return complete
+
+        def _reclaim_caller(self) -> bool:
+            """Memory reclaim acts on this Mac, so the caller must be identified: with an API key configured,
+            _authorized() already checked it; a server without a key takes reclaim only from this Mac itself or from
+            a Tailscale address (whose device identity Tailscale has verified)."""
+            from serve.server_parts.mac_filebacked_reclaim import caller_allowed
+            if caller_allowed((self.client_address or ("",))[0], bool(svc.api_key)):
+                return True
+            self._json(401, {"error": {"type": "authentication_error",
+                                       "message": "memory reclaim needs an API key, or a request from this Mac or "
+                                                  "its tailnet"}})
+            return False
 
         def _own_page(self, what) -> bool:
             """Only JSON (a form or a "simple" cross-site request can't send it without a CORS preflight, which this

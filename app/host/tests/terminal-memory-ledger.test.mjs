@@ -34,7 +34,7 @@ test("existing terminal Monitor polls opted-in aggregate without adding a second
   assert.match(script, /if \(reqShowAll\) query\.set\("requests", "all"\)/);
   assert.match(html, /<section class="view view--monitor"[\s\S]*?id="terminal-memory-ledger"/);
   assert.match(html, /<button[^>]*id="mon-reclaim-preview"[^>]*>Preview reclaim<\/button>/);
-  assert.match(html, /<button[^>]*id="mon-reclaim-run"[^>]* disabled>Reclaim<\/button>/);
+  assert.match(html, /<button[^>]*id="mon-reclaim-run">Reclaim<\/button>/);
   assert.match(script, /fmtField\("admission", "Not verified"\)/);
   assert.match(script, /fmtField\("action", "Not verified"\)/);
 });
@@ -127,13 +127,13 @@ test("reclaim preview never offers more than the clean unused pool", () => {
 test("reclaim runs only after an explicit confirm and sends the fixed confirmation token", () => {
   const body = script.slice(script.indexOf("async function runReclaim()"), script.indexOf("function renderMonitor("));
   assert.match(body, /if \(!confirm\(/);
-  assert.match(body, /confirm: "RECLAIM_CLEAN_UNUSED_FILE_CACHE"/);
-  assert.match(body, /fetch\("mac-memory\/reclaim"/);
+  assert.match(body, /confirm: "RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE"/);
+  assert.match(body, /fetch\("mac-memory\/reclaim\/run"/);
   assert.doesNotMatch(body, /purge|kill|sudo/);
 });
 
-test("reclaim result shows unattributed or unverified counters, never a credited amount", async () => {
-  const body = script.slice(script.indexOf("let reclaimPlan = null;"), script.indexOf("function renderMonitor("));
+test("reclaim result reports released bytes, time and the measured whole-machine change; 0 GiB when nothing is safe", async () => {
+  const body = script.slice(script.indexOf("function reclaimGiB("), script.indexOf("function renderMonitor("));
   const elements = new Map();
   const $ = id => {
     if (!elements.has(id)) elements.set(id, {disabled: false, hidden: true, textContent: ""});
@@ -144,15 +144,22 @@ test("reclaim result shows unattributed or unverified counters, never a credited
     let sent = null;
     const ctx = {$, fmt: (n, d) => n.toFixed(d), headers: () => ({}), confirm: () => true,
       fetch: async (url, opts) => { sent = {url, body: JSON.parse(opts.body)}; return {ok: true, json: async () => answer}; }};
-    runInNewContext(body + "\nreclaimPlan = {planId: 'p1', budget: 1073741824, canRun: true};\nglobalThis.go = runReclaim;", ctx);
+    runInNewContext(body + "\nlet reclaimPlan = null;\nglobalThis.go = runReclaim;", ctx);
     await ctx.go();
-    return {sent, text: $("mon-reclaim-result").textContent};
+    return {sent, text: $("mon-reclaim-result").textContent, run: $("mon-reclaim-run")};
   };
-  const base = {aborted: false, stop: "DONE", filesInvalidated: 2, receipt: "r.jsonl"};
-  let r = await run({...base, measurementStatus: "MEASURED_UNATTRIBUTED", strictFreeDeltaBytes: 2 * 1073741824, swapoutsDelta: 0});
-  assert.equal(r.sent.url, "mac-memory/reclaim");
-  assert.equal(r.sent.body.confirm, "RECLAIM_CLEAN_UNUSED_FILE_CACHE");
-  assert.match(r.text, /strict free \+2\.00 GiB \(whole machine, not attributed\), swap-outs \+0/);
-  r = await run({...base, measurementStatus: "NOT_VERIFIED", strictFreeDeltaBytes: null, swapoutsDelta: null});
-  assert.match(r.text, /strict free not verified, swap-outs not verified/);
+  const G = 1073741824;
+  let r = await run({nothingToRelease: false, releasedBytes: 21 * G, elapsedS: 9.4, strictFreeBeforeBytes: 30 * G,
+    strictFreeAfterBytes: 50 * G, strictFreeDeltaBytes: 20 * G, fileCacheDroppedBytes: G,
+    programs: [{label: "Legacy H3 server (port 7836)", releasedBytes: 20 * G, action: "SIGTERM"}],
+    fileCache: {filesInvalidated: 3}, skipped: [{label: "Ollama models", reason: "a client is connected"}], receipt: "r.jsonl"});
+  assert.equal(r.sent.url, "mac-memory/reclaim/run");
+  assert.equal(r.sent.body.confirm, "RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE");
+  assert.match(r.text, /^Released 21\.00 GiB in 9\.4 s\. Strict free 30\.00 GiB → 50\.00 GiB \(\+20\.00 GiB, whole machine\)/);
+  assert.match(r.text, /Legacy H3 server \(port 7836\): 20\.00 GiB \(SIGTERM\)/);
+  assert.match(r.text, /Left alone: Ollama models \(a client is connected\)/);
+  assert.equal(r.run.disabled, false);
+  r = await run({nothingToRelease: true, releasedBytes: 0, elapsedS: 6.1, strictFreeBeforeBytes: 30 * G,
+    strictFreeAfterBytes: 30 * G, strictFreeDeltaBytes: 0, fileCacheDroppedBytes: 0, programs: [], fileCache: {}, skipped: [], receipt: "z.jsonl"});
+  assert.match(r.text, /^No safe target: released 0\.00 GiB in 6\.1 s/);
 });

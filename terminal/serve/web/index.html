@@ -172,9 +172,9 @@
           <div><dt>Guaranteed additional capacity</dt><dd id="mon-mem-guaranteed">Unknown</dd></div>
           <div><dt>Director approval</dt><dd id="mon-mem-action">Unknown</dd></div>
         </dl>
-        <p class="muted small">File-backed memory is measured, not guaranteed reclaimable. Only clean file cache that no process is using can be dropped below; Strata's model and every file in use are left alone.</p>
+        <p class="muted small">File-backed memory is measured, not guaranteed reclaimable. Reclaim gives back memory only from known AI programs that are idle and from clean file cache that no process is using; Strata, its model and every protected program are left alone.</p>
         <h3 class="card-title">File cache reclaim</h3>
-        <p class="muted small" id="mon-reclaim-status">Preview lists clean, unused file cache. It changes nothing.</p>
+        <p class="muted small" id="mon-reclaim-status">Reclaim releases idle AI programs and clean, unused file cache. Preview only looks.</p>
         <dl class="terminal-memory-ledger__facts" id="mon-reclaim-facts" hidden>
           <div><dt>Clean unused cache</dt><dd id="mon-reclaim-candidate">Unknown</dd></div>
           <div><dt>Gap to H3 threshold</dt><dd id="mon-reclaim-gap">Unknown</dd></div>
@@ -184,7 +184,7 @@
         <p class="muted small" id="mon-reclaim-result" hidden></p>
         <div class="terminal-memory-reclaim__actions">
           <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-preview">Preview reclaim</button>
-          <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-run" disabled>Reclaim</button>
+          <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-run">Reclaim</button>
         </div>
       </section>
 

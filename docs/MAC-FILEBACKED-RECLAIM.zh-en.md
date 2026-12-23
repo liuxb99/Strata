@@ -2,12 +2,15 @@
 
 ## 當前發布狀態 / Current release status
 
-- **2026-12-23 起回收已開放（使用者決定）。** 使用者要求上線可回收版本，因此 Monitor 的「Preview reclaim／Reclaim」與 `POST /mac-memory/reclaim/plan`、`POST /mac-memory/reclaim` 重新啟用；`b87f5e8` 曾以 403 停用，理由是可信本機 Director 授權尚未整合，這項仍未完成。
-- 保留的安全條件：只接受 Strata 自己頁面送出的 JSON；回收需要 2 分鐘內的預覽、固定確認字串、壓力等級 1、不超過候選量；只丟棄沒有程序映射或寫入開啟的乾淨檔案快取；壓力升高或出現新 swap-out 立即停止；每次留回執。
-- 回執以原始頁面計數計算 strict free 前後差值，標為 MEASURED_UNATTRIBUTED（全機差值，不歸因為回收量）；計數缺失或不一致標 NOT_VERIFIED。`verifiedReclaimedBytes` 一律為 0。
-- 仍為 NOT_VERIFIED：Director 授權、GPU 回收、H3 共存。
+- **2026-12-23 起正式 Reclaim 不再依賴 Director 授權或租約（使用者決定）。** Monitor 的「Reclaim」按鈕直接可按，不必先 Preview；後端 `POST /mac-memory/reclaim/run` 一次完成：先釋放已知、確認閒置的 AI 程式，再丟棄沒有程序使用的乾淨檔案快取。沒有安全目標時回 200，釋放量 0 GiB。
+- **身分驗證：** 只收 Strata 自己頁面送出的 JSON；設定了 API key 時必須帶 key；沒有 key 的伺服器只接受本機或 Tailscale 位址（100.64.0.0/10、fd7a:115c:a1e0::/48）的請求，其他一律 401。
+- **只認得固定清單的 AI 程式**（`serve/server_parts/idle_ai_reclaim.py` 的 `PROFILES`）：舊版 H3 server（7836）、Draw Things gRPC server（7859）、Ollama、ComfyUI、llama.cpp server、MLX LM server。清單外的程序一律不動。
+- **閒置要五項同時成立**（相隔 5 秒的兩次唯讀快照 `serve/fbr/fbr_procs.c`）：I1 不是受保護程式、也不是受保護程式的子孫（Strata、8080、ChatGPT、Hermes Gateway、Parsec、Tailscale、RDC/DirectWork、Director、Muse）；I2 沒有用戶端連線，有狀態 API 的程式（Ollama `/api/ps`、ComfyUI `/queue`、llama.cpp `/slots`）回報沒有執行中或排隊工作；I3 程式及子程序 CPU ≤ 單核 2%；I4 要結束的程式沒有開著寫入中的檔案（log 除外）；I5 pid、啟動時間、路徑從檢查到釋放都沒變。任一項無法確認就跳過並寫明原因。
+- **釋放方式固定：** Ollama、ComfyUI 用它們自己的卸載 API（程序保留）；其他用 SIGTERM 並最多等 20 秒；launchd 管理的工作用 `launchctl bootout` 該工作，plist 路徑寫進回執以便重新載入。**不使用 SIGKILL**，沒有結束的程式回報 `*_STILL_RUNNING` 後保持原狀；有視窗的 App 內程序不結束。不執行任何由請求帶入的命令。
+- **量測：** 每個程式以其程序樹的 phys_footprint 前後差計（與 ai-movies-go `3706a13` 驗證自有匿名記憶體釋放的量法相同）；檔案快取以 msync(MS_INVALIDATE) 逐檔丟棄（`3706a13` 與 E1 驗證過的機制）；另報全機 strict free 前後與差值（不歸因）、耗時、swapouts 差。每次寫 JSONL 回執。
+- 仍為 NOT_VERIFIED：GPU 正在執行的判定只靠 CPU 與連線推斷；H3 共存。
 
-**Reclaim is enabled again at the user's request (2026-12-23).** The HTTP routes accept JSON from Strata's own page only and keep every gate above. Trusted native Director authorization is still not integrated; receipts report whole-machine counter deltas, never attributed reclamation.
+**Formal Reclaim no longer depends on Director authorization or leases (user decision, 2026-12-23).** The Reclaim button calls `POST /mac-memory/reclaim/run`, which releases known AI programs confirmed idle (fixed profiles, five checks on two read-only snapshots, protected programs and their descendants never touched, fixed release methods, SIGTERM only, never SIGKILL) and then drops clean unused file cache. Nothing safe to release returns 200 with 0 GiB. Callers must come from Strata's own page and carry the API key, or, on a keyless server, come from this Mac or its tailnet.
 
 
 ## 做什麼 / What it does

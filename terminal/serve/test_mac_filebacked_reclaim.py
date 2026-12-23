@@ -4,7 +4,9 @@ import pathlib
 import tempfile
 import unittest
 
-from serve.server_parts.mac_filebacked_reclaim import GIB, PLAN_TTL, MacFileBackedReclaim, reclaim_observation
+from serve.server_parts.mac_filebacked_reclaim import (GIB, PLAN_TTL, RUN_CONFIRM, MacFileBackedReclaim, caller_allowed,
+                                                       reclaim_observation)
+from serve.server_parts.idle_ai_reclaim import IdleAiReclaim
 
 PAGE = 16384
 
@@ -25,8 +27,9 @@ def census(strict_gib=0.85, pressure=1):
 
 
 class Fake:
-    def __init__(self, census_out, evict_stop="BUDGET_REACHED", freed_gib=37.0):
+    def __init__(self, census_out, evict_stop="BUDGET_REACHED", freed_gib=37.0, procs=None, pressure=1):
         self.calls, self.census_out, self.stop, self.freed = [], census_out, evict_stop, freed_gib
+        self.procs, self.pressure, self.free_pages = list(procs or []), pressure, int(0.85 * GIB) // PAGE
 
     def __call__(self, args, **kw):
         self.calls.append(args)
@@ -35,6 +38,10 @@ class Fake:
         r = R()
         if args[0].endswith("clang"):
             pathlib.Path(args[args.index("-o") + 1]).write_text("bin")
+        elif "fbr_procs" in args[0]:
+            vm = {"type": "vm", "tag": "procs", "ok": 1, "page": PAGE, "strict_free_pages": self.free_pages,
+                  "pressure": self.pressure, "swapouts": 100}
+            r.stdout = "\n".join(json.dumps(x) for x in [vm, *self.procs, {"type": "procs_end"}]) + "\n"
         elif "fbr_census" in args[0]:
             r.stdout = self.census_out
         elif "fbr_evict" in args[0]:
@@ -48,6 +55,7 @@ class Fake:
                      {"type": "evict_end", "stop": self.stop, "strict_free_delta_gib": self.freed, "swapouts_delta": 0}]
             receipt.write_text("\n".join(json.dumps(x) for x in lines) + "\n")
             r.returncode = 3 if self.stop.startswith("ABORT") else 0
+            self.free_pages += int(self.freed * GIB) // PAGE
         return r
 
 
@@ -179,6 +187,58 @@ class ReclaimTest(unittest.TestCase):
             self.assertTrue(str(M.default_home()).startswith(pwd.getpwuid(os.getuid()).pw_dir))
 
 
+def quick_idle(**kw):
+    return IdleAiReclaim(sleep=lambda s: None, **kw)
+
+
+class RunAllTest(unittest.TestCase):
+    def make(self, fake):
+        return MacFileBackedReclaim(home=tempfile.mkdtemp(), run=fake, platform="darwin")
+
+    def test_run_drops_file_cache_and_reports_measured_numbers(self):
+        fake = Fake(census())
+        code, res = self.make(fake).run_all({"confirm": RUN_CONFIRM}, idle_factory=quick_idle)
+        self.assertEqual(code, 200, res)
+        self.assertEqual(res["fileCacheDroppedBytes"], 37 * GIB)
+        self.assertEqual(res["releasedBytes"], 37 * GIB)
+        self.assertEqual(res["strictFreeDeltaBytes"], (int(37.0 * GIB) // PAGE) * PAGE)
+        self.assertFalse(res["nothingToRelease"])
+        self.assertEqual(res["programs"], [])
+        self.assertTrue(res["receipt"].endswith(".jsonl"))
+        ev = [a for a in fake.calls if "fbr_evict" in a[0]][0]
+        self.assertEqual(ev[ev.index("--budget-gib") + 1], f"{40 * GIB / GIB:.6f}")
+
+    def test_nothing_safe_reports_zero(self):
+        empty = json.dumps({"type": "vm", "tag": "census_start", "ok": 1, "page": PAGE,
+                            "strict_free_pages": 1000, "pressure": 1}) + "\n"
+        fake = Fake(empty)
+        code, res = self.make(fake).run_all({"confirm": RUN_CONFIRM}, idle_factory=quick_idle)
+        self.assertEqual(code, 200, res)
+        self.assertTrue(res["nothingToRelease"])
+        self.assertEqual(res["releasedBytes"], 0)
+        self.assertEqual(res["strictFreeDeltaBytes"], 0)
+        self.assertFalse(any("fbr_evict" in a[0] for a in fake.calls))
+
+    def test_pressure_not_normal_skips_file_cache(self):
+        fake = Fake(census(), pressure=2)
+        code, res = self.make(fake).run_all({"confirm": RUN_CONFIRM}, idle_factory=quick_idle)
+        self.assertEqual(code, 200, res)
+        self.assertEqual(res["fileCache"]["stop"], "SKIPPED_PRESSURE_NOT_NORMAL")
+        self.assertFalse(any("fbr_evict" in a[0] or "fbr_census" in a[0] for a in fake.calls))
+
+    def test_needs_confirm_and_macos(self):
+        self.assertEqual(self.make(Fake(census())).run_all({"confirm": "yes"})[0], 400)
+        linux = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="linux")
+        self.assertEqual(linux.run_all({"confirm": RUN_CONFIRM})[0], 404)
+
+    def test_caller_identity(self):
+        self.assertTrue(caller_allowed("203.0.113.9", True))
+        for ok in ("127.0.0.1", "::1", "100.101.102.103", "fd7a:115c:a1e0::5", "::ffff:127.0.0.1"):
+            self.assertTrue(caller_allowed(ok, False), ok)
+        for bad in ("192.168.1.20", "10.0.0.5", "203.0.113.9", "", "not-an-ip", "100.128.0.1"):
+            self.assertFalse(caller_allowed(bad, False), bad)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -226,6 +286,9 @@ class Route(unittest.TestCase):
                 {"planId": plan["planId"], "budgetBytes": GIB, "confirm": "RECLAIM_CLEAN_UNUSED_FILE_CACHE"}).encode(),
                 {"Content-Type": "application/json"})
             self.assertEqual(code, 200, res)
+            code, res = self.post("/mac-memory/reclaim/run", json.dumps({"confirm": "no"}).encode(),
+                                  {"Content-Type": "application/json"})
+            self.assertEqual(code, 400, res)
         linux = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="linux")
         with mock.patch.object(M, "mac_filebacked_reclaim", linux):
             self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})[0], 404)

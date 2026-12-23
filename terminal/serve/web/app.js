@@ -704,8 +704,8 @@ let reclaimPlan = null;
 function reclaimGiB(n) { return n === null || n === undefined ? "Unknown" : `${fmt(n / 1073741824, 2)} GiB`; }
 
 async function previewReclaim() {
-  const btn = $("mon-reclaim-preview"), run = $("mon-reclaim-run");
-  btn.disabled = true; run.disabled = true;
+  const btn = $("mon-reclaim-preview");
+  btn.disabled = true;
   $("mon-reclaim-status").textContent = "Reading the file cache…";
   try {
     const r = await fetch("mac-memory/reclaim/plan", {method: "POST", headers: headers(true), body: "{}"});
@@ -719,39 +719,49 @@ async function previewReclaim() {
     $("mon-reclaim-gap").textContent = reclaimGiB(v.gap);
     $("mon-reclaim-kept").textContent = reclaimGiB(v.kept);
     $("mon-reclaim-verdict").textContent = v.verdict;
-    run.textContent = v.budget > 0 ? `Reclaim ${reclaimGiB(v.budget)}` : "Reclaim";
-    run.disabled = !v.canRun;
-    $("mon-reclaim-status").textContent = "Preview ready for 2 minutes. Nothing was changed.";
+    $("mon-reclaim-status").textContent = "Preview of the file cache only. Nothing was changed.";
   } catch (e) {
     reclaimPlan = null;
     $("mon-reclaim-status").textContent = `Preview failed: ${e.message}`;
   } finally { btn.disabled = false; }
 }
 
+function reclaimRunText(j) {
+  // One line for the result of the formal Reclaim (POST mac-memory/reclaim/run).  "Released" is what the programs and
+  // the file cache gave back; the strict-free change is the whole machine and is shown as measured, never credited.
+  if (!j || typeof j !== "object") return "Reclaim finished, but the answer was not understood.";
+  const parts = [];
+  for (const p of j.programs || []) parts.push(`${p.label}: ${reclaimGiB(p.releasedBytes)} (${p.action})`);
+  if ((j.fileCache || {}).filesInvalidated) parts.push(`file cache: ${reclaimGiB(j.fileCacheDroppedBytes)} in ${j.fileCache.filesInvalidated} files`);
+  const delta = j.strictFreeDeltaBytes === null || j.strictFreeDeltaBytes === undefined ? "not measured"
+    : `${j.strictFreeDeltaBytes >= 0 ? "+" : ""}${reclaimGiB(j.strictFreeDeltaBytes)}`;
+  const head = j.nothingToRelease ? "No safe target: released 0.00 GiB" : `Released ${reclaimGiB(j.releasedBytes)}`;
+  return `${head} in ${fmt(j.elapsedS || 0, 1)} s. Strict free ${reclaimGiB(j.strictFreeBeforeBytes)} → ` +
+    `${reclaimGiB(j.strictFreeAfterBytes)} (${delta}, whole machine).` + (parts.length ? ` ${parts.join("; ")}.` : "") +
+    ((j.skipped || []).length ? ` Left alone: ${j.skipped.map(s => `${s.label} (${s.reason})`).join("; ")}.` : "") +
+    ` Receipt ${j.receipt}.`;
+}
+
 async function runReclaim() {
-  const v = reclaimPlan, run = $("mon-reclaim-run");
-  if (!v || !v.canRun) return;
-  if (!confirm(`Drop ${reclaimGiB(v.budget)} of clean file cache that no process is using?\n\n` +
-               "Files and running programs are not changed. Files dropped from the cache are read from disk again " +
-               "the next time something opens them.")) return;
+  const run = $("mon-reclaim-run");
+  if (!confirm("Release memory now?\n\nKnown AI programs that are idle (no client connected, no running or queued " +
+               "work, no CPU use) give back their memory, and clean file cache that no process is using is dropped. " +
+               "Strata, Parsec, Tailscale, Hermes Gateway, RDC, Director, ChatGPT and Muse are never touched; " +
+               "nothing is force-quit.")) return;
   run.disabled = true;
-  $("mon-reclaim-status").textContent = "Reclaiming…";
+  $("mon-reclaim-status").textContent = "Reclaiming… (checking which programs are idle takes a few seconds)";
   try {
-    const r = await fetch("mac-memory/reclaim", {method: "POST", headers: headers(true),
-      body: JSON.stringify({planId: v.planId, budgetBytes: v.budget, confirm: "RECLAIM_CLEAN_UNUSED_FILE_CACHE"})});
+    const r = await fetch("mac-memory/reclaim/run", {method: "POST", headers: headers(true),
+      body: JSON.stringify({confirm: "RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE"})});
     const j = await r.json();
     if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
     const res = $("mon-reclaim-result");
     res.hidden = false;
-    const measured = j.measurementStatus === "MEASURED_UNATTRIBUTED";
-    const delta = measured ? `${j.strictFreeDeltaBytes >= 0 ? "+" : ""}${reclaimGiB(j.strictFreeDeltaBytes)} (whole machine, not attributed)`
-                           : "not verified";
-    res.textContent = `${j.aborted ? "Stopped early (" + j.stop + ")" : "Done"}: ${j.filesInvalidated} files dropped, ` +
-      `strict free ${delta}, swap-outs ${measured ? "+" + j.swapoutsDelta : "not verified"}. Receipt ${j.receipt}.`;
-    $("mon-reclaim-status").textContent = "Preview again before another reclaim.";
+    res.textContent = reclaimRunText(j);
+    $("mon-reclaim-status").textContent = "Done. Reclaim can be run again at any time.";
   } catch (e) {
     $("mon-reclaim-status").textContent = `Reclaim failed: ${e.message}`;
-  } finally { reclaimPlan = null; }
+  } finally { run.disabled = false; reclaimPlan = null; }
 }
 
 function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {

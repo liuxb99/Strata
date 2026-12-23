@@ -14,6 +14,7 @@ See docs/research/mac-filebacked-reclaim-r4 for the XNU sources and the on-devic
 import datetime
 import hashlib
 import importlib.util
+import ipaddress
 import json
 import os
 import pathlib
@@ -39,6 +40,23 @@ DEFAULT_PROTECT = {
     "scan_dirs": ["~/Movies"],
 }
 LEASE = re.compile(r"[A-Za-z0-9._:-]{1,80}")
+RUN_CONFIRM = "RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE"
+TAILNET_V4 = ipaddress.ip_network("100.64.0.0/10")
+TAILNET_V6 = ipaddress.ip_network("fd7a:115c:a1e0::/48")
+
+
+def caller_allowed(addr, has_key):
+    """Memory reclaim acts on this Mac. With an API key configured the request already carried it; without one, only
+    this Mac itself or a Tailscale address (a device whose identity Tailscale has verified) may ask."""
+    if has_key:
+        return True
+    try:
+        ip = ipaddress.ip_address(str(addr).split("%")[0])
+    except ValueError:
+        return False
+    if getattr(ip, "ipv4_mapped", None):
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or ip in TAILNET_V4 or ip in TAILNET_V6
 
 
 def real_home():
@@ -170,53 +188,56 @@ class MacFileBackedReclaim:
         if not self._lock.acquire(blocking=False):
             return 409, {"error": {"message": "a reclaim plan or reclaim is already running"}}
         try:
-            cfg = self.protect_config()
-            census_bin = self._binary("fbr_census")
-            args = [census_bin, "--min-mib", "1", "--budget-s", "60"]
-            for d in cfg["scan_dirs"]:
-                args += ["--scan", d]
-            run_dir = self.home / "last"
-            run_dir.mkdir(parents=True, exist_ok=True)
-            r = self.run(args, capture_output=True, text=True, timeout=90)
-            if r.returncode != 0:
-                return 500, {"error": {"message": "census failed: " + (r.stderr or "")[-300:]}}
-            census = run_dir / "census.jsonl"
-            census.write_text(r.stdout, encoding="utf-8")
-            P = self._planner_module()
-            vm, files, summary_line, _ = P.load(str(census))
-            summary, cands = P.plan(vm, files, cfg, P.H3_REQUIRED_BYTES, 2 * GIB)
-            plan_tsv = run_dir / "plan.tsv"
-            with open(plan_tsv, "w", encoding="utf-8") as out:
-                out.write("# dev\tino\tsize\tmtime_ns\tresident_bytes\tpath\n")
-                for f in cands:
-                    if "\t" in f["path"] or "\n" in f["path"]:
-                        continue
-                    out.write(f'{f["dev"]}\t{f["ino"]}\t{f["size"]}\t{f["mtime_ns"]}\t{f["resident_bytes"]}\t{f["path"]}\n')
-            candidate = sum(f["resident_bytes"] for f in cands)
-            plan_id = hashlib.sha256(r.stdout.encode()).hexdigest()[:16]
-            self._plan = {"id": plan_id, "at": self.clock(), "tsv": str(plan_tsv), "candidate": candidate,
-                          "pressure": (vm or {}).get("pressure")}
-            classes = summary.get("classes", {})
-            return 200, {
-                "planId": plan_id, "observedAt": _now_iso(), "expiresInSeconds": PLAN_TTL,
-                "verdict": summary["verdict"], "strictFreeBytes": None if vm is None else vm["strict_free_pages"] * vm["page"],
-                "requiredStrictFreeBytes": P.H3_REQUIRED_BYTES,
-                "gapBytes": None if summary["gap_gib"] is None else max(0, P.H3_REQUIRED_BYTES - vm["strict_free_pages"] * vm["page"]),
-                "candidateBytes": candidate, "candidateFiles": len(cands),
-                "protectedBytes": sum(int(classes.get(k, {}).get("resident_gib", 0) * GIB) for k in ("P", "W")),
-                "inUseBytes": sum(int(classes.get(k, {}).get("resident_gib", 0) * GIB) for k in ("M", "B", "O")),
-                "dirtyBytes": int(classes.get("D", {}).get("resident_gib", 0) * GIB),
-                "unattributedBytes": None if not summary_line else int(summary_line.get("unattributed_gib", 0) * GIB),
-                "openTimeouts": None if not summary_line else summary_line.get("open_timeouts"),
-                "dirTimeouts": None if not summary_line else summary_line.get("dir_timeouts"),
-                "pressureLevel": (vm or {}).get("pressure"),
-                "topCandidates": [{"name": os.path.basename(f["path"]), "residentBytes": f["resident_bytes"]}
-                                  for f in sorted(cands, key=lambda f: -f["resident_bytes"])[:8]],
-            }
+            return self._plan_locked()
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
             return 500, {"error": {"message": f"plan failed: {e}"}}
         finally:
             self._lock.release()
+
+    def _plan_locked(self):
+        cfg = self.protect_config()
+        census_bin = self._binary("fbr_census")
+        args = [census_bin, "--min-mib", "1", "--budget-s", "60"]
+        for d in cfg["scan_dirs"]:
+            args += ["--scan", d]
+        run_dir = self.home / "last"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        r = self.run(args, capture_output=True, text=True, timeout=90)
+        if r.returncode != 0:
+            return 500, {"error": {"message": "census failed: " + (r.stderr or "")[-300:]}}
+        census = run_dir / "census.jsonl"
+        census.write_text(r.stdout, encoding="utf-8")
+        P = self._planner_module()
+        vm, files, summary_line, _ = P.load(str(census))
+        summary, cands = P.plan(vm, files, cfg, P.H3_REQUIRED_BYTES, 2 * GIB)
+        plan_tsv = run_dir / "plan.tsv"
+        with open(plan_tsv, "w", encoding="utf-8") as out:
+            out.write("# dev\tino\tsize\tmtime_ns\tresident_bytes\tpath\n")
+            for f in cands:
+                if "\t" in f["path"] or "\n" in f["path"]:
+                    continue
+                out.write(f'{f["dev"]}\t{f["ino"]}\t{f["size"]}\t{f["mtime_ns"]}\t{f["resident_bytes"]}\t{f["path"]}\n')
+        candidate = sum(f["resident_bytes"] for f in cands)
+        plan_id = hashlib.sha256(r.stdout.encode()).hexdigest()[:16]
+        self._plan = {"id": plan_id, "at": self.clock(), "tsv": str(plan_tsv), "candidate": candidate,
+                      "pressure": (vm or {}).get("pressure")}
+        classes = summary.get("classes", {})
+        return 200, {
+            "planId": plan_id, "observedAt": _now_iso(), "expiresInSeconds": PLAN_TTL,
+            "verdict": summary["verdict"], "strictFreeBytes": None if vm is None else vm["strict_free_pages"] * vm["page"],
+            "requiredStrictFreeBytes": P.H3_REQUIRED_BYTES,
+            "gapBytes": None if summary["gap_gib"] is None else max(0, P.H3_REQUIRED_BYTES - vm["strict_free_pages"] * vm["page"]),
+            "candidateBytes": candidate, "candidateFiles": len(cands),
+            "protectedBytes": sum(int(classes.get(k, {}).get("resident_gib", 0) * GIB) for k in ("P", "W")),
+            "inUseBytes": sum(int(classes.get(k, {}).get("resident_gib", 0) * GIB) for k in ("M", "B", "O")),
+            "dirtyBytes": int(classes.get("D", {}).get("resident_gib", 0) * GIB),
+            "unattributedBytes": None if not summary_line else int(summary_line.get("unattributed_gib", 0) * GIB),
+            "openTimeouts": None if not summary_line else summary_line.get("open_timeouts"),
+            "dirTimeouts": None if not summary_line else summary_line.get("dir_timeouts"),
+            "pressureLevel": (vm or {}).get("pressure"),
+            "topCandidates": [{"name": os.path.basename(f["path"]), "residentBytes": f["resident_bytes"]}
+                              for f in sorted(cands, key=lambda f: -f["resident_bytes"])[:8]],
+        }
 
     # ---- reclaim -------------------------------------------------------------------------------------------------
     def reclaim(self, body):
@@ -241,28 +262,124 @@ class MacFileBackedReclaim:
             if type(budget) is not int or budget <= 0 or budget > plan["candidate"]:
                 return 400, {"error": {"message": "budgetBytes must be a positive integer no larger than the candidate pool"}}
             self._plan = None                      # one reclaim per plan
-            evict_bin = self._binary("fbr_evict")
+            return self._evict_locked(plan, budget, lease)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
+            return 500, {"error": {"message": f"reclaim failed: {e}"}}
+        finally:
+            self._lock.release()
+
+
+    def _evict_locked(self, plan, budget, lease):
+        evict_bin = self._binary("fbr_evict")
+        rdir = self.home / "receipts"
+        rdir.mkdir(parents=True, exist_ok=True)
+        receipt = rdir / f"{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}-{lease}.jsonl"
+        r = self.run([evict_bin, "--plan", plan["tsv"], "--budget-gib", f"{budget / GIB:.6f}", "--max-seconds", "120",
+                      "--receipt", str(receipt), "--execute", "--lease", lease],
+                     capture_output=True, text=True, timeout=180)
+        lines = [json.loads(x) for x in receipt.read_text(encoding="utf-8").splitlines() if x.strip()] if receipt.exists() else []
+        end = next((x for x in reversed(lines) if x.get("type") == "evict_end"), None)
+        if end is None:
+            return 500, {"error": {"message": "reclaim left no receipt: " + (r.stderr or "")[-300:]}}
+        files = [x for x in lines if x.get("type") == "file"]
+        observation = reclaim_observation(lines)
+        return 200, {
+            "lease": lease, "receipt": receipt.name, "stop": end["stop"], "observedAt": _now_iso(),
+            "filesInvalidated": sum(1 for x in files if x.get("action") == "INVALIDATED"),
+            "filesSkipped": sum(1 for x in files if x.get("action", "").startswith("SKIP")),
+            "freedByFileBytes": sum(x.get("freed_bytes", 0) for x in files),
+            "freedByFileMeaning": "FILE_MAPPING_RESIDENCY_NOT_NET_PHYSICAL_FREE",
+            **observation,
+            "aborted": end["stop"].startswith(("ABORT", "PRECHECK")),
+        }
+
+    # ---- one-shot Reclaim (the Monitor's button) ------------------------------------------------------------------
+    def _procs_snapshot(self):
+        r = self.run([self._binary("fbr_procs")], capture_output=True, text=True, timeout=30)
+        if r.returncode != 0:
+            raise RuntimeError("process snapshot failed: " + (r.stderr or "")[-200:])
+        vm, procs = None, []
+        for line in r.stdout.splitlines():
+            if not line.strip():
+                continue
+            x = json.loads(line)
+            if x.get("type") == "vm" and x.get("ok") == 1:
+                vm = x
+            elif x.get("type") == "proc":
+                procs.append(x)
+        return vm, procs
+
+    @staticmethod
+    def _free(vm):
+        return None if not vm else vm["strict_free_pages"] * vm["page"]
+
+    def run_all(self, body, idle_factory=None):
+        """Release idle known AI programs, then drop clean unused file cache. Nothing safe to release: 0 bytes, 200."""
+        if self.platform != "darwin":
+            return 404, {"error": {"message": "memory reclaim is only available on macOS"}}
+        if not isinstance(body, dict) or body.get("confirm") != RUN_CONFIRM:
+            return 400, {"error": {"message": f"confirm must be {RUN_CONFIRM}"}}
+        if not self._lock.acquire(blocking=False):
+            return 409, {"error": {"message": "a reclaim is already running"}}
+        t0 = self.clock()
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        lease = "run-" + stamp
+        log = []
+        try:
+            vm0, _ = self._procs_snapshot()
+            log.append({"type": "vm", "tag": "run_before", **(vm0 or {"ok": 0})})
+            from serve.server_parts.idle_ai_reclaim import IdleAiReclaim
+            idle = (idle_factory or IdleAiReclaim)(snapshot=self._procs_snapshot, run=self.run)
+            cands, skipped, _, _ = idle.survey()
+            programs = []
+            for e in cands:
+                programs.append(IdleAiReclaim.public(idle.release(e)))
+                log.append({"type": "program", **programs[-1]})
+            for e in skipped:
+                log.append({"type": "program_skipped", **IdleAiReclaim.public(e)})
+            file_cache = {"candidateBytes": 0, "freedByFileBytes": 0, "filesInvalidated": 0, "stop": "NO_CANDIDATES"}
+            vm_mid, _ = self._procs_snapshot()
+            if not vm_mid or vm_mid.get("pressure") != 1:
+                file_cache["stop"] = "SKIPPED_PRESSURE_NOT_NORMAL"
+            else:
+                code, plan = self._plan_locked()
+                if code != 200:
+                    file_cache["stop"] = "PLAN_FAILED: " + plan.get("error", {}).get("message", "")[:200]
+                elif plan["candidateBytes"] > 0:
+                    p = self._plan
+                    self._plan = None
+                    file_cache["candidateBytes"] = plan["candidateBytes"]
+                    code, res = self._evict_locked(p, plan["candidateBytes"], lease)
+                    if code == 200:
+                        file_cache.update({k: res[k] for k in ("freedByFileBytes", "filesInvalidated", "stop", "receipt")})
+                    else:
+                        file_cache["stop"] = "EVICT_FAILED: " + res.get("error", {}).get("message", "")[:200]
+            log.append({"type": "file_cache", **file_cache})
+            vm1, _ = self._procs_snapshot()
+            log.append({"type": "vm", "tag": "run_after", **(vm1 or {"ok": 0})})
+            before, after = self._free(vm0), self._free(vm1)
+            released_programs = sum(p.get("releasedBytes", 0) for p in programs)
+            out = {
+                "lease": lease, "observedAt": _now_iso(), "elapsedS": round(self.clock() - t0, 2),
+                "strictFreeBeforeBytes": before, "strictFreeAfterBytes": after,
+                "strictFreeDeltaBytes": None if before is None or after is None else after - before,
+                "programsReleasedBytes": released_programs,
+                "fileCacheDroppedBytes": file_cache["freedByFileBytes"],
+                "releasedBytes": released_programs + file_cache["freedByFileBytes"],
+                "programs": programs,
+                "skipped": [{k: e[k] for k in ("label", "pid", "reason") if k in e} for e in skipped],
+                "fileCache": file_cache,
+                "swapoutsDelta": None if not vm0 or not vm1 else vm1["swapouts"] - vm0["swapouts"],
+                "pressureAfter": (vm1 or {}).get("pressure"),
+                "nothingToRelease": not programs and file_cache["freedByFileBytes"] == 0,
+            }
             rdir = self.home / "receipts"
             rdir.mkdir(parents=True, exist_ok=True)
-            receipt = rdir / f"{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}-{lease}.jsonl"
-            r = self.run([evict_bin, "--plan", plan["tsv"], "--budget-gib", f"{budget / GIB:.6f}", "--max-seconds", "120",
-                          "--receipt", str(receipt), "--execute", "--lease", lease],
-                         capture_output=True, text=True, timeout=180)
-            lines = [json.loads(x) for x in receipt.read_text(encoding="utf-8").splitlines() if x.strip()] if receipt.exists() else []
-            end = next((x for x in reversed(lines) if x.get("type") == "evict_end"), None)
-            if end is None:
-                return 500, {"error": {"message": "reclaim left no receipt: " + (r.stderr or "")[-300:]}}
-            files = [x for x in lines if x.get("type") == "file"]
-            observation = reclaim_observation(lines)
-            return 200, {
-                "lease": lease, "receipt": receipt.name, "stop": end["stop"], "observedAt": _now_iso(),
-                "filesInvalidated": sum(1 for x in files if x.get("action") == "INVALIDATED"),
-                "filesSkipped": sum(1 for x in files if x.get("action", "").startswith("SKIP")),
-                "freedByFileBytes": sum(x.get("freed_bytes", 0) for x in files),
-                "freedByFileMeaning": "FILE_MAPPING_RESIDENCY_NOT_NET_PHYSICAL_FREE",
-                **observation,
-                "aborted": end["stop"].startswith(("ABORT", "PRECHECK")),
-            }
+            receipt = rdir / f"{stamp}-{lease}.jsonl"
+            log.append({"type": "run_end", **{k: v for k, v in out.items() if k not in ("programs", "skipped", "fileCache")}})
+            receipt.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in log), encoding="utf-8")
+            out["receipt"] = receipt.name
+            return 200, out
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
             return 500, {"error": {"message": f"reclaim failed: {e}"}}
         finally:
