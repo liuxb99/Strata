@@ -116,3 +116,62 @@ swapouts 前後皆為 132566219。
 - 部署 `d62642b` 會退回較舊版本並重新開放這兩個入口，也不符合原本「現役檔案須與備份一致」的前置條件。
 
 14:33 前後讀回：`/health` 200、四槽 idle、context 262144、swapouts 132566219（未增加）；設定檔、引擎執行檔、LaunchAgent SHA 不變。
+
+---
+
+# 第四次：main `2ffbf70`（2026-12-23）
+
+**結果：部署成功，驗收全部通過。現役 8080 為 `2ffbf7026bfe50ab28ab5fd9d6ce0c9cec8f47ca`，預覽與回收入口已開放。本次只重啟一次。**
+
+部署前：單元測試 16 項通過；現役 8 個檔案等於 main `817b855`，已完整備份。
+
+| `plan()` 環境（換檔前） | 回應 | 耗時 | candidateBytes | openTimeouts | dirTimeouts |
+|---|---|---|---|---|---|
+| 一般 shell | 200 | 2.5 s | 16384 | 0 | 0 |
+| 模擬現役服務（`HOME=.../candidate/home`） | 200 | 2.5 s | 0 | 0 | 0 |
+
+| 時間（CST） | 事件 |
+|---|---|
+| 15:09:26 | 重查 origin/main 為 `2ffbf70`；服務 PID 未變 |
+| 15:09:27 | 8 個檔案複製並核對 SHA |
+| 15:09:57 | 連續 30 秒閒置，送 SIGTERM，約 2 秒全部正常退出（未用 SIGKILL） |
+| 15:10:04 | `launchctl kickstart` 後 `/health` 200、四槽 idle（pid 32999 → 48673） |
+| 15:10:27 | 驗收完成 |
+
+| 驗收項目 | 結果 |
+|---|---|
+| `/health` | 200 |
+| 四槽 | 4 槽 idle，context 262144；engine 欄位與啟動參數無差異 |
+| `/metrics?memory_ledger=1` | 有 memoryLedger |
+| `POST /mac-memory/reclaim/plan` | 200，約 2 秒；`ALREADY_ABOVE_THRESHOLD`，candidateBytes 0，openTimeouts 0，dirTimeouts 0 |
+| swapouts／pressure | 132566219 → 132566219（+0）／1 |
+| 設定檔、引擎執行檔、LaunchAgent SHA | 不變 |
+| 其他受保護程序 PID 與啟動時間 | 不變 |
+
+沒有按 Reclaim，也沒有 POST `/mac-memory/reclaim`；實際回收在現役服務上尚未驗證。
+
+## 部署的 SHA-256
+
+```
+80a104064059e8abe1029f51b8af5a98574bf48b94485b42d04264208810bcb0 server.py
+30580833d71275e44908aa2e29b31b461990c643124e4c81fb101271c6ddfa80 web/index.html
+7ba972763ee968942acf86b7b8f455778b6507b6b41e5461cc16d1dfe8519ae6 web/app.js
+1308ee4aeaa660c33d48c447e861adae34a0b89744a9f90d92d47650e51942f1 server_parts/mac_filebacked_reclaim.py
+09fdb549ca44dd67afd86bbc28b522829235f34eec04f3982cf71787e6be0115 fbr/fbr_census.c
+d4903ca052b34c2737868d3949a3c880be853c168d1c30aa8b45558b5e4ba9ef fbr/fbr_evict.c
+7bfd26798781510ab6f32953a683e479b5976b4daada0a37b20749bc8600ea00 fbr/fbr_common.h
+97faed8dabfd69c37c9e297d5fccd02af291221bc884dbd05f62ce81d2816a46 fbr/fbr_plan.py
+```
+
+## 部署前 SHA-256（`817b855`，備份）
+
+```
+ccac8404e7657686f6bebeaa059d4c3b961c52cf9e466bd55a8c97e5eb7f7f5a 644 server.py
+8d8fb8a651a9b3ca8e280ce5d280d2a6d689a6a6e55d2ce197e5b2e90be45803 644 web/index.html
+42e4ce28b883041099903a0c45c327bc01e9fdbe9f13a466dc74147426c15ce3 644 web/app.js
+1308ee4aeaa660c33d48c447e861adae34a0b89744a9f90d92d47650e51942f1 644 server_parts/mac_filebacked_reclaim.py
+09fdb549ca44dd67afd86bbc28b522829235f34eec04f3982cf71787e6be0115 644 fbr/fbr_census.c
+d4903ca052b34c2737868d3949a3c880be853c168d1c30aa8b45558b5e4ba9ef 644 fbr/fbr_evict.c
+7bfd26798781510ab6f32953a683e479b5976b4daada0a37b20749bc8600ea00 644 fbr/fbr_common.h
+97faed8dabfd69c37c9e297d5fccd02af291221bc884dbd05f62ce81d2816a46 644 fbr/fbr_plan.py
+```
