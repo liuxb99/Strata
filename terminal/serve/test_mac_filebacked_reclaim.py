@@ -241,6 +241,10 @@ class RunAllTest(unittest.TestCase):
         R.plan()
         args = [a for a in fake.calls if "fbr_census" in a[0]][-1]
         self.assertIn("--walk-budget-s", args)
+        import os
+        home = os.path.realpath(os.path.expanduser("~"))
+        scans = [args[i + 1] for i, a in enumerate(args) if a == "--scan"]
+        self.assertNotIn(home, [os.path.realpath(x) for x in scans])   # no home walk by default (vnode recycling)
         skips = [args[i + 1] for i, a in enumerate(args) if a == "--skip-prefix"]
         self.assertTrue(any(x.endswith("/Library/") for x in skips), skips)
         self.assertTrue(any(a[0] == "/usr/bin/mdfind" for a in fake.calls))

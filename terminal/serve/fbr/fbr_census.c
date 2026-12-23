@@ -11,7 +11,7 @@
  * learned earlier, Spotlight's large files)  +  files under each --scan DIR (walked in the order given, so the likely
  * places come first; every --skip-prefix is left out; the walks together stop after --walk-budget-s).
  * Usage: fbr_census [--scan DIR]... [--files-from FILE] [--skip-prefix P]... [--min-mib N] [--max-files N]
- *                   [--budget-s S] [--walk-budget-s S] > census.jsonl
+ *                   [--budget-s S] [--walk-budget-s S] [--max-walk-entries N (40000)] > census.jsonl
  * Build: clang -O2 -Wall -o fbr_census fbr_census.c   (macOS 13+; no root needed; do NOT run as root)
  */
 #include "fbr_common.h"
@@ -60,9 +60,13 @@ static int skipped_dir(const char *p) {
     for (int i = 0; names[i]; i++) if (!strcmp(b, names[i])) return 1;
     return 0;
 }
+/* Entries looked at by the walks, all together.  Each one costs a vnode: past kern.maxvnodes macOS recycles old vnodes
+ * and a recycled vnode loses its file cache, so a large walk drops other files' cache (2026-12-23: ~810,000 lstat
+ * calls over a home folder took a 2 GiB control file from 100 % to 0 % cached).  The walk stops well below the limit. */
+static size_t walk_entries, walk_max_entries = 40000;
 static int walk_over(double t0, double budget) {
     double lim = walk_budget >= 0 ? walk_budget : budget * 0.75;
-    if (fbr_now() - t0 > lim) { walk_stopped = 1; return 1; }
+    if (fbr_now() - t0 > lim || walk_entries >= walk_max_entries) { walk_stopped = 1; return 1; }
     return 0;
 }
 static void walk(const char *dir, dev_t root_dev, int depth, uint64_t min_bytes, size_t max_files, double t0, double budget) {
@@ -77,6 +81,7 @@ static void walk(const char *dir, dev_t root_dev, int depth, uint64_t min_bytes,
     while ((e = readdir(d)) && Cn < max_files && !walk_over(t0, budget)) {
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
         if (snprintf(path, sizeof path, "%s/%s", dir, e->d_name) >= (int)sizeof path) continue;
+        walk_entries++;
         struct stat st;
         if (fstatat(dirfd(d), e->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0 || st.st_dev != root_dev) continue;
         if (S_ISDIR(st.st_mode)) walk(path, root_dev, depth + 1, min_bytes, max_files, t0, budget);
@@ -120,6 +125,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--files-from") && i + 1 < argc) files_from = argv[++i];
         else if (!strcmp(argv[i], "--skip-prefix") && i + 1 < argc && nskip < 64) skips[nskip++] = argv[++i];
         else if (!strcmp(argv[i], "--walk-budget-s") && i + 1 < argc) walk_budget = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--max-walk-entries") && i + 1 < argc) walk_max_entries = strtoull(argv[++i], 0, 10);
         else if (!strcmp(argv[i], "--min-mib") && i + 1 < argc) min_bytes = strtoull(argv[++i], 0, 10) << 20;
         else if (!strcmp(argv[i], "--max-files") && i + 1 < argc) max_files = strtoull(argv[++i], 0, 10);
         else if (!strcmp(argv[i], "--budget-s") && i + 1 < argc) budget = atof(argv[++i]);
@@ -206,11 +212,11 @@ int main(int argc, char **argv) {
     fbr_vm_t v1; fbr_read_vm(&v1); fbr_print_vm_json(stdout, "census_end", &v1);
     double G = 1073741824.0;
     double fb = v0.external * (double)page / G, seen = tot_res * (double)page / G;
-    printf("{\"type\":\"summary\",\"files\":%zu,\"listed_files\":%zu,\"walk_stopped_by_budget\":%zu,\"open_errors\":%zu,\"open_timeouts\":%zu,\"dir_timeouts\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
+    printf("{\"type\":\"summary\",\"files\":%zu,\"listed_files\":%zu,\"walk_stopped_by_budget\":%zu,\"walk_entries\":%zu,\"open_errors\":%zu,\"open_timeouts\":%zu,\"dir_timeouts\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
            "\"examined_resident_gib\":%.3f,\"examined_mapped_resident_gib\":%.3f,\"examined_unmapped_resident_gib\":%.3f,"
            "\"examined_modified_gib\":%.3f,\"vm_file_backed_gib\":%.3f,\"unattributed_gib\":%.3f,"
            "\"proc_scan_s\":%.2f,\"elapsed_s\":%.2f,\"note\":\"examined files may include wired pages (mincore cannot tell); unattributed = vm file-backed minus examined resident, can be negative when examined pages are wired\"}\n",
-           nfiles, listed, walk_stopped, nerr, ntimeout, walk_timeouts, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
+           nfiles, listed, walk_stopped, walk_entries, nerr, ntimeout, walk_timeouts, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
            tot_unmapped_res * (double)page / G, tot_mod * (double)page / G, fb, fb - seen, t_proc, fbr_now() - t0);
     return 0;
 }

@@ -13,9 +13,9 @@ See docs/research/mac-filebacked-reclaim-r4 for the XNU sources and the on-devic
 
 R5 (2026-12-23): the census looked only at files mapped by a running process and under ~/Movies, so the ~25 GiB of
 model weights an H3 run leaves in the file cache after it exits were never found (Reclaim released 0 GiB).  Files are
-now also found from: files seen in use by any program at an earlier census (learned.json), Spotlight's large files,
-the configured model_dirs, and a time-bounded walk of the home folder (privacy-protected folders, ~/Library and app
-containers are never entered).  The formal Reclaim's default goal is the H3 admission (mac_memory_admission.py): it
+now also found from: files seen in use by any program at an earlier census (learned.json), Spotlight's large files and
+the configured model_dirs.  A walk of the home folder (discover_roots) is off by default: on the Mac Studio it made
+macOS recycle vnodes and drop other files' cache, so a preview was not read-only.  The formal Reclaim's default goal is the H3 admission (mac_memory_admission.py): it
 drops only the gap to the job's need (plus a margin), oldest files first, not every clean file; goal "all" drops the
 whole clean unused pool as before.
 """
@@ -53,8 +53,12 @@ DEFAULT_PROTECT = {
     "scan_dirs": ["~/Movies"],
     # R5: where else large cached files are looked for, in this order after scan_dirs.  model_dirs: AI model folders
     # the person names; discover_roots: walked within the time limit, every skip_prefixes path left out.
+    # discover_roots is EMPTY by default (R5 on-device acceptance, 2026-12-23): walking the whole home folder (~810,000
+    # lstat calls) made macOS recycle vnodes at its kern.maxvnodes limit, and a recycled vnode loses its file cache -
+    # a 2 GiB control file went from 100 % to 0 % cached.  So a "read-only" preview dropped other files' cache with no
+    # budget, no protection list and no receipt.  Large files are found from learned.json and Spotlight instead.
     "model_dirs": [],
-    "discover_roots": ["~"],
+    "discover_roots": [],
     "skip_prefixes": ["~/Library/", "~/.Trash/"],
     "spotlight": True,
     "learn": True,
@@ -336,6 +340,7 @@ class MacFileBackedReclaim:
             "examinedFiles": None if not summary_line else summary_line.get("files"),
             "namedFiles": None if not summary_line else summary_line.get("listed_files"),
             "walkStoppedByTimeLimit": bool(summary_line and summary_line.get("walk_stopped_by_budget")),
+            "walkEntries": None if not summary_line else summary_line.get("walk_entries"),
             "admission": adm,
         }
 

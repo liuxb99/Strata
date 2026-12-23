@@ -25,11 +25,13 @@
 
 **修改：**
 
-- **找檔案**（`fbr_census.c`、`mac_filebacked_reclaim.py`）：census 除了程序映射的檔案與 `scan_dirs`，另看 (a) 以前任何程式用過、或曾被發現乾淨未用的大檔（`learned.json`，只存路徑，留在本機）、(b) Spotlight 的 ≥256 MiB 檔案（`mdfind`，不開檔）、(c) `model_dirs`、(d) 家目錄的限時走訪（30 s；`~/Library/`、`~/.Trash/`、`node_modules`、`.git` 等不進入；隱私資料夾與所有 `~/Library/Containers/` 一律不開）。`/Volumes/` 下的路徑不從清單取用（外接磁碟可能跳出權限詢問）。
+- **找檔案**（`fbr_census.c`、`mac_filebacked_reclaim.py`）：census 除了程序映射的檔案與 `scan_dirs`，另看 (a) 以前任何程式用過、或曾被發現乾淨未用的大檔（`learned.json`，只存路徑，留在本機）、(b) Spotlight 的 ≥256 MiB 檔案（`mdfind`，不開檔）、(c) `model_dirs`、(d) 可選的 `discover_roots` 限時走訪（預設空，見下方修正；`~/Library/`、`~/.Trash/`、`node_modules`、`.git` 等不進入；隱私資料夾與所有 `~/Library/Containers/` 一律不開）。`/Volumes/` 下的路徑不從清單取用（外接磁碟可能跳出權限詢問）。
 - **准入**（新模組 `mac_memory_admission.py`，新唯讀路由 `POST /mac-memory/admission`）：可用量依序為 free + speculative + purgeable、線以上未使用的乾淨快取、Reclaim 可丟的乾淨未用檔、正常壓縮的有限額度（預設 6 GiB，只在 pressure normal 且壓縮器 < 12% RAM 時）。判定：READY_NOW、READY_KERNEL_DROPS_CACHE、READY_AFTER_RECLAIM、READY_WITH_COMPRESSION、NOT_ENOUGH、BLOCKED_PRESSURE、NOT_MEASURED。需求預設仍是 36.22 GiB（Director `nativeVideoMinFreePages`），可在 `protect.json` 的 `"admission": {"needBytes": ...}` 改。
 - **正式 Reclaim 的目標**：預設 `goal: "h3"`，只丟到 strict free 達到需求加 2 GiB（Director 預檢與 H3 閘門讀的是 strict free；丟乾淨未用、含預讀的快取不損失什麼），不再一次丟光所有乾淨快取；`goal: "all"` 保留舊行為。回應附 `admissionBefore`、`admissionAfter`。
 - **量測工具**：`fbr/fbr_h3_measure.py`（生成前、中、後取樣：VM 計數、Strata 與工作的 footprint/wired、/health 延遲，可選每階段一次 8-token 推理探測、Reclaim 前後、准入）、`fbr/fbr_alloc_probe.m`（以 Metal shared buffer 逐 GiB 配置到目標並寫滿，遇 pressure、swapout 或低於保留量即停，報配置成功比例與每步延遲，之後全部釋放）。兩者都只由人或其代理在 Mac 上執行，伺服器不會自動執行。
 - `fbr_procs` 另報每個程序的 wired bytes；VM 行另報 filecache_min、iogpu.wired_limit_mb 與各計數的頁數。
+
+**R5 實機驗收後的修正（2026-12-23 晚）：** 部署 `5bedd05` 後 H3 連跑兩次都 exit 0，配置 24 GiB 三次都 100%（約 48 ms/GiB），推理探測 0.167 s（H3 執行中 0.067 s），swapouts +0、pressure 1。但 Reclaim 兩次都放 0：家目錄走訪（約 81 萬次 lstat）讓 macOS 在 `kern.maxvnodes`（263168）上限回收 vnode，被回收的 vnode 連同檔案快取一起丟掉（2 GiB 控制檔 100% → 0%），所以「唯讀」預覽在量測之前就把 H3 殘留快取清掉了，不受預算、保護清單與回執約束。修正：`discover_roots` 預設改為空（只用 learned.json、Spotlight、model_dirs、scan_dirs），走訪另設總條目上限 40000（`--max-walk-entries`），回應多報 `walkEntries`。逐檔回收對 H3 殘留快取的效果要用修正版重跑驗收 A 才算證明。
 
 **仍需在別處處理（不在本 repo）：** H3 自己的中途閘門只看 strict free，會被它自己讀權重產生的 speculative 頁擋下；它的 text encoder 讀取路徑也把 22 GiB 留在快取。這兩點要在 mmh3 修（把 speculative 計入、或讀完後丟掉自己的快取）。Strata 的 keep-alive 若要在 H3 開跑前提早結束，需要改引擎並重建（與現役引擎版本不同），本輪未做。
 
