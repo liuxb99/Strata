@@ -1,0 +1,7 @@
+{
+  "_comment": "Fill in on the Mac. Names match process names (case-insensitive substring). Prefixes are absolute paths.",
+  "protected_process_names": ["strata", "ChatGPT", "hermes", "Parsec", "parsecd", "tailscale", "Tailscale", "director", "rdc", "Muse"],
+  "protected_path_prefixes": ["/Users/CHANGE_ME/strata-models/"],
+  "h3_warm_path_prefixes": ["/Users/CHANGE_ME/h3-models/"],
+  "never_evict_path_prefixes": []
+}

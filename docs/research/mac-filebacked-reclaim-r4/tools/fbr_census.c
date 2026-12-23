@@ -1,0 +1,156 @@
+/* fbr_census.c — R4 read-only census of file-backed (UBC) pages on macOS.
+ *
+ * What it does (no memory-state change):
+ *   1. host VM counters (same sources as vm_stat; strict free = free - speculative).
+ *   2. every readable process: vnode-backed regions (mapped files) and open files (write flag).
+ *   3. per-file page-cache residency with mmap(PROT_READ, MAP_SHARED) + mincore(); never reads
+ *      file data, never touches a page, munmaps immediately.
+ *   4. prints one JSON line per file + summary lines. Classification is done by fbr_plan.py.
+ *
+ * Files examined = files mapped by any readable process  +  files under each --scan DIR.
+ * Usage: fbr_census [--scan DIR]... [--min-mib N] [--max-files N] [--budget-s S] > census.jsonl
+ * Build: clang -O2 -Wall -o fbr_census fbr_census.c   (macOS 13+; no root needed; do NOT run as root)
+ */
+#include "fbr_common.h"
+#include <fcntl.h>
+#include <unistd.h>
+#include <fts.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+
+typedef struct { char *path; uint32_t dev; uint64_t ino; } cand_t;
+static cand_t *C; static size_t Cn, Ccap;
+static void cand_push(const char *p, uint32_t dev, uint64_t ino) {
+    if (Cn == Ccap) { Ccap = Ccap ? Ccap * 2 : 8192; C = realloc(C, Ccap * sizeof *C); if (!C) abort(); }
+    C[Cn].path = strdup(p); C[Cn].dev = dev; C[Cn].ino = ino; Cn++;
+}
+static int cand_cmp(const void *a, const void *b) {
+    const cand_t *x = a, *y = b;
+    if (x->dev != y->dev) return x->dev < y->dev ? -1 : 1;
+    if (x->ino != y->ino) return x->ino < y->ino ? -1 : 1;
+    return 0;
+}
+static void json_str(FILE *f, const char *s) {
+    fputc('"', f);
+    for (; *s; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c == '"' || c == '\\') { fputc('\\', f); fputc(c, f); }
+        else if (c < 0x20) fprintf(f, "\\u%04x", c);
+        else fputc(c, f);
+    }
+    fputc('"', f);
+}
+
+/* Residency of one file. Returns 0 on success. Counts are in pages of the host page size. */
+static int residency(const char *path, uint64_t page, off_t *size_out, uint64_t *res, uint64_t *mod,
+                     uint64_t *refother, struct stat *st_out) {
+    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) return -1;
+    struct stat st; if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) { close(fd); return -2; }
+    *st_out = st; *size_out = st.st_size; *res = *mod = *refother = 0;
+    if (st.st_size == 0) { close(fd); return 0; }
+    const off_t chunk = (off_t)1 << 30; /* map 1 GiB windows to bound VA use */
+    char *vec = malloc((size_t)(chunk / (off_t)page) + 1);
+    for (off_t off = 0; off < st.st_size; off += chunk) {
+        size_t len = (size_t)((st.st_size - off) < chunk ? (st.st_size - off) : chunk);
+        void *m = mmap(NULL, len, PROT_READ, MAP_SHARED, fd, off);
+        if (m == MAP_FAILED) { free(vec); close(fd); return -3; }
+        size_t np = (len + page - 1) / page;
+        if (mincore(m, len, vec) != 0) { munmap(m, len); free(vec); close(fd); return -4; }
+        for (size_t i = 0; i < np; i++) {
+            if (vec[i] & MINCORE_INCORE) (*res)++;
+            if (vec[i] & (MINCORE_MODIFIED | MINCORE_MODIFIED_OTHER)) (*mod)++;
+            if (vec[i] & MINCORE_REFERENCED_OTHER) (*refother)++;
+        }
+        munmap(m, len);
+    }
+    free(vec); close(fd); return 0;
+}
+
+int main(int argc, char **argv) {
+    const char *scans[64]; int ns = 0; uint64_t min_bytes = 1 << 20; size_t max_files = 200000; double budget = 120;
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--scan") && i + 1 < argc && ns < 64) scans[ns++] = argv[++i];
+        else if (!strcmp(argv[i], "--min-mib") && i + 1 < argc) min_bytes = strtoull(argv[++i], 0, 10) << 20;
+        else if (!strcmp(argv[i], "--max-files") && i + 1 < argc) max_files = strtoull(argv[++i], 0, 10);
+        else if (!strcmp(argv[i], "--budget-s") && i + 1 < argc) budget = atof(argv[++i]);
+        else { fprintf(stderr, "usage: %s [--scan DIR]... [--min-mib N] [--max-files N] [--budget-s S]\n", argv[0]); return 2; }
+    }
+    if (geteuid() == 0) { fprintf(stderr, "fbr_census: refusing to run as root (not needed; keeps scope to your files)\n"); return 2; }
+    double t0 = fbr_now();
+    fbr_vm_t v0; fbr_read_vm(&v0); fbr_print_vm_json(stdout, "census_start", &v0);
+    char osv[64] = {0}, kv[256] = {0}; size_t l1 = sizeof osv, l2 = sizeof kv;
+    sysctlbyname("kern.osversion", osv, &l1, NULL, 0); sysctlbyname("kern.version", kv, &l2, NULL, 0);
+    printf("{\"type\":\"host\",\"osversion\":"); json_str(stdout, osv); printf(",\"kernel\":"); json_str(stdout, kv);
+    printf(",\"pageable_external_sysctl_pages\":%llu}\n", (unsigned long long)v0.pageable_external_sysctl);
+
+    fbr_uses_t U = {0}; fbr_scan_processes(&U, budget / 2);
+    double t_proc = fbr_now() - t0;
+    /* Second region pass keeps the paths of mapped files (the first pass keeps only dev/ino/pid). */
+    {
+        int cap = proc_listallpids(NULL, 0) + 64; int *pids = calloc((size_t)cap, sizeof(int));
+        int n = proc_listallpids(pids, cap * (int)sizeof(int));
+        struct proc_regionwithpathinfo rp;
+        for (int i = 0; i < n && fbr_now() - t0 < budget * 0.75; i++) {
+            uint64_t addr = 0;
+            for (int g = 0; g < 1000000; g++) {
+                if (proc_pidinfo(pids[i], PROC_PIDREGIONPATHINFO, addr, &rp, sizeof rp) != (int)sizeof rp) break;
+                if (rp.prp_vip.vip_path[0] && !fbr_path_excluded(rp.prp_vip.vip_path))
+                    cand_push(rp.prp_vip.vip_path, rp.prp_vip.vip_vi.vi_stat.vst_dev, rp.prp_vip.vip_vi.vi_stat.vst_ino);
+                uint64_t next = rp.prp_prinfo.pri_address + rp.prp_prinfo.pri_size; if (next <= addr) break; addr = next;
+            }
+        }
+        free(pids);
+    }
+    for (int s = 0; s < ns; s++) {
+        char *const roots[2] = { (char *)scans[s], NULL };
+        FTS *fts = fts_open(roots, FTS_PHYSICAL | FTS_XDEV | FTS_NOCHDIR, NULL);
+        if (!fts) continue;
+        FTSENT *e;
+        while ((e = fts_read(fts)) && Cn < max_files && fbr_now() - t0 < budget * 0.75) {
+            if (e->fts_info == FTS_F && e->fts_statp && (uint64_t)e->fts_statp->st_size >= min_bytes && !fbr_path_excluded(e->fts_path))
+                cand_push(e->fts_path, (uint32_t)e->fts_statp->st_dev, e->fts_statp->st_ino);
+        }
+        fts_close(fts);
+    }
+    if (Cn) qsort(C, Cn, sizeof *C, cand_cmp);
+
+    uint64_t page = v0.page ? v0.page : 16384, tot_res = 0, tot_mapped_res = 0, tot_unmapped_res = 0, tot_mod = 0;
+    size_t nfiles = 0, nerr = 0, truncated = 0;
+    for (size_t i = 0; i < Cn; i++) {
+        if (i && C[i].dev == C[i-1].dev && C[i].ino == C[i-1].ino) continue;
+        if (fbr_now() - t0 > budget) { truncated = Cn - i; break; }
+        off_t size = 0; uint64_t res = 0, mod = 0, refo = 0; struct stat st;
+        int r = residency(C[i].path, page, &size, &res, &mod, &refo, &st);
+        if (r != 0) { nerr++; continue; }
+        if ((uint32_t)st.st_dev != C[i].dev || st.st_ino != C[i].ino) { nerr++; continue; } /* path moved */
+        nfiles++;
+        long k = fbr_uses_find(&U, C[i].dev, C[i].ino);
+        int mapped = 0, writers = 0;
+        printf("{\"type\":\"file\",\"path\":"); json_str(stdout, C[i].path);
+        printf(",\"dev\":%u,\"ino\":%llu,\"size\":%lld,\"mtime_ns\":%lld,\"atime\":%lld,\"uid\":%u,"
+               "\"resident_bytes\":%llu,\"modified_bytes\":%llu,\"referenced_other_bytes\":%llu,\"users\":[",
+               C[i].dev, (unsigned long long)C[i].ino, (long long)size,
+               (long long)st.st_mtimespec.tv_sec * 1000000000LL + st.st_mtimespec.tv_nsec, (long long)st.st_atimespec.tv_sec,
+               st.st_uid, (unsigned long long)(res * page), (unsigned long long)(mod * page), (unsigned long long)(refo * page));
+        int first = 1;
+        for (long j = k; j >= 0 && (size_t)j < U.n && U.v[j].dev == C[i].dev && U.v[j].ino == C[i].ino; j++) {
+            if (U.v[j].mapped) mapped = 1; if (U.v[j].write_open) writers = 1;
+            if (!first) putchar(','); first = 0;
+            printf("{\"pid\":%d,\"name\":", U.v[j].pid); json_str(stdout, U.v[j].name);
+            printf(",\"mapped\":%d,\"write_open\":%d}", U.v[j].mapped, U.v[j].write_open);
+        }
+        printf("],\"mapped\":%d,\"write_open\":%d}\n", mapped, writers);
+        tot_res += res; tot_mod += mod; if (mapped) tot_mapped_res += res; else tot_unmapped_res += res;
+    }
+    fbr_vm_t v1; fbr_read_vm(&v1); fbr_print_vm_json(stdout, "census_end", &v1);
+    double G = 1073741824.0;
+    double fb = v0.external * (double)page / G, seen = tot_res * (double)page / G;
+    printf("{\"type\":\"summary\",\"files\":%zu,\"open_errors\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
+           "\"examined_resident_gib\":%.3f,\"examined_mapped_resident_gib\":%.3f,\"examined_unmapped_resident_gib\":%.3f,"
+           "\"examined_modified_gib\":%.3f,\"vm_file_backed_gib\":%.3f,\"unattributed_gib\":%.3f,"
+           "\"proc_scan_s\":%.2f,\"elapsed_s\":%.2f,\"note\":\"examined files may include wired pages (mincore cannot tell); unattributed = vm file-backed minus examined resident, can be negative when examined pages are wired\"}\n",
+           nfiles, nerr, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
+           tot_unmapped_res * (double)page / G, tot_mod * (double)page / G, fb, fb - seen, t_proc, fbr_now() - t0);
+    return 0;
+}
