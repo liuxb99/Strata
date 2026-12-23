@@ -235,6 +235,8 @@ class IdleAiReclaim:
             r = self.run(["/bin/launchctl", "list"], capture_output=True, text=True, timeout=10)
         except (OSError, subprocess.SubprocessError):
             return "unknown (launchctl list failed)"      # cannot tell: treat as a launchd job, leave it alone
+        if r.returncode != 0 or not (r.stdout or "").startswith("PID"):
+            return "unknown (launchctl list failed)"
         for line in (r.stdout or "").splitlines()[1:]:
             parts = line.split("\t")
             if len(parts) == 3 and parts[0].strip() == str(pid) and LAUNCHD_LABEL.fullmatch(parts[2].strip()):

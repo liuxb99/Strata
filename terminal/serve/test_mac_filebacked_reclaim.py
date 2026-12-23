@@ -193,7 +193,8 @@ def quick_idle(**kw):
 
 class RunAllTest(unittest.TestCase):
     def make(self, fake):
-        return MacFileBackedReclaim(home=tempfile.mkdtemp(), run=fake, platform="darwin")
+        self.r = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=fake, platform="darwin")
+        return self.r
 
     def test_run_drops_file_cache_and_reports_measured_numbers(self):
         fake = Fake(census())
@@ -205,6 +206,9 @@ class RunAllTest(unittest.TestCase):
         self.assertFalse(res["nothingToRelease"])
         self.assertEqual(res["programs"], [])
         self.assertTrue(res["receipt"].endswith(".jsonl"))
+        R = self.r
+        rows = [json.loads(x) for x in (pathlib.Path(R.home) / "receipts" / res["receipt"]).read_text().splitlines()]
+        self.assertEqual([x["tag"] for x in rows if x["type"] == "vm"], ["run_before", "run_after"])
         ev = [a for a in fake.calls if "fbr_evict" in a[0]][0]
         self.assertEqual(ev[ev.index("--budget-gib") + 1], f"{40 * GIB / GIB:.6f}")
 

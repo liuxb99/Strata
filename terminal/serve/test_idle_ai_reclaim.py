@@ -23,6 +23,18 @@ def proc(pid, comm, ppid=1, listen=(), cpu=0, fp=100 * MIB, incoming=0, path=Non
             "write_files_total": len(wfiles), "write_files": list(wfiles)}
 
 
+class FailingLaunchctl:
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, argv, **kw):
+        self.calls.append(tuple(argv))
+
+        class R:
+            returncode, stdout, stderr = 1, "", "Could not connect"
+        return R()
+
+
 class World:
     """Two snapshots for the survey, then whatever the processes look like after a release."""
 
@@ -207,6 +219,16 @@ class SurveyTest(unittest.TestCase):
         self.assertEqual(e["releasedBytes"], 0)
         self.assertEqual(w.killed, [])
         self.assertFalse(any(c[1] == "bootout" for c in calls))
+
+    def test_launchctl_error_means_leave_it_alone(self):
+        a, b = both([proc(10, "h3-server", listen=[7836])])
+        w = World(a, b)
+        lc = FailingLaunchctl()
+        r = IdleAiReclaim(w.snapshot, http=w.http, kill=w.kill, sleep=w.sleep, clock=w.clock, run=lc, uid=UID)
+        cands, _, _, _ = r.survey()
+        e = r.release(cands[0])
+        self.assertEqual(e["action"], "SKIPPED_LAUNCHD_JOB")
+        self.assertEqual(w.killed, [])
 
 
 @unittest.skipUnless(sys.platform == "darwin", "macOS only")

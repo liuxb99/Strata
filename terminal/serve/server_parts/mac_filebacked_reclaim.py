@@ -327,7 +327,7 @@ class MacFileBackedReclaim:
         log = []
         try:
             vm0, _ = self._procs_snapshot()
-            log.append({"type": "vm", "tag": "run_before", **(vm0 or {"ok": 0})})
+            log.append({**(vm0 or {"ok": 0}), "type": "vm", "tag": "run_before"})
             from serve.server_parts.idle_ai_reclaim import IdleAiReclaim
             idle = (idle_factory or IdleAiReclaim)(snapshot=self._procs_snapshot, run=self.run)
             cands, skipped, _, _ = idle.survey()
@@ -356,7 +356,7 @@ class MacFileBackedReclaim:
                         file_cache["stop"] = "EVICT_FAILED: " + res.get("error", {}).get("message", "")[:200]
             log.append({"type": "file_cache", **file_cache})
             vm1, _ = self._procs_snapshot()
-            log.append({"type": "vm", "tag": "run_after", **(vm1 or {"ok": 0})})
+            log.append({**(vm1 or {"ok": 0}), "type": "vm", "tag": "run_after"})
             before, after = self._free(vm0), self._free(vm1)
             released_programs = sum(p.get("releasedBytes", 0) for p in programs)
             out = {
