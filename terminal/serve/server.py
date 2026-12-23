@@ -8384,18 +8384,12 @@ def make_handler(svc: Service):
                 self._config_post()
                 return
             if path in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim"):
-                # R4: opt-in reclaim of clean, unused file cache (serve/server_parts/mac_filebacked_reclaim.py)
-                if not self._own_page("file cache can be reclaimed"):
-                    return
-                try:
-                    body = json.loads(self._body() or b"{}")
-                except ValueError:
-                    self._json(400, {"error": {"message": "invalid JSON"}})
-                    return
-                from serve.server_parts.mac_filebacked_reclaim import mac_filebacked_reclaim
-                code, obj = (mac_filebacked_reclaim.plan() if path.endswith("/plan")
-                             else mac_filebacked_reclaim.reclaim(body))
-                self._json(code, obj)
+                # File-cache inspection and reclamation require the verified native
+                # Director/local IPC flow. This HTTP surface is never that authority.
+                self._json(403, {"error": {
+                    "code": "DIRECTOR_LOCAL_AUTH_REQUIRED",
+                    "message": "File cache reclaim requires verified local Director authorization."
+                }})
                 return
             if path in ("/unload", "/load") and not self._control_body():
                 return
