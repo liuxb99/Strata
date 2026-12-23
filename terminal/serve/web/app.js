@@ -704,10 +704,24 @@ let reclaimPlan = null;
 function reclaimGiB(n) { return n === null || n === undefined ? "Unknown" : `${fmt(n / 1073741824, 2)} GiB`; }
 
 async function previewReclaim() {
-  $("mon-reclaim-preview").disabled = true;
+  // Use only the existing aggregate telemetry. This is a snapshot, not a
+  // file census or an authorization to reclaim any resource.
+  const v = terminalMemoryLedger(lastMetrics?.memoryLedger);
+  const ready = v.complete && v.observedAt !== null && v.gate !== "Not verified";
+  $("mon-reclaim-preview").disabled = false;
   $("mon-reclaim-run").disabled = true;
-  $("mon-reclaim-status").textContent =
-    "Not verified: file-cache inspection and reclaim require the local Director connection.";
+  $("mon-reclaim-facts").hidden = false;
+  $("mon-reclaim-candidate").textContent = "Unknown (no verified owner)";
+  $("mon-reclaim-kept").textContent = "Unknown";
+  $("mon-reclaim-gap").textContent = ready
+    ? reclaimGiB(Math.max(0, v.required - v.parts.free)) : "Unknown";
+  $("mon-reclaim-verdict").textContent = "No verified safe target";
+  $("mon-reclaim-status").textContent = ready
+    ? `Measured snapshot ${v.observedAt}: strict free ${reclaimGiB(v.parts.free)}. Reclaim requires a verified local Director owner.`
+    : "No verified memory snapshot. Reclaim requires a verified local Director owner.";
+  const result = $("mon-reclaim-result");
+  result.hidden = false;
+  result.textContent = "Actual reclaimed: 0.00 GiB (no operation performed).";
 }
 
 async function runReclaim() {
@@ -960,7 +974,6 @@ document.addEventListener("click", (e) => {
 $("req-all").addEventListener("click", () => { reqShowAll = !reqShowAll; if (lastMetrics) render(lastMetrics); });
 $("mon-reclaim-preview").addEventListener("click", previewReclaim);
 $("mon-reclaim-run").addEventListener("click", runReclaim);
-previewReclaim();
 
 // ------------------------------------------------------------------ MCP servers (GET /mcp)
 // Tools from the MCP servers in the run config: the chat offers them to the model (opt-in per request,
