@@ -185,29 +185,28 @@ class SurveyTest(unittest.TestCase):
         cands, skipped, _, _ = World(a, b).make().survey()
         self.assertEqual((cands, skipped), ([], []))
 
-    def test_launchd_job_is_booted_out_not_signalled(self):
+    def test_launchd_job_is_left_alone(self):
+        """launchd would restart a KeepAlive job after SIGTERM, and `launchctl bootout` lets launchd force-quit a job
+        that outlives its exit timeout, so a launchd job is never released here."""
         a, b = both([proc(10, "h3-server", listen=[7836])])
         w = World(a, b)
+        calls = []
 
         def run(argv, **kw):
             class R:
-                returncode, stderr = 0, ""
-                stdout = ""
+                returncode, stderr, stdout = 0, "", ""
             if argv[1] == "list":
                 R.stdout = "PID\tStatus\tLabel\n10\t0\tcom.example.h3legacy\n"
-            elif argv[1] == "print":
-                R.stdout = "\tpath = /Users/u/Library/LaunchAgents/com.example.h3legacy.plist\n"
-            elif argv[1] == "bootout":
-                w.alive.pop(10, None)
-            w.http_calls.append(tuple(argv))
+            calls.append(tuple(argv))
             return R()
         r = IdleAiReclaim(w.snapshot, http=w.http, kill=w.kill, sleep=w.sleep, clock=w.clock, run=run, uid=UID)
         cands, _, _, _ = r.survey()
         e = r.release(cands[0])
-        self.assertEqual(e["action"], "LAUNCHD_BOOTOUT")
-        self.assertEqual(e["launchdPlist"], "/Users/u/Library/LaunchAgents/com.example.h3legacy.plist")
-        self.assertIn(("/bin/launchctl", "bootout", f"gui/{UID}/com.example.h3legacy"), w.http_calls)
+        self.assertEqual(e["action"], "SKIPPED_LAUNCHD_JOB")
+        self.assertEqual(e["launchdLabel"], "com.example.h3legacy")
+        self.assertEqual(e["releasedBytes"], 0)
         self.assertEqual(w.killed, [])
+        self.assertFalse(any(c[1] == "bootout" for c in calls))
 
 
 @unittest.skipUnless(sys.platform == "darwin", "macOS only")
@@ -228,7 +227,7 @@ class CpuUnits(unittest.TestCase):
                 time.sleep(1.5)
                 b, wall = cpu(), time.monotonic() - t0
             finally:
-                busy.kill()
+                busy.terminate()
                 busy.wait()
         self.assertGreater((b - a) / 1e9 / wall, 0.3)
         self.assertLess((b - a) / 1e9 / wall, 1.5)

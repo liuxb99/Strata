@@ -15,8 +15,8 @@ Anything that cannot be confirmed is skipped and reported with the reason.
 Release methods, fixed per profile (nothing else can be run):
   "unload"   the program's own loopback API frees its models (Ollama keep_alive 0, ComfyUI /free); the process stays.
   "sigterm"  SIGTERM, then wait up to TERM_WAIT_S. Never SIGKILL: a program that does not exit is reported and left.
-             A launchd job with KeepAlive would be restarted by launchd, so for those `launchctl bootout` of that one
-             job is used instead and the plist path is kept in the receipt so it can be loaded again.
+             A launchd job is left alone: launchd restarts a KeepAlive job after SIGTERM, and `launchctl bootout` lets
+             launchd SIGKILL a job that outlives its exit timeout.
 The amount reported per program is its physical footprint (process and children) before minus after, the same
 measure the Director fixture 3706a13 used for owned anonymous memory; the Monitor also reports the whole-machine
 strict-free change, which is not attributed to any one program.
@@ -230,24 +230,16 @@ class IdleAiReclaim:
 
     # ---- release ------------------------------------------------------------------------------------------------
     def _launchd_label(self, pid):
+        """The launchd label of a job whose pid this is, or None (fixed argv, nothing from the request)."""
         try:
             r = self.run(["/bin/launchctl", "list"], capture_output=True, text=True, timeout=10)
         except (OSError, subprocess.SubprocessError):
-            return None, None
+            return "unknown (launchctl list failed)"      # cannot tell: treat as a launchd job, leave it alone
         for line in (r.stdout or "").splitlines()[1:]:
             parts = line.split("\t")
             if len(parts) == 3 and parts[0].strip() == str(pid) and LAUNCHD_LABEL.fullmatch(parts[2].strip()):
-                label = parts[2].strip()
-                plist = None
-                try:
-                    info = self.run(["/bin/launchctl", "print", f"gui/{self.uid}/{label}"], capture_output=True,
-                                    text=True, timeout=10).stdout or ""
-                    m = re.search(r"^\s*path = (.+)$", info, re.M)
-                    plist = m.group(1).strip() if m else None
-                except (OSError, subprocess.SubprocessError):
-                    pass
-                return label, plist
-        return None, None
+                return parts[2].strip()
+        return None
 
     def release(self, entry):
         t0 = self.clock()
@@ -274,14 +266,11 @@ class IdleAiReclaim:
             elif self._ident(now) != entry["_ident"]:
                 entry["action"] = "SKIPPED_PROCESS_CHANGED"
             else:
-                label, plist = self._launchd_label(entry["pid"]) if now.get("ppid") == 1 else (None, None)
-                if label and any(n in label.lower() for n in PROTECTED_NAMES):
-                    entry["action"] = "SKIPPED_PROTECTED_JOB"
-                elif label:
-                    entry["launchdLabel"], entry["launchdPlist"] = label, plist
-                    r = self.run(["/bin/launchctl", "bootout", f"gui/{self.uid}/{label}"], capture_output=True,
-                                 text=True, timeout=30)
-                    entry["action"] = "LAUNCHD_BOOTOUT" if r.returncode == 0 else f"BOOTOUT_FAILED ({r.returncode})"
+                label = self._launchd_label(entry["pid"]) if now.get("ppid") == 1 else None
+                if label:
+                    # launchd restarts a KeepAlive job after SIGTERM, and `launchctl bootout` lets launchd SIGKILL a
+                    # job that outlives its exit timeout: neither is allowed here, so a launchd job is left alone.
+                    entry["action"], entry["launchdLabel"] = "SKIPPED_LAUNCHD_JOB", label
                 else:
                     try:
                         self.kill(entry["pid"], signal.SIGTERM)
@@ -290,7 +279,7 @@ class IdleAiReclaim:
                         entry["action"] = "ALREADY_GONE"
                     except PermissionError:
                         entry["action"] = "SIGTERM_DENIED"
-                if entry["action"] in ("SIGTERM", "LAUNCHD_BOOTOUT"):
+                if entry["action"] == "SIGTERM":
                     deadline = self.clock() + TERM_WAIT_S
                     while self.clock() < deadline:
                         self.sleep(0.25)
