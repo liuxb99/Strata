@@ -1,0 +1,39 @@
+# R3 cross-slot batching model (MODEL ONLY; calibrated on plain 81.12 tok/s)
+effective bandwidth 433 GB/s; flops/row 11.9 GFLOP (T=1 achieved 0.97 TFLOPS while bandwidth bound)
+
+# A. distinct experts per MoE layer (independent uniform routing = upper bound)
+rows 1:   10.0 distinct of 10 routed  (dedup saves  0.0%)
+rows 2:   19.8 distinct of 20 routed  (dedup saves  1.0%)
+rows 3:   29.4 distinct of 30 routed  (dedup saves  1.9%)
+rows 4:   38.8 distinct of 40 routed  (dedup saves  2.9%)
+rows 6:   57.1 distinct of 60 routed  (dedup saves  4.8%)
+rows 8:   74.7 distinct of 80 routed  (dedup saves  6.6%)
+
+# B. plain decode, S slots x 1 row, ctx 4K, roofline with effective compute C (TFLOPS, to measure)
+S  bytes GB  t_bw ms  C=  2 agg/slot tok/s  C=  4 agg/slot tok/s  C=  8 agg/slot tok/s
+1    5.332    12.33    81.1/ 81.1          81.1/ 81.1          81.1/ 81.1
+2    6.069    14.03   142.5/ 71.3         142.5/ 71.3         142.5/ 71.3
+3    6.793    15.71   168.0/ 56.0         191.0/ 63.7         191.0/ 63.7
+4    7.504    17.35   168.0/ 42.0         230.6/ 57.6         230.6/ 57.6
+today (separate queues, no shared reads): aggregate ~ 1-way (measured 4-way 108 vs 1-way 107.7 with DMTP5)
+
+# C. DMTP5 k1 batched: S slots x 2 verify rows + batched drafts (alpha 0.577)
+S  rows  C=  2 agg/slot tok/s  round ms  C=  4 agg/slot tok/s  round ms  C=  8 agg/slot tok/s  round ms
+1     2   107.1/107.1  14.73     107.1/107.1  14.73     107.1/107.1  14.73
+2     4   128.2/ 64.1  24.61     173.7/ 86.9  18.15     173.7/ 86.9  18.15
+3     6   129.2/ 43.1  36.62     220.5/ 73.5  21.46     220.5/ 73.5  21.46
+4     8   129.7/ 32.4  48.63     254.1/ 63.5  24.82     255.9/ 64.0  24.65
+
+# D. ragged contexts, 4 slots plain (C=4): one long row costs the whole batch its indexer bytes
+ctx [4096, 4096, 4096, 4096]:  7.504 GB   17.35 ms  agg  230.6 tok/s
+ctx [262144, 4096, 4096, 4096]:  8.091 GB   18.71 ms  agg  213.8 tok/s
+ctx [65536, 32768, 8192, 2048]:  7.709 GB   17.82 ms  agg  224.4 tok/s
+ctx [262144, 262144, 262144, 262144]:  9.849 GB   22.77 ms  agg  175.7 tok/s
+
+# E. crossover: rows where compute time = bandwidth time
+C= 2 TFLOPS: compute-bound from 3 rows
+C= 4 TFLOPS: compute-bound from 8 rows
+C=8 TFLOPS: bandwidth-bound to 32 rows
+C=14 TFLOPS: bandwidth-bound to 32 rows
+
+model check: PASS

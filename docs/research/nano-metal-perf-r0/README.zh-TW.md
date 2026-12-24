@@ -42,6 +42,9 @@ Vision 慢的主因已在原始碼中確定：**注意力的 softmax 在 CPU 上
 | `09_SOURCE_EVIDENCE.zh-TW.md` | 關鍵問題的原始碼原文摘錄（含行號） |
 | `10_R2_VISION_GPU.zh-TW.md` | R2：Vision 全 GPU 資料流、注意力設計、同步與延遲模型、Vision／prefill 與文字解碼的公平排程 |
 | `tools/nano_vision_model.py` | R2 Vision 延遲模型（理論）；輸出 `vision_model_output.txt` |
+| `11_R3_MULTISLOT_BATCH.zh-TW.md` | R3：四槽共用主幹讀取的跨槽合批、逐 kernel 可行性、指標表、排程、DMTP 整合、新發現 R3-F1/F2 |
+| `tools/nano_multislot_model.py` | R3 合批頻寬／算力模型（理論）；輸出 `multislot_model_output.txt` |
+| `proto/nc_xslot_batch.hpp`、`proto/test_nc_xslot_batch.cpp` | R3 隔離原型：每槽指標表、整窗輪轉規劃器、專家分組溢位檢查；輸出 `proto_test_output.txt` |
 | `tools/nano_perf_ledger.py` | 靜態帳本計算器（`--check` 對實測錨點）；輸出存於 `ledger_output.txt` |
 
 ## 分類規則

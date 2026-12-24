@@ -1,0 +1,5 @@
+fairness k=2 x4 slots: max consecutive skips 1
+rows=5 sharing expert 0: group count 5 > SmallExpGroup.q[4] capacity -> kernel must widen q[] before T>4
+batch invariance: 900 rows bit-identical to solo (toy, same reduction order)
+per-slot DSA K+V at 256K: Q4 0.562 GiB vs B2 ArenaLayout fp16 assumption 2.000 GiB
+all xslot tests: PASS
