@@ -1,0 +1,18 @@
+{
+  "binarySHA": "0d77aa8645b43cff4726710cddf45247e25276e5e93ffe137f46fa0ab6b3fd6e",
+  "sourceSHA": "4e91edd74905a011ceacebe5d884dcddc0813ae91507ff5ff87baa8c124960c1",
+  "parserSHA": "f3e2e291333ec9ee9d47167edf66a38f9666beb4c08dc946f57f5494eb29fb0e",
+  "librarySHA": "796a665921b13a553dc06d196c8a9a6c592357706cc1ec810b4967d67603745e",
+  "existingModelBytes": 40598237632,
+  "modelPayloadScope": "six selected GDP matrices only, 60475392 bytes; exact packed hashes in benchmark",
+  "minFreeBytes": 17179869184,
+  "deadlineSeconds": 30,
+  "baseline": {
+    "utc": "2026-12-24T16:38:06.032317+00:00",
+    "pressure": 1,
+    "freeBytes": 20238745600,
+    "swapout": 135268382,
+    "running": 0,
+    "queued": 0
+  }
+}

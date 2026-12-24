@@ -1,0 +1,13 @@
+{
+  "code": 0,
+  "stopped": null,
+  "elapsedSeconds": 2.592994000064209,
+  "binarySHA": "0d77aa8645b43cff4726710cddf45247e25276e5e93ffe137f46fa0ab6b3fd6e",
+  "sourceSHA": "4e91edd74905a011ceacebe5d884dcddc0813ae91507ff5ff87baa8c124960c1",
+  "parserSHA": "f3e2e291333ec9ee9d47167edf66a38f9666beb4c08dc946f57f5494eb29fb0e",
+  "librarySHA": "796a665921b13a553dc06d196c8a9a6c592357706cc1ec810b4967d67603745e",
+  "stdoutSHA": "d87f07df22629ffa119ad09360fcb1392c2c767ee7dd8c1856c70475264572ef",
+  "stderrSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "samplesSHA": "5c170d52834a9ff96a0169e5020976cb8db8f2d8af2b3e611093a890da9fb2a7",
+  "scope": "real selected Q8 GDP layer0, fixed synthetic input; no full model/serve; parser separate"
+}

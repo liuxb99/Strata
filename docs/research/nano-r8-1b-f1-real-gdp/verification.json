@@ -1,0 +1,12 @@
+{
+  "verdict": "PASS_SELECTED_GDP_DIAGNOSTIC_ONLY",
+  "minFreeGiB": 18.506195068359375,
+  "pressure": 1,
+  "swapoutDelta": 0,
+  "rawSHA": "d87f07df22629ffa119ad09360fcb1392c2c767ee7dd8c1856c70475264572ef",
+  "summarySHA": "372556402b039fbe682a2a511b2bbeb31056677bfc08a7aa05e192f9951c638a",
+  "samples": 256,
+  "rowHashes": 144,
+  "oracles": 32,
+  "scope": "actual selected GDP only"
+}
