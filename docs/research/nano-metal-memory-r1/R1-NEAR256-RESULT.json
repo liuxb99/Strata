@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "answer": "NANO-74291",
+  "usage": {
+    "prompt_tokens": 261976,
+    "completion_tokens": 6,
+    "total_tokens": 261982,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "service_tier": "standard"
+  },
+  "wallMs": 294195.103333,
+  "limit": 262144,
+  "hit": true,
+  "countOK": true,
+  "verdict": "PASS_LONG_NEEDLE"
+}
