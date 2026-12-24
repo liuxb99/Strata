@@ -1,0 +1,5 @@
+PASS 60 ordered subsets, bit_diffs=0, CPU oracle numeric exact, guard/source immutable, wrong-row negative control
+NT=2 reps=10 A_gpu_p50_ms=0.064417 A_gpu_p95_ms=0.106875 B_gpu_p50_ms=0.036125 B_gpu_p95_ms=0.041208 A_host_p50_ms=0.551000 A_host_p95_ms=1.519875 B_host_p50_ms=0.280584 B_host_p95_ms=0.675125 logical_weight_bytes_A=6684672 B=3342336
+NT=3 reps=10 A_gpu_p50_ms=0.094417 A_gpu_p95_ms=0.151667 B_gpu_p50_ms=0.040958 B_gpu_p95_ms=0.042542 A_host_p50_ms=0.804917 A_host_p95_ms=2.166625 B_host_p50_ms=0.271375 B_host_p95_ms=0.288959 logical_weight_bytes_A=10027008 B=3342336
+NT=4 reps=10 A_gpu_p50_ms=0.123917 A_gpu_p95_ms=0.150834 B_gpu_p50_ms=0.045292 B_gpu_p95_ms=0.045917 A_host_p50_ms=0.953250 A_host_p95_ms=1.869291 B_host_p50_ms=0.249958 B_host_p95_ms=0.272750 logical_weight_bytes_A=13369344 B=3342336
+PASS synthetic native pure projection only; model, physical bandwidth, multi-slot decode, fairness and production NOT_VERIFIED
