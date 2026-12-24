@@ -1,0 +1,33 @@
+X0_META mode=timing max_t=8 xsv_nt8=0 prefix=8 iters=2 warmup=4 head_q8_logical_bytes_per_forward=855638016 ctx=4096 fuse_max=8 gemm_min=16 mps_min=128
+X0_SAMPLE rid=10 t=1 rep=0 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=1 rep=0 repeat_equal=1 bit_diffs=0 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=11 t=1 rep=1 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=1 rep=1 repeat_equal=1 bit_diffs=0 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=20 t=2 rep=0 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=2 rep=0 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=21 t=2 rep=1 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=2 rep=1 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=30 t=3 rep=0 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=3 rep=0 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=31 t=3 rep=1 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=3 rep=1 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=40 t=4 rep=0 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=4 rep=0 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=41 t=4 rep=1 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=4 rep=1 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=50 t=5 rep=0 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=5 rep=0 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=51 t=5 rep=1 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=5 rep=1 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=60 t=6 rep=0 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=6 rep=0 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=61 t=6 rep=1 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=6 rep=1 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=70 t=7 rep=0 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=7 rep=0 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=71 t=7 rep=1 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=7 rep=1 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=80 t=8 rep=0 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=8 rep=0 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0
+X0_SAMPLE rid=81 t=8 rep=1 host_total_ms=40 host_commit_wait_ms=30
+X0_PARITY t=8 rep=1 repeat_equal=1 bit_diffs=3 argmax_diffs=1 nonfinite=0 max_abs=0

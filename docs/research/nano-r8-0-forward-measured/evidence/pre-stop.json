@@ -1,0 +1,11 @@
+{
+  "running": 0,
+  "queued": 0,
+  "slots": 4,
+  "kv": "q4_0",
+  "images": 1,
+  "pressure": 1,
+  "swapout": 135268382,
+  "main": "shared-ro",
+  "mtp": "shared-ro"
+}

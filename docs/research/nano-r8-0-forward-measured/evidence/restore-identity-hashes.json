@@ -1,0 +1,14 @@
+{
+  "restoredUTC": "2026-12-24T14:50:48Z",
+  "rootVerifiedExactCurrentCombinedRestoration": true,
+  "sourceCommit": "84ee8fdb5f7c7a422acbbdbc7d65ffdc168d2ef9",
+  "nativeBinarySHA256": "3c0285e9d11b713fec8e85ee83ca38f2e1236761cc392c5ba027f09708c642e9",
+  "officialMetallibSHA256": "3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba",
+  "launchAgentSHA256": "8bcffa3474267bb5ea48a0311e164a1084b637f065cf635c64474c5240701171",
+  "profileSHA256": "8118d1ed461ab69b6c48c8404d9077e7d95c94d938e412e34055e78f555b37c5",
+  "serverSourceSHA256": "979bcc903fc91e52384cd966c88a3d9aa9dad4afa24e61437c8deea6c6561a07",
+  "engineServiceAdapterSHA256": "84c2a16e2951ac196ba901bbb20d942380d851814b1af598a897726cb9693f48",
+  "swapoutBefore": 135268382,
+  "swapoutAfter": 135268382,
+  "scope": "exact current production identity and restored marker; no configuration bytes, secrets, paths or live service queries by evidence publisher"
+}

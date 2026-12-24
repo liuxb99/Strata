@@ -1,0 +1,17 @@
+RID_GPU rid=10 phase=x0_forward seq=1 pos=8 gpu_start=110 gpu_end=110.011 observed=110.0111 status=4
+RID_GPU rid=11 phase=x0_forward seq=1 pos=8 gpu_start=111 gpu_end=111.011 observed=111.0111 status=4
+RID_GPU rid=20 phase=x0_forward seq=1 pos=8 gpu_start=120 gpu_end=120.012 observed=120.0121 status=4
+RID_GPU rid=21 phase=x0_forward seq=1 pos=8 gpu_start=121 gpu_end=121.012 observed=121.0121 status=4
+RID_GPU rid=30 phase=x0_forward seq=1 pos=8 gpu_start=130 gpu_end=130.013 observed=130.0131 status=4
+RID_GPU rid=31 phase=x0_forward seq=1 pos=8 gpu_start=131 gpu_end=131.013 observed=131.0131 status=4
+RID_GPU rid=40 phase=x0_forward seq=1 pos=8 gpu_start=140 gpu_end=140.014 observed=140.0141 status=4
+RID_GPU rid=41 phase=x0_forward seq=1 pos=8 gpu_start=141 gpu_end=141.014 observed=141.0141 status=4
+RID_GPU rid=50 phase=x0_forward seq=1 pos=8 gpu_start=150 gpu_end=150.015 observed=150.0151 status=4
+RID_GPU rid=51 phase=x0_forward seq=1 pos=8 gpu_start=151 gpu_end=151.015 observed=151.0151 status=4
+RID_GPU rid=60 phase=x0_forward seq=1 pos=8 gpu_start=160 gpu_end=160.016 observed=160.0161 status=4
+RID_GPU rid=61 phase=x0_forward seq=1 pos=8 gpu_start=161 gpu_end=161.016 observed=161.0161 status=4
+RID_GPU rid=70 phase=x0_forward seq=1 pos=8 gpu_start=170 gpu_end=170.017 observed=170.0171 status=4
+RID_GPU rid=71 phase=x0_forward seq=1 pos=8 gpu_start=171 gpu_end=171.017 observed=171.0171 status=4
+RID_GPU rid=80 phase=x0_forward seq=1 pos=8 gpu_start=180 gpu_end=180.018 observed=180.0181 status=4
+RID_GPU rid=81 phase=x0_forward seq=1 pos=8 gpu_start=181 gpu_end=181.018 observed=181.0181 status=4
+RID_GPU rid=10 phase=x0_forward seq=1 pos=8 gpu_start=110 gpu_end=110.011 observed=110.0111 status=4

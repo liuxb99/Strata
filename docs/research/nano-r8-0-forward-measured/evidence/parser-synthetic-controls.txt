@@ -1,0 +1,1 @@
+PASS synthetic positive, five negative controls rejected. NOT GPU.

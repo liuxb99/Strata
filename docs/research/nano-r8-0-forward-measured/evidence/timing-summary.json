@@ -1,0 +1,515 @@
+{
+  "scope": "same-slot target forward; timing and stages separate; not serving throughput, DRAM bandwidth, or cross-slot state parity",
+  "sourceLogSHA256": {
+    "stdout": "12e07fd2e0837e0d82ed346f92e74a04c126b8a8ce860f09f8d797f70f36b658",
+    "stderr": "0cd4b26111e4b27d2815f87109320a00365b1b176c210f7d89c77de674967245"
+  },
+  "meta": {
+    "mode": "timing",
+    "prefix": "8",
+    "max_t": "8",
+    "xsv_nt8": "0",
+    "iters": "200",
+    "warmup": "4",
+    "head_q8_logical_bytes_per_forward": "855638016",
+    "ctx": "4096",
+    "fuse_max": "8",
+    "gemm_min": "16",
+    "mps_min": "128"
+  },
+  "mode": "timing",
+  "arm": "off",
+  "actualContext": {
+    "capacity": 4096,
+    "prefixPositions": "0..7",
+    "targetFirstPosition": 8,
+    "targetLastPositionByT": [
+      {
+        "T": 1,
+        "last": 8
+      },
+      {
+        "T": 2,
+        "last": 9
+      },
+      {
+        "T": 3,
+        "last": 10
+      },
+      {
+        "T": 4,
+        "last": 11
+      },
+      {
+        "T": 5,
+        "last": 12
+      },
+      {
+        "T": 6,
+        "last": 13
+      },
+      {
+        "T": 7,
+        "last": 14
+      },
+      {
+        "T": 8,
+        "last": 15
+      }
+    ],
+    "note": "short prefix, not actual 4096-token workload"
+  },
+  "summary": [
+    {
+      "T": 1,
+      "gpuMs": {
+        "n": 200,
+        "min": 11.57099986448884,
+        "p50": 11.657916591502726,
+        "p95": 11.968981579411775,
+        "max": 12.97074998728931
+      },
+      "hostMs": {
+        "n": 200,
+        "min": 11.93458401,
+        "p50": 12.24375004,
+        "p95": 12.5330193005,
+        "max": 13.37387506
+      },
+      "hostCommitWaitMs": {
+        "n": 200,
+        "min": 11.78575004,
+        "p50": 11.92543749,
+        "p95": 12.239614054999999,
+        "max": 13.21962499
+      },
+      "observedAfterGpuMs": {
+        "n": 200,
+        "min": 0.05583302117884159,
+        "p50": 0.08958298712968826,
+        "p95": 0.11463294504210352,
+        "max": 0.1521660014986992
+      },
+      "gpuMsPerRow": 11.657916591502726,
+      "parity": [
+        {
+          "t": "1",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "0",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0"
+        },
+        {
+          "t": "1",
+          "rep": "199",
+          "repeat_equal": "1",
+          "bit_diffs": "0",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0"
+        }
+      ],
+      "kernelProfile": [],
+      "kernelTotalMs": 0,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 73.39544843061077
+    },
+    {
+      "T": 2,
+      "gpuMs": {
+        "n": 200,
+        "min": 13.351666973903775,
+        "p50": 13.43418750911951,
+        "p95": 13.576814671978354,
+        "max": 14.47424991056323
+      },
+      "hostMs": {
+        "n": 200,
+        "min": 13.71508394,
+        "p50": 14.040624955,
+        "p95": 14.290937771,
+        "max": 15.16870805
+      },
+      "hostCommitWaitMs": {
+        "n": 200,
+        "min": 13.56366603,
+        "p50": 13.71283387,
+        "p95": 13.917225392999995,
+        "max": 14.76087491
+      },
+      "observedAfterGpuMs": {
+        "n": 200,
+        "min": 0.04066620022058487,
+        "p50": 0.09174959268420935,
+        "p95": 0.10940575739368794,
+        "max": 0.4941248334944248
+      },
+      "gpuMsPerRow": 6.717093754559755,
+      "parity": [
+        {
+          "t": "2",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "452888",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "5.24520874e-06"
+        },
+        {
+          "t": "2",
+          "rep": "199",
+          "repeat_equal": "1",
+          "bit_diffs": "452888",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "5.24520874e-06"
+        }
+      ],
+      "kernelProfile": [],
+      "kernelTotalMs": 0,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 63.691087787718345
+    },
+    {
+      "T": 3,
+      "gpuMs": {
+        "n": 200,
+        "min": 15.088750049471855,
+        "p50": 15.16225014347583,
+        "p95": 15.315831685438752,
+        "max": 16.24983293004334
+      },
+      "hostMs": {
+        "n": 200,
+        "min": 15.38900007,
+        "p50": 15.759938049999999,
+        "p95": 16.007900579,
+        "max": 16.85799984
+      },
+      "hostCommitWaitMs": {
+        "n": 200,
+        "min": 15.28754202,
+        "p50": 15.432354065,
+        "p95": 15.57551266,
+        "max": 16.54462493
+      },
+      "observedAfterGpuMs": {
+        "n": 200,
+        "min": 0.05404115654528141,
+        "p50": 0.09079091250896454,
+        "p95": 0.10926151880994439,
+        "max": 0.13095815666019917
+      },
+      "gpuMsPerRow": 5.05408338115861,
+      "parity": [
+        {
+          "t": "3",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "688158",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "5.24520874e-06"
+        },
+        {
+          "t": "3",
+          "rep": "199",
+          "repeat_equal": "1",
+          "bit_diffs": "688158",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "5.24520874e-06"
+        }
+      ],
+      "kernelProfile": [],
+      "kernelTotalMs": 0,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 56.432126360095225
+    },
+    {
+      "T": 4,
+      "gpuMs": {
+        "n": 200,
+        "min": 16.772333066910505,
+        "p50": 16.85433357488364,
+        "p95": 16.99418348725885,
+        "max": 17.47337495908141
+      },
+      "hostMs": {
+        "n": 200,
+        "min": 17.07920898,
+        "p50": 17.44049997,
+        "p95": 17.721347757500002,
+        "max": 18.12054194
+      },
+      "hostCommitWaitMs": {
+        "n": 200,
+        "min": 16.96725003,
+        "p50": 17.11847901,
+        "p95": 17.263597928,
+        "max": 17.74283289
+      },
+      "observedAfterGpuMs": {
+        "n": 200,
+        "min": 0.05087396129965782,
+        "p50": 0.09127054363489151,
+        "p95": 0.11192049132660029,
+        "max": 0.14537503011524677
+      },
+      "gpuMsPerRow": 4.21358339372091,
+      "parity": [
+        {
+          "t": "4",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "940176",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "5.24520874e-06"
+        },
+        {
+          "t": "4",
+          "rep": "199",
+          "repeat_equal": "1",
+          "bit_diffs": "940176",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "5.24520874e-06"
+        }
+      ],
+      "kernelProfile": [],
+      "kernelTotalMs": 0,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 50.766647770343965
+    },
+    {
+      "T": 5,
+      "gpuMs": {
+        "n": 200,
+        "min": 26.98287507519126,
+        "p50": 27.060437481850386,
+        "p95": 27.186141454149038,
+        "max": 27.309624943882227
+      },
+      "hostMs": {
+        "n": 200,
+        "min": 27.33479114,
+        "p50": 27.678687590000003,
+        "p95": 27.93282502,
+        "max": 28.16099999
+      },
+      "hostCommitWaitMs": {
+        "n": 200,
+        "min": 27.19045896,
+        "p50": 27.333250035,
+        "p95": 27.4571341195,
+        "max": 27.62270812
+      },
+      "observedAfterGpuMs": {
+        "n": 200,
+        "min": 0.05529099144041538,
+        "p50": 0.09066599886864424,
+        "p95": 0.10630988981574774,
+        "max": 0.1368748489767313
+      },
+      "gpuMsPerRow": 5.412087496370077,
+      "parity": [
+        {
+          "t": "5",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "1305188",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        },
+        {
+          "t": "5",
+          "rep": "199",
+          "repeat_equal": "1",
+          "bit_diffs": "1305188",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        }
+      ],
+      "kernelProfile": [],
+      "kernelTotalMs": 0,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 31.619518959140336
+    },
+    {
+      "T": 6,
+      "gpuMs": {
+        "n": 200,
+        "min": 31.46345796994865,
+        "p50": 31.550541520118713,
+        "p95": 31.653768743854016,
+        "max": 31.838292023167014
+      },
+      "hostMs": {
+        "n": 200,
+        "min": 31.86112479,
+        "p50": 32.195083565,
+        "p95": 32.405874405,
+        "max": 32.6045421
+      },
+      "hostCommitWaitMs": {
+        "n": 200,
+        "min": 31.70449985,
+        "p50": 31.82799986,
+        "p95": 31.919537576,
+        "max": 32.079458
+      },
+      "observedAfterGpuMs": {
+        "n": 200,
+        "min": 0.057208118960261345,
+        "p50": 0.09329104796051979,
+        "p95": 0.11334770824760199,
+        "max": 0.1909160055220127
+      },
+      "gpuMsPerRow": 5.258423586686452,
+      "parity": [
+        {
+          "t": "6",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "1567249",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        },
+        {
+          "t": "6",
+          "rep": "199",
+          "repeat_equal": "1",
+          "bit_diffs": "1567249",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        }
+      ],
+      "kernelProfile": [],
+      "kernelTotalMs": 0,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 27.11959842129456
+    },
+    {
+      "T": 7,
+      "gpuMs": {
+        "n": 200,
+        "min": 36.00187483243644,
+        "p50": 36.09610453713685,
+        "p95": 36.21495005208999,
+        "max": 36.35099995881319
+      },
+      "hostMs": {
+        "n": 200,
+        "min": 36.44070821,
+        "p50": 36.724333535,
+        "p95": 36.9791775215,
+        "max": 37.18474996
+      },
+      "hostCommitWaitMs": {
+        "n": 200,
+        "min": 36.26504191,
+        "p50": 36.36947903,
+        "p95": 36.494683296000005,
+        "max": 36.60033387
+      },
+      "observedAfterGpuMs": {
+        "n": 200,
+        "min": 0.0599580816924572,
+        "p50": 0.09191595017910004,
+        "p95": 0.11110407067462798,
+        "max": 0.14816620387136936
+      },
+      "gpuMsPerRow": 5.156586362448122,
+      "parity": [
+        {
+          "t": "7",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "1829228",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        },
+        {
+          "t": "7",
+          "rep": "199",
+          "repeat_equal": "1",
+          "bit_diffs": "1829228",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        }
+      ],
+      "kernelProfile": [],
+      "kernelTotalMs": 0,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 23.704441988184396
+    },
+    {
+      "T": 8,
+      "gpuMs": {
+        "n": 200,
+        "min": 34.17066694237292,
+        "p50": 34.27531255874783,
+        "p95": 34.39293761039153,
+        "max": 34.61333317682147
+      },
+      "hostMs": {
+        "n": 200,
+        "min": 34.60383299,
+        "p50": 34.909333335,
+        "p95": 35.1698624585,
+        "max": 35.52354197
+      },
+      "hostCommitWaitMs": {
+        "n": 200,
+        "min": 34.43033295,
+        "p50": 34.55072886,
+        "p95": 34.699940202499995,
+        "max": 34.94645795
+      },
+      "observedAfterGpuMs": {
+        "n": 200,
+        "min": 0.06162491627037525,
+        "p50": 0.09239488281309605,
+        "p95": 0.11567857582122087,
+        "max": 0.3483749460428953
+      },
+      "gpuMsPerRow": 4.2844140698434785,
+      "parity": [
+        {
+          "t": "8",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "2091291",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        },
+        {
+          "t": "8",
+          "rep": "199",
+          "repeat_equal": "1",
+          "bit_diffs": "2091291",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        }
+      ],
+      "kernelProfile": [],
+      "kernelTotalMs": 0,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 24.963682374403966
+    }
+  ],
+  "stopS8_0": true,
+  "counterBandwidth": "NOT_VERIFIED; no DRAM byte counter supplied",
+  "note": "X0 parity describes same-T repeats and T1 reference differences only. Cross-T exactness/production safety not implied."
+}

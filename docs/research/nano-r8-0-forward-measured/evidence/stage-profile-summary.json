@@ -1,0 +1,1347 @@
+{
+  "scope": "same-slot target forward; timing and stages separate; not serving throughput, DRAM bandwidth, or cross-slot state parity",
+  "sourceLogSHA256": {
+    "stdout": "ef16e69557d03ab658279c54fc4da2dce062c917366885dfaaeeff51d302ce27",
+    "stderr": "f6e5d9c5c1ce397d63782917d81a0d1f03db3d8dcf9363709f95c18a42373283"
+  },
+  "meta": {
+    "mode": "stage-profile",
+    "prefix": "8",
+    "max_t": "8",
+    "xsv_nt8": "0",
+    "iters": "1",
+    "warmup": "4",
+    "head_q8_logical_bytes_per_forward": "855638016",
+    "ctx": "4096",
+    "fuse_max": "8",
+    "gemm_min": "16",
+    "mps_min": "128"
+  },
+  "mode": "stage-profile",
+  "arm": "off",
+  "actualContext": {
+    "capacity": 4096,
+    "prefixPositions": "0..7",
+    "targetFirstPosition": 8,
+    "targetLastPositionByT": [
+      {
+        "T": 1,
+        "last": 8
+      },
+      {
+        "T": 2,
+        "last": 9
+      },
+      {
+        "T": 3,
+        "last": 10
+      },
+      {
+        "T": 4,
+        "last": 11
+      },
+      {
+        "T": 5,
+        "last": 12
+      },
+      {
+        "T": 6,
+        "last": 13
+      },
+      {
+        "T": 7,
+        "last": 14
+      },
+      {
+        "T": 8,
+        "last": 15
+      }
+    ],
+    "note": "short prefix, not actual 4096-token workload"
+  },
+  "summary": [
+    {
+      "T": 1,
+      "gpuMs": {
+        "n": 1,
+        "min": 11.607832973822951,
+        "p50": 11.607832973822951,
+        "p95": 11.607832973822951,
+        "max": 11.607832973822951
+      },
+      "hostMs": {
+        "n": 1,
+        "min": 13.40358402,
+        "p50": 13.40358402,
+        "p95": 13.40358402,
+        "max": 13.40358402
+      },
+      "hostCommitWaitMs": {
+        "n": 1,
+        "min": 11.875208,
+        "p50": 11.875208,
+        "p95": 11.875208,
+        "max": 11.875208
+      },
+      "observedAfterGpuMs": {
+        "n": 1,
+        "min": 0.08187489584088326,
+        "p50": 0.08187489584088326,
+        "p95": 0.08187489584088326,
+        "max": 0.08187489584088326
+      },
+      "gpuMsPerRow": 11.607832973822951,
+      "parity": [
+        {
+          "t": "1",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "0",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0"
+        }
+      ],
+      "kernelProfile": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "gpuTotalMs": 0.008083,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "gpuTotalMs": 0.005583,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "gpuTotalMs": 0.106874,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "gpuTotalMs": 0.005583,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "gpuTotalMs": 0.269292,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_q8_0_1",
+          "calls": 49,
+          "gpuTotalMs": 2.703546,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_moe_fused_iq3s",
+          "calls": 8,
+          "gpuTotalMs": 0.501209,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_moe_fused_iq3xxs",
+          "calls": 48,
+          "gpuTotalMs": 2.830538,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_1",
+          "calls": 68,
+          "gpuTotalMs": 5.6645,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "gpuTotalMs": 0.05225,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "gpuTotalMs": 0.08879,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "gpuTotalMs": 0.236334,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "gpuTotalMs": 0.681169,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "gpuTotalMs": 0.306334,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "gpuTotalMs": 0.634042,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        }
+      ],
+      "kernelTotalMs": 14.094127,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 73.7121233506345
+    },
+    {
+      "T": 2,
+      "gpuMs": {
+        "n": 1,
+        "min": 13.311499962583184,
+        "p50": 13.311499962583184,
+        "p95": 13.311499962583184,
+        "max": 13.311499962583184
+      },
+      "hostMs": {
+        "n": 1,
+        "min": 15.10775019,
+        "p50": 15.10775019,
+        "p95": 15.10775019,
+        "max": 15.10775019
+      },
+      "hostCommitWaitMs": {
+        "n": 1,
+        "min": 13.5715839,
+        "p50": 13.5715839,
+        "p95": 13.5715839,
+        "max": 13.5715839
+      },
+      "observedAfterGpuMs": {
+        "n": 1,
+        "min": 0.0726659782230854,
+        "p50": 0.0726659782230854,
+        "p95": 0.0726659782230854,
+        "max": 0.0726659782230854
+      },
+      "gpuMsPerRow": 6.655749981291592,
+      "parity": [
+        {
+          "t": "2",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "452888",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "5.24520874e-06"
+        }
+      ],
+      "kernelProfile": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "gpuTotalMs": 0.008708,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "gpuTotalMs": 0.005542,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "gpuTotalMs": 0.066293,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "gpuTotalMs": 0.005583,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "gpuTotalMs": 0.364625,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_q8_0_2",
+          "calls": 49,
+          "gpuTotalMs": 2.749082,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3s",
+          "calls": 8,
+          "gpuTotalMs": 0.757084,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3xxs",
+          "calls": 48,
+          "gpuTotalMs": 4.108125,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_2",
+          "calls": 68,
+          "gpuTotalMs": 5.653412,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "gpuTotalMs": 0.057333,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "gpuTotalMs": 0.088792,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "gpuTotalMs": 0.239584,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_route2_dedup",
+          "calls": 28,
+          "gpuTotalMs": 0.807708,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "gpuTotalMs": 0.350377,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "gpuTotalMs": 0.634461,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        }
+      ],
+      "kernelTotalMs": 15.896709000000001,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 64.27810678023378
+    },
+    {
+      "T": 3,
+      "gpuMs": {
+        "n": 1,
+        "min": 15.07162512280047,
+        "p50": 15.07162512280047,
+        "p95": 15.07162512280047,
+        "max": 15.07162512280047
+      },
+      "hostMs": {
+        "n": 1,
+        "min": 16.85833302,
+        "p50": 16.85833302,
+        "p95": 16.85833302,
+        "max": 16.85833302
+      },
+      "hostCommitWaitMs": {
+        "n": 1,
+        "min": 15.32920799,
+        "p50": 15.32920799,
+        "p95": 15.32920799,
+        "max": 15.32920799
+      },
+      "observedAfterGpuMs": {
+        "n": 1,
+        "min": 0.08608284406363964,
+        "p50": 0.08608284406363964,
+        "p95": 0.08608284406363964,
+        "max": 0.08608284406363964
+      },
+      "gpuMsPerRow": 5.02387504093349,
+      "parity": [
+        {
+          "t": "3",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "688158",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "5.24520874e-06"
+        }
+      ],
+      "kernelProfile": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "gpuTotalMs": 0.008084,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "gpuTotalMs": 0.005375,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "gpuTotalMs": 0.064583,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "gpuTotalMs": 0.005375,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "gpuTotalMs": 0.417751,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_q8_0_3",
+          "calls": 49,
+          "gpuTotalMs": 2.805377,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3s",
+          "calls": 8,
+          "gpuTotalMs": 1.014915,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3xxs",
+          "calls": 48,
+          "gpuTotalMs": 5.348873,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_3",
+          "calls": 68,
+          "gpuTotalMs": 5.716086,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "gpuTotalMs": 0.068334,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "gpuTotalMs": 0.077666,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "gpuTotalMs": 0.240918,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_route2_dedup",
+          "calls": 28,
+          "gpuTotalMs": 0.838747,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "gpuTotalMs": 0.43421,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "gpuTotalMs": 0.645165,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        }
+      ],
+      "kernelTotalMs": 17.691459000000002,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 56.771450260236655
+    },
+    {
+      "T": 4,
+      "gpuMs": {
+        "n": 1,
+        "min": 16.65362506173551,
+        "p50": 16.65362506173551,
+        "p95": 16.65362506173551,
+        "max": 16.65362506173551
+      },
+      "hostMs": {
+        "n": 1,
+        "min": 18.43037503,
+        "p50": 18.43037503,
+        "p95": 18.43037503,
+        "max": 18.43037503
+      },
+      "hostCommitWaitMs": {
+        "n": 1,
+        "min": 16.88520913,
+        "p50": 16.88520913,
+        "p95": 16.88520913,
+        "max": 16.88520913
+      },
+      "observedAfterGpuMs": {
+        "n": 1,
+        "min": 0.07058284245431423,
+        "p50": 0.07058284245431423,
+        "p95": 0.07058284245431423,
+        "max": 0.07058284245431423
+      },
+      "gpuMsPerRow": 4.163406265433878,
+      "parity": [
+        {
+          "t": "4",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "940176",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "5.24520874e-06"
+        }
+      ],
+      "kernelProfile": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "gpuTotalMs": 0.006917,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "gpuTotalMs": 0.00425,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "gpuTotalMs": 0.06629,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "gpuTotalMs": 0.005625,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "gpuTotalMs": 0.493666,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_q8_0_4",
+          "calls": 49,
+          "gpuTotalMs": 2.900752,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3s",
+          "calls": 8,
+          "gpuTotalMs": 1.268668,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3xxs",
+          "calls": 48,
+          "gpuTotalMs": 6.368623,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_4",
+          "calls": 68,
+          "gpuTotalMs": 5.764998,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "gpuTotalMs": 0.075833,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "gpuTotalMs": 0.075335,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "gpuTotalMs": 0.259958,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_route2_dedup",
+          "calls": 28,
+          "gpuTotalMs": 0.89396,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "gpuTotalMs": 0.521623,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "gpuTotalMs": 0.643172,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        }
+      ],
+      "kernelTotalMs": 19.349670000000003,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 51.378484433756796
+    },
+    {
+      "T": 5,
+      "gpuMs": {
+        "n": 1,
+        "min": 25.16962494701147,
+        "p50": 25.16962494701147,
+        "p95": 25.16962494701147,
+        "max": 25.16962494701147
+      },
+      "hostMs": {
+        "n": 1,
+        "min": 29.81470805,
+        "p50": 29.81470805,
+        "p95": 29.81470805,
+        "max": 29.81470805
+      },
+      "hostCommitWaitMs": {
+        "n": 1,
+        "min": 26.04599996,
+        "p50": 26.04599996,
+        "p95": 26.04599996,
+        "max": 26.04599996
+      },
+      "observedAfterGpuMs": {
+        "n": 1,
+        "min": 0.05833292379975319,
+        "p50": 0.05833292379975319,
+        "p95": 0.05833292379975319,
+        "max": 0.05833292379975319
+      },
+      "gpuMsPerRow": 5.033924989402294,
+      "parity": [
+        {
+          "t": "5",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "1305188",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        }
+      ],
+      "kernelProfile": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "gpuTotalMs": 0.006875,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "gpuTotalMs": 0.004333,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "gpuTotalMs": 0.075374,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "gpuTotalMs": 0.011209,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_expert_act",
+          "calls": 28,
+          "gpuTotalMs": 0.159587,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_expert_gemv_iq",
+          "calls": 56,
+          "gpuTotalMs": 14.206834,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "gpuTotalMs": 0.59458,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_act_gguf_8",
+          "calls": 4,
+          "gpuTotalMs": 0.514626,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_gguf_8",
+          "calls": 101,
+          "gpuTotalMs": 8.640001,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_8",
+          "calls": 68,
+          "gpuTotalMs": 9.534248,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "gpuTotalMs": 0.050709,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "gpuTotalMs": 0.080333,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "gpuTotalMs": 0.393583,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_relu2",
+          "calls": 28,
+          "gpuTotalMs": 0.206872,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "gpuTotalMs": 0.89446,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "gpuTotalMs": 0.60675,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "gpuTotalMs": 0.705747,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        }
+      ],
+      "kernelTotalMs": 36.686121,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 33.99486554930151
+    },
+    {
+      "T": 6,
+      "gpuMs": {
+        "n": 1,
+        "min": 29.051750199869275,
+        "p50": 29.051750199869275,
+        "p95": 29.051750199869275,
+        "max": 29.051750199869275
+      },
+      "hostMs": {
+        "n": 1,
+        "min": 31.26641596,
+        "p50": 31.26641596,
+        "p95": 31.26641596,
+        "max": 31.26641596
+      },
+      "hostCommitWaitMs": {
+        "n": 1,
+        "min": 29.32670899,
+        "p50": 29.32670899,
+        "p95": 29.32670899,
+        "max": 29.32670899
+      },
+      "observedAfterGpuMs": {
+        "n": 1,
+        "min": 0.08054100908339024,
+        "p50": 0.08054100908339024,
+        "p95": 0.08054100908339024,
+        "max": 0.08054100908339024
+      },
+      "gpuMsPerRow": 4.841958366644879,
+      "parity": [
+        {
+          "t": "6",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "1567249",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        }
+      ],
+      "kernelProfile": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "gpuTotalMs": 0.007,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "gpuTotalMs": 0.00425,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "gpuTotalMs": 0.070083,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "gpuTotalMs": 0.00525,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_expert_act",
+          "calls": 28,
+          "gpuTotalMs": 0.168333,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_expert_gemv_iq",
+          "calls": 56,
+          "gpuTotalMs": 16.911421,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "gpuTotalMs": 0.654292,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_act_gguf_8",
+          "calls": 4,
+          "gpuTotalMs": 0.577875,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_gguf_8",
+          "calls": 101,
+          "gpuTotalMs": 9.409625,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_8",
+          "calls": 68,
+          "gpuTotalMs": 10.440167,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "gpuTotalMs": 0.063084,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "gpuTotalMs": 0.05325,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "gpuTotalMs": 0.440498,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_relu2",
+          "calls": 28,
+          "gpuTotalMs": 0.223416,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "gpuTotalMs": 1.024331,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "gpuTotalMs": 0.728375,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "gpuTotalMs": 0.699373,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        }
+      ],
+      "kernelTotalMs": 41.480623,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 29.452202022714975
+    },
+    {
+      "T": 7,
+      "gpuMs": {
+        "n": 1,
+        "min": 33.4397500846535,
+        "p50": 33.4397500846535,
+        "p95": 33.4397500846535,
+        "max": 33.4397500846535
+      },
+      "hostMs": {
+        "n": 1,
+        "min": 35.68325005,
+        "p50": 35.68325005,
+        "p95": 35.68325005,
+        "max": 35.68325005
+      },
+      "hostCommitWaitMs": {
+        "n": 1,
+        "min": 33.71487511,
+        "p50": 33.71487511,
+        "p95": 33.71487511,
+        "max": 33.71487511
+      },
+      "observedAfterGpuMs": {
+        "n": 1,
+        "min": 0.07983297109603882,
+        "p50": 0.07983297109603882,
+        "p95": 0.07983297109603882,
+        "max": 0.07983297109603882
+      },
+      "gpuMsPerRow": 4.7771071549504995,
+      "parity": [
+        {
+          "t": "7",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "1829228",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        }
+      ],
+      "kernelProfile": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "gpuTotalMs": 0.00725,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "gpuTotalMs": 0.004375,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "gpuTotalMs": 0.067166,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "gpuTotalMs": 0.005375,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_expert_act",
+          "calls": 28,
+          "gpuTotalMs": 0.183041,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_expert_gemv_iq",
+          "calls": 56,
+          "gpuTotalMs": 19.596037,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "gpuTotalMs": 0.738957,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_act_gguf_8",
+          "calls": 4,
+          "gpuTotalMs": 0.64925,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_gguf_8",
+          "calls": 101,
+          "gpuTotalMs": 10.863708,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_8",
+          "calls": 68,
+          "gpuTotalMs": 11.772173,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "gpuTotalMs": 0.067374,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "gpuTotalMs": 0.054834,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "gpuTotalMs": 0.497582,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_relu2",
+          "calls": 28,
+          "gpuTotalMs": 0.422331,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "gpuTotalMs": 1.106957,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "gpuTotalMs": 0.910208,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "gpuTotalMs": 0.708919,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        }
+      ],
+      "kernelTotalMs": 47.655537,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 25.587452472997935
+    },
+    {
+      "T": 8,
+      "gpuMs": {
+        "n": 1,
+        "min": 31.583125004544854,
+        "p50": 31.583125004544854,
+        "p95": 31.583125004544854,
+        "max": 31.583125004544854
+      },
+      "hostMs": {
+        "n": 1,
+        "min": 33.7725,
+        "p50": 33.7725,
+        "p95": 33.7725,
+        "max": 33.7725
+      },
+      "hostCommitWaitMs": {
+        "n": 1,
+        "min": 31.84966603,
+        "p50": 31.84966603,
+        "p95": 31.84966603,
+        "max": 31.84966603
+      },
+      "observedAfterGpuMs": {
+        "n": 1,
+        "min": 0.08483300916850567,
+        "p50": 0.08483300916850567,
+        "p95": 0.08483300916850567,
+        "max": 0.08483300916850567
+      },
+      "gpuMsPerRow": 3.9478906255681068,
+      "parity": [
+        {
+          "t": "8",
+          "rep": "0",
+          "repeat_equal": "1",
+          "bit_diffs": "2091291",
+          "argmax_diffs": "0",
+          "nonfinite": "0",
+          "max_abs": "0.00919914246"
+        }
+      ],
+      "kernelProfile": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "gpuTotalMs": 0.006833,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "gpuTotalMs": 0.0045,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "gpuTotalMs": 0.071042,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "gpuTotalMs": 0.005375,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_expert_act",
+          "calls": 28,
+          "gpuTotalMs": 0.184999,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_expert_gemv_iq",
+          "calls": 56,
+          "gpuTotalMs": 20.032993,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "gpuTotalMs": 0.794085,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_act_gguf_8",
+          "calls": 4,
+          "gpuTotalMs": 0.511708,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_gemv_gguf_8",
+          "calls": 101,
+          "gpuTotalMs": 7.094873,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_8",
+          "calls": 68,
+          "gpuTotalMs": 9.544541,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "gpuTotalMs": 0.082458,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "gpuTotalMs": 0.065374,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "gpuTotalMs": 0.517375,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_relu2",
+          "calls": 28,
+          "gpuTotalMs": 0.241416,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "gpuTotalMs": 0.792499,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "gpuTotalMs": 1.006835,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "gpuTotalMs": 0.69625,
+          "readBytesObserved": "NOT_VERIFIED_NO_HARDWARE_COUNTER",
+          "logicalReadBytes": "NOT_ATTRIBUTABLE_BY_KERNEL_NAME_ALONE"
+        }
+      ],
+      "kernelTotalMs": 41.653156,
+      "logicalHeadBytesPerForward": 855638016,
+      "logicalHeadOnlyLowerBoundGBpsOverWholeForward": 27.091619840559556
+    }
+  ],
+  "stopS8_0": "NOT_APPLICABLE",
+  "counterBandwidth": "NOT_VERIFIED; no DRAM byte counter supplied",
+  "note": "X0 parity describes same-T repeats and T1 reference differences only. Cross-T exactness/production safety not implied."
+}
