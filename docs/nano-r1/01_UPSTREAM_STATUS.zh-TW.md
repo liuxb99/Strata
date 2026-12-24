@@ -35,3 +35,11 @@ G0 收檔 SHA→G1 官方相同 binary/kernel 隔離 ABI、模型格式、tokeni
 - IQ3：ODA 原始唯一傳輸 exit 0，40,598,237,632 bytes，2386.636 秒，源 unchanged；Mac 全 SHA256 `2d9689e414ba2432a4ad4d19a48f0599faa0e9b75b02c0ffb6ec72afac5c1c3c` 一致，校驗 70.46 秒，原接收 inode/size/mtime 同分區移至既有模型目錄。收件 PASS、推理 NOT_VERIFIED。
 - DMTP5：ODA 全 SHA256 `af6e03223b72cf7533fee38bd378751f35c94bb081b6051ea75d68ab227aa86a`，1,075,544,064 bytes，校驗 6.431 秒、exit0、源未變。與官方 b931 `terminal/strata_control/nemochonk_family.py:80` 長度及完整 SHA 精確相符。官方檔案身分 PASS；社群 IQ3 + DMTP5 runtime 仍 NOT_VERIFIED。Mac 接收未完成。
 - 傳輸期間整機 Swap 及 cumulative Swapout 明顯上升，未證因果。13:37:21 記憶體壓力 level1、Swap used 14109 MiB（較13:35下降）、連續85秒以上 Swapout 無新增、四槽262144 context idle/queue0、HTTP200；磁碟餘69 GiB。僅允許最後1.002 GiB資料傳輸，不是大型模型載入准入證據。保護現役服務。
+
+## 13:40 三檔收齊、官方 ABI 前置驗收
+DMTP5 sender exit0，60.945s、ODA 原件不變；Mac 接收 1,075,544,064B，完整 SHA256 af6e03223b72cf7533fee38bd378751f35c94bb081b6051ea75d68ab227aa86a 與 ODA/官方一致，同 inode/no overwrite 移入既有模型目錄。IQ3、mmproj、DMTP5 3/3 收件 SHA PASS。不是完整模型推理 PASS。
+- 來源 archive 採獨立目錄原樣解包。binary Mach-O arm64、min macOS15.0、build SDK27.3；本機 macOS27.2.1。原 binary/MetalLib SHA 再核對一致。MetalLib format 1.2.9。
+- 受限讀權限之下 codesign 初次報 invalid signature，故只以正常唯讀核准環境重新檢查：codesign --verify --strict --verbose=2 exit0，valid on disk、satisfies its Designated Requirement。沒有重新簽章或改 binary。
+- 官方原 binary `--help` exit0，strata-nemochonk 0.1.93 (metal)；未載模型。
+- 最小本機 Objective-C Metal library-only probe 調用與上游一致的 MTLCreateSystemDefaultDevice/newLibraryWithURL/newFunctionWithName；受限環境無device（exit3）如實記，核准的 native device 測試 exit0：Apple M5 Max，177 functions，nc_dequant_h、nc_dequant_f、nc_mtp_mqa_ring_part_i8、nc_gdp_step、nc_expert_s1 五個符號均 present；currentAllocatedSize 65,536→65,536 bytes。沒有 PSO 編譯、dispatch 或權重配置，不代表 kernel 數值/模型推理功能已驗。
+- 13:39–40 pressure1、swap used 14109MiB、swapouts135167578 無新增、8080 四槽262144 idle queue0。短時穩定不等於可安全同時載入額外40GB；此前傳輸期 Swapout 上升需保留證據。G0 PASS；G1 binary/help/signature/library-load 部分 PASS、模型格式與 tokenizer runtime NOT_VERIFIED。G2+維持 NOT_VERIFIED，現役不改。
