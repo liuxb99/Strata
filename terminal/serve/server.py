@@ -3299,8 +3299,12 @@ class StrataEngine:
             return
         born = self.gen
         ticket = object()
+        queue_id = getattr(cancel, "_strata_request_id", None) or uuid.uuid4().hex[:12]
         deadline = getattr(cancel, "_strata_queue_deadline", None)
         beat = queued_at = time.monotonic()
+        # No native RID/slot/lease exists until admitted. Correlate it with
+        # this stable request id on dispatch; never invent a pre-admission slot.
+        print(f"VISION_HOST_EVENT request={queue_id} rid=0 slot=-1 lease=0 mono_ns={time.monotonic_ns()} event=queued",flush=True)
         with self.slot_cv:
             waiters = self.__dict__.setdefault("_nano_vision_waiters", collections.deque())
             waiters.append(ticket)
@@ -3333,7 +3337,7 @@ class StrataEngine:
                 return
             queue_ms=(time.monotonic()-queued_at)*1000
             yield from self._generate_dsv41_multi(ids, max_new, sampling, cancel, embeddings, prefill_only,
-                                                  vision_release=release, vision_gen=born, vision_queue_ms=queue_ms)
+                                                  vision_release=release, vision_gen=born, vision_queue_ms=queue_ms, vision_queue_id=queue_id)
         finally:
             # Inner generator drains its exact RID before returning on cancel.
             # Legacy engines without VSTAGE retain ownership until DONE.
@@ -3341,10 +3345,11 @@ class StrataEngine:
             with self.slot_cv:
                 if ticket in waiters:
                     waiters.remove(ticket)
+                    print(f"VISION_HOST_EVENT request={queue_id} rid=0 slot=-1 lease=0 mono_ns={time.monotonic_ns()} event=unqueue",flush=True)
                 self.slot_cv.notify_all()
 
     def _generate_dsv41_multi(self, ids, max_new, sampling, cancel, embeddings=None, prefill_only=False,
-                              vision_release=None, vision_gen=None, vision_queue_ms=None):
+                              vision_release=None, vision_gen=None, vision_queue_ms=None, vision_queue_id=None):
         """DeepSeek-V4.1-Flash-1214 `--parallel N` (READY ... multi=N): N conversations run at once in the engine.
         Every request has an `rid` in its GEN/GENI line; the engine tags its lines with it (T/PP/DONE/ERR <rid> ...),
         `_pump` routes them to the slot queue that owns the rid, and `STOP <rid>` ends only this request.  The server's
@@ -3415,7 +3420,7 @@ class StrataEngine:
                     "started": now, "first_token": None}
             if vision_queue_ms is not None:
                 live["vision_queue_ms"] = round(vision_queue_ms,1)
-                print(f"[strata] vision RID {rid} queue_ms={vision_queue_ms:.1f}",flush=True)
+                print(f"VISION_HOST_EVENT request={vision_queue_id} rid={rid} host_slot={slot} lease=0 mono_ns={time.monotonic_ns()} event=dispatch queue_ms={vision_queue_ms:.1f}",flush=True)
             with self.slot_cv:
                 if slot < len(live_slots):
                     live_slots[slot] = live

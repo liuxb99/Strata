@@ -39,6 +39,7 @@
 #include "nc_dsa_q4_msl.hpp"
 #include "nc_pixtral_forward.hpp"
 #include "nc_slot_lifecycle.hpp"
+#include "nc_vision_retained.hpp"
 #include "nc_slot_row_abi.hpp"
 #include <memory>
 
@@ -4040,7 +4041,7 @@ struct LineQueue {
 // can go on drafting. Any request that does not keep the drafter in step (sampled, back-off) invalidates it.
 
 static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1, const NcPixtralSource* vision=nullptr,uint64_t vision_budget=0, LineQueue* inbox = nullptr,
-                              std::function<void(const std::string&)> sink = {}, std::function<void()> ready = {}, std::mutex* vision_lease=nullptr,uint64_t multi_cap=0,std::function<uint64_t()> get_rid={}) {
+                              std::function<void(const std::string&)> sink = {}, std::function<void()> ready = {}, std::mutex* vision_lease=nullptr,uint64_t multi_cap=0,std::function<uint64_t()> get_rid={},uint32_t slot_id=0,ncslot::VisionRetained* vision_retained=nullptr) {
     LineQueue& lq = inbox ? *inbox : *new LineQueue;  // outlives the detached reader thread (no destructor race at exit)
     auto output = [&](const char* fmt, auto... args) {
         if constexpr(sizeof...(args)==0) { if(sink)sink(fmt);else {fputs(fmt,stdout);fflush(stdout);}return; } else { if (!sink) { printf(fmt,args...);fflush(stdout);return; }
@@ -4166,21 +4167,44 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         std::unique_lock<std::mutex> image_lock;
         const double vision_t0=now_s();
         bool vision_cancelled=false,vision_pressure_denied=false;
+        const uint64_t vision_rid=(image_request&&get_rid)?get_rid():0;
+        // RID is unique per engine generation and each image request owns
+        // at most one encode lease. Fixed event count, no in-memory unbounded queue.
+        uint64_t vision_lease_id=0,event_seq=0;
+        auto vision_event=[&](const char* event,const char* outcome="ok"){
+            if(vision_rid)fprintf(stderr,"VISION_EVENT rid=%llu slot=%u lease=%llu seq=%llu mono_ns=%llu event=%s outcome=%s retained=%llu\n",
+                (unsigned long long)vision_rid,slot_id,(unsigned long long)vision_lease_id,
+                (unsigned long long)++event_seq,(unsigned long long)std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count(),
+                event,outcome,(unsigned long long)(vision_retained?vision_retained->used():0));
+        };
         auto vision_progress=[&](const char* stage,double ms){if(vision_lease)output("VSTAGE %s %.1f\n",stage,ms);};
         struct ImageSpan {uint32_t start,count;std::vector<uint16_t> rows;};
+        ncslot::VisionRowsLease rows_lease(vision_retained);
         std::vector<ImageSpan> image_spans;
-        auto image_release=[&]() {
-            image_spans.clear(); // all native image row commands are synchronous
-            if(image_lock.owns_lock()){image_lock.unlock();vision_progress("released",(now_s()-vision_t0)*1e3);}
+        auto drop_image_rows=[&]() {
+            image_spans.clear(); // run_image_rows synchronized before this
+            if(rows_lease.bytes()){rows_lease.release();vision_event("rows_released");}
+        };
+        auto release_staging=[&](const char* outcome="ok") {
+            if(image_lock.owns_lock()){
+                // Log the release boundary while holding the mutex so the
+                // next acquiring slot cannot precede this event.
+                vision_event("lease_released",outcome);
+                image_lock.unlock();vision_progress("released",(now_s()-vision_t0)*1e3);
+            }
         };
         auto image_fail=[&](const std::string& reason) {
-            image_release();
+            drop_image_rows();release_staging(vision_cancelled?"cancel":"error");
+            vision_event("done",vision_cancelled?"cancel":"error");
             if(vision_cancelled)output("DONE 0 0 %.1f 0 stopped 0 0 0\n",(now_s()-vision_t0)*1e3);
             else output("ERR %s\n",reason.c_str());
         };
         if(image_request) {
             if(vision_lease){image_lock=std::unique_lock<std::mutex>(*vision_lease,std::try_to_lock);if(!image_lock.owns_lock()){output("ERR shared vision staging is busy; retry later\n");continue;}}
+            if(image_lock.owns_lock()){vision_lease_id=vision_rid;vision_event("lease_acquired");}
+            vision_event("encoder_begin");
             vision_progress("encoding",0);
+            const uint64_t available=vision_retained?vision_retained->remaining(vision_budget):vision_budget;
             std::string vision_err;
             if(!vision||!vision_budget){image_fail("Metal vision is not enabled");continue;}
             if(size_t(std::count(ids.begin(),ids.end(),10))!=image_paths.size()){image_fail("image placeholder count mismatch");continue;}
@@ -4201,8 +4225,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             bool plan_failed=false;
             for(const auto& path:image_paths) {
                 NcPixtralGeometry g;NcPixtralForwardPlan plan;int w=0,h=0;
-                if(held_plan>=vision_budget||!nc_pixtral_probe_file(path,w,h,g,vision_err)||
-                   !nc_pixtral_forward_plan(g,w,h,vision_budget-held_plan,plan,vision_err)){plan_failed=true;break;}
+                if(held_plan>=available||!nc_pixtral_probe_file(path,w,h,g,vision_err)||
+                   !nc_pixtral_forward_plan(g,w,h,available-held_plan,plan,vision_err)){plan_failed=true;break;}
                 expected+=g.prompt_positions;held_plan+=uint64_t(g.image_embeddings)*3072*2;
                 if(expected+1>=ctx){vision_err="image embeddings exceed context";plan_failed=true;break;}
             }
@@ -4211,9 +4235,9 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             uint64_t held=0;size_t ip=0;bool failed=false;
             for(int id:ids) {
                 if(id!=10){expanded.push_back(id);continue;}
-                if(held>=vision_budget){vision_err="vision request exceeds aggregate budget";failed=true;break;}
+                if(held>=available){vision_err="vision request exceeds aggregate budget";failed=true;break;}
                 ImageSpan span{};NcPixtralGeometry g;
-                if(!nc_pixtral_mps_encode_file(*vision,image_paths[ip++],eng.dev,eng.q,vision_budget-held,span.rows,g,vision_err,[&](){
+                if(!nc_pixtral_mps_encode_file(*vision,image_paths[ip++],eng.dev,eng.q,available-held,span.rows,g,vision_err,[&](){
                     if(lq.take_stop()){vision_cancelled=true;return true;}
                     vision_pressure_denied=!vision_safe(false);
                     return vision_pressure_denied;
@@ -4229,7 +4253,14 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             }
             if(failed){image_fail(vision_pressure_denied?"vision staging stopped by pressure/cap":vision_err);continue;}
             if(expanded.size()!=expected){image_fail("image geometry changed after preflight");continue;}
+            // Encoder returned after every GPU command completed and all
+            // MPS staging was destroyed. Retain only request-owned BF16 rows,
+            // bounded across slots within the original shared vision budget.
+            vision_event("encoder_gpu_fence");
+            if(!rows_lease.hold(held,vision_budget)){image_fail("aggregate retained image rows exceeded budget");continue;}
             ids.swap(expanded);
+            release_staging();
+            vision_event("prefill_begin");
             vision_progress("prefill",(now_s()-vision_t0)*1e3);
             fprintf(stderr,"[metal pixtral] %zu images encoded in %.3fs, %u prompt positions, %llu embedding bytes\n", image_spans.size(),now_s()-vision_t0,uint32_t(ids.size()),(unsigned long long)held);
         }
@@ -4304,7 +4335,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             output("PP %u %u %.1f %.1f\n", pos - reused, n - reused, el * 1e3, (pos - reused) / std::max(el, 1e-9));
             fflush(stdout);
             if (image_request && !image_spans.empty() &&
-                pos >= image_spans.back().start + image_spans.back().count) image_release();
+                pos >= image_spans.back().start + image_spans.back().count) drop_image_rows();
             if ((image_request || !last) && lq.take_stop()) { stopped = true; break; }
         }
         if (use_spec) {
@@ -4314,12 +4345,13 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             else { ss_.valid = true; ss_.Lm = n - 1; ss_.Tc = 1; ss_.next = n; }          // last pair waits for its next token
         }
         if(image_prefill_failed){cached.clear();ss_.valid=false;eng.reset();image_fail(image_prefill_error);continue;}
-        if(image_request)image_release();
+        if(image_request)drop_image_rows();
         const double prompt_ms = (now_s() - t0) * 1e3;
         cached.assign(ids.begin(), ids.begin() + pos);
         std::string finish = "length";
         int made = 0, mtp_acc = 0, mtp_drafted = 0;
         double decode_ms = 0.0;
+        if(image_request&&!stopped&&!prefill_only&&max_new>0)vision_event("decode_begin");
         if (stopped) {
             finish = "stopped";
         } else if (prefill_only || max_new <= 0) {
@@ -4467,7 +4499,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             }
             decode_ms = (now_s() - td0) * 1e3;
         }
-        if(image_request){cached.clear();ss_.valid=false;eng.reset();}
+        if(image_request){cached.clear();ss_.valid=false;eng.reset();vision_event("done",finish.c_str());}
         output("DONE %d %u %.1f %.1f %s %d %d %u\n", made, n, prompt_ms, decode_ms, finish.c_str(), mtp_acc, mtp_drafted, reused);
         fflush(stdout);
     }
@@ -4506,7 +4538,7 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         slots.push_back(p.get());owned.push_back(std::move(p));
     }
     fprintf(stderr,"native_multi_admitted slots=%u device_before=%llu device_after=%llu cap=%llu model_loads=1 device_row_batch=0\n",count,(unsigned long long)initial,(unsigned long long)[owner.dev currentAllocatedSize],(unsigned long long)cap);
-    std::mutex m,vision_lease;std::condition_variable cv;
+    std::mutex m,vision_lease;std::condition_variable cv;ncslot::VisionRetained vision_retained;
     ncslot::RidTable leases(count);
     std::vector<std::unique_ptr<LineQueue>> inbox;
     for(unsigned i=0;i<count;++i) inbox.push_back(std::make_unique<LineQueue>());
@@ -4540,7 +4572,7 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
                         else print_locked(kind,rid,body);
                     } else if(kind=="T"||kind=="PP"||kind=="VSTAGE") print_locked(kind,rid,body);
                     else {fprintf(stderr,"unknown slot output\n");exit(5);}
-                },[&]{std::lock_guard<std::mutex> lock(m);++ready_count;cv.notify_all();},&vision_lease,cap,[&]{std::lock_guard<std::mutex> lock(m);return leases.current(i);});
+                },[&]{std::lock_guard<std::mutex> lock(m);++ready_count;cv.notify_all();},&vision_lease,cap,[&]{std::lock_guard<std::mutex> lock(m);return leases.current(i);},i,&vision_retained);
         }
     });
     bool ready_safe=false;
