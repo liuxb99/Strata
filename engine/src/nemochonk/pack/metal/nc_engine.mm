@@ -4631,6 +4631,28 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
         for(auto* prev:slots) if (!p->audit_execution_slot(*prev,err) || !prev->audit_execution_slot(*p,err)) {fprintf(stderr,"%s\n",err.c_str());return 1;}
         slots.push_back(p.get()); owned.push_back(std::move(p));
     }
+    // Probe-only host contract; check actual Metal buffer lengths, not just the
+    // flag. No production dispatch consumes these logical arena offsets.
+    const auto checked_kv=[](const Engine& e)->std::optional<ncslot::KvLayout> {
+        const auto bytes=uint32_t(e.dsa_kv_row_bytes());
+        const ncslot::KvLayout kv{e.dsa_kv_q4?ncslot::KvFormat::Q4_0:ncslot::KvFormat::FP16,bytes,bytes,256u};
+        if(!kv.valid()||!e.maxctx||e.kc.empty()||e.kc.size()!=e.vc.size()||e.kc.size()!=e.ikc.size()) return std::nullopt;
+        for(const auto& [lid,k]:e.kc) {
+            const auto v=e.vc.find(lid),i=e.ikc.find(lid);
+            if(v==e.vc.end()||i==e.ikc.end()||!k||!v->second||!i->second||
+               [k length]!=uint64_t(e.maxctx)*kv.k_row_bytes||
+               [v->second length]!=uint64_t(e.maxctx)*kv.v_row_bytes||
+               [i->second length]!=uint64_t(e.maxctx)*kv.indexer_row_bytes) return std::nullopt;
+        }
+        return kv;
+    };
+    const auto kv=checked_kv(owner);
+    if(!kv) {fprintf(stderr,"slot probe: owner KV geometry mismatch\n");return 1;}
+    const ncslot::Geometry geometry{count,owner.maxctx,uint32_t(owner.gdp_idx.size()),*kv};
+    for(const auto* slot:slots) {
+        const auto slot_kv=checked_kv(*slot);
+        if(!slot_kv||*slot_kv!=*kv||slot->maxctx!=geometry.maxctx||slot->gdp_idx.size()!=geometry.gdp_layers) {fprintf(stderr,"slot probe: child KV geometry mismatch\n");return 1;}
+    }
     // Actual allocated buffer isolation: distinct CPU sentinel writes must not bleed across slots.
     for(unsigned i=0;i<count;++i) ((uint32_t*)[slots[i]->IDS contents])[0]=i+100u;
     for(unsigned i=0;i<count;++i) if(((const uint32_t*)[slots[i]->IDS contents])[0]!=i+100u) {fprintf(stderr,"slot probe: writable buffer alias\n");return 1;}
@@ -4672,7 +4694,6 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
     // old sequence kernels; those still consume one context per queue.
     uint64_t overlapping_pairs=0, readable_pairs=0;
     double decode_start=now_s();
-    const ncslot::Geometry geometry{count,owner.maxctx,uint32_t(owner.gdp_idx.size())};
     const uint64_t weight_owner_id=uint64_t(reinterpret_cast<uintptr_t>(&owner));
     std::vector<double> last_seen(count,decode_start), gap_max(count,0.0);
     for(int g=1;g<steps;++g) {
@@ -4680,7 +4701,9 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
         std::vector<ncslot::RowRequest> requests;
         for(unsigned s=0;s<count;++s) {
             if(slots[s]->request_state.cached.size()!=pos[s]) {fprintf(stderr,"slot probe: cached position mismatch\n");return 1;}
-            views.push_back({s,weight_owner_id,tickets[s],pos[s],slots[s]->maxctx,ncslot::Phase::PlainDecode,slots[s]->lifecycle.active(tickets[s]),true});
+            const auto slot_kv=checked_kv(*slots[s]);
+            if(!slot_kv||*slot_kv!=*kv||slots[s]->maxctx!=geometry.maxctx||slots[s]->gdp_idx.size()!=geometry.gdp_layers) {fprintf(stderr,"slot probe: child KV geometry mismatch\n");return 1;}
+            views.push_back({s,weight_owner_id,tickets[s],pos[s],slots[s]->maxctx,ncslot::Phase::PlainDecode,slots[s]->lifecycle.active(tickets[s]),true,*slot_kv});
         }
         // Rotate the first submitter each round; fixed order biases the last
         // slot's latency. This is probe ordering, not a production scheduler.
@@ -4715,7 +4738,7 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
             const int tok=((const int*)[slots[s]->OUTTOK contents])[g&7];
             receipts.push_back({s,row.position,uint32_t(tok),row.lease_generation,tok>=0&&tok<262144});
         }
-        const auto disposition=ncslot::classify_completion(*rows,fence,receipts);
+        const auto disposition=ncslot::classify_completion(geometry,*rows,fence,receipts);
         if(disposition!=ncslot::BatchDisposition::CommitRows) {
             for(unsigned i=0;i<count;++i) {
                 slots[i]->request_state.invalidate();
@@ -4750,8 +4773,8 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
         for(int x:outputs[s]) printf(" %d",x);
         printf("\n");
     }
-    printf("SLOT_PROBE slots=%u plain_greedy=1 gpu_overlapping_pairs=%llu timestamp_pairs=%llu host_row_contract=1 device_row_batch=0 no_parallel_claim=1\n",
-           count,(unsigned long long)overlapping_pairs,(unsigned long long)readable_pairs);
+    printf("SLOT_PROBE slots=%u plain_greedy=1 gpu_overlapping_pairs=%llu timestamp_pairs=%llu host_row_contract=2 kv=%s k_row_bytes=%u v_row_bytes=%u indexer_row_bytes=%u device_row_batch=0 no_parallel_claim=1\n",
+           count,(unsigned long long)overlapping_pairs,(unsigned long long)readable_pairs,owner.dsa_kv_format(),kv->k_row_bytes,kv->v_row_bytes,kv->indexer_row_bytes);
     return 0;
 }
 

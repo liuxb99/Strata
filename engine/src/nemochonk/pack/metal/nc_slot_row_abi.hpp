@@ -13,8 +13,23 @@
 namespace ncslot {
 enum class Phase : uint8_t { Prefill, PlainDecode, Draft, Verify, Error };
 constexpr uint32_t VOCAB = 262144;
+enum class KvFormat : uint32_t { Unknown=0, FP16=1, Q4_0=2 };
+// Explicit, fail-closed contract. Indexer remains FP16, neither K nor V
+// may adopt another stride without its own versioned ABI.
+struct KvLayout {
+    KvFormat format;
+    uint32_t k_row_bytes, v_row_bytes, indexer_row_bytes;
+    friend bool operator==(const KvLayout&,const KvLayout&) = default;
+    constexpr bool valid() const {
+        return indexer_row_bytes==256u &&
+            ((format==KvFormat::FP16 && k_row_bytes==512u && v_row_bytes==512u) ||
+             (format==KvFormat::Q4_0 && k_row_bytes==144u && v_row_bytes==144u));
+    }
+};
+static_assert(sizeof(KvLayout)==16);
 struct Geometry {
     uint32_t slots, maxctx, gdp_layers;
+    KvLayout kv;
 };
 struct SlotView {
     uint32_t slot;
@@ -22,6 +37,7 @@ struct SlotView {
     uint32_t next_position, context_limit;
     Phase phase;
     bool ready, fence_complete;
+    KvLayout kv;
 };
 struct RowRequest {
     uint32_t slot, token, position;
@@ -30,14 +46,16 @@ struct RowRequest {
 // Per-layer K, V, indexer arenas are separate; base offsets are bytes inside
 // their respective arrays. GDP conv/recurrent arrays include all GDP layers.
 // The row position is independent; T in the old kernels is NOT this row count.
-struct alignas(16) DecodeRowV1 {
+struct alignas(16) DecodeRowV2 {
     uint32_t slot, token, position, context_limit;
     uint64_t k_base, v_base, indexer_base, conv_base, recurrent_base;
     uint64_t lease_generation;
+    KvLayout kv;
 };
-static_assert(sizeof(DecodeRowV1)==64 && alignof(DecodeRowV1)==16);
-static_assert(offsetof(DecodeRowV1,k_base)==16 && offsetof(DecodeRowV1,lease_generation)==56);
+static_assert(sizeof(DecodeRowV2)==80 && alignof(DecodeRowV2)==16);
+static_assert(offsetof(DecodeRowV2,k_base)==16 && offsetof(DecodeRowV2,lease_generation)==56 && offsetof(DecodeRowV2,kv)==64);
 struct ArenaLayout {
+    KvLayout kv;
     uint64_t k_slot_stride, v_slot_stride, indexer_slot_stride, conv_slot_stride, recurrent_slot_stride;
     uint64_t bytes_k_per_layer, bytes_v_per_layer, bytes_indexer_per_layer, bytes_conv, bytes_recurrent;
 };
@@ -46,10 +64,10 @@ inline bool mul(uint64_t a,uint64_t b,uint64_t& out) {
     out=a*b; return true;
 }
 inline std::optional<ArenaLayout> arena_layout(Geometry g) {
-    if(!g.slots || g.slots>4 || !g.maxctx || !g.gdp_layers || g.gdp_layers>128) return std::nullopt;
-    ArenaLayout a{};
-    if(!mul(g.maxctx,256ull*2,a.k_slot_stride) || !mul(g.maxctx,256ull*2,a.v_slot_stride)
-       || !mul(g.maxctx,128ull*2,a.indexer_slot_stride)
+    if(!g.slots || g.slots>4 || !g.maxctx || !g.gdp_layers || g.gdp_layers>128 || !g.kv.valid()) return std::nullopt;
+    ArenaLayout a{}; a.kv=g.kv;
+    if(!mul(g.maxctx,g.kv.k_row_bytes,a.k_slot_stride) || !mul(g.maxctx,g.kv.v_row_bytes,a.v_slot_stride)
+       || !mul(g.maxctx,g.kv.indexer_row_bytes,a.indexer_slot_stride)
        || !mul(g.gdp_layers,16896ull*3*4,a.conv_slot_stride)
        || !mul(g.gdp_layers,196608ull*4,a.recurrent_slot_stride)
        || !mul(g.slots,a.k_slot_stride,a.bytes_k_per_layer)
@@ -59,7 +77,7 @@ inline std::optional<ArenaLayout> arena_layout(Geometry g) {
        || !mul(g.slots,a.recurrent_slot_stride,a.bytes_recurrent)) return std::nullopt;
     return a;
 }
-inline std::optional<std::vector<DecodeRowV1>> make_decode_rows(
+inline std::optional<std::vector<DecodeRowV2>> make_decode_rows(
     Geometry g,std::span<const SlotView> views,std::span<const RowRequest> requests) {
     const auto a=arena_layout(g);
     if(!a||requests.empty()||requests.size()>g.slots||views.size()!=g.slots) return std::nullopt;
@@ -67,12 +85,12 @@ inline std::optional<std::vector<DecodeRowV1>> make_decode_rows(
     uint64_t weight_owner=0;
     for(const auto& s:views) {
         if(s.slot>=g.slots||indexed[s.slot]||!s.owner_id||!s.context_limit||s.context_limit>g.maxctx
-           ||s.next_position>s.context_limit) return std::nullopt;
+           ||s.next_position>s.context_limit || s.kv!=g.kv) return std::nullopt;
         if(weight_owner&&weight_owner!=s.owner_id) return std::nullopt;
         weight_owner=s.owner_id; indexed[s.slot]=&s;
     }
     unsigned selected=0;
-    std::vector<DecodeRowV1> rows;
+    std::vector<DecodeRowV2> rows;
     rows.reserve(requests.size());
     for(const auto& r:requests) {
         if(r.slot>=g.slots||r.token>=VOCAB||(selected&(1u<<r.slot))) return std::nullopt;
@@ -82,7 +100,7 @@ inline std::optional<std::vector<DecodeRowV1>> make_decode_rows(
           ||s.lease_generation!=r.lease_generation||s.next_position!=r.position||r.position>=s.context_limit) return std::nullopt;
         const uint64_t i=r.slot;
         rows.push_back({r.slot,r.token,r.position,s.context_limit,i*a->k_slot_stride,i*a->v_slot_stride,
-                        i*a->indexer_slot_stride,i*a->conv_slot_stride,i*a->recurrent_slot_stride,r.lease_generation});
+                        i*a->indexer_slot_stride,i*a->conv_slot_stride,i*a->recurrent_slot_stride,r.lease_generation,g.kv});
     }
     return rows;
 }
@@ -96,23 +114,30 @@ struct RowReceipt {
 // A shared command buffer may partially write states before an error. No
 // commits on missing/duplicate/mismatched receipts. Error with verified fence
 // requires all participating rows to reset; unknown completion means no reuse.
-inline BatchDisposition classify_completion(std::span<const DecodeRowV1> rows,
+inline BatchDisposition classify_completion(Geometry g,std::span<const DecodeRowV2> rows,
     FenceStatus fence,std::span<const RowReceipt> receipts) {
     if(fence==FenceStatus::Unknown) return BatchDisposition::PoisonRows;
-    if(fence==FenceStatus::ErrorFenced||rows.empty()||receipts.size()!=rows.size())
+    const auto a=arena_layout(g);
+    if(!a||fence==FenceStatus::ErrorFenced||rows.empty()||rows.size()>g.slots||receipts.size()!=rows.size())
         return BatchDisposition::InvalidateRows;
     unsigned expected=0;
     for(const auto& x:rows) {
-        if(x.slot>=4||!x.lease_generation||x.token>=VOCAB||x.position>=x.context_limit||(expected&(1u<<x.slot)))
+        if(x.slot>=g.slots||!x.lease_generation||x.token>=VOCAB||!x.context_limit||x.context_limit>g.maxctx||
+           x.position>=x.context_limit||x.kv!=a->kv||(expected&(1u<<x.slot))||
+           x.k_base!=uint64_t(x.slot)*a->k_slot_stride||
+           x.v_base!=uint64_t(x.slot)*a->v_slot_stride||
+           x.indexer_base!=uint64_t(x.slot)*a->indexer_slot_stride||
+           x.conv_base!=uint64_t(x.slot)*a->conv_slot_stride||
+           x.recurrent_base!=uint64_t(x.slot)*a->recurrent_slot_stride)
             return BatchDisposition::InvalidateRows;
         expected|=1u<<x.slot;
     }
     unsigned seen=0;
     for(const auto& r:receipts) {
-        if(r.slot>=4||!r.output_valid||r.sampled_token>=VOCAB||(seen&(1u<<r.slot)))
+        if(r.slot>=g.slots||!r.output_valid||r.sampled_token>=VOCAB||(seen&(1u<<r.slot)))
             return BatchDisposition::InvalidateRows;
         seen|=1u<<r.slot;
-        auto it=std::find_if(rows.begin(),rows.end(),[&](const DecodeRowV1& x){return x.slot==r.slot;});
+        auto it=std::find_if(rows.begin(),rows.end(),[&](const DecodeRowV2& x){return x.slot==r.slot;});
         if(it==rows.end()||it->position!=r.position||it->lease_generation!=r.lease_generation)
             return BatchDisposition::InvalidateRows;
     }
