@@ -3426,10 +3426,10 @@ struct Engine {
         E = new_encoder();
     }
 
-    uint64_t rid_trace=0; unsigned rid_trace_count=0;
+    uint64_t rid_trace=0; unsigned rid_trace_count=0,rid_trace_limit=256;
     const char* rid_phase="prefill";
     void trace_rid_fence(id<MTLCommandBuffer> cb,uint32_t pos=UINT32_MAX) {
-        if(!rid_trace||rid_trace_count>=256)return;
+        if(!rid_trace||rid_trace_count>=rid_trace_limit)return;
         ++rid_trace_count;
         fprintf(stderr,"RID_GPU rid=%llu phase=%s seq=%u pos=%u gpu_start=%.9f gpu_end=%.9f observed=%.9f status=%lu\n",
             (unsigned long long)rid_trace,rid_phase,rid_trace_count,pos,[cb GPUStartTime],[cb GPUEndTime],now_s(),(unsigned long)[cb status]);
@@ -4121,7 +4121,11 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         if (line == "QUIT" || line == "EXIT") break;
         if (line == "STOP" || line.empty()) continue;
         if (line.rfind("GEN", 0) != 0) { output("ERR unknown command\n"); fflush(stdout); continue; }
-        eng.rid_trace=(get_rid&&getenv("NC_RID_GPU_TRACE"))?get_rid():0;eng.rid_trace_count=0;eng.rid_phase="prefill";
+        eng.rid_trace=(get_rid&&getenv("NC_RID_GPU_TRACE"))?get_rid():0;eng.rid_trace_count=0;eng.rid_phase="prefill";eng.rid_trace_limit=256;
+        if(eng.rid_trace)if(const char* trace_limit=getenv("NC_RID_GPU_TRACE_LIMIT")){
+            char* end=nullptr;const unsigned long limit=strtoul(trace_limit,&end,10);
+            if(end!=trace_limit&&!*end&&limit>=256&&limit<=16384)eng.rid_trace_limit=unsigned(limit);
+        }
         std::istringstream ss(line);
         std::string tok;
         ss >> tok;  // GEN / GENI
@@ -4350,7 +4354,12 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         // Research-only, first image-conditioned logits, after the existing
         // synchronous prefill fence. Directory is operator-provided at launch,
         // never a request parameter; no files/logits are written by default.
-        if(image_request&&!stopped&&!prefill_only&&max_new>0&&pos==n&&vision_rid){
+        uint64_t logits_limit=0;
+        if(const char* maxrid=getenv("NC_VISION_LOGITS_MAX_RID")){
+            char* end=nullptr;const unsigned long limit=strtoul(maxrid,&end,10);
+            if(end!=maxrid&&!*end&&limit>0&&limit<=32)logits_limit=limit;
+        }
+        if(image_request&&!stopped&&!prefill_only&&max_new>0&&pos==n&&vision_rid&&vision_rid<=logits_limit){
             if(const char* trace_dir=getenv("NC_VISION_LOGITS_DIR")){
                 int dirfd=open(trace_dir,O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
                 const std::string name="vision-logits-pid"+std::to_string(getpid())+"-rid"+std::to_string(vision_rid)+".f32";
