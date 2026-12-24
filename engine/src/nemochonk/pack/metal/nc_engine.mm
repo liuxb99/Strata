@@ -8,6 +8,7 @@
 // =============================================================================
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
+#include <CommonCrypto/CommonDigest.h>
 #import <MetalPerformanceShaders/MetalPerformanceShaders.h>
 
 #include <fcntl.h>
@@ -2641,26 +2642,30 @@ struct Engine {
                 [E dispatchThreadgroups:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1024, 1, 1)];
             }
         } else if (want_argmax) {
-            PSO_SET("nc_argmax1");
-            [E setBuffer:LOGITS offset:0 atIndex:0];
-            [E setBuffer:PV offset:0 atIndex:1];
-            [E setBuffer:PI offset:0 atIndex:2];
-            set_u32(262144, 3);
-            [E dispatchThreadgroups:MTLSizeMake(256, 1, 1) threadsPerThreadgroup:MTLSizeMake(1024, 1, 1)];
-            PSO_SET("nc_argmax2");
-            [E setBuffer:PV offset:0 atIndex:0];
-            [E setBuffer:PI offset:0 atIndex:1];
-            [E setBuffer:OUTTOK offset:size_t(tok_slot) * 4 atIndex:2];
-            set_u32(256, 3);
-            [E dispatchThreadgroups:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1024, 1, 1)];
-            if (chain_ids) {  // feed the next token's embedding without a host round trip
-                PSO_SET("nc_tok_to_ids");
-                [E setBuffer:OUTTOK offset:size_t(tok_slot) * 4 atIndex:0];
-                [E setBuffer:IDS offset:0 atIndex:1];
-                [E dispatchThreads:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1, 1, 1)];
-            }
+            encode_plain_argmax();
         }
     }
+    void encode_plain_argmax() {
+        PSO_SET("nc_argmax1");
+        [E setBuffer:LOGITS offset:0 atIndex:0];
+        [E setBuffer:PV offset:0 atIndex:1];
+        [E setBuffer:PI offset:0 atIndex:2];
+        set_u32(262144, 3);
+        [E dispatchThreadgroups:MTLSizeMake(256, 1, 1) threadsPerThreadgroup:MTLSizeMake(1024, 1, 1)];
+        PSO_SET("nc_argmax2");
+        [E setBuffer:PV offset:0 atIndex:0];
+        [E setBuffer:PI offset:0 atIndex:1];
+        [E setBuffer:OUTTOK offset:size_t(tok_slot) * 4 atIndex:2];
+        set_u32(256, 3);
+        [E dispatchThreadgroups:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1024, 1, 1)];
+        if (chain_ids) {  // feed the next token's embedding without a host round trip
+            PSO_SET("nc_tok_to_ids");
+            [E setBuffer:OUTTOK offset:size_t(tok_slot) * 4 atIndex:0];
+            [E setBuffer:IDS offset:0 atIndex:1];
+            [E dispatchThreads:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1, 1, 1)];
+        }
+    }
+
 
     // ================= DMTP-5 / Fast Partial-MTP drafter (speculative decoding) =================
     static constexpr uint32_t PROXY_BASE = 16384u;
@@ -3472,6 +3477,26 @@ struct Engine {
             id<MTLCommandBuffer> cb = cur_cb;
             [cb commit];
             return cb;
+        }
+    }
+    // Isolated probe only: normal T1 stateful body with no head/argmax.
+    id<MTLCommandBuffer> submit_cohort_prefix(uint32_t pos0) {
+        @autoreleasepool {
+            chain_ids=false; cur_cb=[q commandBuffer]; if(!cur_cb)return nil;
+            E=new_encoder(); if(!E)return nil;
+            encode_forward_fast(1,pos0,0,0,false);
+            [E endEncoding]; E=nil; id<MTLCommandBuffer> cb=cur_cb;
+            [cb commit]; return cb;
+        }
+    }
+    id<MTLCommandBuffer> submit_cohort_argmax(int slot) {
+        @autoreleasepool {
+            tok_slot=slot; chain_ids=true; cur_cb=[q commandBuffer];
+            if(!cur_cb){chain_ids=false;return nil;}
+            E=new_encoder(); if(!E){chain_ids=false;return nil;}
+            encode_plain_argmax();
+            [E endEncoding]; E=nil; chain_ids=false; id<MTLCommandBuffer> cb=cur_cb;
+            [cb commit]; return cb;
         }
     }
 
@@ -4667,8 +4692,43 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
     return 0;
 }
 
+// Diagnostic only: hash exactly the active KV bytes and entire initialized GDP state.
+static bool cohort_hash_buf(CC_SHA256_CTX& sha,id<MTLBuffer> b,size_t n) {
+    if(!b||n>[b length]||n>UINT32_MAX||![b contents]) return false;
+    CC_SHA256_Update(&sha,[b contents],CC_LONG(n)); return true;
+}
+static std::string cohort_hex(CC_SHA256_CTX& sha) {
+    unsigned char d[CC_SHA256_DIGEST_LENGTH]; CC_SHA256_Final(d,&sha);
+    const char* h="0123456789abcdef"; std::string out; out.reserve(64);
+    for(auto x:d){out.push_back(h[x>>4]);out.push_back(h[x&15]);}return out;
+}
+static bool cohort_receipt(Engine& e,int step,unsigned slot,uint32_t pos,uint64_t lease,int tok) {
+    CC_SHA256_CTX lg,kv,gdp,route;CC_SHA256_Init(&lg);CC_SHA256_Init(&kv);CC_SHA256_Init(&gdp);CC_SHA256_Init(&route);
+    if(!cohort_hash_buf(lg,e.LOGITS,262144ull*4)||
+       !cohort_hash_buf(gdp,e.CONVALL,[e.CONVALL length])||!cohort_hash_buf(gdp,e.RECALL,[e.RECALL length])||
+       !cohort_hash_buf(route,e.IDX,10*4)||!cohort_hash_buf(route,e.WGT,10*4))return false;
+    const auto n=size_t(pos)+1;
+    for(const auto& [lid,b]:e.kc) {
+        CC_SHA256_Update(&kv,&lid,sizeof(lid));
+        if(!cohort_hash_buf(kv,b,n*e.dsa_kv_row_bytes())||
+           !cohort_hash_buf(kv,e.vc.at(lid),n*e.dsa_kv_row_bytes())||
+           !cohort_hash_buf(kv,e.ikc.at(lid),n*128*2))return false;
+    }
+    const auto* v=(const float*)[e.LOGITS contents];
+    for(size_t i=0;i<262144;++i)if(!std::isfinite(v[i]))return false;
+    printf("COHORT_RECEIPT step=%d slot=%u pos=%u lease=%llu token=%d logits_sha256=%s active_kv_sha256=%s gdp_sha256=%s last_route_scratch_sha256=%s\n",
+        step,slot,pos,(unsigned long long)lease,tok,cohort_hex(lg).c_str(),cohort_hex(kv).c_str(),cohort_hex(gdp).c_str(),cohort_hex(route).c_str());
+    return true;
+}
+static ncslot::FenceStatus cohort_wait(id<MTLCommandBuffer> cb,bool submit) {
+    if(!cb)return ncslot::FenceStatus::Unknown;
+    if(submit)[cb commit]; [cb waitUntilCompleted];
+    if([cb status]==MTLCommandBufferStatusCompleted && ![cb error])return ncslot::FenceStatus::Completed;
+    if([cb status]==MTLCommandBufferStatusError)return ncslot::FenceStatus::ErrorFenced;
+    return ncslot::FenceStatus::Unknown;
+}
 static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t requested_ctx,
-                          const std::string& prompts, int steps) {
+                          const std::string& prompts, int steps,bool cohort_head=false,bool state_receipts=false) {
     if ((count != 1 && count != 2 && count != 4) || !cap || steps < 2 || steps > 64 ||
         owner.maxctx != requested_ctx || owner.prof || owner.trace_f) {
         fprintf(stderr,"slot probe: invalid scope, context stepped down or profiling enabled\n"); return 1;
@@ -4696,6 +4756,18 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
     if (!owner.execution_slot_bytes(slot_bytes,owner_lazy,err)) {fprintf(stderr,"%s\n",err.c_str()); return 1;}
     const uint64_t initial = [owner.dev currentAllocatedSize];
     const uint64_t recommended = [owner.dev recommendedMaxWorkingSetSize];
+    constexpr uint64_t cohort_in=4ull*3072*4, cohort_out=4ull*262144*4;
+    uint64_t extra=0;
+    if(cohort_head) {
+        const auto& w=owner.t_lm_head;
+        if(count!=4||!owner.is_gguf||!w.ok||w.code!=MC_Q8_0||w.rows!=262144||w.cols!=3072||
+           w.off>[owner.sec1 length]||855638016ull>[owner.sec1 length]-w.off||
+           owner.spec_rows||owner.mtp_ok||owner.skip_h||owner.skm||owner.fuse_max_t<1||
+           !ncslot::page_bytes(cohort_in,16384,extra)||
+           !ncslot::add(extra,cohort_out,extra)||!ncslot::add(owner_lazy,extra,owner_lazy)) {
+            fprintf(stderr,"slot cohort refused: exact Q8 head, 4 slots, non-spec plain mode required\n");return 1;
+        }
+    }
     const ncslot::Admission plan{initial,slot_bytes,owner_lazy,cap,recommended,8*ncslot::GIB,count};
     const auto upper = ncslot::admitted_total(plan);
     if (!upper) { fprintf(stderr,"slot probe: allocation plan denied (device=%llu slot=%llu cap=%llu recommended=%llu)\n",
@@ -4719,6 +4791,17 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
         if (p->weight_owner!=&owner || p->map || p->mtp_map) { fprintf(stderr,"slot probe: second owner allocated\n"); return 1; }
         for(auto* prev:slots) if (!p->audit_execution_slot(*prev,err) || !prev->audit_execution_slot(*p,err)) {fprintf(stderr,"%s\n",err.c_str());return 1;}
         slots.push_back(p.get()); owned.push_back(std::move(p));
+    }
+    id<MTLBuffer> cohort_x=nil,cohort_y=nil; id<MTLComputePipelineState> cohort_pso=nil;
+    if(cohort_head) {
+        cohort_x=[owner.dev newBufferWithLength:cohort_in options:MTLResourceStorageModePrivate];
+        cohort_y=[owner.dev newBufferWithLength:cohort_out options:MTLResourceStorageModePrivate];
+        cohort_pso=owner.P("nc_gemv_q8_0_4");
+        if(!cohort_x||!cohort_y||!cohort_pso||[cohort_pso threadExecutionWidth]!=32||
+           [cohort_pso maxTotalThreadsPerThreadgroup]<128||
+           [owner.dev currentAllocatedSize]>*upper)return 1;
+        fprintf(stderr,"COHORT_ALLOC logical_scratch=%llu page_budget=%llu device_now=%llu model_loads=1\n",
+          (unsigned long long)(cohort_in+cohort_out),(unsigned long long)extra,(unsigned long long)[owner.dev currentAllocatedSize]);
     }
     // Actual allocated buffer isolation: distinct CPU sentinel writes must not bleed across slots.
     for(unsigned i=0;i<count;++i) ((uint32_t*)[slots[i]->IDS contents])[0]=i+100u;
@@ -4781,10 +4864,56 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
         if(!rows) {fprintf(stderr,"slot probe: host row contract rejected\n");return 1;}
         std::vector<id<MTLCommandBuffer>> cbs(count);
         std::vector<double> host_submit(count), host_observed(count);
+        if(cohort_head) {
+            // The probe holds exclusive leases and is single-threaded. No external CANCEL
+            // endpoint. Existing lifecycle and receipt gates reject stale or partial rows.
+            auto status=ncslot::FenceStatus::Completed;
+            auto fail=[&](ncslot::FenceStatus f) {
+                for(unsigned s=0;s<count;++s){slots[s]->request_state.invalidate();slots[s]->lifecycle.finish(tickets[s],f!=ncslot::FenceStatus::Unknown);}
+                fprintf(stderr,"COHORT_FAIL no_row_committed fence=%u restart_required=1\n",unsigned(f));
+                return 1;
+            };
+            auto merge=[&](ncslot::FenceStatus f){if(f==ncslot::FenceStatus::Unknown||status==ncslot::FenceStatus::Completed)status=f;};
+            auto live=[&](){for(const auto& row:*rows){auto& s=*slots[row.slot];
+                if(!s.lifecycle.active(row.lease_generation)||s.request_state.cached.size()!=row.position||
+                   s.sec1!=owner.sec1||(row.slot && s.weight_owner!=&owner)||
+                   s.t_lm_head.off!=owner.t_lm_head.off||s.t_lm_head.rows!=262144||s.t_lm_head.cols!=3072||
+                   s.t_lm_head.code!=MC_Q8_0||s.t_lm_head.fwht!=owner.t_lm_head.fwht)return false;}return true;};
+            if(!live())return fail(ncslot::FenceStatus::ErrorFenced);
+            const double round_start=now_s();
+            for(const auto& row:*rows){unsigned s=row.slot;cbs[s]=slots[s]->submit_cohort_prefix(row.position);host_submit[s]=now_s();}
+            for(const auto& row:*rows)merge(cohort_wait(cbs[row.slot],false));
+            if(status!=ncslot::FenceStatus::Completed)return fail(status);
+            if(!live())return fail(ncslot::FenceStatus::ErrorFenced);
+            const double prefix_end=now_s();
+            auto gather=[owner.q commandBuffer];auto ge=[gather blitCommandEncoder];
+            if(!gather||!ge)return fail(ncslot::FenceStatus::ErrorFenced);
+            for(size_t i=0;i<rows->size();++i){auto& s=*slots[(*rows)[i].slot];auto b=s.t_lm_head.fwht?s.XH:s.X;
+                [ge copyFromBuffer:b sourceOffset:0 toBuffer:cohort_x destinationOffset:i*3072*4 size:3072*4];}
+            [ge endEncoding];status=cohort_wait(gather,true);if(status!=ncslot::FenceStatus::Completed)return fail(status);
+            auto hc=[owner.q commandBuffer];auto he=[hc computeCommandEncoder];if(!hc||!he)return fail(ncslot::FenceStatus::ErrorFenced);
+            GemvP gp{262144,3072,3072,262144,4,0,MC_Q8_0,0};
+            [he setComputePipelineState:cohort_pso];[he setBuffer:owner.sec1 offset:owner.t_lm_head.off atIndex:0];
+            [he setBuffer:cohort_x offset:0 atIndex:1];[he setBuffer:cohort_y offset:0 atIndex:2];[he setBytes:&gp length:sizeof(gp) atIndex:3];
+            [he dispatchThreadgroups:MTLSizeMake((262144+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
+            [he endEncoding];status=cohort_wait(hc,true);if(status!=ncslot::FenceStatus::Completed)return fail(status);
+            if(!live())return fail(ncslot::FenceStatus::ErrorFenced);
+            auto scatter=[owner.q commandBuffer];auto se=[scatter blitCommandEncoder];if(!scatter||!se)return fail(ncslot::FenceStatus::ErrorFenced);
+            for(size_t i=0;i<rows->size();++i)[se copyFromBuffer:cohort_y sourceOffset:i*262144*4 toBuffer:slots[(*rows)[i].slot]->LOGITS destinationOffset:0 size:262144*4];
+            [se endEncoding];status=cohort_wait(scatter,true);if(status!=ncslot::FenceStatus::Completed)return fail(status);
+            if(!live())return fail(ncslot::FenceStatus::ErrorFenced);
+            const double head_end=now_s();
+            printf("COHORT_HEAD step=%d prefix_wall_ms=%.6f gather_gpu_ms=%.6f head_only_gpu_ms=%.6f scatter_gpu_ms=%.6f boundary_wall_ms=%.6f rows=4\n",g,
+              (prefix_end-round_start)*1e3,([gather GPUEndTime]-[gather GPUStartTime])*1e3,([hc GPUEndTime]-[hc GPUStartTime])*1e3,
+              ([scatter GPUEndTime]-[scatter GPUStartTime])*1e3,(head_end-prefix_end)*1e3);
+            // Final argmax writes same OUTTOK/IDS per-slot as old path; no host token commit yet.
+            for(const auto& row:*rows)cbs[row.slot]=slots[row.slot]->submit_cohort_argmax(g&7);
+        } else {
         for(const auto& row:*rows) {
             const unsigned s=row.slot;
             cbs[s]=slots[s]->submit_decode(row.position,g&7);
             host_submit[s]=now_s();
+        }
         }
         // Always wait all submissions, even if the first queue errors. Never
         // release/reuse another context while its own fence is still unknown.
@@ -4803,6 +4932,12 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
             const unsigned s=row.slot;
             const int tok=((const int*)[slots[s]->OUTTOK contents])[g&7];
             receipts.push_back({s,row.position,uint32_t(tok),row.lease_generation,tok>=0&&tok<262144});
+        }
+        if(state_receipts&&fence==ncslot::FenceStatus::Completed) {
+            // Verify every diagnostic receipt before changing any cached state or output vector.
+            for(const auto& r:receipts)if(!cohort_receipt(*slots[r.slot],g,r.slot,r.position,r.lease_generation,int(r.sampled_token))) {
+                fence=ncslot::FenceStatus::ErrorFenced;break;
+            }
         }
         const auto disposition=ncslot::classify_completion(*rows,fence,receipts);
         if(disposition!=ncslot::BatchDisposition::CommitRows) {
@@ -4841,6 +4976,7 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
     }
     printf("SLOT_PROBE slots=%u plain_greedy=1 gpu_overlapping_pairs=%llu timestamp_pairs=%llu host_row_contract=1 device_row_batch=0 no_parallel_claim=1\n",
            count,(unsigned long long)overlapping_pairs,(unsigned long long)readable_pairs);
+    if(cohort_head)printf("COHORT_MODE head_only=1 stateful_batch=0 model_loads=1 receipts=%d\n",int(state_receipts));
     return 0;
 }
 
@@ -4850,6 +4986,7 @@ int main(int argc, char** argv) {
     uint64_t vision_budget=0;
     int gen = 16;
     unsigned slot_probe = 0, serve_slots = 0;
+    bool slot_cohort_head=false, slot_cohort_receipts=false;
     uint64_t slot_cap = 0;
     uint32_t ctx = 32768;
     bool all_logits = false;
@@ -4860,6 +4997,8 @@ int main(int argc, char** argv) {
         if (a == "--version") { printf("strata-nemochonk %s (metal)\n", NEMOCHONK_VERSION); return 0; }
         else if (a == "--help" || a == "-h") { printf("strata-nemochonk %s (metal)\nusage: strata-nemochonk --model PACK [--metallib LIB] (--serve | --prompts FILE) [--gen N] [--ctx N] [--kv fp16|q4_0]\n  --serve  the line protocol of serve/server.py on stdin / stdout\n", NEMOCHONK_VERSION); return 0; }
         else if (a == "--slot-probe") { if (i+1>=argc) return 1; const auto n=nx(); if(n!="1"&&n!="2"&&n!="4") return 1; slot_probe=unsigned(atoi(n.c_str())); }
+        else if (a == "--slot-cohort-q8-head") slot_cohort_head=true;
+        else if (a == "--slot-cohort-receipts") slot_cohort_receipts=true;
         else if (a == "--serve-slots") { if(i+1>=argc) return 1;const auto n=nx();if(n!="2"&&n!="4")return 1;serve_slots=unsigned(atoi(n.c_str())); }
         else if (a == "--slot-cap-gib") { if(i+1>=argc) return 1; const auto n=nx(); char* end=nullptr; const auto g=strtoull(n.c_str(),&end,10); if(!g||g>1024||!end||*end) return 1; slot_cap=g*ncslot::GIB; }
         else if (a == "--kv") { if(i+1>=argc){fprintf(stderr,"--kv requires fp16 or q4_0\n");return 1;} const auto fmt=nx(); if(fmt=="fp16")dsa_kv_q4=false; else if(fmt=="q4_0"||fmt=="q4")dsa_kv_q4=true;else{fprintf(stderr,"unsupported Metal KV format: %s (expected fp16 or q4_0)\n",fmt.c_str());return 1;} }
@@ -4925,6 +5064,11 @@ int main(int argc, char** argv) {
     if (slot_probe != 0 && (serve || !slot_cap || prompts.empty() || gen<2 || gen>64 || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000)) {
         fprintf(stderr,"slot probe requires --prompts, explicit --slot-cap-gib, 2..64 generated tokens, and no serve/debug/benchmark mode\n"); return 1;
     }
+    if ((slot_cohort_head||slot_cohort_receipts) &&
+        (slot_probe!=4||serve||serve_slots||!spec_pack.empty()||!no_spec||
+         getenv("NC_PROF")||getenv("NC_SKIP")||getenv("NC_SKIPM")||fuse_max<1)) {
+        fprintf(stderr,"slot cohort options require isolated --slot-probe 4 --no-spec and no debug/serve\n");return 1;
+    }
     if (serve_slots && (!serve || slot_probe || !slot_cap || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000 || getenv("NC_PROF") || getenv("NC_SKIP") || getenv("NC_SKIPM"))) { fprintf(stderr,"explicit multislot requires clean --serve, explicit cap and no debug modes\n");return 1; }
     Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;
     std::string err;
@@ -4953,7 +5097,7 @@ int main(int argc, char** argv) {
     if (!bench_name.empty()) { bench_matrix(eng, bench_name, bench_m, 20); return 0; }
     if (!golden_in.empty()) { run_golden(eng, golden_in, golden_out); return 0; }
     if (!spec_pack.empty() && !eng.load_mtp(spec_pack, err)) { fprintf(stderr, "drafter load failed: %s\n", err.c_str()); return 1; }
-    if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen);
+    if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen, slot_cohort_head, slot_cohort_receipts);
     if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u),vision.ready()?&vision:nullptr,vision_budget,vision_backend);
     if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u), vision.ready()?&vision:nullptr, vision_budget,vision_backend);
     std::ifstream pf_file;
