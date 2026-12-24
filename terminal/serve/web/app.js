@@ -709,7 +709,8 @@ function reclaimAdmissionText(a) {
   const words = {
     READY_NOW: "Ready now", READY_KERNEL_DROPS_CACHE: "Ready (macOS drops clean cache by itself)",
     READY_AFTER_RECLAIM: "Ready after Reclaim", READY_WITH_COMPRESSION: "Ready with normal compression",
-    NOT_ENOUGH: "Not enough memory", BLOCKED_PRESSURE: "Blocked: memory pressure is not normal",
+    NOT_ENOUGH: "Not enough memory", NOT_ENOUGH_FOR_STRICT_GATE: "Not enough strict free for H3's own check",
+    BLOCKED_PRESSURE: "Blocked: memory pressure is not normal",
     NOT_MEASURED: "Not measured",
   };
   const head = words[a.verdict] || "Not measured";

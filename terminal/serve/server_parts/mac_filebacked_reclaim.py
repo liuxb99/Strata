@@ -198,6 +198,8 @@ class MacFileBackedReclaim:
             if isinstance(user.get("admission"), dict):
                 cfg["admission"] = {k: v for k, v in user["admission"].items()
                                     if k in ("needBytes", "compressAllowanceBytes", "reclaimMarginBytes") and type(v) is int and v >= 0}
+                if isinstance(user["admission"].get("strictFreeGate"), bool):
+                    cfg["admission"]["strictFreeGate"] = user["admission"]["strictFreeGate"]
             # protected process names can be added to, never removed
             for n in user.get("protected_process_names", []) or []:
                 if str(n).lower() not in cfg["protected_process_names"]:
