@@ -35,6 +35,8 @@
 
 #include "strata/nemochonk/nemochonk_file.hpp"
 #include "nc_gguf_hc.hpp"
+#include "nc_slot_lifecycle.hpp"
+#include <memory>
 
 namespace iqtab {
 #define GGML_COMMON_IMPL_CPP
@@ -3445,6 +3447,173 @@ struct Engine {
             return now_s() - t0;
         }
     }
+    // B1: one loader retains the mmap/pack readers; execution children never load
+    // a model. Each child gets fresh writable buffers, queue and request state.
+    // This is an internal building block, NOT a server dispatcher or row batch.
+    const Engine* weight_owner = nullptr;
+    ncslot::RequestState request_state;
+    ncslot::Lifecycle lifecycle;
+
+    // The pointer lists must include ALL writable forward buffers. final_a is an
+    // alias of per-forward scratch and deliberately starts nil. FastLayer has
+    // embedded KV handles and must be rebound, not simply copied.
+#define NC_SLOT_MAIN(F) \
+    F(Sa) F(Sb) F(X) F(XH) F(XS) F(PROJ) F(CO) F(QN) F(KN) F(BETA) F(DECAY) F(OG) F(U) F(UH) F(UPD) \
+    F(QB) F(KB) F(VB) F(IKR) F(QIN) F(QI) F(WI) F(SEL) F(SCORES) F(ATT) F(ATTH) \
+    F(RL) F(IDX) F(WGT) F(ZIN) F(ZINH) F(HQ) F(AQ) F(AHQ) F(YQ) F(ZN) F(HD) F(HDH) F(SH) F(SHH) F(XSH) F(ZNH) \
+    F(IDS) F(LOGITS) F(PV) F(PI) F(OUTTOK) F(MCNT) F(MCUR) F(MOFF) F(MMETA) F(MTILES) F(MORD) \
+    F(AQH) F(AHQH) F(CONVALL) F(RECALL) F(QKV) F(MOEF) F(QIW) F(PACC) F(PML) F(SMGRP) F(SMMETA) F(UPD2)
+#define NC_SLOT_MTP(F) \
+    F(PAIR) F(PAIRH) F(U0) F(U1) F(HM) F(HROWS) F(HFINP) F(DLG) F(IDSM) F(MBUF) F(DTOKS) F(RHIST) F(CHIST) \
+    F(MTP_KC) F(MTP_VC) F(MTP_KS) F(MTP_VS)
+#define NC_SLOT_PROXY(F) \
+    F(PROXY_DVOCAB) F(PROXY_CODES) F(PROXY_SCALES) F(PROXY_XROT) F(PROXY_XH) F(PROXY_XSUM) F(PROXY_TM) \
+    F(PROXY_TZ) F(PROXY_CVAL) F(PROXY_CROW) F(PROXY_OUT) F(PROXY_CTX_ROWS) F(PROXY_CTX_TOKS)
+
+    bool execution_slot_bytes(uint64_t& slot, uint64_t& existing_lazy, std::string& err) const {
+        slot = existing_lazy = 0;
+        const uint64_t page = uint64_t(getpagesize());
+        auto charge = [&](uint64_t bytes, uint64_t& total) {
+            uint64_t rounded = 0;
+            return bytes && ncslot::page_bytes(bytes, page, rounded) && ncslot::add(total, rounded, total);
+        };
+        auto required = [&](id<MTLBuffer> b, const char* name) {
+            if (!b || !charge(uint64_t([b length]), slot)) {
+                err = std::string("missing or overflowed slot buffer: ") + name; return false;
+            }
+            return true;
+        };
+#define NC_CHARGE(B) if (!required(B, #B)) return false;
+        NC_SLOT_MAIN(NC_CHARGE)
+        if (mtp_ok) { NC_SLOT_MTP(NC_CHARGE) if (PROXY_DVOCAB) { NC_SLOT_PROXY(NC_CHARGE) } }
+#undef NC_CHARGE
+        for (const auto& [lid,b] : kc) {
+            if (!required(b, "K cache") || !required(vc.at(lid), "V cache") || !required(ikc.at(lid), "indexer cache")) return false;
+        }
+        // The existing MPS paths allocate these at first use. Charge the full
+        // bounded buffers up front for both an uninitialized owner and each child.
+        // MPS private driver workspace is not measured here; operator reserve
+        // is mandatory and a native allocation/OS pressure gate remains needed.
+        const uint64_t lazy[3] = {uint64_t(TMAX)*12288*2, 116000000ull, 8000000ull};
+        id<MTLBuffer> now[3] = {XHH, WHH, WHF};
+        if (use_mps) for (unsigned i=0; i<3; ++i) {
+            if (!charge(now[i] ? uint64_t([now[i] length]) : lazy[i], slot) ||
+                (!now[i] && !charge(lazy[i], existing_lazy))) {
+                err = "MPS lazy workspace overflow"; return false;
+            }
+        }
+        return true;
+    }
+    std::unique_ptr<Engine> make_execution_slot(std::string& err) {
+        if (weight_owner || !request_state.cached.empty() || request_state.drafter.valid ||
+            !lifecycle.available() || E || (cur_cb && [cur_cb status] != MTLCommandBufferStatusCompleted) ||
+            proxy_ctx_prompt_used || proxy_ctx_reply_cursor || !proxy_pend_rows.empty() || !proxy_pend_toks.empty() ||
+            std::any_of(proxy_ctx_ids.begin(), proxy_ctx_ids.end(), [](int i){return i != -1;})) {
+            err = "slot source must be a pristine, fence-completed weight owner"; return {};
+        }
+        // Old Apple7 allocation-boundary retry can retain extra buffers; no measured
+        // multi-slot budget for it. Keep B1 admission restricted to newer Macs.
+        if ([dev supportsFamily:MTLGPUFamilyApple7] && ![dev supportsFamily:MTLGPUFamilyApple8]) {
+            err = "multi-slot execution budget unverified on Apple7"; return {};
+        }
+        auto child = std::make_unique<Engine>();
+        auto& s = *child;
+        s.weight_owner = this;
+        s.dev = dev; s.lib = lib;
+        s.q = [dev newCommandQueue];
+        if (!s.q) { err = "slot command queue allocation failed"; return {}; }
+        // Shared immutable Metal resources and CPU descriptors only. Neither map
+        // nor reader nor residency-set ownership is copied. swap_pack exchanges
+        // child-local handles/descriptors and cannot mutate the real owner.
+        s.sec1 = sec1; s.sec2 = sec2; s.sec3 = sec3; s.sec4_chunks = sec4_chunks;
+        s.tens = tens; s.lids = lids; s.moe_slot = moe_slot; s.e8p_off = e8p_off;
+        s.moe_w1_code = moe_w1_code; s.moe_w2_code = moe_w2_code;
+        s.E8F = E8F; s.ONES768 = ONES768;
+        s.is_gguf = is_gguf; s.all_exp_repacked = all_exp_repacked; s.all_trunk_fast = all_trunk_fast;
+        s.mtp = mtp; s.mtp_ok = mtp_ok; s.MTP_RES_MASK = MTP_RES_MASK; s.dh_slab_off = dh_slab_off; s.dh_ids_off = dh_ids_off;
+        s.mtp_hot_experts = mtp_hot_experts; s.mtp_topk = mtp_topk; s.mtp_router_mode = mtp_router_mode;
+        s.mtp_W = mtp_W; s.mtp_need_rot = mtp_need_rot; s.mtp_use_proxy = mtp_use_proxy; s.mtp_dcut = mtp_dcut;
+        s.TMAX = TMAX; s.maxctx = maxctx; s.scores_bq = scores_bq;
+        s.gdp_idx = gdp_idx; s.flayers = flayers; s.t_embed = t_embed; s.t_lm_head = t_lm_head;
+        s.first_rl_off = first_rl_off; s.first_nw_off = first_nw_off;
+        s.gemm_min_m=gemm_min_m; s.force_bm=force_bm; s.fuse_max_t=fuse_max_t; s.max_blocks=max_blocks;
+        s.use_mps=use_mps; s.use_mpp=use_mpp; s.force_ts=force_ts; s.expert_t128=expert_t128;
+        s.use_dense_mpp=use_dense_mpp; s.mps_min_m=mps_min_m; s.er=er; s.fr1=fr1; s.fr2=fr2;
+        s.xs_fuse=xs_fuse; s.mv3_on=mv3_on; s.rb_mpp=rb_mpp; s.gs8=gs8; s.fuse_wr=fuse_wr;
+        s.half_act=half_act; s.s1gen=s1gen; s.fused_moe=fused_moe; s.fix_exp=fix_exp; s.conc=conc;
+        s.skip_e=skip_e; s.skip_g=skip_g; s.skip_a=skip_a; s.skip_m=skip_m; s.skip_h=skip_h; s.skm=skm;
+        auto fresh = [&](id<MTLBuffer> src, id<MTLBuffer> __strong& dst, const char* name) {
+            if (!src || !(dst = s.nb([src length])) || dst == src) {
+                err = std::string("slot allocation failed: ") + name; return false;
+            }
+            return true;
+        };
+#define NC_FRESH(B) if (!fresh(B, s.B, #B)) return {};
+        NC_SLOT_MAIN(NC_FRESH)
+        if (mtp_ok) { NC_SLOT_MTP(NC_FRESH) if (PROXY_DVOCAB) { NC_SLOT_PROXY(NC_FRESH) } }
+#undef NC_FRESH
+        for (const auto& [lid,b] : kc) {
+            if (!fresh(b,s.kc[lid],"K cache") || !fresh(vc.at(lid),s.vc[lid],"V cache") ||
+                !fresh(ikc.at(lid),s.ikc[lid],"indexer cache")) return {};
+        }
+        for (auto& fl : s.flayers) {
+            if (fl.kc_b) { fl.kc_b=s.kc.at(fl.lid); fl.vc_b=s.vc.at(fl.lid); fl.ikc_b=s.ikc.at(fl.lid); }
+        }
+        if (use_mps) {
+            s.XHH = s.nb(XHH ? [XHH length] : size_t(TMAX)*12288*2);
+            s.WHH = s.nb(WHH ? [WHH length] : 116000000ull);
+            s.WHF = s.nb(WHF ? [WHF length] : 8000000ull);
+            if (!s.XHH || !s.WHH || !s.WHF) { err="slot MPS scratch allocation failed"; return {}; }
+        }
+        // Proxy head context rows are writable in the same storage as immutable
+        // base rows. Duplicate this small derived head (~16 MiB), never the model
+        // or DMTP pack. Owner source is pristine; dynamic vocabulary is empty.
+        if (PROXY_DVOCAB) {
+            memcpy([s.PROXY_DVOCAB contents],[PROXY_DVOCAB contents],[PROXY_DVOCAB length]);
+            memcpy([s.PROXY_CODES contents],[PROXY_CODES contents],[PROXY_CODES length]);
+            memcpy([s.PROXY_SCALES contents],[PROXY_SCALES contents],[PROXY_SCALES length]);
+            s.proxy_in_sub = proxy_in_sub; s.proxy_ctx_ids = proxy_ctx_ids;
+        }
+        s.reset();
+        return child;
+    }
+        // Verify actual pointer separation before any request. For every non-nil
+        // writable resource, distinct queues/contexts must own disjoint storage.
+        // Used by the native slot probe; not a software-only correctness claim.
+        bool audit_execution_slot(const Engine& other, std::string& err) const {
+            if (this==&other || q==other.q || sec1!=other.sec1 || sec2!=other.sec2 ||
+                sec3!=other.sec3 || sec4_chunks!=other.sec4_chunks || E8F!=other.E8F ||
+                ONES768!=other.ONES768 || mtp.sec1!=other.mtp.sec1 ||
+                mtp.sec3!=other.mtp.sec3 || mtp.sec4_chunks!=other.mtp.sec4_chunks ||
+                MTP_RES_MASK!=other.MTP_RES_MASK || maxctx!=other.maxctx) {
+                err="execution slot weight/queue/context identity mismatch"; return false;
+            }
+            const auto disjoint = [&](id<MTLBuffer> a,id<MTLBuffer> b,const char* name) {
+                if (a && a==b) {err=std::string("shared writable slot buffer: ")+name;return false;}
+                return true;
+            };
+#define NC_SEPARATE(B) if (!disjoint(B,other.B,#B)) return false;
+            NC_SLOT_MAIN(NC_SEPARATE)
+            NC_SLOT_MTP(NC_SEPARATE)
+            NC_SLOT_PROXY(NC_SEPARATE)
+            NC_SEPARATE(XHH) NC_SEPARATE(WHH) NC_SEPARATE(WHF)
+#undef NC_SEPARATE
+            if(kc.size()!=other.kc.size() || vc.size()!=other.vc.size() || ikc.size()!=other.ikc.size()) {
+                err="slot cache geometry mismatch";return false;
+            }
+            for(const auto& [lid,b]:kc) {
+                if(!disjoint(b,other.kc.at(lid),"K") || !disjoint(vc.at(lid),other.vc.at(lid),"V") ||
+                   !disjoint(ikc.at(lid),other.ikc.at(lid),"indexer K")) return false;
+            }
+            for(const auto& fl:flayers) if(fl.kc_b &&
+               (fl.kc_b!=kc.at(fl.lid) || fl.vc_b!=vc.at(fl.lid) || fl.ikc_b!=ikc.at(fl.lid))) {
+                err="fast layer cache handle not bound to its execution slot";return false;
+            }
+            return true;
+        }
+#undef NC_SLOT_MAIN
+#undef NC_SLOT_MTP
+#undef NC_SLOT_PROXY
 };
 
 // micro-benchmark of one weight matrix: M tokens, `iters` back-to-back launches, GPU time from the command buffer
@@ -3779,14 +3948,10 @@ struct LineQueue {
 // After a request the pairs of positions [Lm, Lm+Tc) are still pending (their hidden rows sit in HROWS, their next tokens in
 // IDSM; the last one is patched with the real next prompt token on resume), so a conversation that continues the cache
 // can go on drafting. Any request that does not keep the drafter in step (sampled, back-off) invalidates it.
-struct ServeSpec {
-    bool valid = false;  // pairs of positions < Lm + Tc are in the MTP cache or pending as described below
-    uint32_t Lm = 0, Tc = 0, next = 0;  // next == number of main-model tokens processed (== cached.size()) when valid
-};
 
 static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1) {
     LineQueue& lq = *new LineQueue;  // outlives the detached reader thread (no destructor race at exit)
-    ServeSpec ss_;
+    auto& ss_ = eng.request_state.drafter;
     // spec back-off: a spec round costs R = (round ms) / (pipelined plain step ms) and yields 1 + accepted tokens, so
     // drafting only pays when the windowed tokens/round is above R. R is measured once at start (calibration below).
     const bool spec_force_off = getenv("NC_SPEC_OFF") != nullptr;
@@ -3847,7 +4012,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
            eng.lids.size(), eng.TMAX, (spec_on && !spec_force_off) ? 1 : 0, (spec_on && !spec_force_off) ? "dmtp5-k1-greedy" : "off", pack_name.c_str());
     printf("READY %u stop\n", ctx);
     fflush(stdout);
-    std::vector<int> cached;  // tokens whose effect is in the engine state
+    auto& cached = eng.request_state.cached;  // tokens whose effect is in this slot state
     std::string line;
     while (lq.pop(line, true)) {
         if (line == "QUIT" || line == "EXIT") break;
@@ -4103,9 +4268,139 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
     return 0;
 }
 
+// Explicit experimental native test entry, never advertises READY multi or
+// changes the public --serve contract. No API dispatcher. Independent queues
+// submit each decode round before any wait; Metal timestamps prove or disprove
+// actual execution overlap, which must not be inferred from submission alone.
+static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t requested_ctx,
+                          const std::string& prompts, int steps) {
+    if ((count != 1 && count != 2 && count != 4) || !cap || steps < 2 || steps > 64 ||
+        owner.maxctx != requested_ctx || owner.prof || owner.trace_f) {
+        fprintf(stderr,"slot probe: invalid scope, context stepped down or profiling enabled\n"); return 1;
+    }
+    std::ifstream in(prompts);
+    std::vector<std::vector<int>> ids;
+    std::vector<std::string> names;
+    std::string line;
+    while (std::getline(in,line)) {
+        if (line.empty()) continue;
+        std::istringstream ss(line); std::string name; ss>>name;
+        std::vector<int> x; int v;
+        while (ss>>v) { if (v < 0 || v >= 262144) {fprintf(stderr,"slot probe: invalid token\n"); return 1;} x.push_back(v); }
+        if (!ss.eof() || x.empty() || uint64_t(x.size())+uint64_t(steps) >= owner.maxctx || ids.size()>=count) {
+            fprintf(stderr,"slot probe: invalid prompt count/shape/context\n"); return 1;
+        }
+        if (name.empty() || std::find(names.begin(),names.end(),name)!=names.end() || std::find(ids.begin(),ids.end(),x)!=ids.end()) {
+            fprintf(stderr,"slot probe requires distinct names and prompts for cross-talk evidence\n"); return 1;
+        }
+        names.push_back(name); ids.push_back(std::move(x));
+    }
+    if (ids.size()!=count) { fprintf(stderr,"slot probe: expected %u prompts\n",count); return 1; }
+    uint64_t slot_bytes=0, owner_lazy=0;
+    std::string err;
+    if (!owner.execution_slot_bytes(slot_bytes,owner_lazy,err)) {fprintf(stderr,"%s\n",err.c_str()); return 1;}
+    const uint64_t initial = [owner.dev currentAllocatedSize];
+    const uint64_t recommended = [owner.dev recommendedMaxWorkingSetSize];
+    const ncslot::Admission plan{initial,slot_bytes,owner_lazy,cap,recommended,8*ncslot::GIB,count};
+    const auto upper = ncslot::admitted_total(plan);
+    if (!upper) { fprintf(stderr,"slot probe: allocation plan denied (device=%llu slot=%llu cap=%llu recommended=%llu)\n",
+        (unsigned long long)initial,(unsigned long long)slot_bytes,(unsigned long long)cap,(unsigned long long)recommended); return 1; }
+    fprintf(stderr,"slot_probe_plan slots=%u ctx=%u device_before=%llu additional_per_slot=%llu owner_lazy=%llu reserve=%llu admitted_upper=%llu model_loads=1\n",
+        count,owner.maxctx,(unsigned long long)initial,(unsigned long long)slot_bytes,(unsigned long long)owner_lazy,
+        (unsigned long long)plan.reserve_bytes,(unsigned long long)*upper);
+    std::vector<std::unique_ptr<Engine>> owned;
+    std::vector<Engine*> slots{&owner};
+    for (unsigned i=1;i<count;++i) {
+        // Allocate serially and refuse an unexpected native allocation delta
+        // before allocating another slot or submitting a GPU operation.
+        auto p=owner.make_execution_slot(err);
+        if (!p) { fprintf(stderr,"slot probe: %s\n",err.c_str()); return 1; }
+        const uint64_t actual=[owner.dev currentAllocatedSize];
+        auto observed=plan; observed.current_device_bytes=actual; observed.total_slots=count-i;
+        if (!ncslot::admitted_total(observed)) {fprintf(stderr,"slot probe: native allocation exceeds remaining plan\n");return 1;}
+        if (actual<initial || actual-initial>slot_bytes*i) {
+            fprintf(stderr,"slot probe: unexpected native allocation delta\n");return 1;
+        }
+        if (p->weight_owner!=&owner || p->map || p->mtp_map) { fprintf(stderr,"slot probe: second owner allocated\n"); return 1; }
+        for(auto* prev:slots) if (!p->audit_execution_slot(*prev,err) || !prev->audit_execution_slot(*p,err)) {fprintf(stderr,"%s\n",err.c_str());return 1;}
+        slots.push_back(p.get()); owned.push_back(std::move(p));
+    }
+    // Actual allocated buffer isolation: distinct CPU sentinel writes must not bleed across slots.
+    for(unsigned i=0;i<count;++i) ((uint32_t*)[slots[i]->IDS contents])[0]=i+100u;
+    for(unsigned i=0;i<count;++i) if(((const uint32_t*)[slots[i]->IDS contents])[0]!=i+100u) {fprintf(stderr,"slot probe: writable buffer alias\n");return 1;}
+    fprintf(stderr,"slot_probe_allocated device_after=%llu distinct_cpu_ids=1\n",(unsigned long long)[owner.dev currentAllocatedSize]);
+    std::vector<uint64_t> tickets;
+    std::vector<uint32_t> pos;
+    std::vector<std::vector<int>> outputs(count);
+    for(unsigned s=0;s<count;++s) {
+        Engine& e=*slots[s];
+        auto ticket=e.lifecycle.acquire();
+        if (!ticket) {fprintf(stderr,"slot probe: lease denied\n");return 1;}
+        tickets.push_back(*ticket);
+        e.reset();
+        e.request_state.invalidate();
+        uint32_t p=0;
+        while(p<ids[s].size()) {
+            const uint32_t t=std::min<uint32_t>(e.TMAX,uint32_t(ids[s].size())-p);
+            memcpy([e.IDS contents],ids[s].data()+p,t*4u);
+            const bool last=p+t==ids[s].size();
+            e.run(t,p,last?t-1:0,last?1:0,last);
+            p+=t;
+        }
+        pos.push_back(p);
+        e.request_state.cached=ids[s];
+        const int tok=((const int*)[e.OUTTOK contents])[0];
+        if(tok<0||tok>=262144) {fprintf(stderr,"slot probe invalid first token\n");return 1;}
+        outputs[s].push_back(tok);
+        ((int*)[e.IDS contents])[0]=tok;
+    }
+    // First validate plain greedy independent state; concurrent DMTP is not
+    // exercised here even if the optional drafter buffers have been allocated.
+    uint64_t overlapping_pairs=0, readable_pairs=0;
+    for(int g=1;g<steps;++g) {
+        std::vector<id<MTLCommandBuffer>> cbs;
+        for(unsigned s=0;s<count;++s) {
+            cbs.push_back(slots[s]->submit_decode(pos[s]++,g&7));
+        }
+        for(auto cb:cbs) {
+            [cb waitUntilCompleted];
+            if([cb status]!=MTLCommandBufferStatusCompleted || [cb error]) {
+                for(unsigned i=0;i<count;++i) slots[i]->lifecycle.finish(tickets[i],false);
+                fprintf(stderr,"slot probe: command completion not proven\n");return 1;
+            }
+        }
+        for(unsigned s=0;s<count;++s) {
+            const double begin=[cbs[s] GPUStartTime], end=[cbs[s] GPUEndTime];
+            printf("SLOT_TIMELINE step=%d slot=%u gpu_begin=%.9f gpu_end=%.9f\n",g,s,begin,end);
+            for(unsigned j=0;j<s;++j) {
+                const double b2=[cbs[j] GPUStartTime], e2=[cbs[j] GPUEndTime];
+                if(begin>0 && end>begin && b2>0 && e2>b2) {
+                    ++readable_pairs;
+                    if(std::min(end,e2)>std::max(begin,b2)) ++overlapping_pairs;
+                }
+            }
+            const int tok=((const int*)[slots[s]->OUTTOK contents])[g&7];
+            if(tok<0||tok>=262144) {fprintf(stderr,"slot probe invalid decode token\n");return 1;}
+            outputs[s].push_back(tok);
+            slots[s]->request_state.cached.push_back(outputs[s][size_t(g-1)]);
+        }
+    }
+    for(unsigned s=0;s<count;++s) {
+        if(!slots[s]->lifecycle.finish(tickets[s],true)) return 1;
+        printf("SLOT_TOKENS slot=%u prompt=%u name=%s:",s,(unsigned)ids[s].size(),names[s].c_str());
+        for(int x:outputs[s]) printf(" %d",x);
+        printf("\n");
+    }
+    printf("SLOT_PROBE slots=%u plain_greedy=1 gpu_overlapping_pairs=%llu timestamp_pairs=%llu no_parallel_claim=1\n",
+           count,(unsigned long long)overlapping_pairs,(unsigned long long)readable_pairs);
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string model, metallib, prompts, outf;
     int gen = 16;
+    unsigned slot_probe = 0;
+    uint64_t slot_cap = 0;
     uint32_t ctx = 32768;
     bool all_logits = false;
     std::string trace_path, bench_name; int max_blocks = 1000; uint32_t gemm_min = 16, bench_m = 512, fuse_max = 8, draft_k = 2; std::string spec_pack; bool no_mps = false, no_mpp = false, no_pipe = false, no_spec = false; std::string golden_in, golden_out; bool serve = false; int eos_id = 2;
@@ -4114,6 +4409,8 @@ int main(int argc, char** argv) {
         auto nx = [&]() { return std::string(argv[++i]); };
         if (a == "--version") { printf("strata-nemochonk %s (metal)\n", NEMOCHONK_VERSION); return 0; }
         else if (a == "--help" || a == "-h") { printf("strata-nemochonk %s (metal)\nusage: strata-nemochonk --model PACK [--metallib LIB] (--serve | --prompts FILE) [--gen N] [--ctx N]\n  --serve  the line protocol of serve/server.py on stdin / stdout\n", NEMOCHONK_VERSION); return 0; }
+        else if (a == "--slot-probe") { if (i+1>=argc) return 1; const auto n=nx(); if(n!="1"&&n!="2"&&n!="4") return 1; slot_probe=unsigned(atoi(n.c_str())); }
+        else if (a == "--slot-cap-gib") { if(i+1>=argc) return 1; const auto n=nx(); char* end=nullptr; const auto g=strtoull(n.c_str(),&end,10); if(!g||g>1024||!end||*end) return 1; slot_cap=g*ncslot::GIB; }
         else if (a == "--model") model = nx();
         else if (a == "--metallib") metallib = nx();
         else if (a == "--prompts") prompts = nx();
@@ -4164,6 +4461,10 @@ int main(int argc, char** argv) {
         fprintf(stderr, "usage: %s --model PACK --metallib LIB --prompts FILE [--gen N] [--out F] [--ctx N] [--all-logits]\n", argv[0]);
         return 1;
     }
+    if (slot_cap && !slot_probe) { fprintf(stderr,"--slot-cap-gib is for an explicit slot probe only\n"); return 1; }
+    if (slot_probe != 0 && (serve || !slot_cap || prompts.empty() || gen<2 || gen>64 || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000)) {
+        fprintf(stderr,"slot probe requires --prompts, explicit --slot-cap-gib, 2..64 generated tokens, and no serve/debug/benchmark mode\n"); return 1;
+    }
     Engine eng;
     std::string err;
     double t0 = now_s();
@@ -4181,6 +4482,7 @@ int main(int argc, char** argv) {
     if (!bench_name.empty()) { bench_matrix(eng, bench_name, bench_m, 20); return 0; }
     if (!golden_in.empty()) { run_golden(eng, golden_in, golden_out); return 0; }
     if (!spec_pack.empty() && !eng.load_mtp(spec_pack, err)) { fprintf(stderr, "drafter load failed: %s\n", err.c_str()); return 1; }
+    if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen);
     if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u));
     std::ifstream pf_file;
     if (!serve) pf_file.open(prompts);
