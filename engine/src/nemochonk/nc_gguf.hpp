@@ -537,7 +537,7 @@ public:
         return false;
     }
 
-    bool open(const std::string& path, std::string& err) {
+    bool open(const std::string& path, std::string& err, bool strict_small_header = false) {
         close();
         namespace fs = std::filesystem;
         std::error_code ec;
@@ -605,11 +605,14 @@ public:
             }
         }
 
+        if (strict_small_header && (shards.size() != 1 || !fs::is_regular_file(path, ec))) {
+            err = "small GGUF reader requires one regular file"; return false;
+        }
         shard_paths_ = std::move(shards);
         shard_sizes_.assign(shard_paths_.size(), 0);
         fds_.assign(shard_paths_.size(), -1);
         for (size_t si = 0; si < shard_paths_.size(); ++si) {
-            if (!parse_shard((int)si, shard_paths_[si], err)) {
+            if (!parse_shard((int)si, shard_paths_[si], err, strict_small_header)) {
                 close();
                 return false;
             }
@@ -752,16 +755,16 @@ private:
         return (bool)ifs.read(reinterpret_cast<char*>(&out), sizeof(T));
     }
 
-    static bool rd_str(std::ifstream& ifs, std::string& out) {
+    static bool rd_str(std::ifstream& ifs, std::string& out, uint64_t cap = kMaxStrBytes) {
         uint64_t n = 0;
         if (!rd_pod(ifs, n)) return false;
-        if (n > kMaxStrBytes) return false;
+        if (n > cap) return false;
         out.resize((size_t)n);
         if (n > 0 && !ifs.read(out.data(), (std::streamsize)n)) return false;
         return true;
     }
 
-    static bool skip_or_read_scalar(std::ifstream& ifs, uint32_t vt, GgufMetaVal& v, bool keep) {
+    static bool skip_or_read_scalar(std::ifstream& ifs, uint32_t vt, GgufMetaVal& v, bool keep, uint64_t str_cap = kMaxStrBytes) {
         if (keep) v.type = vt;
         switch (vt) {
             case 0: { uint8_t  x; if (!rd_pod(ifs, x)) return false; if (keep) v.u64 = x; return true; }
@@ -772,7 +775,7 @@ private:
             case 5: { int32_t  x; if (!rd_pod(ifs, x)) return false; if (keep) v.i64 = x; return true; }
             case 6: { float    x; if (!rd_pod(ifs, x)) return false; if (keep) v.f64 = x; return true; }
             case 7: { uint8_t  x; if (!rd_pod(ifs, x)) return false; if (keep) v.b = (x != 0); return true; }
-            case 8: { std::string s; if (!rd_str(ifs, s)) return false; if (keep) v.str = std::move(s); return true; }
+            case 8: { std::string s; if (!rd_str(ifs, s, str_cap)) return false; if (keep) v.str = std::move(s); return true; }
             case 10:{ uint64_t x; if (!rd_pod(ifs, x)) return false; if (keep) v.u64 = x; return true; }
             case 11:{ int64_t  x; if (!rd_pod(ifs, x)) return false; if (keep) v.i64 = x; return true; }
             case 12:{ double   x; if (!rd_pod(ifs, x)) return false; if (keep) v.f64 = x; return true; }
@@ -780,21 +783,22 @@ private:
         }
     }
 
-    static bool read_meta_val(std::ifstream& ifs, uint32_t vt, GgufMetaVal& out, bool keep_large_arrays, int depth = 0) {
+    static bool read_meta_val(std::ifstream& ifs, uint32_t vt, GgufMetaVal& out, bool keep_large_arrays, int depth = 0, bool small = false) {
         if (depth > kMaxArrayDepth) return false;
         out.type = vt;
-        if (vt != 9) return skip_or_read_scalar(ifs, vt, out, true);
+        const uint64_t str_cap = small ? 4096 : kMaxStrBytes;
+        if (vt != 9) return skip_or_read_scalar(ifs, vt, out, true, str_cap);
         uint32_t et = 0;
         uint64_t cnt = 0;
         if (!rd_pod(ifs, et) || !rd_pod(ifs, cnt)) return false;
-        if (cnt > kMaxArrayElems) return false;
+        if (cnt > (small ? 4096 : kMaxArrayElems) || (small && et == 9)) return false;
         out.elem_type = et;
         const bool keep = keep_large_arrays || cnt <= 4096;
         if (et == 8) {
             if (keep) out.arr_str.reserve((size_t)cnt);
             for (uint64_t i = 0; i < cnt; ++i) {
                 std::string s;
-                if (!rd_str(ifs, s)) return false;
+                if (!rd_str(ifs, s, str_cap)) return false;
                 if (keep) out.arr_str.push_back(std::move(s));
             }
             return true;
@@ -825,7 +829,7 @@ private:
         return true;
     }
 
-    bool parse_shard(int shard_idx, const std::string& path, std::string& err) {
+    bool parse_shard(int shard_idx, const std::string& path, std::string& err, bool small) {
         std::error_code ec;
         const uint64_t file_size = (uint64_t)std::filesystem::file_size(path, ec);
         if (ec) { err = "cannot stat GGUF file: " + path; return false; }
@@ -849,7 +853,7 @@ private:
             err = "truncated GGUF header in " + path;
             return false;
         }
-        if (n_tensors > kMaxTensors || n_kv > kMaxKv) {
+        if (n_tensors > (small ? 1024 : kMaxTensors) || n_kv > (small ? 512 : kMaxKv)) {
             err = "GGUF header counts exceed safety caps in " + path;
             return false;
         }
@@ -858,7 +862,7 @@ private:
         for (uint64_t i = 0; i < n_kv; ++i) {
             std::string key;
             uint32_t vt = 0;
-            if (!rd_str(ifs, key) || !rd_pod(ifs, vt)) {
+            if (!rd_str(ifs, key, small ? 4096 : kMaxStrBytes) || !rd_pod(ifs, vt)) {
                 err = "truncated GGUF KV entry in " + path;
                 return false;
             }
@@ -867,12 +871,22 @@ private:
             static const char* const kTypKey = "tokenizer.ggml.token_type";
             const bool keep_large = (std::strcmp(key.c_str(), kTokKey) == 0 || std::strcmp(key.c_str(), kTypKey) == 0);
             GgufMetaVal val;
-            if (!read_meta_val(ifs, vt, val, keep_large, 0)) {
+            if (!read_meta_val(ifs, vt, val, keep_large, 0, small)) {
                 err = "failed parsing GGUF KV value for key " + key + " in " + path;
                 return false;
             }
+            if (small && (meta_.count(key) || ifs.tellg() < 0 || ifs.tellg() > 8*1024*1024)) {
+                err = "duplicate or oversized GGUF metadata at " + key; return false;
+            }
             if (key == "general.alignment") {
+                if (small && val.type != 4 && val.type != 5 && val.type != 10 && val.type != 11) {
+                    err = "invalid GGUF alignment metadata type"; return false;
+                }
                 const int64_t a_raw = val.as_i64(32);
+                if (small && (a_raw < 1 || uint64_t(a_raw) > kMaxAlignment ||
+                              (uint64_t(a_raw) & (uint64_t(a_raw)-1)) != 0)) {
+                    err = "invalid GGUF alignment"; return false;
+                }
                 if (a_raw >= 1 && (uint64_t)a_raw <= kMaxAlignment) {
                     const uint64_t a = (uint64_t)a_raw;
                     if ((a & (a - 1)) == 0) alignment = a;
@@ -894,7 +908,7 @@ private:
         for (uint64_t i = 0; i < n_tensors; ++i) {
             RawDesc d;
             uint32_t nd = 0;
-            if (!rd_str(ifs, d.name) || !rd_pod(ifs, nd) || nd > 4) {
+            if (!rd_str(ifs, d.name, small ? 4096 : kMaxStrBytes) || !rd_pod(ifs, nd) || nd > 4 || (small && nd == 0)) {
                 err = "invalid GGUF tensor header in " + path;
                 return false;
             }
@@ -914,6 +928,10 @@ private:
             }
             d.info.shard_idx = shard_idx;
             nc_qtype_from_gguf(d.info.gguf_type, d.info.qtype);
+            if (small && (d.info.qtype == NcQuantType::UNKNOWN || d.rel_off % alignment != 0 ||
+                          ifs.tellg() < 0 || ifs.tellg() > 8*1024*1024)) {
+                err = "unsupported, unaligned or oversized GGUF tensor header for " + d.name; return false;
+            }
 
             int64_t K = nd >= 1 ? d.info.dims[0] : 1;
             int64_t rows = 1;
@@ -955,6 +973,9 @@ private:
             if (d.info.nbytes > file_size - d.info.file_offset) {
                 err = "GGUF tensor payload exceeds file size for " + d.name + " in " + path;
                 return false;
+            }
+            if (small && tensors_.count(d.name)) {
+                err = "duplicate GGUF tensor " + d.name; return false;
             }
             tensors_[std::move(d.name)] = std::move(d.info);
         }
