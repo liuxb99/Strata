@@ -48,6 +48,9 @@ public:
         remember(rid);pending_.insert(rid);return true;
     }
     bool pending(uint64_t rid) const {return pending_.count(rid)!=0;}
+    bool stale_or_owned(uint64_t rid) const {
+        return rid && (lookup(rid).has_value() || pending(rid) || seen_.count(rid) || (last_>=window_ && rid<=last_-window_));
+    }
     std::optional<unsigned> claim_reserved(uint64_t rid) {
         if(!pending(rid))return {};
         auto slot=claim_slot(rid);

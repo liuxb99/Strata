@@ -18,7 +18,7 @@ class Engine:
         self.info={'vision_cpu_stage':1};self.gen=1;self.batch=4
         self.slot_busy=[True]*4;self.slot_claims=set(range(4));self.slot_live=[{'text':i} for i in range(4)]
         self.slot_used=[0.0]*4;self.slot_held=[[] for _ in range(4)];self.slot_q=[queue.Queue() for _ in range(4)]
-        self.wlock=threading.Lock();self.slot_cv=threading.Condition();self.slot_releasing=set();self._dsv41_rids={};self._dsv41_cpu_pending={}
+        self.wlock=threading.Lock();self.slot_cv=threading.Condition();self.slot_releasing=set();self._dsv41_rids={};self._dsv41_cpu_pending={};self._dsv41_cpu_stage_pending=set()
         self.case=case;self.proc=types.SimpleNamespace(pid=123);self.can_stop=True;self.silence_s=10;self.picture_allow_s=10;self.sent=[];self.gen_seen=threading.Event();self.ready_seen=threading.Event()
     def alive(self):return True
     def sampling_keys(self,*a,**k):return ' image=test.png'
@@ -64,7 +64,7 @@ def run(case,release_text=False,stage=True):
             if release_text:
                 with e.slot_cv:e.slot_busy[1]=False;e.slot_claims.discard(1);e.slot_live[1]=None;e.slot_cv.notify_all()
             else:cancel.set()
-    t.join(4);assert not t.is_alive();assert not e._dsv41_cpu_pending
+    t.join(4);assert not t.is_alive();assert not e._dsv41_cpu_pending and not e._dsv41_cpu_stage_pending
     if case=='success':
         assert not errors and 42 in out and any(x.startswith('VCONT') for x in e.sent)
     elif case=='handoff-denied':
@@ -75,4 +75,31 @@ def run(case,release_text=False,stage=True):
     if stage:
         assert e.slot_busy==([True,False,True,True] if release_text else [True]*4)
 for args in [('success',True,True),('active-cancel',False,True),('ready-cancel',False,True),('handoff-denied',True,True),('legacy',False,False)]:run(*args)
+import collections,uuid
+outer=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='generate_dsv41_multi')
+ns.update(collections=collections,uuid=uuid)
+exec(compile(ast.Module(body=[outer],type_ignores=[]),'<actual-outer-queue>','exec'),ns)
+class FIFO:
+    generate_dsv41_multi=ns['generate_dsv41_multi']
+    def __init__(self):
+        self.info={'vision_cpu_stage':1};self.gen=1;self.nano_rid_requested=4
+        self.slot_cv=threading.Condition();self._dsv41_cpu_stage_pending={10,11}
+        self.started=[]
+    def alive(self):return True
+    def _generate_dsv41_multi(self,*a,**k):
+        with self.slot_cv:
+            self.started.append(k['vision_queue_id'])
+            self._dsv41_cpu_stage_pending.add(12 if k['vision_queue_id']=='first' else 13)
+        k['vision_release']();yield 42
+f=FIFO();out=[]
+def outer_job(name):
+    c=threading.Event();c._strata_request_id=name;c._strata_queue_deadline=time.monotonic()+3
+    out.extend(f.generate_dsv41_multi([10],1,{'strata_hy4_images':['a']},c))
+t1=threading.Thread(target=outer_job,args=('first',));t1.start();time.sleep(.05)
+t2=threading.Thread(target=outer_job,args=('second',));t2.start();time.sleep(.05);assert not f.started
+with f.slot_cv:f._dsv41_cpu_stage_pending.discard(10);f.slot_cv.notify_all()
+t1.join(2);time.sleep(.1);assert f.started==['first'] and t2.is_alive()
+with f.slot_cv:f._dsv41_cpu_stage_pending.discard(11);f.slot_cv.notify_all()
+t2.join(2);assert f.started==['first','second'] and out==[42,42]
+print('PASS actual outer queue preserves FIFO while 2 native stage reservations full')
 print('PASS actual terminal coroutine: 4 occupied during CPU stage; ready/VCONT; active & ready cancel drains pending without fake slot; denied handoff fail-closed; legacy text')

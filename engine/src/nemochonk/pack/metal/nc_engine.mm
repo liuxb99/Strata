@@ -4773,9 +4773,24 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         }
         if(command=="VCONT"){
             const auto rid=(input>>token)?ncslot::parse_rid(token):std::optional<uint64_t>{};
-            if(!stage_cpu_vision||!rid||input>>token){fprintf(stderr,"malformed staged VCONT\n");exit(5);}
+            if(!stage_cpu_vision||!rid||input>>token){fprintf(stderr,"malformed staged VCONT ignored\n");continue;}
             auto it=pending.find(*rid);
-            if(it==pending.end()||!it->second->result){fprintf(stderr,"VCONT without ready staged owner\n");exit(5);}
+            if(it==pending.end()){
+                // A delayed VCONT after STOP/completion or duplicate after
+                // handoff must not produce a second terminal result or kill peers.
+                if(leases.stale_or_owned(*rid)){fprintf(stderr,"stale/duplicate staged VCONT ignored\n");continue;}
+                reject_locked(*rid,"unknown staged VCONT owner");continue;
+            }
+            if(!it->second->result){print_locked("VSTAGE",*rid,"handoff_wait 0");continue;}
+            // Ready rows may have waited without a text slot. Re-check the
+            // original working-set reserve at handoff, not only before encode.
+            // reserve already includes entire shared vision budget; do not
+            // charge held rows a second time.
+            int pressure=0;size_t sz=sizeof(pressure);
+            const uint64_t limit=std::min({cap,owner.effective_ws_bytes(),uint64_t([owner.dev recommendedMaxWorkingSetSize])});
+            const uint64_t now=uint64_t([owner.dev currentAllocatedSize]);
+            if(sysctlbyname("kern.memorystatus_vm_pressure_level",&pressure,&sz,nullptr,0)!=0||sz!=sizeof(pressure)||pressure!=1||
+                limit<reserve||now>limit-reserve){auto job=it->second;retire_stage(job,false,"CPU vision handoff admission denied (pressure/cap)");continue;}
             auto slot=leases.claim_reserved(*rid);
             if(!slot){print_locked("VSTAGE",*rid,"handoff_wait 0");continue;}
             auto job=it->second;

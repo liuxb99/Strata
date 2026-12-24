@@ -1324,6 +1324,7 @@ class StrataEngine:
         self.slot_live: list[dict | None] = [None] * self.batch   # /metrics: the request in each slot
         self._dsv41_rids: dict[int, int] = {}            # --parallel: request id (rid) -> server slot, for _pump's routing
         self._dsv41_cpu_pending: dict[int, queue.Queue] = {}  # CPU staging RID queues; not fake text slots
+        self._dsv41_cpu_stage_pending: set[int] = set()  # reservations before native text handoff
         # #1012: the admission state belongs to the server, not to one engine process.  restart() runs this again
         # while requests still wait on it (they hold these very objects), so it is made once and kept: new ones
         # would leave the waiters on a lock and a condition nobody notifies, with their counts missing from the
@@ -3338,7 +3339,10 @@ class StrataEngine:
                     raise EngineDied("the engine stopped while this vision request waited; it was not sent")
                 with self.slot_cv:
                     owner = getattr(self, "_nano_vision_owner", None)
-                    if waiters and waiters[0] is ticket and (owner is None or owner[0] != born):
+                    # Native pending_cap=2 includes queued/encoding/ready, not
+                    # handed text requests. Preserve FIFO when staging is full.
+                    stage_room = getattr(self,"info",{}).get("vision_cpu_stage") != 1 or len(self._dsv41_cpu_stage_pending)<2
+                    if stage_room and waiters and waiters[0] is ticket and (owner is None or owner[0] != born):
                         waiters.popleft()
                         self._nano_vision_owner = (born, ticket)
                         break
@@ -3377,8 +3381,8 @@ class StrataEngine:
         if vision_gen is not None and vision_gen != born:
             raise EngineDied("the engine restarted before vision admission; request was not sent")
         slot = rid = q = rid_map = None
-        staged = bool(vision_release is not None and self.info.get("vision_cpu_stage") == 1)
-        pending_map = None
+        staged = bool(vision_release is not None and getattr(self,"info",{}).get("vision_cpu_stage") == 1)
+        pending_map = pending_set = None
         stage_handoff = False
         busy = claims = live_slots = used = held_slots = None
         done = sent = False
@@ -3419,6 +3423,7 @@ class StrataEngine:
             if staged:
                 q = queue.Queue()  # generation-scoped pending RID mailbox, not a text slot
                 pending_map = self._dsv41_cpu_pending
+                pending_set = self._dsv41_cpu_stage_pending
             else:
                 sq = self.slot_q[slot]
                 q = sq
@@ -3428,7 +3433,11 @@ class StrataEngine:
                 rid = self.__dict__.get("_dsv41_next_rid", 0) + 1
                 self._dsv41_next_rid = rid
             if staged:
-                pending_map[rid] = q
+                with self.slot_cv:
+                    if len(pending_set)>=2:
+                        raise QueueWaitExpired("CPU vision stage reservation bound")
+                    pending_map[rid]=q
+                    pending_set.add(rid)
             else:
                 rid_map = self._dsv41_rids
                 rid_map[rid] = slot
@@ -3571,6 +3580,8 @@ class StrataEngine:
                             if slot is None or stage_handoff:
                                 raise EngineDied("invalid CPU vision handoff acknowledgement")
                             stage_handoff=True
+                            with self.slot_cv:
+                                pending_set.discard(rid);self.slot_cv.notify_all()
                         elif staged and f[2]=="handoff_wait":
                             # Host/native permit disagreement: fail this RID
                             # closed and drain; never oversubscribe or replay.
@@ -3665,7 +3676,9 @@ class StrataEngine:
                 if rid_map is not None and rid is not None:
                     rid_map.pop(rid, None)
                 if pending_map is not None and rid is not None:
-                    pending_map.pop(rid,None)
+                    with self.slot_cv:
+                        pending_map.pop(rid,None)
+                        pending_set.discard(rid);self.slot_cv.notify_all()
                 if slot is not None:
                     with self.slot_cv:
                         if slot < len(live_slots):
