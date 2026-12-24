@@ -1,0 +1,13 @@
+SHA256 fixture=e6430a53dd666534980cd8bbf219ba02ef681cedb6323a8d51f173ee284f4d27
+SHA256 original stdout=3933bbd1af270fd6291fe0ee7a1d10daa128f98ff39752b42d02179c42d88783
+exit=0
+N=1 rows=7 max_abs=0 max_sum_error=0
+N=31 rows=7 max_abs=2.98023224e-08 max_sum_error=7.19089712e-08
+N=128 rows=7 max_abs=7.4505806e-09 max_sum_error=8.39593213e-08
+N=256 rows=7 max_abs=1.86264515e-09 max_sum_error=3.2230318e-08
+N=257 rows=7 max_abs=7.4505806e-09 max_sum_error=6.09938127e-08
+N=1024 rows=7 max_abs=1.86264515e-09 max_sum_error=7.34184944e-08
+N=2000 rows=7 max_abs=9.31322575e-10 max_sum_error=7.04896053e-08
+N=5624 rows=7 max_abs=2.32830644e-10 max_sum_error=4.62896423e-08
+N=12100 rows=7 max_abs=1.16415322e-10 max_sum_error=6.35039776e-08
+PASS GPU softmax fixture only; real model/BF16/quality NOT_VERIFIED
