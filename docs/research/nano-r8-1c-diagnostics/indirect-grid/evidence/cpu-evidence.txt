@@ -1,0 +1,17 @@
+Thu Dec 24 23:18:45 CST 2026
+The system has 137438953472 (8388608 pages with a page size of 16384).
+System-wide memory free percentage: 92%
+Pages free:                                  1553865.
+Swapouts:                                  135268382.
++ nice -n 15 clang++ -std=c++20 -O2 -Wall -Wextra -Werror test_grid.cpp -o test_grid
++ nice -n 15 ./test_grid
+PASS 4320 grid shapes, 48 exhaustive direct/indirect grid row bijections incl shared tails + spill/error/overflow guards
+7e1ee556193a8310aec1e1825bb9165f56f9aca40af872d2b3470a359db614c3  grid_contract.hpp
+54e059f7e42c88f8c97e7207d7100ad9b595e15dd5b9035f2e4367c92e0a5222  test_grid.cpp
+ed1e84c86383c0201201ca8a1c5d94f38569e480bdea46760e3794e2ab8657d6  test_grid
+8553775847837203591409c0c17c230eadb4e79eb62d11554916c06788dba178  grid_fixture.metal
+Thu Dec 24 23:18:46 CST 2026
+The system has 137438953472 (8388608 pages with a page size of 16384).
+System-wide memory free percentage: 92%
+Pages free:                                  1554581.
+Swapouts:                                  135268382.

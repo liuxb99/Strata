@@ -1,0 +1,13 @@
+7648a80d24a30f68c9031a577940649ba8bf74d50995eb1a451877e7ad3f03a6  ./README.zh-TW.md
+aec7262e987040e3cee4f7b455a35af0edfe62ce6a75f4b2bab2971d3c6b004e  ./evidence/cpu-evidence.txt
+1d37b951de9fea3cd48f748a2794dff79bc28dd26a3bf5c1063e0af6aaa99b62  ./evidence/host-build.log
+8ed4dadb6afe00bc483166b3d4ff0988f0c5c74a0a38da4344b35431f7490bfb  ./evidence/resources.log
+727d4f58064c6ed92c3883a08d22e5c53b8a6dff130c2b458174dcaad2118002  ./evidence/status.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ./evidence/stderr.log
+5279a81cf4ae74e8ccbcd43823dd55fefe615d6536c594b9401f81c82bd1fa8d  ./evidence/stdout.log
+bab41b31d8f8d03c62769a1d0cc0c2b759a91ca9a043a630494f5b27adc50935  ./evidence/verify.json
+7c81a57e2913eb7fa53ca87e44f50b91514d59de02a1365c4572573146219890  ./evidence/verify.py
+7e1ee556193a8310aec1e1825bb9165f56f9aca40af872d2b3470a359db614c3  ./src/grid_contract.hpp
+e261d1b9dea352dd565e48036524ee8b8b7810a6cfc66937d206c4804ffcb77d  ./src/grid_fixture.metal
+9306b0606ed24cedfb6355583e727defcb9513b52fef3f7878a1c1c23d30463d  ./src/grid_host.mm
+54e059f7e42c88f8c97e7207d7100ad9b595e15dd5b9035f2e4367c92e0a5222  ./src/test_grid.cpp

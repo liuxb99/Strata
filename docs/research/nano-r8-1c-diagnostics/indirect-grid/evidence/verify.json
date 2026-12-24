@@ -1,0 +1,12 @@
+{
+  "scope": "offline receipt check only; actual logs from native fixture",
+  "cases": 41,
+  "valid_cases": 32,
+  "invalid_cases": 9,
+  "exact_words": 27216128,
+  "explicit_buffer_bytes": 2655296,
+  "resource_samples": 3,
+  "min_free_pages": 1546776,
+  "swapout_delta": 0,
+  "pass": true
+}

@@ -1,0 +1,142 @@
+diff --git a/engine/src/nemochonk/pack/metal/nc_kernels.metal b/engine/src/nemochonk/pack/metal/nc_kernels.metal
+index 912598342..65603d2bd 100644
+--- a/engine/src/nemochonk/pack/metal/nc_kernels.metal
++++ b/engine/src/nemochonk/pack/metal/nc_kernels.metal
+@@ -1836,7 +1836,7 @@ kernel void nc_moe_dedup_small_xsv8(device const int* idx [[buffer(0)]], device
+     meta[0] = U;
+ }
+ 
+-template <uint code, uint CNT>
++template <uint code, uint CNT, uint CANONICAL=0u>
+ inline void nc_dot2_multi_k(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
+                             device const float* xbase, uint xstride, const thread uint* xidx,
+                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1) {
+@@ -1870,14 +1870,22 @@ inline void nc_dot2_multi_k(device const uchar* rp, device const uchar* sp, ulon
+             for (uint c = 0u; c < CNT; ++c) {
+                 device const float4* xp = (device const float4*)(xbase + ulong(xidx[c]) * xstride + sb * 256u + lane * 8u);
+                 const float4 a = xp[0], b = xp[1];
+-                acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
+-                acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
++                if (CANONICAL == 1u) {
++                    acc0[c] += s0 * (w0[0] * a.x + w0[1] * a.y + w0[2] * a.z + w0[3] * a.w + w0[4] * b.x + w0[5] * b.y + w0[6] * b.z + w0[7] * b.w);
++                    acc1[c] += s1 * (w1[0] * a.x + w1[1] * a.y + w1[2] * a.z + w1[3] * a.w + w1[4] * b.x + w1[5] * b.y + w1[6] * b.z + w1[7] * b.w);
++                } else if (CANONICAL == 2u) {
++                    acc0[c] = fma(s0, dot(w0a, a) + dot(w0b, b), acc0[c]);
++                    acc1[c] = fma(s1, dot(w1a, a) + dot(w1b, b), acc1[c]);
++                } else {
++                    acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
++                    acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
++                }
+             }
+         }
+     }
+ }
+ 
+-template <uint code, uint CNT>
++template <uint code, uint CNT, uint CANONICAL=0u>
+ inline void nc_dot4_multi_k(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
+                             device const float* xbase, uint xstride, const thread uint* xidx,
+                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1,
+@@ -1927,34 +1935,46 @@ inline void nc_dot4_multi_k(device const uchar* rp, device const uchar* sp, ulon
+             for (uint c = 0u; c < CNT; ++c) {
+                 device const float4* xp = (device const float4*)(xbase + ulong(xidx[c]) * xstride + sb * 256u + lane * 8u);
+                 const float4 a = xp[0], b = xp[1];
+-                acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
+-                acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
+-                acc2[c] += s2 * (dot(w2a, a) + dot(w2b, b));
+-                acc3[c] += s3 * (dot(w3a, a) + dot(w3b, b));
++                if (CANONICAL == 1u) {
++                    acc0[c] += s0 * (w0[0] * a.x + w0[1] * a.y + w0[2] * a.z + w0[3] * a.w + w0[4] * b.x + w0[5] * b.y + w0[6] * b.z + w0[7] * b.w);
++                    acc1[c] += s1 * (w1[0] * a.x + w1[1] * a.y + w1[2] * a.z + w1[3] * a.w + w1[4] * b.x + w1[5] * b.y + w1[6] * b.z + w1[7] * b.w);
++                    acc2[c] += s2 * (w2[0] * a.x + w2[1] * a.y + w2[2] * a.z + w2[3] * a.w + w2[4] * b.x + w2[5] * b.y + w2[6] * b.z + w2[7] * b.w);
++                    acc3[c] += s3 * (w3[0] * a.x + w3[1] * a.y + w3[2] * a.z + w3[3] * a.w + w3[4] * b.x + w3[5] * b.y + w3[6] * b.z + w3[7] * b.w);
++                } else if (CANONICAL == 2u) {
++                    acc0[c] = fma(s0, dot(w0a, a) + dot(w0b, b), acc0[c]);
++                    acc1[c] = fma(s1, dot(w1a, a) + dot(w1b, b), acc1[c]);
++                    acc2[c] = fma(s2, dot(w2a, a) + dot(w2b, b), acc2[c]);
++                    acc3[c] = fma(s3, dot(w3a, a) + dot(w3b, b), acc3[c]);
++                } else {
++                    acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
++                    acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
++                    acc2[c] += s2 * (dot(w2a, a) + dot(w2b, b));
++                    acc3[c] += s3 * (dot(w3a, a) + dot(w3b, b));
++                }
+             }
+         }
+     }
+ }
+ 
+-template <uint code>
++template <uint code, uint CANONICAL=0u>
+ inline void nc_dot2_multi_t(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
+                             device const float* xbase, uint xstride, uint cnt, const thread uint* xidx,
+                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1) {
+-    if (cnt == 1u) nc_dot2_multi_k<code, 1u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+-    else if (cnt == 2u) nc_dot2_multi_k<code, 2u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+-    else if (cnt == 3u) nc_dot2_multi_k<code, 3u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+-    else nc_dot2_multi_k<code, 4u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
++    if (cnt == 1u) nc_dot2_multi_k<code, 1u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
++    else if (cnt == 2u) nc_dot2_multi_k<code, 2u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
++    else if (cnt == 3u) nc_dot2_multi_k<code, 3u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
++    else nc_dot2_multi_k<code, 4u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+ }
+ 
+-template <uint code>
++template <uint code, uint CANONICAL=0u>
+ inline void nc_dot4_multi_t(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
+                             device const float* xbase, uint xstride, uint cnt, const thread uint* xidx,
+                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1,
+                             thread float* acc2, thread float* acc3) {
+-    if (cnt == 1u) nc_dot4_multi_k<code, 1u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+-    else if (cnt == 2u) nc_dot4_multi_k<code, 2u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+-    else if (cnt == 3u) nc_dot4_multi_k<code, 3u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+-    else nc_dot4_multi_k<code, 4u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++    if (cnt == 1u) nc_dot4_multi_k<code, 1u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++    else if (cnt == 2u) nc_dot4_multi_k<code, 2u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++    else if (cnt == 3u) nc_dot4_multi_k<code, 3u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++    else nc_dot4_multi_k<code, 4u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+ }
+ 
+ // Fused deduplicated routed + shared MoE for T in {2, 3, 4} (verify).
+@@ -5480,7 +5500,7 @@ kernel void nc_moe_fused_c(device const ExpertEntry* dir [[buffer(1)]],
+     if (lane == 0u) y[ulong(q) * rows + row0] = s1 ? nc_relu2(s) : s;
+ }
+ 
+-template <uint CODE, bool XSV=false>
++template <uint CODE, bool XSV=false, bool CANONICAL=false>
+ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+                                  device const SmallExpGroup* groups [[buffer(2)]], device const uint* meta [[buffer(3)]],
+                                  device const float* x_raw [[buffer(4)]], device const float* x_rot [[buffer(5)]],
+@@ -5544,7 +5564,10 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+     };
+     if (R == 4u) {
+         float acc0[4], acc1[4], acc2[4], acc3[4];
+-        nc_dot4_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++        if(CANONICAL) {
++            if(s1)nc_dot4_multi_t<CODE, 2u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++            else nc_dot4_multi_t<CODE, 1u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++        } else nc_dot4_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+         for (uint c = 0u; c < grp.count; ++c) {
+             const float v0 = simd_sum(acc0[c]), v1 = simd_sum(acc1[c]), v2 = simd_sum(acc2[c]), v3 = simd_sum(acc3[c]);
+             if (lane == 0u) {
+@@ -5556,7 +5579,10 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+         return;
+     }
+     float acc0[4], acc1[4];
+-    nc_dot2_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
++    if(CANONICAL) {
++            if(s1)nc_dot2_multi_t<CODE, 2u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
++            else nc_dot2_multi_t<CODE, 1u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
++        } else nc_dot2_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
+     for (uint c = 0u; c < grp.count; ++c) {
+         const float v0 = simd_sum(acc0[c]), v1 = simd_sum(acc1[c]);
+         if (lane == 0u) {
+@@ -5658,6 +5684,8 @@ NC_INST_MOE_CODEC(35, "iq2s")
+ NC_INST_MOE_CODEC(36, "iq3xxs")
+ NC_INST_MOE_CODEC(37, "iq3s")
+ template [[host_name("nc_moe_fused_dedup_xsv8_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_xsv8_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+ template [[host_name("nc_moe_fused_dedup_xsv8_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_xsv8_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+ NC_INST_MOE_CODEC(38, "iq4xs")
+ #undef NC_INST_MOE_CODEC
