@@ -1,0 +1,61 @@
+{
+  "verdict": "PASS_B_CPU_AND_DMTP_COHORT_COEXIST_LIMITED",
+  "errors": [],
+  "per": [
+    {
+      "rid": "1",
+      "receipts": 64,
+      "insideCPU": 63,
+      "ordered": true,
+      "depths": [
+        1
+      ],
+      "drafted": 64,
+      "accepted": 36,
+      "receiptCapReached": true
+    },
+    {
+      "rid": "4",
+      "receipts": 64,
+      "insideCPU": 63,
+      "ordered": true,
+      "depths": [
+        1
+      ],
+      "drafted": 64,
+      "accepted": 30,
+      "receiptCapReached": true
+    },
+    {
+      "rid": "2",
+      "receipts": 64,
+      "insideCPU": 63,
+      "ordered": true,
+      "depths": [
+        1
+      ],
+      "drafted": 64,
+      "accepted": 34,
+      "receiptCapReached": true
+    },
+    {
+      "rid": "3",
+      "receipts": 64,
+      "insideCPU": 63,
+      "ordered": true,
+      "depths": [
+        1
+      ],
+      "drafted": 64,
+      "accepted": 33,
+      "receiptCapReached": true
+    }
+  ],
+  "insideEvents": 124,
+  "memberCount": 342,
+  "matchedSavedCrossRIDGroups": 41,
+  "mixedDepth": 0,
+  "unmatchedAfterTraceCapOrNoReceipt": 0,
+  "invalid": 0,
+  "scope": "actual scoped coexistence, bounded per-RID receipt structure; not same-prompt state parity versus baseline, active KV/MTP ring/whole output token IDs NV"
+}

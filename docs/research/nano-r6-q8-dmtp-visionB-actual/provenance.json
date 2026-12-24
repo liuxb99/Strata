@@ -1,0 +1,31 @@
+{
+  "qualityComparisonOriginalSHA256": "04b12f9bcbebd221415560d74c9f56ae0864b0dc6ce98ae1c2b8cbd1108152f5",
+  "qualityCases": [
+    "official-big1024",
+    "official-code4217",
+    "official-shapes",
+    "synthetic-en-numbers-size",
+    "synthetic-engineering",
+    "synthetic-table",
+    "synthetic-zh-mixed"
+  ],
+  "combinedSource": "84ee8fdb5f7c7a422acbbdbc7d65ffdc168d2ef9",
+  "qualityRestoredUTC": "2026-12-24T14:01:52Z",
+  "qualityExit": "0",
+  "nativeScopes": {
+    "overlap": {
+      "rawJsonSHA256": "04d27c1ba56e5fe8784b53a2b2e6706b228aa9b41435564e0c25a7c7b8454c8d",
+      "rawTraceSHA256": "aa727c1af59baa87223b2069e28f38636f40f03fc04141068d2a7c6e38a76192",
+      "reviewSHA256": "d90d4db3b3077318544d68073974a22225c3fca255e08abdd63a3140f2648e2b",
+      "selectedTraceLines": 2019,
+      "harnessExit": "0"
+    },
+    "queue": {
+      "rawJsonSHA256": "39a25bb43282bea61d4299a3227a882c2510a8db3e79f7bdf28516439c0b15ac",
+      "rawTraceSHA256": "b8b0c2d08fa70188c4477f3d8b5a983449eccf00de4a7292e5ec9c0097ad3ef3",
+      "reviewSHA256": "638eb15b9bccf66976fe1ca1fc52e21fa23afb60e30fb816bd971e692205942d",
+      "selectedTraceLines": 3208,
+      "harnessExit": "0"
+    }
+  }
+}
