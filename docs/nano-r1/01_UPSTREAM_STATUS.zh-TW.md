@@ -51,3 +51,7 @@ DMTP5 sender exit0，60.945s、ODA 原件不變；Mac 接收 1,075,544,064B，�
 - 20261224123456: 1806,21928,20590,9768,17635.
 完整 native / managed / 獨立參考逐 ID parity NOT_VERIFIED；native smoke PASS 不等同 managed 支援。b931 Metal CLI 服務輸入 token ID；terminal/serve/server.py:12012 捕獲 UnknownPreTokenizer，test_nemochonk_tokenizer.py:188–190 明確拒 tekken-num3。不能直接改 alias 掩蓋分詞差異。後續用既有可驗證同模型參考 tokenizer 對齊，不下載權重。
 13:48:54 Mac pressure1，Swap12394.62MiB、free約17.2GiB、swapouts135207905（較13:40增加40,327頁），Strata 4槽262144 正在 generating。未證額外95B記憶體安全，原生模型載入仍 NOT_VERIFIED，現役不動。CPU metadata smoke 完成後 swapout 無新增。
+
+## 14:07 獨立 tokenizer oracle 與資源檢查
+現有 Homebrew llama-tokenize 1.0.0 build12359 commit b1b770d90；官方同 commit `tools/tokenize/tokenize.cpp` 明示 `model_params.vocab_only=true`。只做離線 CPU vocabulary 驗證（--offline -ngl 0 -t1 --no-bos --no-parse-special --ids），讀同一 IQ3 來源的長數字測試，exit1，`unknown model architecture: 'nemochonk'`。未配置完整權重，未開推理，未用其他架構 override 冒充 oracle。此版本不能作獨立 Nano token-ID 真值，現存 native 6/6 roundtrip 不提升為完整 parity；等既有同模型權威 tokenizer 或可用官方新版。
+14:06:48 Mac pressure1，Swap10104.56MiB（較13:40下降），Free 約3.30GiB、File-backed 約57.06GiB（不可全當可回收），swapouts135245297（較13:48再增加37,392頁），Strata 4×262144 正在 generating、queue0、原 PID 保持。原版95B載入未准入；正式服務及正在進行工作不得中斷。上游 main b931 未變。
