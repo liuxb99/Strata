@@ -44,6 +44,7 @@
 #include "nc_slot_lifecycle.hpp"
 #include "nc_vision_retained.hpp"
 #include "nc_slot_row_abi.hpp"
+#include "nc_r81_f1_multi_plan.hpp"
 #include "nc_q8_service_cohort.hpp"
 #include <memory>
 
@@ -1449,6 +1450,10 @@ struct Engine {
         static constexpr const char* syms[]={"nc_multi_gemv6_gguf_k0_1","nc_multi_gemv6_gguf_k0_2","nc_multi_gemv6_gguf_k0_3","nc_multi_gemv6_gguf_k0_4","nc_multi_gemv6_gguf_k0_5","nc_multi_gemv6_gguf_k0_6","nc_multi_gemv6_gguf_k0_7","nc_multi_gemv6_gguf_xsv8"};
         if(m<1||m>8){fprintf(stderr,"K0 width invalid\n");exit(2);}return syms[m-1];
     }
+    static const char* k0_f1_multi_name(uint32_t m){
+        static constexpr const char* syms[]={"nc_multi_gemv6_q8_k0_1","nc_multi_gemv6_q8_k0_2","nc_multi_gemv6_q8_k0_3","nc_multi_gemv6_q8_k0_4","nc_multi_gemv6_q8_k0_5","nc_multi_gemv6_q8_k0_6","nc_multi_gemv6_q8_k0_7","nc_multi_gemv6_q8_k0_8"};
+        if(m<1||m>8){fprintf(stderr,"K0 F1 width invalid\n");exit(2);}return syms[m-1];
+    }
     static const char* k0_moe_name(uint32_t m,bool c,bool iq3s){
         static constexpr const char* syms[2][2][8]={
           {{"nc_moe_fused_dedup_k0_1_iq3xxs","nc_moe_fused_dedup_k0_2_iq3xxs","nc_moe_fused_dedup_k0_3_iq3xxs","nc_moe_fused_dedup_k0_4_iq3xxs","nc_moe_fused_dedup_k0_5_iq3xxs","nc_moe_fused_dedup_k0_6_iq3xxs","nc_moe_fused_dedup_k0_7_iq3xxs","nc_moe_fused_dedup_k0_8_iq3xxs"},{"nc_moe_fused_dedup_k0_1_canonical_iq3xxs","nc_moe_fused_dedup_k0_2_canonical_iq3xxs","nc_moe_fused_dedup_k0_3_canonical_iq3xxs","nc_moe_fused_dedup_k0_4_canonical_iq3xxs","nc_moe_fused_dedup_k0_5_canonical_iq3xxs","nc_moe_fused_dedup_k0_6_canonical_iq3xxs","nc_moe_fused_dedup_k0_7_canonical_iq3xxs","nc_moe_fused_dedup_k0_8_canonical_iq3xxs"},},
@@ -1996,6 +2001,8 @@ struct Engine {
     uint32_t fuse_max_t = 8;
     bool xsv_nt8 = false; // R8 isolated target-only; never enabled by serve.
     unsigned k0_mask = 0; // 1=canonical W2,2=exact width,4=canonical split; target only.
+    bool r81_f1_q8_multi=false,r81_f1_probe=false;
+    uint64_t r81_f1_eligible=0,r81_f1_take=0,r81_f1_mixed=0,r81_f1_guard_fallback=0;
     std::string r8_runtime_msl_sha;
     std::string r8_runtime_msl_text; // Exact pinned source, only populated by benchmark CLI guard.
     id<MTLBuffer> QKV = nil, MOEF = nil, QIW = nil, PACC = nil, PML = nil, SMGRP = nil, SMMETA = nil;
@@ -2252,6 +2259,23 @@ struct Engine {
             const char* nm = xsv_nt8 ? ((k0_mask&2u)?k0_multi_name(M):"nc_multi_gemv6_gguf_xsv8") : fast
                 ? ((nt == 1) ? "nc_multi_gemv6_gguf_1" : (nt == 2) ? "nc_multi_gemv6_gguf_2" : (nt == 3) ? "nc_multi_gemv6_gguf_3" : (nt == 4) ? "nc_multi_gemv6_gguf_4" : "nc_multi_gemv6_gguf_8")
                 : ((nt == 1) ? "nc_multi_gemv6_iq_1" : (nt == 2) ? "nc_multi_gemv6_iq_2" : (nt == 3) ? "nc_multi_gemv6_iq_3" : (nt == 4) ? "nc_multi_gemv6_iq_4" : "nc_multi_gemv6_iq_8");
+            if(r81_f1_probe&&xsv_nt8&&k0_mask==7u){
+                bool q8=true;std::array<r81f1::Job,6> desc{};
+                for(uint32_t i=0;i<njobs;i++){
+                    const auto&j=p.jobs[i];q8=q8&&j.code==MC_Q8_0;
+                    desc[i]={uint64_t(j.w_hi)<<32|j.w_lo,j.rows,j.K,j.code,j.xsel,j.y_off,j.ldy,j.pad0};
+                }
+                if(!q8)++r81_f1_mixed;
+                else{
+                    const r81f1::Buffers bu{sec1.length,x0.length,x1.length,y.length,x0off,yoff,ldx0,ldx1,
+                        y==x0||y==x1||y==sec1};
+                    auto plan=r81f1::plan(std::span<const r81f1::Job>(desc.data(),njobs),M,bu);
+                    bool exact=plan&&plan->tiles==tiles;
+                    if(plan)for(uint32_t i=0;i<njobs;i++)exact=exact&&plan->tile0[i]==p.jobs[i].tile0;
+                    if(!exact)++r81_f1_guard_fallback; // original generic path, before submit
+                    else{++r81_f1_eligible;if(r81_f1_q8_multi){nm=k0_f1_multi_name(M);++r81_f1_take;}}
+                }
+            }
             PSO_SET(nm);
             [E setBuffer:sec1 offset:0 atIndex:0];
             [E setBuffer:x0 offset:x0off atIndex:1];
@@ -3889,6 +3913,16 @@ static int bench_x0_forward_r8(Engine& eng) {
                 if((k0&1u)&&!eng.P(eng.k0_moe_name(t,true,iq3s)))return 2;}
         }
     }
+    const char* f1=getenv("NC_R81_F1_Q8_MULTI");
+    if(f1){
+        if(k0!=7u||!candidate||eng.r8_runtime_msl_text.empty())return 2;
+        for(unsigned m=1;m<=8;m++)if(!eng.P(eng.k0_f1_multi_name(m))){
+            fprintf(stderr,"K0 F1 dedicated width pipeline unavailable\n");return 2;
+        }
+        eng.r81_f1_probe=true;eng.r81_f1_q8_multi=!strcmp(f1,"1");
+        eng.r81_f1_eligible=eng.r81_f1_take=eng.r81_f1_mixed=eng.r81_f1_guard_fallback=0;
+        printf("R81_F1_META arm=%s k0_mask=7 exact_width=1 q8_only=1 no_math_change=1\n",f1);
+    }
     const Tensor& head = eng.t_lm_head;
     if (head.code != MC_Q8_0 || head.rows != 262144 || head.cols != 3072) {
         fprintf(stderr, "X0: expected genuine Nano Q8_0 head 262144x3072\n"); return 2;
@@ -4003,6 +4037,12 @@ static int bench_x0_forward_r8(Engine& eng) {
         }
     }
     fprintf(stderr,"R8_X0_TARGET_FORWARD_COMPLETE timing_only_for_T5_8=1 same_slot_only=1 batch_invariance=NOT_VERIFIED\n");
+    if(f1){
+        printf("R81_F1_COUNTS arm=%s eligible=%llu dedicated=%llu mixed=%llu guard_fallback=%llu\n",f1,
+            (unsigned long long)eng.r81_f1_eligible,(unsigned long long)eng.r81_f1_take,(unsigned long long)eng.r81_f1_mixed,
+            (unsigned long long)eng.r81_f1_guard_fallback);
+        if(eng.r81_f1_q8_multi&&!eng.r81_f1_take){fprintf(stderr,"R81 F1 unused; no comparison\n");return 2;}
+    }
     if(km)fprintf(stderr,"R8_K0_COMPLETE mask=%u exact_sampled_rows=%u full_state=NOT_VERIFIED\n",k0,unsigned(k0_exact));
     return (k0==7u&&!k0_exact)?2:0;
 }
@@ -5730,12 +5770,18 @@ int main(int argc, char** argv) {
     }
     const char* km=getenv("NC_R8_K0_MASK");
     if(km && (strlen(km)!=1 || km[0]<'0' || km[0]>'7' || bench_name!="x0-forward-r8" || !xsv_mode || strcmp(xsv_mode,"1") || r8_runtime_path.empty() || getenv("NC_FR1") || getenv("NC_FR2"))){fprintf(stderr,"K0 mask isolated runtime ON only, R4/R2 defaults\n");return 2;}
+    const char* f1=getenv("NC_R81_F1_Q8_MULTI");
+    if(f1&&((strcmp(f1,"0")&&strcmp(f1,"1"))||!km||strcmp(km,"7")||
+        bench_name!="x0-forward-r8"||!xsv_mode||strcmp(xsv_mode,"1")||r8_runtime_path.empty())){
+        fprintf(stderr,"K0 F1 requires exact runtime ON K0 mask7 and explicit 0/1 arm\n");return 2;
+    }
     const char* runtime_pin=getenv("NC_R8_XSV_MSL_SHA256");
     if(!r8_runtime_path.empty() || runtime_pin){
         constexpr std::string_view old="d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372";
         constexpr std::string_view next="14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d";
-        const std::string_view expected=runtime_pin&&std::string_view(runtime_pin)==next?next:old;
-        if(km&&km[0]!='0'&&expected!=next){fprintf(stderr,"K0 requires new exact source SHA\n");return 2;}
+        constexpr std::string_view combined="ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8";
+        const std::string_view expected=f1?combined:(runtime_pin&&std::string_view(runtime_pin)==next?next:old);
+        if(km&&km[0]!='0'&&expected!=next&&expected!=combined){fprintf(stderr,"K0 requires new exact source SHA\n");return 2;}
         if(r8_runtime_path.empty()||!runtime_pin||std::string_view(runtime_pin)!=expected||bench_name!="x0-forward-r8"||
            !xsv_mode||metallib_explicit||getenv("NC_R8_XSV_METALLIB_SHA256")){
             fprintf(stderr,"R8 runtime MSL requires exact tested SHA pin, explicit x0 benchmark mode, no --metallib/offline pin\n");return 2;

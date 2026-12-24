@@ -4858,6 +4858,58 @@ template [[host_name("nc_multi_gemv6_gguf_k0_5")]] kernel void nc_multi_gemv6_gg
 template [[host_name("nc_multi_gemv6_gguf_k0_6")]] kernel void nc_multi_gemv6_gguf<6, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
 template [[host_name("nc_multi_gemv6_gguf_k0_7")]] kernel void nc_multi_gemv6_gguf<7, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
 
+// R81-F1: same K0 exact-width Q8 helpers/row geometry/epilog; only runtime codec switch removed.
+template <int NT>
+kernel void nc_multi_gemv6_q8_k0(device const uchar* W [[buffer(0)]], device const float* x0 [[buffer(1)]],
+                                device const float* x1 [[buffer(2)]], device float* y [[buffer(3)]],
+                                constant MultiP6& p [[buffer(4)]], device const uchar* e8p [[buffer(5)]],
+                                uint2 tg [[threadgroup_position_in_grid]], uint sg [[simdgroup_index_in_threadgroup]],
+                                uint lane [[thread_index_in_simdgroup]]) {
+    if(p.njobs<1u||p.njobs>6u||p.M!=uint(NT)||tg.y!=0u)return;
+    uint j = 0u;
+    for (uint i = 1u; i < p.njobs; ++i)
+        if (tg.x >= p.jobs[i].tile0) j = i;
+    const MJob jb = p.jobs[j];
+    if(jb.code!=NC_Q8_0)return;
+    const uint row0 = ((tg.x - jb.tile0) * 4u + sg) * 2u;
+    if (row0 >= jb.rows) return;
+    device const float* x = jb.xsel ? x1 : x0;
+    const uint ldx = jb.xsel ? p.ldx1 : p.ldx0;
+    device const uchar* base = W + (ulong(jb.w_hi) << 32 | ulong(jb.w_lo));
+    const uint t0 = tg.y * NT;
+    if (row0 + 1u < jb.rows) {
+        float acc0[NT], acc1[NT];
+        for (int t = 0; t < NT; ++t) { acc0[t] = 0.0f; acc1[t] = 0.0f; }
+        nc_row_dot2_t<NC_Q8_0, NT, true>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc0, acc1);
+        for (int t = 0; t < NT; ++t) { acc0[t] = simd_sum(acc0[t]); acc1[t] = simd_sum(acc1[t]); }
+        if (lane == 0u) {
+            for (int t = 0; t < NT; ++t) {
+                if (t0 + uint(t) < p.M) {
+                    const ulong o = ulong(t0 + t) * jb.ldy + jb.y_off + row0;
+                    y[o] = acc0[t];
+                    y[o + 1u] = acc1[t];
+                }
+            }
+        }
+    } else {
+        float acc[NT];
+        for (int t = 0; t < NT; ++t) acc[t] = 0.0f;
+        nc_row_dot_t<NC_Q8_0, NT>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc);
+        for (int t = 0; t < NT; ++t) acc[t] = simd_sum(acc[t]);
+        if (lane == 0u)
+            for (int t = 0; t < NT; ++t)
+                if (t0 + uint(t) < p.M) y[ulong(t0 + t) * jb.ldy + jb.y_off + row0] = acc[t];
+    }
+}
+
+template [[host_name("nc_multi_gemv6_q8_k0_1")]] kernel void nc_multi_gemv6_q8_k0<1>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_q8_k0_2")]] kernel void nc_multi_gemv6_q8_k0<2>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_q8_k0_3")]] kernel void nc_multi_gemv6_q8_k0<3>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_q8_k0_4")]] kernel void nc_multi_gemv6_q8_k0<4>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_q8_k0_5")]] kernel void nc_multi_gemv6_q8_k0<5>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_q8_k0_6")]] kernel void nc_multi_gemv6_q8_k0<6>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_q8_k0_7")]] kernel void nc_multi_gemv6_q8_k0<7>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_q8_k0_8")]] kernel void nc_multi_gemv6_q8_k0<8>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
 template <int NT>
 kernel void nc_multi_gemv6_iq(device const uchar* W [[buffer(0)]], device const float* x0 [[buffer(1)]],
                               device const float* x1 [[buffer(2)]], device float* y [[buffer(3)]],
