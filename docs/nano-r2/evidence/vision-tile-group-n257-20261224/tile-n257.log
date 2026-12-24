@@ -1,0 +1,9 @@
+group=2 N=257 commands=32 tiles=48 max_abs=0 rmse=0 cos=1 wait_ms=13.121 GPU_ms=2.058
+group=4 N=257 commands=16 tiles=48 max_abs=0 rmse=0 cos=1 wait_ms=2.597 GPU_ms=0.499
+group=8 N=257 commands=16 tiles=48 max_abs=0 rmse=0 cos=1 wait_ms=2.448 GPU_ms=0.481
+cancel_call=1 commands=0 published_groups=0 PASS
+cancel_call=2 commands=0 published_groups=0 PASS
+cancel_call=3 commands=0 published_groups=0 PASS
+cancel_call=4 commands=0 published_groups=0 PASS
+cancel_call=5 commands=1 published_groups=0 PASS
+PASS grouped native synthetic production attention, bounds, cancellation and sticky fault; full model NOT_VERIFIED

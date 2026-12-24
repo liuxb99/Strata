@@ -41,3 +41,15 @@ OUT_DIR=<isolated>/bin OBJ_DIR=<isolated>/obj NC_PREBUILT_METALLIB=<verified-loc
 ```
 
 候選 source `6ea781d19f83c90bda9ff4b104d5cb7623e3e453`，fixture binary `139a2f0c4819ed0075f31757bed925c0dec5b8483482344a572f0244417278ea`；engine binary `c16e27045d86afcf0340a25f5bc59f42b3afda742b1f6bd1ba094ee7ce4ca140`（version0.1.93）；metallib `3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba`。命令、原始fixture/native log及manifest在 `evidence/vision-tile-group-build-20261224/`。沒有啟動binary或觸及GPU。後續由總整合安全維護窗先 `test_nc_pixtral_tile_group_metal --run-metal`，小fixture驗收後再判是否進真模型。GPU、完整模型、正式無損仍 NOT_VERIFIED；總整合現有真模型 CPU/GPU softmax A/B 7/7 greedy相同，但首token logits相對L2最高27.39%，不可將一致輸出或本次compile宣稱整體精度無損，需逐層trace與高精度證據定位。
+
+## 2026-12-24 20:18：N257 原生 production-attention 合成 fixture 實測（PASS）
+
+總整合在集中單模型維護窗執行已驗 binary `139a2f0c4819ed0075f31757bed925c0dec5b8483482344a572f0244417278ea --run-metal`（本機binary SHA重核一致），原始 log 616B SHA `7bc4ee712da4993491e5a1d7600cac6778958497f54c67862b633cd99018756a`，exit 0、開始/結束 receipt 均複製比對一致，去敏保留 `evidence/vision-tile-group-n257-20261224/`。獨立代理未重跑GPU、未載模型、未改服務。此測試直接呼叫 production attention()，N=257、16 heads、每head三個query tiles；由fixture前測原group1 CB=48、總tiles=48，並硬閘比對group 2/4/8。
+
+| group | 實測 CB | 對照原48減少 | tiles | max abs | RMSE | cosine | wait ms | GPU ms |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|2|32|33.33%|48|0|0|1|13.121|2.058|
+|4|16|66.67%|48|0|0|1|2.597|0.499|
+|8|16|66.67%|48|0|0|1|2.448|0.481|
+
+3/3 合成分組數值相等（**不是逐位元比較**，不能聲稱 bitexact；此fixture不驗FP32 +0/-0 bits等）。5 個cancel點全部 PASS：1～4未提交 0 CB；第5點fence完成1 CB、published_groups=0。首tile NaN 後正常tile之sticky fault 負對照隨全fixture exit0 通過。這證明本受控shape同源 MPS/score reuse 有效，不等於實際全模型數值或服務性能。N257最多3個tile/group，group4/8有效group同為3，未觸及完整4/8 tile/尾部的大shape；`--run-metal-long` N1025 未執行。原group1等待時間未打印，不以此數據計真實加速倍數；wait/GPU時間單次觀測，group2/4/8差異不等於穩定收益。原模型GPU softmax首token logit 相對L2最高27.39%風險仍未關閉；保留預設 `NC_PIXTRAL_GPU_TILE_GROUP` 未設定=1、CPU/舊路徑及其他安全閘不變。只把本合成驗收標 PASS，長shape/真模型/高精度quality/actual physical peak/正式部署 NOT_VERIFIED。
