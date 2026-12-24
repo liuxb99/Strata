@@ -1,0 +1,15 @@
+R7 evidence provenance (all inputs are archived in liuxb99/strata; nothing was run on a Mac for R7)
+
+X0  research/nano-r3-x0-forward-isolated @efd53ae5
+    docs/nano-r3/x0-forward/README.zh-TW.md (GPU P50 T1..T4) and profile.raw.log.txt (X0_KERNEL lines)
+AB  research/nano-r6-q8-dmtp-serving-verified-20261224 @90385e09
+    docs/nano-r3/q8-serving-dmtp/evidence/native-20261224/perf-compare.json
+TR  same branch, evidence/native-20261224/<arm>/native.trace, sha256 of the copies parsed here:
+    270b79d9a9dbf5f0f78294b4dc3bbd229f3f69557e468f29a4d1a8f2690c09e6  correctness-off/native.trace
+    4d4e14c563845eddedada8895ef2d553c973260fcec59a665d183b16cd3d4f4d  correctness-on/native.trace
+    e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  perf-off/native.trace (empty)
+    af35ee61abb059c421b79ee6afb6c4a1e5c9f0566758533fd7cebad80a611f33  perf-on/native.trace
+D0  research/nano-r5-x0-dispatch-20261224 @b34d7ee3 docs/nano-r5-x0/mac-native-evidence/ACCEPTANCE.zh-TW.md
+Source under review: research/nano-r6-q8-dmtp-visionB-verified-20261224 @d183c6d314b8bfee7422dd7296234525705a5f30
+Upstream compared: engine/src/nemochonk/ncx (this repo); ggml-org/llama.cpp @3eb48dc7ea7bfedc76724ce88c37ac02825f268d (sparse read)
+Note: correctness arms ran with hash/trace diagnostics; their CPU gaps are inflated and are not used as CPU cost.

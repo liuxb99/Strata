@@ -1,0 +1,26 @@
+== correctness-off
+CBs 182 cohort events 0
+decode_dmtp big CB n=163 med=23.98 p10=18.93 p90=26.96 ms
+ concurrency 1: n=19 median 21.96 ms
+ concurrency 2: n=137 median 23.98 ms
+ concurrency 3: n=7 median 24.54 ms
+window 2576.6 ms, union busy 2177.0 ms (84%), sum CB 3875.1 ms, overlap factor 1.78
+per-rid gap between consecutive CBs med 24.22 p90 29.66 ms n=166
+== correctness-on
+CBs 182 cohort events 105
+decode_dmtp big CB n=163 med=20.67 p10=15.05 p90=22.75 ms
+ concurrency 1: n=26 median 15.17 ms
+ concurrency 2: n=135 median 20.96 ms
+ concurrency 3: n=2 median 20.34 ms
+window 2927.0 ms, union busy 1936.7 ms (66%), sum CB 3295.0 ms, overlap factor 1.70
+ cohort req=1 rows=2 disp=1 n=53 head_ms med=1.638
+ cohort req=2 rows=4 disp=1 n=49 head_ms med=1.508
+ cohort req=3 rows=6 disp=2 n=3 head_ms med=2.940
+ gather med 0.003 ms scatter med 0.007 ms
+ total head_gpu 186.9 ms over 105 events
+per-rid gap between consecutive CBs med 36.24 p90 54.88 ms n=166
+== perf-on (cohort events only; RID GPU trace off)
+events 334 head total GPU ms 577.7
+  requests=1 rows=2 head_dispatches=1 n=56 median head 2.058 ms
+  requests=2 rows=4 head_dispatches=1 n=277 median head 1.520 ms
+  requests=3 rows=6 head_dispatches=2 n=1 median head 4.352 ms

@@ -1,0 +1,4 @@
+A grouping: 200000 batches, spill==HIP reference and exact in all; max groups 80 (<=80); batches needing >64 SMGRP entries 22545; today's Metal rule drops pairs in 37645 batches (all T>=5); spills 37645
+B invariance: 1004810 (pair,row) results identical alone vs batched
+C planner: k1x4 -> 8 rows/4 segments; stale lease dropped; mixed depth 4/4/2/3 rows: max consecutive skips 1 1 1 1
+PASS (0 failures)

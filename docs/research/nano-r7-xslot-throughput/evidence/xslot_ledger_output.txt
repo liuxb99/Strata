@@ -1,0 +1,50 @@
+# A. X0 same-slot forward ledger (stage-profile ms scaled to real P50)
+T=1 profile_sum 14.147  real_P50 11.689  scale 0.826
+T=2 profile_sum 15.887  real_P50 13.472  scale 0.848
+T=3 profile_sum 17.631  real_P50 15.215  scale 0.863
+T=4 profile_sum 19.528  real_P50 16.897  scale 0.865
+
+# B. T=2 verify forward per slot, real ms (X0-derived)
+  LM head Q8 (0.856 GB)                   1.638 ms   12.2%
+  trunk Q8 GEMV                           5.465 ms   40.6%
+  MoE fused: shared expert + fixed        1.654 ms   12.3%
+  MoE fused: routed experts (2 rows)      2.480 ms   18.4%
+  router + up_combine                     0.976 ms    7.2%
+  GDP step (32 layers)                    0.295 ms    2.2%
+  DSA kv_write/attn (8 layers)            0.177 ms    1.3%
+  rmsnorm/residual                        0.772 ms    5.7%
+  embed/argmax                            0.016 ms    0.1%
+  sum                                    13.472 ms
+  head achieved bandwidth 522 GB/s; routed expert per row 1.240 ms -> 553 GB/s
+  draft side (flush+restore+MTP+proxy head) ~= solo round 14.03-15.14 - X0 T2 13.47 = 1.11 ms (0.6..1.7)
+
+# C. today 4 slots, independent queues (calibration on AB baseline)
+  alpha 0.589 tokens/round/slot 1.589; decode-only aggregate 134.2 tok/s (end-to-end 123.0)
+  GPU work per 4-slot round 58.34 ms; wall per 4-slot round 47.37 ms -> concurrency gain g=1.23
+
+# D. Amdahl for the Q8 head cohort
+  head share of GPU work f=0.112; dispatches removed s=0.454 -> predicted speedup 1.0537; measured 1.0508
+  ceiling with NT4 groups (8 rows -> 2 reads): 1.0595 ; with an NT8 head (1 read): 1.0920 ; head deleted: 1.1265
+  dispatch count is not time: head is 1 of ~425 dispatches/round/slot but 11.2% of GPU time
+
+# E. cross-slot batched verify (R8), 4 slots x 2 rows = 8 rows, MODEL
+  optimistic  round 22.86 ms -> aggregate 278 tok/s (x2.07 vs today 134)
+  central     round 26.55 ms -> aggregate 239 tok/s (x1.78 vs today 134)
+  pessimistic round 32.45 ms -> aggregate 196 tok/s (x1.46 vs today 134)
+  (X0 GEMV linear T8 extrapolation 8.67 ms vs trunk+head T2 7.10 ms: x1.22)
+  bandwidth floor 10.08 GB/round at 520 GB/s -> 19.4 ms -> ceiling 328 tok/s
+  bandwidth floor 10.08 GB/round at 560 GB/s -> 18.0 ms -> ceiling 353 tok/s
+
+# F. R9 (batched MTP draft + overlapped encode) on top of central
+  round 24.75 ms -> 257 tok/s
+
+# G. long context 4x256K (indexer 0.596 GB per row per forward, perf-r0 ledger), MODEL
+  per-row indexer reads (today's kernel shape)     +4.77 GB -> round 35.07 ms -> 181 tok/s
+  one indexer read per slot (multi-query scores)   +2.38 GB -> round 30.81 ms -> 206 tok/s
+
+# H. DMTP depth under batching (bandwidth floor, short ctx, MODEL)
+  k=1 rows  8 tokens/round 6.36 bytes 10.08 GB -> floor 353 tok/s
+  k=2 rows 12 tokens/round 7.53 bytes 12.63 GB -> floor 334 tok/s
+  k=3 rows 16 tokens/round 8.06 bytes 15.18 GB -> floor 297 tok/s
+
+model check: PASS
