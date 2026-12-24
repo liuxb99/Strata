@@ -15,15 +15,18 @@
 | F16 小矩陣 | 原始碼 GAP；release runtime NOT_VERIFIED | b931 dtype switch 無 type1，unknown dtype fail closed；實際 ODA GGUF 有72個 3×3 HC mix F16，共1296 bytes。先用原版 binary 重現，不先重寫。既有隔離候選 cfcb9f71（未推送）僅 CPU及 ObjC++ compile 驗證，不代表模型可用。 |
 | Tekken-num3 | PARTIAL | 歷史 118729e32c2abbce2ba8b8a924caf3a3250673a4、4d881c26b230e15471bbd21718a2eada7c6c9429 有原生路徑相關修正；但 b931 `terminal/tools/strata_tokenizer.py:174–192` 與 `terminal/serve/test_nemochonk_tokenizer.py:186–190` 明確不認領 tekken-num3，測試要求 UnknownPreTokenizer。需分開驗證 native 與 managed tokenizer，不能聲稱已全解。 |
 | Pixtral | PARTIAL / Metal GAP | 上游 37cd3126、69db6d1、dc93621、640da9d、fac63f1 有 CPU/CUDA path；`terminal/serve/nemochonk_kind.py:189–194` Metal 明確移除 --vision/--vision-mode，`nemochonk_family.py:207–212` 無 Metal pictures；[#11042](https://github.com/Niko1221/Strata/pull/11042)、[#11043](https://github.com/Niko1221/Strata/pull/11043) 不是 Metal 驗收。 |
-| DMTP5 | PARTIAL | 官方 Metal --spec-pack 與 native kernel 已有；v0.2.35 官方歷史 M5Max128 單路報告 Ultra 73.7→87.1、Compact 78→90.6 tok/s，不是本社群權重實測。ODA已掃描清單未發現相同 Nano DMTP 配套；Qwen MTP 不混用。 |
+| DMTP5 | PARTIAL | 官方 Metal --spec-pack 與 native kernel 已有；v0.2.35 官方歷史 M5Max128 單路報告 Ultra 73.7→87.1、Compact 78→90.6 tok/s，不是本社群權重實測。ODA 補掃 `.strata` 已找到 Nano DMTP5 候選（見下）；Qwen MTP 不混用。 |
 | 注意力、KV、多槽 | PARTIAL | Native DSA/GDP/MQA kernel 存在；官方 Metal PARALLEL_MAX=1，沒有本 Fork 四路或 base INT8 KV 驗收。DMTP INT8 ring 不等於 base KV。#11037/#11038/#10478/#10548 主要 NCX CUDA；[#11238](https://github.com/Niko1221/Strata/issues/11238) 128K CUDA cold prefill，不能推論 Metal。 |
 | 記憶體管理 | PARTIAL | ab73e9fe6a4863b8a73b7745bdae727f3dd2f900、8b9c89c034 已有 pack working-set 保護與 tier 需求修正；b931 GGUF 913–914 直接返回，須核對是否使用相同容量規劃，估計 base bytes 不能當作實測。#10643/#10644 對 M1 特定 NaN 修正不是 M5 IQ3 驗收。 |
 
 ## 本地現有權重
 - 主模型 Nano-95B-A7B-Preview-Uncensored-IQ3_XXS.gguf；40,598,237,632 B；ODA 全檔 SHA256 2d9689e414ba2432a4ad4d19a48f0599faa0e9b75b02c0ffb6ec72afac5c1c3c；GGUFv3 nemochonk, 1048 tensors, 40 blocks, 3072 hidden, 262144 vocab, tokenizer pre=tekken-num3。單一傳輸 RUNNING，Mac SHA NOT_VERIFIED。
 - mmproj-NemoChonk-Nano-95B-A7B-BF16.gguf；3,375,478,720 B；SHA256 89b57b7d5c2a9b0085b7ea87cef42567d34dcf51c0918cce0d7f29bcd18fc4fd；雙端全檔 SHA PASS，已移入既有模型目錄。Pixtral clip/mmproj, 277 tensors, projection3072, vis2048, 30 layers。結構匹配不代表 Vision PASS。
-- 其餘 Q3_K_XL 不複製；Nano DMTP 配套尚未定位，NOT_VERIFIED。不下載/重重量化/展開全模型。
+- 其餘 Q3_K_XL 不複製；Nano DMTP5 候選已定位，全檔 SHA 及實際配套仍 NOT_VERIFIED。不下載/重重量化/展開全模型。
 
 ## 驗收順序（目前均 NOT_VERIFIED，除上述資產及 SHA）
 G0 收檔 SHA→G1 官方相同 binary/kernel 隔離 ABI、模型格式、tokenizer；資源條件不足不載入。G2 最小單路文字，再依32K、64K、128K、256K逐級驗收。G3 現有 mmproj Vision，G4 DMTP5 配套才載入，測接受率/速度/一致性。G5 真正 2/4 槽與 int8/shared KV（不能用四進程冒充）；G6 Fork 模組級整合及自有功能防退化，持續保留正式 Qwen4 四槽256K；G7 新版低記憶體 H3 各階段與 Nano 共存、Reclaim R2/Director ownership/schema、動態 admission，128/256GB 分別報告，256GB 未上機就 NOT_VERIFIED；G8 獨立 reviewer、24h及正式切換另行安排。
 每一階段保存 SHA、ABI、命令、退出碼及日誌；禁止新權重下載、全量展開、覆蓋原始模型、強制重啟、主線推送或中斷8080。正常壓縮合理 Swap 可以，記憶體壓力/配置失敗/服務退化則停止研究程序。未實測不宣稱 PASS。
+
+## 12:59 ODA 補掃結果
+使用者指出 DMTP5 同資料夾，補掃非 GGUF 格式後找到 `Nano-95B-A7B-DMTP5.strata`，1,075,544,064 bytes（1.002 GiB），與官方伴隨資產長度一致。首8 bytes STRATA\\0\\1（hex 5354524154410001），確認非 GGUF；僅檔名、長度、magic 已核實，不能視為雜湊、ABI 或實際配套 PASS。先等原 IQ3 單一傳輸完成，依序全檔 SHA 與格式核對、複製既有 DMTP5 至同 Nano 模型目錄，再驗證真實推理。不下載權重，不影響現役服務。
