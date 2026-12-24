@@ -1,0 +1,310 @@
+{
+  "verification": "156/156 actual standalone GPU receipts valid, independent re-fit matches",
+  "serial": [
+    {
+      "lanes": 1,
+      "n": 1,
+      "p50": {
+        "encode_us": 3.083,
+        "commit_us": 1.792,
+        "wait_us": 160.625,
+        "wall_us": 164.875,
+        "gpu_span_us": 7.542
+      }
+    },
+    {
+      "lanes": 1,
+      "n": 16,
+      "p50": {
+        "encode_us": 5.209,
+        "commit_us": 2.458,
+        "wait_us": 199.625,
+        "wall_us": 207.125,
+        "gpu_span_us": 61.583
+      }
+    },
+    {
+      "lanes": 1,
+      "n": 64,
+      "p50": {
+        "encode_us": 11.417,
+        "commit_us": 2.583,
+        "wait_us": 398.333,
+        "wall_us": 412.917,
+        "gpu_span_us": 234.25
+      }
+    },
+    {
+      "lanes": 1,
+      "n": 256,
+      "p50": {
+        "encode_us": 35.5,
+        "commit_us": 2.042,
+        "wait_us": 1151.542,
+        "wall_us": 1190.917,
+        "gpu_span_us": 906.208
+      }
+    },
+    {
+      "lanes": 1,
+      "n": 396,
+      "p50": {
+        "encode_us": 61.291,
+        "commit_us": 4.167,
+        "wait_us": 1582.458,
+        "wall_us": 1632.792,
+        "gpu_span_us": 1418.917
+      }
+    },
+    {
+      "lanes": 1,
+      "n": 425,
+      "p50": {
+        "encode_us": 66.166,
+        "commit_us": 3.417,
+        "wait_us": 1734.125,
+        "wall_us": 1787.958,
+        "gpu_span_us": 1455.292
+      }
+    },
+    {
+      "lanes": 1,
+      "n": 1024,
+      "p50": {
+        "encode_us": 145.125,
+        "commit_us": 2.875,
+        "wait_us": 4141.75,
+        "wall_us": 4301.083,
+        "gpu_span_us": 3678.333
+      }
+    },
+    {
+      "lanes": 32,
+      "n": 1,
+      "p50": {
+        "encode_us": 2.625,
+        "commit_us": 1.583,
+        "wait_us": 130.167,
+        "wall_us": 134.458,
+        "gpu_span_us": 3.375
+      }
+    },
+    {
+      "lanes": 32,
+      "n": 16,
+      "p50": {
+        "encode_us": 4.75,
+        "commit_us": 2,
+        "wait_us": 141.417,
+        "wall_us": 148.625,
+        "gpu_span_us": 23.5
+      }
+    },
+    {
+      "lanes": 32,
+      "n": 64,
+      "p50": {
+        "encode_us": 10.542,
+        "commit_us": 2.25,
+        "wait_us": 212,
+        "wall_us": 225.5,
+        "gpu_span_us": 88.291
+      }
+    },
+    {
+      "lanes": 32,
+      "n": 256,
+      "p50": {
+        "encode_us": 34.583,
+        "commit_us": 1.917,
+        "wait_us": 480.209,
+        "wall_us": 524.583,
+        "gpu_span_us": 351.833
+      }
+    },
+    {
+      "lanes": 32,
+      "n": 396,
+      "p50": {
+        "encode_us": 54.833,
+        "commit_us": 2,
+        "wait_us": 728.417,
+        "wall_us": 801.459,
+        "gpu_span_us": 551
+      }
+    },
+    {
+      "lanes": 32,
+      "n": 425,
+      "p50": {
+        "encode_us": 67.75,
+        "commit_us": 1.917,
+        "wait_us": 737.75,
+        "wall_us": 811,
+        "gpu_span_us": 588.875
+      }
+    },
+    {
+      "lanes": 32,
+      "n": 1024,
+      "p50": {
+        "encode_us": 138,
+        "commit_us": 2.042,
+        "wait_us": 1556.666,
+        "wall_us": 1705.042,
+        "gpu_span_us": 1406.625
+      }
+    },
+    {
+      "lanes": 3072,
+      "n": 1,
+      "p50": {
+        "encode_us": 2.542,
+        "commit_us": 1.5,
+        "wait_us": 127.708,
+        "wall_us": 132.667,
+        "gpu_span_us": 3.125
+      }
+    },
+    {
+      "lanes": 3072,
+      "n": 16,
+      "p50": {
+        "encode_us": 4.541,
+        "commit_us": 1.5,
+        "wait_us": 138.042,
+        "wall_us": 144.25,
+        "gpu_span_us": 20.625
+      }
+    },
+    {
+      "lanes": 3072,
+      "n": 64,
+      "p50": {
+        "encode_us": 10.5,
+        "commit_us": 1.917,
+        "wait_us": 205.667,
+        "wall_us": 218.5,
+        "gpu_span_us": 76.083
+      }
+    },
+    {
+      "lanes": 3072,
+      "n": 256,
+      "p50": {
+        "encode_us": 34.542,
+        "commit_us": 1.791,
+        "wait_us": 429.834,
+        "wall_us": 483.792,
+        "gpu_span_us": 302.792
+      }
+    },
+    {
+      "lanes": 3072,
+      "n": 396,
+      "p50": {
+        "encode_us": 51.958,
+        "commit_us": 2.042,
+        "wait_us": 660.792,
+        "wall_us": 715.959,
+        "gpu_span_us": 466.375
+      }
+    },
+    {
+      "lanes": 3072,
+      "n": 425,
+      "p50": {
+        "encode_us": 70.083,
+        "commit_us": 1.792,
+        "wait_us": 683.291,
+        "wall_us": 756.125,
+        "gpu_span_us": 497.542
+      }
+    },
+    {
+      "lanes": 3072,
+      "n": 1024,
+      "p50": {
+        "encode_us": 140.667,
+        "commit_us": 2.083,
+        "wait_us": 1495.833,
+        "wall_us": 1627.75,
+        "gpu_span_us": 1369.292
+      }
+    }
+  ],
+  "fits": [
+    {
+      "lanes": 1,
+      "slope_us": 3.5777356717538784,
+      "intercept_us": -6.3563193952804795,
+      "r2": 0.9995619042761089
+    },
+    {
+      "lanes": 32,
+      "slope_us": 1.3736470683129116,
+      "intercept_us": 2.314442420175226,
+      "r2": 0.9999697659622443
+    },
+    {
+      "lanes": 3072,
+      "slope_us": 1.3254522269640003,
+      "intercept_us": -22.328965605064127,
+      "r2": 0.9957493090616362
+    }
+  ],
+  "split": [
+    {
+      "n": 1,
+      "p50": {
+        "encode_us": 2.75,
+        "commit_us": 1.5,
+        "wait_us": 145.625,
+        "wall_us": 150.958,
+        "gpu_span_us": 2.708
+      },
+      "per_dispatch_us": {
+        "encode_us": 2.75,
+        "commit_us": 1.5,
+        "wait_us": 145.625,
+        "wall_us": 150.958,
+        "gpu_span_us": 2.708
+      }
+    },
+    {
+      "n": 16,
+      "p50": {
+        "encode_us": 41.541,
+        "commit_us": 22.166,
+        "wait_us": 2108.082,
+        "wall_us": 2178.084,
+        "gpu_span_us": 40.875
+      },
+      "per_dispatch_us": {
+        "encode_us": 2.5963125,
+        "commit_us": 1.385375,
+        "wait_us": 131.755125,
+        "wall_us": 136.13025,
+        "gpu_span_us": 2.5546875
+      }
+    },
+    {
+      "n": 64,
+      "p50": {
+        "encode_us": 140.169,
+        "commit_us": 79.918,
+        "wait_us": 8170.293,
+        "wall_us": 8414.375,
+        "gpu_span_us": 183.125
+      },
+      "per_dispatch_us": {
+        "encode_us": 2.190140625,
+        "commit_us": 1.24871875,
+        "wait_us": 127.660828125,
+        "wall_us": 131.474609375,
+        "gpu_span_us": 2.861328125
+      }
+    }
+  ],
+  "actual_model_delta": "NOT_VERIFIED"
+}
