@@ -1,6 +1,6 @@
 // Host-only, actual GGUF metadata and ordinary PNG fixture. No weights or Metal device.
 // Usage: test_nc_pixtral_source MMPROJ.gguf ordinary.png
-#include "nc_pixtral_linear.hpp"
+#include "nc_pixtral_forward.hpp"
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_NO_FAILURE_STRINGS
 #include "../../../../third_party/stb/stb_image.h"
@@ -36,6 +36,9 @@ int main(int argc,char**argv) {
     assert(!nc_pixtral_expand_bf16_tile(std::span<const uint8_t>(bf,7),fp));
     NcPixtralGeometry g;
     assert(nc_pixtral_geometry(600,300,g,err)&&g.width==616&&g.height==308&&g.merged_count==242&&g.image_embeddings==252&&g.prompt_positions==253);
+    NcPixtralForwardPlan pp;
+    assert(nc_pixtral_forward_plan(g,600,300,512ull<<20,pp,err)&&pp.required==314663040);
+    assert(!nc_pixtral_forward_plan(g,600,300,256ull<<20,pp,err));
     auto seq=nc_pixtral_sequence(g);
     assert(seq.size()==253&&seq[22]==-1&&seq[23]==22&&seq.back()==-2);
     assert(std::count(seq.begin(),seq.end(),-1)==10&&std::count(seq.begin(),seq.end(),-2)==1);

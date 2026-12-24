@@ -35,6 +35,7 @@
 
 #include "strata/nemochonk/nemochonk_file.hpp"
 #include "nc_gguf_hc.hpp"
+#include "nc_pixtral_forward.hpp"
 
 namespace iqtab {
 #define GGML_COMMON_IMPL_CPP
@@ -1522,9 +1523,9 @@ struct Engine {
     void set_u32(uint32_t v, int idx) { [E setBytes:&v length:4 atIndex:idx]; }
 
     // ---- one forward pass over T tokens at positions pos0.. ; logits for rows [lrow0, lrow0 + nlog) ----
-    void encode_forward(uint32_t T, uint32_t pos0, uint32_t lrow0, uint32_t nlog, bool want_argmax) {
+    void encode_forward(uint32_t T, uint32_t pos0, uint32_t lrow0, uint32_t nlog, bool want_argmax, bool preembedded=false) {
         // embedding
-        {
+        if (!preembedded) {
             const Tensor& te = T_("tok_embeddings.weight");
             PSO_SET("nc_embed");
             [E setBuffer:sec1 offset:te.off atIndex:0];
@@ -3425,6 +3426,21 @@ struct Engine {
         }
     }
 
+    // GGUF Pixtral rows follow nc_embed: [T,3,3072], identical unrotated image
+    // embedding on all three streams. Use the synchronized general forward only.
+    bool run_image_rows(const uint16_t* rows,uint32_t T,uint32_t pos,std::string& err) {
+        if(!rows||!T||T>TMAX||pos>maxctx||T>maxctx-pos||
+            size_t(T)*3*3072*4>Sa.length){err="Pixtral embedding span outside Metal scratch/context";return false;}
+        auto* out=static_cast<float*>(Sa.contents);
+        for(uint32_t t=0;t<T;++t)for(uint32_t d=0;d<3072;++d) {
+            const float v=nc_dq::bf16_to_f32(rows[size_t(t)*3072+d]);
+            if(!std::isfinite(v)){err="Pixtral nonfinite input embedding";return false;}
+            for(uint32_t s=0;s<3;++s)out[(size_t(t)*3+s)*3072+d]=v;
+        }
+        run_cb([&](){encode_forward(T,pos,0,0,false,true);});
+        return true;
+    }
+
     // run one forward pass synchronously
     double run(uint32_t T, uint32_t pos0, uint32_t lrow0, uint32_t nlog, bool want_argmax) {
         @autoreleasepool {
@@ -3784,7 +3800,7 @@ struct ServeSpec {
     uint32_t Lm = 0, Tc = 0, next = 0;  // next == number of main-model tokens processed (== cached.size()) when valid
 };
 
-static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1) {
+static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1, const NcPixtralSource* vision=nullptr,uint64_t vision_budget=0) {
     LineQueue& lq = *new LineQueue;  // outlives the detached reader thread (no destructor race at exit)
     ServeSpec ss_;
     // spec back-off: a spec round costs R = (round ms) / (pipelined plain step ms) and yields 1 + accepted tokens, so
@@ -3843,8 +3859,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         lq.cv.notify_all();
     });
     reader.detach();
-    printf("INFO engine=strata-nemochonk-serve-0 arch=nemochonk backend=metal gpus=1 blocks=%zu vocab=262144 chunk=%u vram_experts=14336/14336 mtp=%d spec=%s pack=%s\n",
-           eng.lids.size(), eng.TMAX, (spec_on && !spec_force_off) ? 1 : 0, (spec_on && !spec_force_off) ? "dmtp5-k1-greedy" : "off", pack_name.c_str());
+    printf("INFO engine=strata-nemochonk-serve-0 arch=nemochonk backend=metal gpus=1 blocks=%zu vocab=262144 chunk=%u vram_experts=14336/14336 mtp=%d spec=%s pack=%s images=%d\n",
+           eng.lids.size(), eng.TMAX, (spec_on && !spec_force_off) ? 1 : 0, (spec_on && !spec_force_off) ? "dmtp5-k1-greedy" : "off", pack_name.c_str(), vision&&vision_budget ? 1 : 0);
     printf("READY %u stop\n", ctx);
     fflush(stdout);
     std::vector<int> cached;  // tokens whose effect is in the engine state
@@ -3860,6 +3876,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         ss >> max_new;
         SamplerCfg sc;
         bool prefill_only = false;
+        std::vector<std::string> image_paths;
         std::string idstr;
         while (ss >> tok) {
             auto eq = tok.find('=');
@@ -3871,6 +3888,15 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             else if (k == "top_k") sc.top_k = atoi(v.c_str());
             else if (k == "seed") sc.seed = strtoull(v.c_str(), nullptr, 10);
             else if (k == "prefill") prefill_only = atoi(v.c_str()) != 0;
+            else if (k == "image") {
+                std::string path;
+                for(size_t i=0;i<v.size();++i) {
+                    if(v.compare(i,3,"%20")==0){path+=' ';i+=2;}
+                    else if(v.compare(i,3,"%25")==0){path+='%';i+=2;}
+                    else path+=v[i];
+                }
+                image_paths.push_back(std::move(path));
+            }
         }
         std::vector<int> ids;
         {
@@ -3884,6 +3910,48 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 if (e == p && *p != 0 && *p != ',') break;
             }
         }
+        const bool image_request=!image_paths.empty();
+        const double vision_t0=now_s();
+        struct ImageSpan {uint32_t start,count;std::vector<uint16_t> rows;};
+        std::vector<ImageSpan> image_spans;
+        if(image_request) {
+            std::string vision_err;
+            if(!vision||!vision_budget){printf("ERR Metal vision is not enabled\n");fflush(stdout);continue;}
+            if(size_t(std::count(ids.begin(),ids.end(),10))!=image_paths.size()){printf("ERR image placeholder count mismatch\n");fflush(stdout);continue;}
+            if(ids.size()>=ctx){printf("ERR prompt exceeds context\n");fflush(stdout);continue;}
+            const uint64_t ws=eng.effective_ws_bytes(), allocated=uint64_t(eng.dev.currentAllocatedSize);
+            if(!ws||allocated>=ws||vision_budget>ws-allocated){printf("ERR vision staging budget exceeds Metal working set\n");fflush(stdout);continue;}
+            uint64_t expected=ids.size()-image_paths.size(), held_plan=0;
+            bool plan_failed=false;
+            for(const auto& path:image_paths) {
+                NcPixtralGeometry g;NcPixtralForwardPlan plan;int w=0,h=0;
+                if(held_plan>=vision_budget||!nc_pixtral_probe_file(path,w,h,g,vision_err)||
+                   !nc_pixtral_forward_plan(g,w,h,vision_budget-held_plan,plan,vision_err)){plan_failed=true;break;}
+                expected+=g.prompt_positions;held_plan+=uint64_t(g.image_embeddings)*3072*2;
+                if(expected+1>=ctx){vision_err="image embeddings exceed context";plan_failed=true;break;}
+            }
+            if(plan_failed){printf("ERR %s\n",vision_err.empty()?"vision request exceeds budget":vision_err.c_str());fflush(stdout);continue;}
+            std::vector<int> expanded;
+            uint64_t held=0;size_t ip=0;bool failed=false;
+            for(int id:ids) {
+                if(id!=10){expanded.push_back(id);continue;}
+                if(held>=vision_budget){vision_err="vision request exceeds aggregate budget";failed=true;break;}
+                ImageSpan span{};NcPixtralGeometry g;
+                if(!nc_pixtral_mps_encode_file(*vision,image_paths[ip++],eng.dev,eng.q,vision_budget-held,span.rows,g,vision_err,[&](){return lq.take_stop();})) {
+                    failed=true;break;
+                }
+                if(span.rows.size()!=size_t(g.image_embeddings)*3072||g.prompt_positions>=ctx||
+                   expanded.size()+g.prompt_positions>=ctx){vision_err="image embeddings exceed context";failed=true;break;}
+                held+=span.rows.size()*2;
+                span.start=uint32_t(expanded.size());span.count=g.image_embeddings;
+                expanded.insert(expanded.end(),span.count,10);expanded.push_back(13);
+                image_spans.push_back(std::move(span));
+            }
+            if(failed){printf("ERR %s\n",vision_err.c_str());fflush(stdout);continue;}
+            if(expanded.size()!=expected){printf("ERR image geometry changed after preflight\n");fflush(stdout);continue;}
+            ids.swap(expanded);
+            fprintf(stderr,"[metal pixtral] %zu images encoded in %.3fs, %u prompt positions, %llu embedding bytes\n", image_spans.size(),now_s()-vision_t0,uint32_t(ids.size()),(unsigned long long)held);
+        }
         const uint32_t n = uint32_t(ids.size());
         if (n == 0) { printf("ERR empty prompt\n"); fflush(stdout); continue; }
         if (n + 1 >= ctx) { printf("ERR prompt of %u tokens does not fit the %u-token context\n", n, ctx); fflush(stdout); continue; }
@@ -3893,21 +3961,22 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         {
             size_t l = 0;
             while (l < cached.size() && l < ids.size() && cached[l] == ids[l]) ++l;
-            if (l == cached.size() && l > 0 && l < ids.size()) reused = uint32_t(l);
+            if (!image_request && l == cached.size() && l > 0 && l < ids.size()) reused = uint32_t(l);
         }
         const bool greedy = sc.temperature <= 0.0;
         if (reused == 0) { eng.reset(); cached.clear(); ss_.valid = false; }
         // drafting needs the drafter's cache in step with the conversation cache (fresh request, or a resume right after a
         // spec request); sampled requests and requests that do not fit the verify rows run plain
-        const bool use_spec = spec_on && !spec_force_off && greedy && !prefill_only && max_new > 0 &&
+        const bool use_spec = !image_request && spec_on && !spec_force_off && greedy && !prefill_only && max_new > 0 &&
                               uint64_t(n) + uint64_t(max_new) + spec_k + 2 < uint64_t(ctx) &&
                               (reused == 0 || (ss_.valid && ss_.next == reused));
         if (!use_spec) ss_.valid = false;
         if (reused > 0) { printf("RESUME %u\n", reused); fflush(stdout); }
         eng.tok_slot = 0;
-        const double t0 = now_s();
+        const double t0 = image_request ? vision_t0 : now_s();
         uint32_t pos = reused;
         bool stopped = false;
+        bool image_prefill_failed=false;
         const uint32_t saved_fuse = eng.fuse_max_t;
         const uint32_t first_cell = (use_spec && reused == 0 && n > 1u + eng.mtp_W) ? (n - 1u - eng.mtp_W) : 0u;
         if (use_spec && reused == 0) eng.mtp_reset_ring(first_cell);
@@ -3919,12 +3988,22 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         }
         if (use_spec) { eng.fuse_max_t = 0; }
         while (pos < n) {
-            const uint32_t T = std::min<uint32_t>(n - pos, eng.TMAX);
-            memcpy([eng.IDS contents], ids.data() + pos, T * 4);
+            uint32_t T = std::min<uint32_t>(n - pos, eng.TMAX);
+            const ImageSpan* img=nullptr;
+            for(const auto& span:image_spans) {
+                if(pos>=span.start && pos<span.start+span.count){img=&span;T=std::min(T,span.start+span.count-pos);break;}
+                if(pos<span.start){T=std::min(T,span.start-pos);break;}
+            }
+            if(!img)memcpy([eng.IDS contents], ids.data() + pos, T * 4);
             const bool last = (pos + T == n);
             const uint32_t chunk_end = last ? (pos + T - 1u) : (pos + T);
             eng.save_h = use_spec && ((chunk_end > first_cell) || last);
-            eng.run(T, pos, last ? T - 1 : 0, last ? 1 : 0, last);
+            if(img){
+                std::string image_err;
+                if(!eng.run_image_rows(img->rows.data()+size_t(pos-img->start)*3072,T,pos,image_err)){
+                    printf("ERR %s\n",image_err.c_str());fflush(stdout);image_prefill_failed=true;break;
+                }
+            }else eng.run(T, pos, last ? T - 1 : 0, last ? 1 : 0, last);
             if (use_spec) {
                 if (chunk_end > first_cell) {
                     const uint32_t run_beg = std::max(pos, first_cell);
@@ -3949,6 +4028,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             if (stopped) { ss_.valid = true; ss_.Lm = pos; ss_.Tc = 0; ss_.next = pos; }  // whole chunks only: every pair is in
             else { ss_.valid = true; ss_.Lm = n - 1; ss_.Tc = 1; ss_.next = n; }          // last pair waits for its next token
         }
+        if(image_prefill_failed){cached.clear();ss_.valid=false;eng.reset();continue;}
         const double prompt_ms = (now_s() - t0) * 1e3;
         cached.assign(ids.begin(), ids.begin() + pos);
         std::string finish = "length";
@@ -4097,6 +4177,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             }
             decode_ms = (now_s() - td0) * 1e3;
         }
+        if(image_request){cached.clear();ss_.valid=false;eng.reset();}
         printf("DONE %d %u %.1f %.1f %s %d %d %u\n", made, n, prompt_ms, decode_ms, finish.c_str(), mtp_acc, mtp_drafted, reused);
         fflush(stdout);
     }
@@ -4104,7 +4185,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
 }
 
 int main(int argc, char** argv) {
-    std::string model, metallib, prompts, outf;
+    std::string model, metallib, prompts, outf, mmproj;
+    uint64_t vision_budget=0;
     int gen = 16;
     uint32_t ctx = 32768;
     bool all_logits = false;
@@ -4116,6 +4198,14 @@ int main(int argc, char** argv) {
         else if (a == "--help" || a == "-h") { printf("strata-nemochonk %s (metal)\nusage: strata-nemochonk --model PACK [--metallib LIB] (--serve | --prompts FILE) [--gen N] [--ctx N]\n  --serve  the line protocol of serve/server.py on stdin / stdout\n", NEMOCHONK_VERSION); return 0; }
         else if (a == "--model") model = nx();
         else if (a == "--metallib") metallib = nx();
+        else if (a == "--mmproj") {if(i+1>=argc)return 2;mmproj=nx();}
+        else if (a == "--vision-budget-mib") {
+            if(i+1>=argc)return 2;
+            std::string v=nx();char* end=nullptr;errno=0;
+            const auto mb=strtoull(v.c_str(),&end,10);
+            if(errno||v.empty()||v[0]=='-'||!end||*end||!mb||mb>UINT64_MAX/(1ull<<20))return 2;
+            vision_budget=mb*(1ull<<20);
+        }
         else if (a == "--prompts") prompts = nx();
         else if (a == "--out") outf = nx();
         else if (a == "--gen") gen = atoi(nx().c_str());
@@ -4166,8 +4256,11 @@ int main(int argc, char** argv) {
     }
     Engine eng;
     std::string err;
+    NcPixtralSource vision;
+    if(!mmproj.empty() && (!serve || !vision_budget || !vision.open_header(mmproj,err))){fprintf(stderr,"vision requires --serve, explicit budget, valid Pixtral GGUF: %s\n",err.c_str());return 2;}
     double t0 = now_s();
     if (!eng.load(model, metallib, ctx, err)) { fprintf(stderr, "load failed: %s\n", err.c_str()); return 1; }
+    if(vision.ready() && !eng.is_gguf){fprintf(stderr,"Pixtral GGUF vision requires GGUF text model\n");return 2;}
     fprintf(stderr, "loaded in %.2fs (device %s)\n", now_s() - t0, [[eng.dev name] UTF8String]);
     if (const char* e = getenv("NC_TS")) eng.force_ts = uint32_t(atoi(e));
     if (getenv("NC_CONC")) eng.conc = true;
@@ -4181,7 +4274,7 @@ int main(int argc, char** argv) {
     if (!bench_name.empty()) { bench_matrix(eng, bench_name, bench_m, 20); return 0; }
     if (!golden_in.empty()) { run_golden(eng, golden_in, golden_out); return 0; }
     if (!spec_pack.empty() && !eng.load_mtp(spec_pack, err)) { fprintf(stderr, "drafter load failed: %s\n", err.c_str()); return 1; }
-    if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u));
+    if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u), vision.ready()?&vision:nullptr, vision_budget);
     std::ifstream pf_file;
     if (!serve) pf_file.open(prompts);
     std::istream& pf = serve ? std::cin : static_cast<std::istream&>(pf_file);

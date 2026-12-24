@@ -13,6 +13,8 @@ bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name
                           uint64_t staging_budget,std::vector<float>& output,std::string& err) {
     if(!source.ready()||!dev||!queue||queue.device!=dev){err="Pixtral linear needs validated source and matching device/queue";return false;}
     const auto* t=source.header().find(name);
+    GgufTensorInfo flat;
+    if(t && name=="v.patch_embd.weight") {flat=*t;flat.dims={588,2048};t=&flat;}
     NcPixtralLinearPlan p;
     if(!t||!nc_pixtral_linear_plan(*t,rows,tile_rows,staging_budget,p,err)){
         if(!t)err="missing Pixtral tensor "+name;

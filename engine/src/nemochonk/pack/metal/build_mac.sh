@@ -51,15 +51,23 @@ if [ ! -f "$READER_OBJ" ] || [ "$NC_SRC/nemochonk_file.cpp" -nt "$READER_OBJ" ];
     clang++ -mcpu=apple-m1 -std=c++20 -O2 -I"$ENGINE_ROOT/include" -I"$ZSTD_DIR" -c "$NC_SRC/nemochonk_file.cpp" -o "$READER_OBJ"
 fi
 
-# Metal library
-xcrun -sdk macosx metal -std=metal4.0 -O2 -fno-fast-math ${NC_METAL_FLAGS:-} -c "$SCRIPT_DIR/nc_kernels.metal" -o "$OBJ_DIR/nc_kernels.air"
-xcrun -sdk macosx metallib "$OBJ_DIR/nc_kernels.air" -o "$OUT_DIR/nc_kernels.metallib"
+# Metal library: default build, or explicitly pinned existing official artifact for
+# host-only integration. Reuse does not imply GPU acceptance.
+if [ -n "${NC_PREBUILT_METALLIB:-}" ]; then
+    : "${NC_PREBUILT_METALLIB_SHA256:?pin existing official metallib SHA256}"
+    actual="$(shasum -a 256 "$NC_PREBUILT_METALLIB" | awk '{print $1}')"
+    [ "$actual" = "$NC_PREBUILT_METALLIB_SHA256" ] || { echo "metallib SHA256 mismatch" >&2; exit 1; }
+    cp "$NC_PREBUILT_METALLIB" "$OUT_DIR/nc_kernels.metallib"
+else
+    xcrun -sdk macosx metal -std=metal4.0 -O2 -fno-fast-math ${NC_METAL_FLAGS:-} -c "$SCRIPT_DIR/nc_kernels.metal" -o "$OBJ_DIR/nc_kernels.air"
+    xcrun -sdk macosx metallib "$OBJ_DIR/nc_kernels.air" -o "$OUT_DIR/nc_kernels.metallib"
+fi
 
 clang++ -mcpu=apple-m1 -std=c++20 -O2 -fobjc-arc -x objective-c++ \
     -Wno-deprecated-declarations \
     -DNEMOCHONK_VERSION="\"$NC_VER\"" \
     -I"$ENGINE_ROOT/include" -I"$SCRIPT_DIR" -I"$ZSTD_DIR" \
-    "$SCRIPT_DIR/nc_engine.mm" \
+    "$SCRIPT_DIR/nc_engine.mm" "$SCRIPT_DIR/nc_pixtral_linear.mm" "$SCRIPT_DIR/nc_pixtral_forward.mm" \
     -x none "$READER_OBJ" "$OBJ_DIR/zstd/"*.o \
     -framework Metal -framework MetalPerformanceShaders -framework Foundation -lpthread \
     -o "$OUT_DIR/strata-nemochonk-metal"
