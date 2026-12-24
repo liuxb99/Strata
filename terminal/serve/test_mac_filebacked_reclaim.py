@@ -213,7 +213,7 @@ class RunAllTest(unittest.TestCase):
         # R5 default goal "h3": the gap on strict free to the 36.22 GiB need, plus 2 GiB - not the whole 40 GiB pool
         need = 2373718 * 16384
         want = need - (int(0.85 * GIB) // PAGE) * PAGE + 2 * GIB
-        self.assertEqual(ev[ev.index("--budget-gib") + 1], f"{want / GIB:.6f}")
+        self.assertEqual(ev[ev.index("--budget-gib") + 1], f"{want / GIB:.17g}")
         self.assertEqual(res["goal"], "h3")
         self.assertEqual(res["admissionBefore"]["verdict"], "READY_AFTER_RECLAIM")
         self.assertIn(res["admissionAfter"]["verdict"], ("READY_NOW", "READY_KERNEL_DROPS_CACHE"))
@@ -223,7 +223,7 @@ class RunAllTest(unittest.TestCase):
         code, res = self.make(fake).run_all({"confirm": RUN_CONFIRM, "goal": "all"}, idle_factory=quick_idle)
         self.assertEqual(code, 200, res)
         ev = [a for a in fake.calls if "fbr_evict" in a[0]][0]
-        self.assertEqual(ev[ev.index("--budget-gib") + 1], f"{40 * GIB / GIB:.6f}")
+        self.assertEqual(ev[ev.index("--budget-gib") + 1], f"{40 * GIB / GIB:.17g}")
         self.assertEqual(self.make(Fake(census())).run_all({"confirm": RUN_CONFIRM, "goal": "x"})[0], 400)
 
     def test_goal_h3_already_met_drops_nothing(self):
@@ -371,3 +371,15 @@ class Route(unittest.TestCase):
         linux = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake(census()), platform="linux")
         with mock.patch.object(M, "mac_filebacked_reclaim", linux):
             self.assertEqual(self.post("/mac-memory/reclaim/plan", b"{}", {"Content-Type": "application/json"})[0], 404)
+
+class RequestBudgetReceiptTest(unittest.TestCase):
+    def test_page_span_status(self):
+        from serve.server_parts.mac_filebacked_reclaim import request_budget_status
+        b = 4 * GIB
+        self.assertEqual(request_budget_status(b, b, [{"requested_bytes": b}]), "PASS")
+        self.assertEqual(request_budget_status(b, b+PAGE, [{"requested_bytes": b+PAGE}]), "FAIL")
+        self.assertEqual(request_budget_status(b, b, [{"requested_bytes": b-PAGE}]), "FAIL")
+        self.assertEqual(request_budget_status(b, None, [{"freed_bytes": b}]), "NOT_VERIFIED")
+        self.assertEqual(request_budget_status(b, b, [{"freed_bytes": b}]), "NOT_VERIFIED")
+        self.assertEqual(request_budget_status(b, 0, [{"requested_bytes": 0}]), "PASS")
+        self.assertEqual(request_budget_status(b, True, []), "NOT_VERIFIED")

@@ -38,6 +38,16 @@ try:
 except ImportError:                                   # loaded by path (tests, tools)
     from mac_memory_admission import admission
 
+def request_budget_status(budget, requested, files):
+    """Validate the request span receipt, not actual physical memory availability."""
+    if type(requested) is not int or requested < 0:
+        return "NOT_VERIFIED"
+    spans = [x.get("requested_bytes") for x in files]
+    if not all(type(n) is int and n >= 0 for n in spans):
+        return "NOT_VERIFIED"
+    return "PASS" if sum(spans) == requested and requested <= budget else "FAIL"
+
+
 SRC = pathlib.Path(__file__).resolve().parent.parent / "fbr"
 GIB = 1 << 30
 PLAN_TTL = 120
@@ -258,7 +268,10 @@ class MacFileBackedReclaim:
 
     def _binary(self, name):
         src = SRC / f"{name}.c"
-        digest = hashlib.sha256(src.read_bytes() + (SRC / "fbr_common.h").read_bytes()).hexdigest()[:16]
+        source_bytes = src.read_bytes() + (SRC / "fbr_common.h").read_bytes()
+        if name == "fbr_evict":
+            source_bytes += (SRC / "fbr_window.h").read_bytes()
+        digest = hashlib.sha256(source_bytes).hexdigest()[:16]
         out = self.home / "bin" / f"{name}-{digest}"
         if not out.exists():
             out.parent.mkdir(parents=True, exist_ok=True)
@@ -383,7 +396,7 @@ class MacFileBackedReclaim:
         rdir = self.home / "receipts"
         rdir.mkdir(parents=True, exist_ok=True)
         receipt = rdir / f"{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}-{lease}.jsonl"
-        r = self.run([evict_bin, "--plan", plan["tsv"], "--budget-gib", f"{budget / GIB:.6f}", "--max-seconds", "120",
+        r = self.run([evict_bin, "--plan", plan["tsv"], "--budget-gib", f"{budget / GIB:.17g}", "--max-seconds", "120",
                       "--receipt", str(receipt), "--execute", "--lease", lease],
                      capture_output=True, text=True, timeout=180)
         lines = [json.loads(x) for x in receipt.read_text(encoding="utf-8").splitlines() if x.strip()] if receipt.exists() else []
@@ -392,14 +405,19 @@ class MacFileBackedReclaim:
             return 500, {"error": {"message": "reclaim left no receipt: " + (r.stderr or "")[-300:]}}
         files = [x for x in lines if x.get("type") == "file"]
         observation = reclaim_observation(lines)
+        requested = end.get("requested_bytes")
+        budget_status = request_budget_status(budget, requested, files)
         return 200, {
             "lease": lease, "receipt": receipt.name, "stop": end["stop"], "observedAt": _now_iso(),
             "filesInvalidated": sum(1 for x in files if x.get("action") == "INVALIDATED"),
             "filesSkipped": sum(1 for x in files if x.get("action", "").startswith("SKIP")),
+            "requestedBudgetBytes": budget,
+            "requestedInvalidationBytes": requested,
+            "requestBudgetStatus": budget_status,
             "freedByFileBytes": sum(x.get("freed_bytes", 0) for x in files),
             "freedByFileMeaning": "FILE_MAPPING_RESIDENCY_NOT_NET_PHYSICAL_FREE",
             **observation,
-            "aborted": end["stop"].startswith(("ABORT", "PRECHECK")),
+            "aborted": budget_status == "FAIL" or end["stop"].startswith(("ABORT", "PRECHECK")),
         }
 
     # ---- one-shot Reclaim (the Monitor's button) ------------------------------------------------------------------
@@ -510,7 +528,7 @@ class MacFileBackedReclaim:
                         self._plan = None
                         code, res = self._evict_locked(p, budget, lease)
                         if code == 200:
-                            file_cache.update({k: res[k] for k in ("freedByFileBytes", "filesInvalidated", "stop", "receipt")})
+                            file_cache.update({k: res[k] for k in ("freedByFileBytes", "filesInvalidated", "stop", "receipt", "requestedInvalidationBytes", "requestBudgetStatus", "aborted")})
                         else:
                             file_cache["stop"] = "EVICT_FAILED: " + res.get("error", {}).get("message", "")[:200]
                         # the classes of that census, less what was dropped, for the admission after the run
