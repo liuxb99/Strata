@@ -1,0 +1,6 @@
+# Mac Vision FIFO 第一次獨立實機（2026-12-24 19:29–19:30 TZ+8）
+- 獨立 18182，唯一 Nano IQ3 RO shared 主權重及 DMTP、官方 metallib unchanged，四槽262144 Q4_0 KV，候選本機 f82acf7，原生 binary d3b16760。經使用者允許短暫中斷8080，原服務立即恢復（NANO_R1_RESTORED），正式未部署。測試實際 rc=1，保留結果。
+- 固定合成官方 fixture：兩張不同圖的 HTTP 200，A 精確 4217（11.366s），B STRATA 42（18.840s），3文字 NANO-1/2/3 全精確，0.489/0.521/0.498s。84筆 metrics、最高4個實際非閒置槽、Vision queue最大1。第二張進 native RID5 等候11103.9ms；未觸發 staging busy。排隊取消及 active cancel 客戶端均實際 cancel；原生 controller 對應終態0 token cancel，後續圖再次4217（11.074s）。84筆 pressure=1，strict Free最低31.459GiB，Swapout=0。
+- 第一圖 800×450 fixture 對齊尺寸由 log 保留，N=2000，20720 command/wait（GPU timestamps 20720/20720）。編碼10.850s（wall），CPU softmax3.585s、同步等待4.399s、GPU timestamp sum1.101s、read0.132s、expand0.151s、copy0.808s；計時分類有包含關係，不可相加當wall。B的6.850s，15920 commands；單張A後續複驗10.436、10.571s，同N但有/無短文字負載不同。114.293s歷史案例不在同一受控矩陣，不宣稱10×效能改善；尚須固定素材長文字0–3槽對照。
+- 9/10 gate true：code/shape/text/queued/four/queuedCancel/activeCancel/afterCancel/safe。released gate false（500ms metrics沒捕捉短暫released狀態）；原日誌第二圖RID5入列先於首圖DONE，與 native release實作相符，但直接GPU fence釋放回執未驗。補上RID直接VSTAGE released log，下一輪需用直接事件而非輪詢短暫狀態重驗。保持PARTIAL，不把取樣缺口當成功也不把已成功的兩圖/取消抹去。
+- JSONL/JSON僅合成測試與聚合資源欄位，原始完整日誌保留Mac。GPU softmax/attention融合未在此候選實作，另獨立研究；正式部署前須完成補驗與回滾方案。
