@@ -1,0 +1,38 @@
+# R5 roofline (MODEL). plain anchor 81.12 tok/s, DMTP5 k1 anchor 107.7 tok/s on M5 Max
+
+# A. split of the measured 12.33 ms plain step for assumed per-dispatch cost delta
+delta 0 us: dispatch part  0.00 ms, bandwidth part 12.33 ms -> BW_eff   433 GB/s (70.4% of 614)
+delta 2 us: dispatch part  0.79 ms, bandwidth part 11.54 ms -> BW_eff   462 GB/s (75.3% of 614)
+delta 4 us: dispatch part  1.58 ms, bandwidth part 10.74 ms -> BW_eff   496 GB/s (80.8% of 614)
+residual (draft + host sync) per round: delta 0 us 0.61 ms, delta 2 us 0.66 ms, delta 4 us 0.71 ms
+
+# B. tok/s (aggregate) by machine; C = effective GEMV compute for multi-row batches (TFLOPS)
+machine / delta / eta / C                plain_1          spec_1   plain_2_today plain_2_batched   plain_4_today plain_4_batched    spec_4_today  spec_4_batched
+M5 Max 128GB   d=2 eta=1.0 C=   4            81.1           107.7            81.1           143.7            81.1           234.9           107.7           246.3
+M5 Max 128GB   d=2 eta=1.0 C=   8            81.1           107.7            81.1           143.7            81.1           234.9           107.7           263.6
+M5 Max 128GB   d=4 eta=1.0 C=   4            81.1           107.7            81.1           144.8            81.1           239.5           107.7           237.7
+M5 Max 128GB   d=4 eta=1.0 C=   8            81.1           107.7            81.1           144.8            81.1           239.5           107.7           270.4
+M5 Ultra 256GB d=2 eta=0.7 C=   8           108.4           142.0           108.4           192.5           108.4           316.0           142.0           350.9
+M5 Ultra 256GB d=2 eta=0.7 C=  16           108.4           142.0           108.4           192.5           108.4           316.0           142.0           350.9
+M5 Ultra 256GB d=2 eta=1.0 C=   8           149.4           191.7           149.4           266.3           149.4           439.6           191.7           460.1
+M5 Ultra 256GB d=2 eta=1.0 C=  16           149.4           191.7           149.4           266.3           149.4           439.6           191.7           480.6
+M5 Ultra 256GB d=4 eta=0.7 C=   8           106.0           139.0           106.0           190.1           106.0           316.6           139.0           354.6
+M5 Ultra 256GB d=4 eta=0.7 C=  16           106.0           139.0           106.0           190.1           106.0           316.6           139.0           354.6
+M5 Ultra 256GB d=4 eta=1.0 C=   8           141.2           181.9           141.2           255.1           141.2           429.2           181.9           431.0
+M5 Ultra 256GB d=4 eta=1.0 C=  16           141.2           181.9           141.2           255.1           141.2           429.2           181.9           475.3
+
+# C. long context (256K every row), M5 Max d=4 C=4 vs Ultra d=4 eta=1 C=8
+M5 Max  : plain_1   74.0  spec_1   92.8  plain_4_batched  186.7  spec_4_batched  192.4
+M5 Ultra: plain_1  132.5  spec_1  162.5  plain_4_batched  347.6  spec_4_batched  355.2
+
+# D. prefill (compute-bound, FP16 MPS GEMM path nc_engine.mm 1358-1394)
+measured 1931 tok/s @32K -> 19.9 TFLOPS effective (above the 14 TFLOPS FP32 SIMD peak assumed in R2 -> matrix units very likely in use; inference)
+M5 Ultra at 2x compute and same efficiency: ~3861 tok/s @32K (MODEL, short-context linear part only)
+
+# E. memory (GiB), Q4 KV, 256K per slot; anchors: 4 slots = 59.08 GiB device (repo evidence)
+4 slots on 128 GB, prefill workspaces per slot:  59.08 GiB device
+4 slots on 128 GB, prefill workspaces 1:  49.63 GiB device
+8 slots on 256 GB, prefill workspaces 1:  54.74 GiB device
+8 slots on 256 GB, prefill workspaces 2:  57.89 GiB device
+
+model check: PASS

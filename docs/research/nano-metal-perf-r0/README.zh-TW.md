@@ -10,6 +10,13 @@ Vision 慢的主因已在原始碼中確定：**注意力的 softmax 在 CPU 上
 
 文字解碼方面，靜態帳本顯示每 token 讀約 5.33 GB，其中 **Q8_0 主幹佔 86%、LM head 單獨佔 16%、IQ3 專家只佔 13%**；實測 81.12 tok/s 對應有效頻寬約 433 GB/s，已接近記憶體上限。在不改權重的前提下，最大的槓桿是讓更多 row 共用一次主幹讀取（DMTP verify、四槽合批），以及消除每回合 CPU 編碼與同步的空轉。
 
+## R2～R5 階段結果（2026-12-24 追加，全部為原始碼、模型或 CPU 原型，未實機）
+
+- **R2 Vision**（`10_R2_VISION_GPU`）：全 GPU FP32 資料流每張圖約 31 次同步；模型 448² 約 0.26 s、1024² 約 1.8 s。
+- **R3 跨槽合批**（`11_R3_MULTISLOT_BATCH`）：四路總量模型約 231～254 tok/s（今天約 108）；新發現 R3-F1（B2 arena 仍假設 fp16 KV，四槽多配約 5.7 GiB）、R3-F2（`SmallExpGroup.q[4]` 擴 T 時會靜默丟專家輸出）。
+- **R4 溫度取樣**（`12_R4_DMTP_SAMPLING`）：TDSM 讓溫度取樣也能用 DMTP 且分布精確；GPU 候選取樣原型 960/960 與現行取樣器逐位元相同；新發現 R4-F1（上游取樣器分布定義與 Metal 不同，不能直接搬）。
+- **R5 Roofline**（`13_R5_ROOFLINE_UPR`）：M5 Max 單流受頻寬限制，多路上限在合批；M5 Ultra 單流約 106～149 tok/s（假設）；新發現 R5-F1（prefill indexer 分數可逐位元無損地降讀取量）；R0～R5 全項排名與 U-PR-1～3 詳細。
+
 ## 依效益 × 可信度 × 成本排序（完整欄位見 `07_ISSUES.zh-TW.md`）
 
 | 序 | ID | 問題（檔案:行） | 狀態 | 預估效益 | 修改成本 | 精度 |
@@ -48,6 +55,8 @@ Vision 慢的主因已在原始碼中確定：**注意力的 softmax 在 CPU 上
 | `12_R4_DMTP_SAMPLING.zh-TW.md` | R4：溫度取樣下的 TDSM 推測解碼、拒絕取樣、逐位元相同的 GPU 候選取樣、CPU/GPU 管線、新發現 R4-F1/F2 |
 | `tools/nano_sampling_model.py` | R4 取樣解碼時間模型（理論）；輸出 `sampling_model_output.txt` |
 | `proto/nc_sample_exact.hpp`、`proto/test_nc_sample_exact.cpp` | R4 隔離原型：GPU 篩選＋主機精確取樣、TDSM 與拒絕取樣驗證；輸出 `proto_sample_test_output.txt` |
+| `13_R5_ROOFLINE_UPR.zh-TW.md` | R5：M5 Max／Ultra 全引擎 Roofline、瓶頸總表、R0～R5 全項排名、U-PR-1～3 詳細、新發現 R5-F1 |
+| `tools/nano_roofline.py` | R5 Roofline 模型（理論）；輸出 `roofline_output.txt` |
 | `tools/nano_perf_ledger.py` | 靜態帳本計算器（`--check` 對實測錨點）；輸出存於 `ledger_output.txt` |
 
 ## 分類規則
