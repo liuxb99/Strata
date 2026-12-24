@@ -1,0 +1,145 @@
+X0_META mode=stage-profile prefix=8 max_t=8 xsv_nt8=0 iters=1 warmup=4 head_q8_logical_bytes_per_forward=855638016 ctx=4096 fuse_max=8 gemm_min=16 mps_min=128
+X0_SAMPLE rid=33 t=5 rep=0 host_total_ms=29.81470805 host_commit_wait_ms=26.04599996
+X0_KERNEL t=5 name=nc_argmax1 calls=1 total_ms=0.00687500
+X0_KERNEL t=5 name=nc_argmax2 calls=1 total_ms=0.00433300
+X0_KERNEL t=5 name=nc_dsa_attn_merge calls=8 total_ms=0.07537400
+X0_KERNEL t=5 name=nc_embed calls=1 total_ms=0.01120900
+X0_KERNEL t=5 name=nc_expert_act calls=28 total_ms=0.15958700
+X0_KERNEL t=5 name=nc_expert_gemv_iq calls=56 total_ms=14.20683400
+X0_KERNEL t=5 name=nc_gdp_step calls=32 total_ms=0.59458000
+X0_KERNEL t=5 name=nc_gemv_act_gguf_8 calls=4 total_ms=0.51462600
+X0_KERNEL t=5 name=nc_gemv_gguf_8 calls=101 total_ms=8.64000100
+X0_KERNEL t=5 name=nc_multi_gemv6_gguf_8 calls=68 total_ms=9.53424800
+X0_KERNEL t=5 name=nc_q4_dsa_attn_part calls=8 total_ms=0.05070900
+X0_KERNEL t=5 name=nc_q4_dsa_kv_write calls=8 total_ms=0.08033300
+X0_KERNEL t=5 name=nc_read_rms2 calls=9 total_ms=0.39358300
+X0_KERNEL t=5 name=nc_relu2 calls=28 total_ms=0.20687200
+X0_KERNEL t=5 name=nc_route2_norot calls=28 total_ms=0.89446000
+X0_KERNEL t=5 name=nc_up_combine calls=28 total_ms=0.60675000
+X0_KERNEL t=5 name=nc_write_read calls=72 total_ms=0.70574700
+X0_PARITY t=5 rep=0 repeat_equal=1 bit_diffs=1305188 argmax_diffs=0 nonfinite=0 max_abs=0.00919914246
+X0_SAMPLE rid=34 t=6 rep=0 host_total_ms=31.26641596 host_commit_wait_ms=29.32670899
+X0_KERNEL t=6 name=nc_argmax1 calls=1 total_ms=0.00700000
+X0_KERNEL t=6 name=nc_argmax2 calls=1 total_ms=0.00425000
+X0_KERNEL t=6 name=nc_dsa_attn_merge calls=8 total_ms=0.07008300
+X0_KERNEL t=6 name=nc_embed calls=1 total_ms=0.00525000
+X0_KERNEL t=6 name=nc_expert_act calls=28 total_ms=0.16833300
+X0_KERNEL t=6 name=nc_expert_gemv_iq calls=56 total_ms=16.91142100
+X0_KERNEL t=6 name=nc_gdp_step calls=32 total_ms=0.65429200
+X0_KERNEL t=6 name=nc_gemv_act_gguf_8 calls=4 total_ms=0.57787500
+X0_KERNEL t=6 name=nc_gemv_gguf_8 calls=101 total_ms=9.40962500
+X0_KERNEL t=6 name=nc_multi_gemv6_gguf_8 calls=68 total_ms=10.44016700
+X0_KERNEL t=6 name=nc_q4_dsa_attn_part calls=8 total_ms=0.06308400
+X0_KERNEL t=6 name=nc_q4_dsa_kv_write calls=8 total_ms=0.05325000
+X0_KERNEL t=6 name=nc_read_rms2 calls=9 total_ms=0.44049800
+X0_KERNEL t=6 name=nc_relu2 calls=28 total_ms=0.22341600
+X0_KERNEL t=6 name=nc_route2_norot calls=28 total_ms=1.02433100
+X0_KERNEL t=6 name=nc_up_combine calls=28 total_ms=0.72837500
+X0_KERNEL t=6 name=nc_write_read calls=72 total_ms=0.69937300
+X0_PARITY t=6 rep=0 repeat_equal=1 bit_diffs=1567249 argmax_diffs=0 nonfinite=0 max_abs=0.00919914246
+X0_SAMPLE rid=35 t=7 rep=0 host_total_ms=35.68325005 host_commit_wait_ms=33.71487511
+X0_KERNEL t=7 name=nc_argmax1 calls=1 total_ms=0.00725000
+X0_KERNEL t=7 name=nc_argmax2 calls=1 total_ms=0.00437500
+X0_KERNEL t=7 name=nc_dsa_attn_merge calls=8 total_ms=0.06716600
+X0_KERNEL t=7 name=nc_embed calls=1 total_ms=0.00537500
+X0_KERNEL t=7 name=nc_expert_act calls=28 total_ms=0.18304100
+X0_KERNEL t=7 name=nc_expert_gemv_iq calls=56 total_ms=19.59603700
+X0_KERNEL t=7 name=nc_gdp_step calls=32 total_ms=0.73895700
+X0_KERNEL t=7 name=nc_gemv_act_gguf_8 calls=4 total_ms=0.64925000
+X0_KERNEL t=7 name=nc_gemv_gguf_8 calls=101 total_ms=10.86370800
+X0_KERNEL t=7 name=nc_multi_gemv6_gguf_8 calls=68 total_ms=11.77217300
+X0_KERNEL t=7 name=nc_q4_dsa_attn_part calls=8 total_ms=0.06737400
+X0_KERNEL t=7 name=nc_q4_dsa_kv_write calls=8 total_ms=0.05483400
+X0_KERNEL t=7 name=nc_read_rms2 calls=9 total_ms=0.49758200
+X0_KERNEL t=7 name=nc_relu2 calls=28 total_ms=0.42233100
+X0_KERNEL t=7 name=nc_route2_norot calls=28 total_ms=1.10695700
+X0_KERNEL t=7 name=nc_up_combine calls=28 total_ms=0.91020800
+X0_KERNEL t=7 name=nc_write_read calls=72 total_ms=0.70891900
+X0_PARITY t=7 rep=0 repeat_equal=1 bit_diffs=1829228 argmax_diffs=0 nonfinite=0 max_abs=0.00919914246
+X0_SAMPLE rid=36 t=8 rep=0 host_total_ms=33.77250000 host_commit_wait_ms=31.84966603
+X0_KERNEL t=8 name=nc_argmax1 calls=1 total_ms=0.00683300
+X0_KERNEL t=8 name=nc_argmax2 calls=1 total_ms=0.00450000
+X0_KERNEL t=8 name=nc_dsa_attn_merge calls=8 total_ms=0.07104200
+X0_KERNEL t=8 name=nc_embed calls=1 total_ms=0.00537500
+X0_KERNEL t=8 name=nc_expert_act calls=28 total_ms=0.18499900
+X0_KERNEL t=8 name=nc_expert_gemv_iq calls=56 total_ms=20.03299300
+X0_KERNEL t=8 name=nc_gdp_step calls=32 total_ms=0.79408500
+X0_KERNEL t=8 name=nc_gemv_act_gguf_8 calls=4 total_ms=0.51170800
+X0_KERNEL t=8 name=nc_gemv_gguf_8 calls=101 total_ms=7.09487300
+X0_KERNEL t=8 name=nc_multi_gemv6_gguf_8 calls=68 total_ms=9.54454100
+X0_KERNEL t=8 name=nc_q4_dsa_attn_part calls=8 total_ms=0.08245800
+X0_KERNEL t=8 name=nc_q4_dsa_kv_write calls=8 total_ms=0.06537400
+X0_KERNEL t=8 name=nc_read_rms2 calls=9 total_ms=0.51737500
+X0_KERNEL t=8 name=nc_relu2 calls=28 total_ms=0.24141600
+X0_KERNEL t=8 name=nc_route2_norot calls=28 total_ms=0.79249900
+X0_KERNEL t=8 name=nc_up_combine calls=28 total_ms=1.00683500
+X0_KERNEL t=8 name=nc_write_read calls=72 total_ms=0.69625000
+X0_PARITY t=8 rep=0 repeat_equal=1 bit_diffs=2091291 argmax_diffs=0 nonfinite=0 max_abs=0.00919914246
+X0_SAMPLE rid=37 t=1 rep=0 host_total_ms=13.40358402 host_commit_wait_ms=11.87520800
+X0_KERNEL t=1 name=nc_argmax1 calls=1 total_ms=0.00808300
+X0_KERNEL t=1 name=nc_argmax2 calls=1 total_ms=0.00558300
+X0_KERNEL t=1 name=nc_dsa_attn_merge calls=8 total_ms=0.10687400
+X0_KERNEL t=1 name=nc_embed calls=1 total_ms=0.00558300
+X0_KERNEL t=1 name=nc_gdp_step calls=32 total_ms=0.26929200
+X0_KERNEL t=1 name=nc_gemv_q8_0_1 calls=49 total_ms=2.70354600
+X0_KERNEL t=1 name=nc_moe_fused_iq3s calls=8 total_ms=0.50120900
+X0_KERNEL t=1 name=nc_moe_fused_iq3xxs calls=48 total_ms=2.83053800
+X0_KERNEL t=1 name=nc_multi_gemv6_gguf_1 calls=68 total_ms=5.66450000
+X0_KERNEL t=1 name=nc_q4_dsa_attn_part calls=8 total_ms=0.05225000
+X0_KERNEL t=1 name=nc_q4_dsa_kv_write calls=8 total_ms=0.08879000
+X0_KERNEL t=1 name=nc_read_rms2 calls=9 total_ms=0.23633400
+X0_KERNEL t=1 name=nc_route2_norot calls=28 total_ms=0.68116900
+X0_KERNEL t=1 name=nc_up_combine calls=28 total_ms=0.30633400
+X0_KERNEL t=1 name=nc_write_read calls=72 total_ms=0.63404200
+X0_PARITY t=1 rep=0 repeat_equal=1 bit_diffs=0 argmax_diffs=0 nonfinite=0 max_abs=0
+X0_SAMPLE rid=38 t=2 rep=0 host_total_ms=15.10775019 host_commit_wait_ms=13.57158390
+X0_KERNEL t=2 name=nc_argmax1 calls=1 total_ms=0.00870800
+X0_KERNEL t=2 name=nc_argmax2 calls=1 total_ms=0.00554200
+X0_KERNEL t=2 name=nc_dsa_attn_merge calls=8 total_ms=0.06629300
+X0_KERNEL t=2 name=nc_embed calls=1 total_ms=0.00558300
+X0_KERNEL t=2 name=nc_gdp_step calls=32 total_ms=0.36462500
+X0_KERNEL t=2 name=nc_gemv_q8_0_2 calls=49 total_ms=2.74908200
+X0_KERNEL t=2 name=nc_moe_fused_dedup_iq3s calls=8 total_ms=0.75708400
+X0_KERNEL t=2 name=nc_moe_fused_dedup_iq3xxs calls=48 total_ms=4.10812500
+X0_KERNEL t=2 name=nc_multi_gemv6_gguf_2 calls=68 total_ms=5.65341200
+X0_KERNEL t=2 name=nc_q4_dsa_attn_part calls=8 total_ms=0.05733300
+X0_KERNEL t=2 name=nc_q4_dsa_kv_write calls=8 total_ms=0.08879200
+X0_KERNEL t=2 name=nc_read_rms2 calls=9 total_ms=0.23958400
+X0_KERNEL t=2 name=nc_route2_dedup calls=28 total_ms=0.80770800
+X0_KERNEL t=2 name=nc_up_combine calls=28 total_ms=0.35037700
+X0_KERNEL t=2 name=nc_write_read calls=72 total_ms=0.63446100
+X0_PARITY t=2 rep=0 repeat_equal=1 bit_diffs=452888 argmax_diffs=0 nonfinite=0 max_abs=5.24520874e-06
+X0_SAMPLE rid=39 t=3 rep=0 host_total_ms=16.85833302 host_commit_wait_ms=15.32920799
+X0_KERNEL t=3 name=nc_argmax1 calls=1 total_ms=0.00808400
+X0_KERNEL t=3 name=nc_argmax2 calls=1 total_ms=0.00537500
+X0_KERNEL t=3 name=nc_dsa_attn_merge calls=8 total_ms=0.06458300
+X0_KERNEL t=3 name=nc_embed calls=1 total_ms=0.00537500
+X0_KERNEL t=3 name=nc_gdp_step calls=32 total_ms=0.41775100
+X0_KERNEL t=3 name=nc_gemv_q8_0_3 calls=49 total_ms=2.80537700
+X0_KERNEL t=3 name=nc_moe_fused_dedup_iq3s calls=8 total_ms=1.01491500
+X0_KERNEL t=3 name=nc_moe_fused_dedup_iq3xxs calls=48 total_ms=5.34887300
+X0_KERNEL t=3 name=nc_multi_gemv6_gguf_3 calls=68 total_ms=5.71608600
+X0_KERNEL t=3 name=nc_q4_dsa_attn_part calls=8 total_ms=0.06833400
+X0_KERNEL t=3 name=nc_q4_dsa_kv_write calls=8 total_ms=0.07766600
+X0_KERNEL t=3 name=nc_read_rms2 calls=9 total_ms=0.24091800
+X0_KERNEL t=3 name=nc_route2_dedup calls=28 total_ms=0.83874700
+X0_KERNEL t=3 name=nc_up_combine calls=28 total_ms=0.43421000
+X0_KERNEL t=3 name=nc_write_read calls=72 total_ms=0.64516500
+X0_PARITY t=3 rep=0 repeat_equal=1 bit_diffs=688158 argmax_diffs=0 nonfinite=0 max_abs=5.24520874e-06
+X0_SAMPLE rid=40 t=4 rep=0 host_total_ms=18.43037503 host_commit_wait_ms=16.88520913
+X0_KERNEL t=4 name=nc_argmax1 calls=1 total_ms=0.00691700
+X0_KERNEL t=4 name=nc_argmax2 calls=1 total_ms=0.00425000
+X0_KERNEL t=4 name=nc_dsa_attn_merge calls=8 total_ms=0.06629000
+X0_KERNEL t=4 name=nc_embed calls=1 total_ms=0.00562500
+X0_KERNEL t=4 name=nc_gdp_step calls=32 total_ms=0.49366600
+X0_KERNEL t=4 name=nc_gemv_q8_0_4 calls=49 total_ms=2.90075200
+X0_KERNEL t=4 name=nc_moe_fused_dedup_iq3s calls=8 total_ms=1.26866800
+X0_KERNEL t=4 name=nc_moe_fused_dedup_iq3xxs calls=48 total_ms=6.36862300
+X0_KERNEL t=4 name=nc_multi_gemv6_gguf_4 calls=68 total_ms=5.76499800
+X0_KERNEL t=4 name=nc_q4_dsa_attn_part calls=8 total_ms=0.07583300
+X0_KERNEL t=4 name=nc_q4_dsa_kv_write calls=8 total_ms=0.07533500
+X0_KERNEL t=4 name=nc_read_rms2 calls=9 total_ms=0.25995800
+X0_KERNEL t=4 name=nc_route2_dedup calls=28 total_ms=0.89396000
+X0_KERNEL t=4 name=nc_up_combine calls=28 total_ms=0.52162300
+X0_KERNEL t=4 name=nc_write_read calls=72 total_ms=0.64317200
+X0_PARITY t=4 rep=0 repeat_equal=1 bit_diffs=940176 argmax_diffs=0 nonfinite=0 max_abs=5.24520874e-06

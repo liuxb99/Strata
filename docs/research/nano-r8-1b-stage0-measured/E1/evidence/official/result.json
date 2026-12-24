@@ -1,0 +1,10 @@
+{
+  "code": 0,
+  "stopped": null,
+  "sourceSHA": "1b96381d8712bb36e037fcb8dda19cc0f6ec06327a9cc37cf49e547f88b1c41b",
+  "binarySHA": "0f959515e97b200f00f0be59a0baade3699594eed022ef0bd95ec8a25152a278",
+  "librarySHA": "3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba",
+  "stdoutSHA": "2e2da9866d94bd75ae33cad2e8cc3093669917ad70973719bdd6789f5c39182e",
+  "stderrSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "scope": "selected matrix real GPU, synthetic input; no full model"
+}

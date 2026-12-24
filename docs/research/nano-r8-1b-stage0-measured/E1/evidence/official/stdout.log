@@ -1,0 +1,1007 @@
+E1_META runtime=0 library_sha256=3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba symbols=177 actual_weight=1 synthetic_input=1 full_precision_accum=1 scope=selected_matrix_only warmup=3 iters=20
+E1_WEIGHT name=blk.0.attn_q.weight bytes=10027008 permD=0 sha256=0f955fb47c46b518bab9af85f47e4c096d24ca999751742726abbdd6a79fa55a
+E1_WEIGHT name=blk.0.attn_k.weight bytes=30081024 permD=128 sha256=ea436150c57e74ac323fad57f387874c1e49db8080f271538689478207780853
+E1_WEIGHT name=blk.0.attn_v.weight bytes=15040512 permD=64 sha256=08575af7da318a03f1e09bea2510f36a6d2740661925836593e40767d55382e6
+E1_WEIGHT name=blk.0.attn_gate.weight bytes=5013504 permD=0 sha256=8352353c1e2f538e1b561c67a4b33f536ec172faa0cc244a6c360144a0f162de
+E1_WEIGHT name=blk.0.ssm_alpha.weight bytes=78336 permD=0 sha256=72d3e35a0e59326b64830142e9931e617d3be9a6fa5788d2f94d75ab0081e3e4
+E1_WEIGHT name=blk.0.ssm_beta.weight bytes=235008 permD=1 sha256=847096cbe31958107a8ad3e0f96258a9ad8732974ce77165371fc1934594eb70
+E1_SCOPE case=gdp_layer0_split weight_bytes=60475392 actual_weight_buffer=60475392 x_bytes=98304 y_bytes=592960 device_before=507904 device_after_buffers=61702144 input_sha256=0508b5804091f7c24bd9f716e414e964aeef2ccda158bdbfd9280009462987ab
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=0 status=4 gpu_start=2049574.9617039168 gpu_end=2049574.9620986667 gpu_ms=0.39474992081522942 host_ms=0.50691699999999995 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=4 on=0 rep=0 sample_count=128 max_abs=2.1979212760925293e-07 relative_l2=9.7765664157136486e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=4 on=0 rep=0 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=4 on=0 rep=0 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=4 on=0 rep=0 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=4 on=0 rep=0 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=0 status=4 gpu_start=2049574.9626886251 gpu_end=2049574.9635295419 gpu_ms=0.84091676399111748 host_ms=0.97420899999999999 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=5 on=0 rep=0 sample_count=160 max_abs=2.1979212760925293e-07 relative_l2=9.4765423203090536e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=0 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=0 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=0 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=0 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=0 row=4 logits_sha256=e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=0 status=4 gpu_start=2049574.964589125 gpu_end=2049574.965563375 gpu_ms=0.97425002604722977 host_ms=1.4954590000000001 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=6 on=0 rep=0 sample_count=192 max_abs=2.1979212760925293e-07 relative_l2=9.351229253598454e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=0 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=0 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=0 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=0 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=0 row=4 logits_sha256=e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=0 row=5 logits_sha256=e43e01e8512f52d0899e270199f018c39ca16c8d954548a0cd314c9df5d05d36
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=0 status=4 gpu_start=2049574.96683775 gpu_end=2049574.9671612501 gpu_ms=0.32350001856684685 host_ms=0.79941700000000004 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=7 on=0 rep=0 sample_count=224 max_abs=2.1979212760925293e-07 relative_l2=9.1207692491554381e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=0 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=0 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=0 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=0 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=0 row=4 logits_sha256=e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=0 row=5 logits_sha256=e43e01e8512f52d0899e270199f018c39ca16c8d954548a0cd314c9df5d05d36
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=0 row=6 logits_sha256=ba5385d52b5d88f610ac5dea4fef0cc2d7763d7611a79eae011a525d727a0d6e
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=0 status=4 gpu_start=2049574.9683950001 gpu_end=2049574.9686495 gpu_ms=0.25449995882809162 host_ms=0.73091700000000004 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=8 on=0 rep=0 sample_count=256 max_abs=2.1979212760925293e-07 relative_l2=9.1276994481853746e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=0 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=0 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=0 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=0 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=0 row=4 logits_sha256=e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=0 row=5 logits_sha256=e43e01e8512f52d0899e270199f018c39ca16c8d954548a0cd314c9df5d05d36
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=0 row=6 logits_sha256=ba5385d52b5d88f610ac5dea4fef0cc2d7763d7611a79eae011a525d727a0d6e
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=0 row=7 logits_sha256=f57ce32e80fa0b85c208cdb4b6977e92bc371992a3797939176b1b885af92807
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=0 status=4 gpu_start=2049574.9696901252 gpu_end=2049574.9698406667 gpu_ms=0.15054154209792614 host_ms=0.279667 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=1 on=0 rep=0 sample_count=32 max_abs=1.0617077350616455e-07 relative_l2=1.174059039030073e-07 max_ref_abs=1.1045409012585878 max_output_abs=1.1045409440994263 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=1 on=0 rep=0 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=0 status=4 gpu_start=2049574.9707267918 gpu_end=2049574.9712817501 gpu_ms=0.55495835840702057 host_ms=1.3006660000000001 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=2 on=0 rep=0 sample_count=64 max_abs=1.5459954738616943e-07 relative_l2=1.0189939215071552e-07 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=2 on=0 rep=0 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=2 on=0 rep=0 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=0 status=4 gpu_start=2049574.9719912917 gpu_end=2049574.9724035002 gpu_ms=0.41220849379897118 host_ms=0.89383400000000002 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=3 on=0 rep=0 sample_count=96 max_abs=1.5832483768463135e-07 relative_l2=9.4486894540125862e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=3 on=0 rep=0 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=3 on=0 rep=0 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=3 on=0 rep=0 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=1 status=4 gpu_start=2049574.9733025001 gpu_end=2049574.9738525001 gpu_ms=0.54999999701976776 host_ms=1.088708 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=1 status=4 gpu_start=2049574.9740874169 gpu_end=2049574.9743676668 gpu_ms=0.28024986386299133 host_ms=0.40970899999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=1 status=4 gpu_start=2049574.9745362501 gpu_end=2049574.9748107502 gpu_ms=0.27450011111795902 host_ms=0.47270800000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=1 status=4 gpu_start=2049574.9751007918 gpu_end=2049574.9752918752 gpu_ms=0.19108341075479984 host_ms=0.32450000000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=1 status=4 gpu_start=2049574.9754661669 gpu_end=2049574.9755497917 gpu_ms=0.083624850958585739 host_ms=0.21158299999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=1 status=4 gpu_start=2049574.9757216668 gpu_end=2049574.9758062502 gpu_ms=0.08458341471850872 host_ms=0.21129100000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=1 status=4 gpu_start=2049574.9759774168 gpu_end=2049574.9760637502 gpu_ms=0.086333369836211205 host_ms=0.21912499999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=1 status=4 gpu_start=2049574.9762420417 gpu_end=2049574.9763313751 gpu_ms=0.089333392679691315 host_ms=0.22600000000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=2 status=4 gpu_start=2049574.9765139169 gpu_end=2049574.9767246251 gpu_ms=0.21070824004709721 host_ms=0.35025000000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=2 status=4 gpu_start=2049574.9769136251 gpu_end=2049574.9771549169 gpu_ms=0.24129170924425125 host_ms=0.390042 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=2 status=4 gpu_start=2049574.9773273752 gpu_end=2049574.9775152502 gpu_ms=0.18787500448524952 host_ms=0.306917 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=2 status=4 gpu_start=2049574.9776952502 gpu_end=2049574.9777843752 gpu_ms=0.089125009253621101 host_ms=0.230042 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=2 status=4 gpu_start=2049574.9779635002 gpu_end=2049574.9780581251 gpu_ms=0.09462493471801281 host_ms=0.232625 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=2 status=4 gpu_start=2049574.9782360001 gpu_end=2049574.9783301251 gpu_ms=0.094125047326087952 host_ms=0.23208300000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=2 status=4 gpu_start=2049574.9784841251 gpu_end=2049574.9785862919 gpu_ms=0.10216678492724895 host_ms=0.206292 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=2 status=4 gpu_start=2049574.9787537919 gpu_end=2049574.9789353751 gpu_ms=0.181583222001791 host_ms=0.30512499999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=3 status=4 gpu_start=2049574.9791250001 gpu_end=2049574.9793675418 gpu_ms=0.24254177697002888 host_ms=0.38524999999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=3 status=4 gpu_start=2049574.97958675 gpu_end=2049574.9798405417 gpu_ms=0.25379168801009655 host_ms=0.45308300000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=3 status=4 gpu_start=2049574.9800617502 gpu_end=2049574.9801895001 gpu_ms=0.1277499832212925 host_ms=0.23050000000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=3 status=4 gpu_start=2049574.980314875 gpu_end=2049574.9804200002 gpu_ms=0.10512513108551502 host_ms=0.18812499999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=3 status=4 gpu_start=2049574.9805839169 gpu_end=2049574.98071775 gpu_ms=0.13383314944803715 host_ms=0.247417 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=3 status=4 gpu_start=2049574.9815261252 gpu_end=2049574.9819858752 gpu_ms=0.45974995009601116 host_ms=1.3148329999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=3 status=4 gpu_start=2049574.98284025 gpu_end=2049574.9833732501 gpu_ms=0.53300010040402412 host_ms=1.2544999999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=3 status=4 gpu_start=2049574.9842875001 gpu_end=2049574.98487 gpu_ms=0.58249989524483681 host_ms=1.4151659999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=4 status=4 gpu_start=2049574.9857168752 gpu_end=2049574.9863065002 gpu_ms=0.58962497860193253 host_ms=1.324667 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=4 status=4 gpu_start=2049574.9865670002 gpu_end=2049574.9866540001 gpu_ms=0.086999963968992233 host_ms=0.235042 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=4 status=4 gpu_start=2049574.9868367501 gpu_end=2049574.9869255419 gpu_ms=0.088791828602552414 host_ms=0.22958300000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=4 status=4 gpu_start=2049574.9878139168 gpu_end=2049574.9883522918 gpu_ms=0.5383749958127737 host_ms=1.459417 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=4 status=4 gpu_start=2049574.9886611251 gpu_end=2049574.9887699168 gpu_ms=0.10879174806177616 host_ms=0.262459 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=4 status=4 gpu_start=2049574.9895127502 gpu_end=2049574.9900821252 gpu_ms=0.56937499903142452 host_ms=1.2825409999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=4 status=4 gpu_start=2049574.9902555002 gpu_end=2049574.9906100002 gpu_ms=0.35450002178549767 host_ms=0.47425 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=4 status=4 gpu_start=2049574.9907886251 gpu_end=2049574.9911170001 gpu_ms=0.32837502658367157 host_ms=0.46308300000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=5 status=4 gpu_start=2049574.9912965002 gpu_end=2049574.9913836252 gpu_ms=0.087124994024634361 host_ms=0.22025 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=5 status=4 gpu_start=2049574.9915605001 gpu_end=2049574.9916476251 gpu_ms=0.087124994024634361 host_ms=0.21879100000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=5 status=4 gpu_start=2049574.9918221252 gpu_end=2049574.9919101668 gpu_ms=0.088041648268699646 host_ms=0.21725 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=5 status=4 gpu_start=2049574.9920823751 gpu_end=2049574.9921720417 gpu_ms=0.089666573330760002 host_ms=0.22212499999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=5 status=4 gpu_start=2049574.9923501252 gpu_end=2049574.9925311252 gpu_ms=0.18099998123943806 host_ms=0.31479099999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=5 status=4 gpu_start=2049574.9927041668 gpu_end=2049574.9929160418 gpu_ms=0.21187495440244675 host_ms=0.34279199999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=5 status=4 gpu_start=2049574.993093 gpu_end=2049574.9933347502 gpu_ms=0.24175015278160572 host_ms=0.37524999999999997 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=5 status=4 gpu_start=2049574.9935333752 gpu_end=2049574.9937206667 gpu_ms=0.18729153089225292 host_ms=0.32345800000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=6 status=4 gpu_start=2049574.9939005002 gpu_end=2049574.9939846252 gpu_ms=0.084124971181154251 host_ms=0.21695800000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=6 status=4 gpu_start=2049574.9941611667 gpu_end=2049574.9942473751 gpu_ms=0.086208339780569077 host_ms=0.218 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=6 status=4 gpu_start=2049574.9944267501 gpu_end=2049574.9945205001 gpu_ms=0.093749957159161568 host_ms=0.23358300000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=6 status=4 gpu_start=2049574.9947145001 gpu_end=2049574.9948955001 gpu_ms=0.18099998123943806 host_ms=0.32579200000000003 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=6 status=4 gpu_start=2049574.9950617501 gpu_end=2049574.995273625 gpu_ms=0.21187495440244675 host_ms=0.32908399999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=6 status=4 gpu_start=2049574.995469375 gpu_end=2049574.9957100418 gpu_ms=0.24066679179668427 host_ms=0.387625 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=6 status=4 gpu_start=2049574.9958897501 gpu_end=2049574.9960781669 gpu_ms=0.18841680139303207 host_ms=0.32524999999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=6 status=4 gpu_start=2049574.9962377502 gpu_end=2049574.9963285418 gpu_ms=0.0907916110008955 host_ms=0.19850000000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=7 status=4 gpu_start=2049574.9965137502 gpu_end=2049574.9966078752 gpu_ms=0.094125047326087952 host_ms=0.23983299999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=7 status=4 gpu_start=2049574.9968556252 gpu_end=2049574.9969872502 gpu_ms=0.13162498362362385 host_ms=0.33774999999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=7 status=4 gpu_start=2049574.9971567502 gpu_end=2049574.9973402501 gpu_ms=0.18349988386034966 host_ms=0.30162499999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=7 status=4 gpu_start=2049574.9975188752 gpu_end=2049574.9977290002 gpu_ms=0.21012499928474426 host_ms=0.34625 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=7 status=4 gpu_start=2049574.9979101252 gpu_end=2049574.9981507501 gpu_ms=0.24062488228082657 host_ms=0.37974999999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=7 status=4 gpu_start=2049574.9991412917 gpu_end=2049574.9997497501 gpu_ms=0.60845841653645039 host_ms=1.5636669999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=7 status=4 gpu_start=2049575.0006897917 gpu_end=2049575.0012102919 gpu_ms=0.52050012163817883 host_ms=1.414458 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=7 status=4 gpu_start=2049575.0014130417 gpu_end=2049575.0015502919 gpu_ms=0.13725017197430134 host_ms=0.28166600000000003 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=8 status=4 gpu_start=2049575.0023558752 gpu_end=2049575.0028822501 gpu_ms=0.52637490443885326 host_ms=1.3038339999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=8 status=4 gpu_start=2049575.0038487918 gpu_end=2049575.0044171251 gpu_ms=0.56833331473171711 host_ms=1.5165 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=8 status=4 gpu_start=2049575.0053597917 gpu_end=2049575.0059130001 gpu_ms=0.55320840328931808 host_ms=1.4594579999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=8 status=4 gpu_start=2049575.0062002502 gpu_end=2049575.0064828752 gpu_ms=0.28262496925890446 host_ms=0.41662500000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=8 status=4 gpu_start=2049575.0066643751 gpu_end=2049575.0068590001 gpu_ms=0.19462499767541885 host_ms=0.33158300000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=8 status=4 gpu_start=2049575.0070812502 gpu_end=2049575.0071652918 gpu_ms=0.084041617810726166 host_ms=0.22600000000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=8 status=4 gpu_start=2049575.0073425001 gpu_end=2049575.00742725 gpu_ms=0.084749888628721237 host_ms=0.218583 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=8 status=4 gpu_start=2049575.0076051669 gpu_end=2049575.0076912502 gpu_ms=0.086083309724926949 host_ms=0.22104099999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=9 status=4 gpu_start=2049575.0078691251 gpu_end=2049575.00805075 gpu_ms=0.18162489868700504 host_ms=0.31545800000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=9 status=4 gpu_start=2049575.0082291251 gpu_end=2049575.0084405418 gpu_ms=0.21141674369573593 host_ms=0.343333 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=9 status=4 gpu_start=2049575.0085976669 gpu_end=2049575.0088387502 gpu_ms=0.24108332581818104 host_ms=0.354875 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=9 status=4 gpu_start=2049575.0090158752 gpu_end=2049575.0092042501 gpu_ms=0.18837489187717438 host_ms=0.32374999999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=9 status=4 gpu_start=2049575.0093766667 gpu_end=2049575.0094635417 gpu_ms=0.086874933913350105 host_ms=0.21058299999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=9 status=4 gpu_start=2049575.0096502502 gpu_end=2049575.0097372502 gpu_ms=0.086999963968992233 host_ms=0.22420799999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=9 status=4 gpu_start=2049575.0099018752 gpu_end=2049575.009988375 gpu_ms=0.086499843746423721 host_ms=0.20458399999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=9 status=4 gpu_start=2049575.0101597502 gpu_end=2049575.010248875 gpu_ms=0.089124776422977448 host_ms=0.21862500000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=10 status=4 gpu_start=2049575.0104162502 gpu_end=2049575.0106275 gpu_ms=0.21124980412423611 host_ms=0.33383299999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=10 status=4 gpu_start=2049575.0108092919 gpu_end=2049575.0110502501 gpu_ms=0.24095829576253891 host_ms=0.38616699999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=10 status=4 gpu_start=2049575.0112392919 gpu_end=2049575.0114262502 gpu_ms=0.18695835024118423 host_ms=0.32245800000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=10 status=4 gpu_start=2049575.0116019167 gpu_end=2049575.0116905002 gpu_ms=0.088583445176482201 host_ms=0.221 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=10 status=4 gpu_start=2049575.0118768751 gpu_end=2049575.0119650001 gpu_ms=0.088125001639127731 host_ms=0.22729199999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=10 status=4 gpu_start=2049575.0121462501 gpu_end=2049575.0122342918 gpu_ms=0.088041648268699646 host_ms=0.219417 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=10 status=4 gpu_start=2049575.0124186252 gpu_end=2049575.0125077919 gpu_ms=0.089166685938835144 host_ms=0.22525000000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=10 status=4 gpu_start=2049575.0126872917 gpu_end=2049575.01286825 gpu_ms=0.18095830455422401 host_ms=0.31474999999999997 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=11 status=4 gpu_start=2049575.0130472502 gpu_end=2049575.0132877501 gpu_ms=0.24049985222518444 host_ms=0.37879200000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=11 status=4 gpu_start=2049575.0134692502 gpu_end=2049575.0136560001 gpu_ms=0.18674996681511402 host_ms=0.32591700000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=11 status=4 gpu_start=2049575.0138387501 gpu_end=2049575.013922875 gpu_ms=0.084124971181154251 host_ms=0.218167 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=11 status=4 gpu_start=2049575.0141302501 gpu_end=2049575.0142147501 gpu_ms=0.084500061348080635 host_ms=0.219 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=11 status=4 gpu_start=2049575.0143882919 gpu_end=2049575.0144746252 gpu_ms=0.086333369836211205 host_ms=0.2195 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=11 status=4 gpu_start=2049575.0146523751 gpu_end=2049575.0147421251 gpu_ms=0.089749926701188087 host_ms=0.2215 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=11 status=4 gpu_start=2049575.0155019169 gpu_end=2049575.0157621668 gpu_ms=0.26024994440376759 host_ms=0.98370899999999994 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=11 status=4 gpu_start=2049575.0166775419 gpu_end=2049575.0172387501 gpu_ms=0.56120823137462139 host_ms=1.45875 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=12 status=4 gpu_start=2049575.0181485002 gpu_end=2049575.0186615419 gpu_ms=0.51304162479937077 host_ms=1.3660829999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=12 status=4 gpu_start=2049575.0189424169 gpu_end=2049575.0190294168 gpu_ms=0.086999963968992233 host_ms=0.215667 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=12 status=4 gpu_start=2049575.0192010002 gpu_end=2049575.0192875001 gpu_ms=0.086499843746423721 host_ms=0.21362500000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=12 status=4 gpu_start=2049575.0194580001 gpu_end=2049575.0195456252 gpu_ms=0.087625114247202873 host_ms=0.21587500000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=12 status=4 gpu_start=2049575.0197232917 gpu_end=2049575.0198119169 gpu_ms=0.088625121861696243 host_ms=0.228459 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=12 status=4 gpu_start=2049575.0200002501 gpu_end=2049575.0201814168 gpu_ms=0.18116668798029423 host_ms=0.32229099999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=12 status=4 gpu_start=2049575.0203608752 gpu_end=2049575.020571375 gpu_ms=0.21049985662102699 host_ms=0.34829199999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=12 status=4 gpu_start=2049575.0207535001 gpu_end=2049575.0209951252 gpu_ms=0.24162512272596359 host_ms=0.37704100000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=13 status=4 gpu_start=2049575.0211758751 gpu_end=2049575.0212595419 gpu_ms=0.083666760474443436 host_ms=0.221666 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=13 status=4 gpu_start=2049575.0214440001 gpu_end=2049575.0215305001 gpu_ms=0.086500076577067375 host_ms=0.21945799999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=13 status=4 gpu_start=2049575.0217070419 gpu_end=2049575.0217947501 gpu_ms=0.087708234786987305 host_ms=0.224333 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=13 status=4 gpu_start=2049575.021970625 gpu_end=2049575.0220595419 gpu_ms=0.088916858658194542 host_ms=0.22608300000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=13 status=4 gpu_start=2049575.0222405002 gpu_end=2049575.0224215002 gpu_ms=0.18099998123943806 host_ms=0.31583299999999997 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=13 status=4 gpu_start=2049575.0226045419 gpu_end=2049575.0228147919 gpu_ms=0.21025002934038639 host_ms=0.34754099999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=13 status=4 gpu_start=2049575.0229934168 gpu_end=2049575.0232345001 gpu_ms=0.24108332581818104 host_ms=0.44724999999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=13 status=4 gpu_start=2049575.0235280418 gpu_end=2049575.0237156667 gpu_ms=0.18762494437396526 host_ms=0.32691700000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=14 status=4 gpu_start=2049575.0238913752 gpu_end=2049575.023975125 gpu_ms=0.083749881014227867 host_ms=0.21404200000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=14 status=4 gpu_start=2049575.0241683752 gpu_end=2049575.0242546669 gpu_ms=0.086291693150997162 host_ms=0.22175 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=14 status=4 gpu_start=2049575.0244326252 gpu_end=2049575.024522125 gpu_ms=0.089499866589903831 host_ms=0.22220899999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=14 status=4 gpu_start=2049575.0247000002 gpu_end=2049575.0248807501 gpu_ms=0.1807499211281538 host_ms=0.314417 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=14 status=4 gpu_start=2049575.0250572502 gpu_end=2049575.0252683752 gpu_ms=0.21112500689923763 host_ms=0.34845799999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=14 status=4 gpu_start=2049575.0254493752 gpu_end=2049575.0256907919 gpu_ms=0.24141673929989338 host_ms=0.44079200000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=14 status=4 gpu_start=2049575.0259695002 gpu_end=2049575.0261583752 gpu_ms=0.18887501209974289 host_ms=0.32608399999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=14 status=4 gpu_start=2049575.0263469168 gpu_end=2049575.0264301251 gpu_ms=0.083208316937088966 host_ms=0.22312499999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=15 status=4 gpu_start=2049575.0266081251 gpu_end=2049575.0266941667 gpu_ms=0.086041633039712906 host_ms=0.220417 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=15 status=4 gpu_start=2049575.0268707501 gpu_end=2049575.026959375 gpu_ms=0.088624889031052589 host_ms=0.218583 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=15 status=4 gpu_start=2049575.027131875 gpu_end=2049575.0273121251 gpu_ms=0.18025003373622894 host_ms=0.31412499999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=15 status=4 gpu_start=2049575.0274910417 gpu_end=2049575.0277027918 gpu_ms=0.21175015717744827 host_ms=0.34862500000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=15 status=4 gpu_start=2049575.0278666252 gpu_end=2049575.0281074168 gpu_ms=0.24079158902168274 host_ms=0.35649999999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=15 status=4 gpu_start=2049575.0282886252 gpu_end=2049575.0284749167 gpu_ms=0.18629152327775955 host_ms=0.32333299999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=15 status=4 gpu_start=2049575.0286475418 gpu_end=2049575.028736375 gpu_ms=0.088833272457122803 host_ms=0.21420800000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=15 status=4 gpu_start=2049575.0289056252 gpu_end=2049575.0289969167 gpu_ms=0.091291498392820358 host_ms=0.21820800000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=16 status=4 gpu_start=2049575.0291750417 gpu_end=2049575.0292683751 gpu_ms=0.093333423137664795 host_ms=0.23291700000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=16 status=4 gpu_start=2049575.0295056251 gpu_end=2049575.0296971668 gpu_ms=0.19154162146151066 host_ms=0.38670900000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=16 status=4 gpu_start=2049575.0298835002 gpu_end=2049575.030095875 gpu_ms=0.2123748417943716 host_ms=0.35199999999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=16 status=4 gpu_start=2049575.0302772918 gpu_end=2049575.0305186668 gpu_ms=0.24137506261467934 host_ms=0.37824999999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=16 status=4 gpu_start=2049575.0307017502 gpu_end=2049575.0308912501 gpu_ms=0.18949992954730988 host_ms=0.32483299999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=16 status=4 gpu_start=2049575.0310711251 gpu_end=2049575.0311545418 gpu_ms=0.08341670036315918 host_ms=0.22062499999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=16 status=4 gpu_start=2049575.031370125 gpu_end=2049575.0314535417 gpu_ms=0.08341670036315918 host_ms=0.216416 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=16 status=4 gpu_start=2049575.0316281251 gpu_end=2049575.031713875 gpu_ms=0.085749896243214607 host_ms=0.221 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=17 status=4 gpu_start=2049575.0318900002 gpu_end=2049575.0320715418 gpu_ms=0.18154154531657696 host_ms=0.31462499999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=17 status=4 gpu_start=2049575.0322516668 gpu_end=2049575.0324625 gpu_ms=0.21083327010273933 host_ms=0.34908299999999998 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=17 status=4 gpu_start=2049575.0326434169 gpu_end=2049575.0328845419 gpu_ms=0.24112500250339508 host_ms=0.374 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=17 status=4 gpu_start=2049575.0330440418 gpu_end=2049575.0332305417 gpu_ms=0.18649990670382977 host_ms=0.30266700000000002 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=17 status=4 gpu_start=2049575.0334071668 gpu_end=2049575.0334914168 gpu_ms=0.084250001236796379 host_ms=0.214833 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=17 status=4 gpu_start=2049575.0336653751 gpu_end=2049575.0337492502 gpu_ms=0.083875143900513649 host_ms=0.213167 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=17 status=4 gpu_start=2049575.0339214168 gpu_end=2049575.0340075418 gpu_ms=0.086124986410140991 host_ms=0.22204199999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=17 status=4 gpu_start=2049575.0341868752 gpu_end=2049575.0342760002 gpu_ms=0.089125009253621101 host_ms=0.22062499999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=18 status=4 gpu_start=2049575.0344519168 gpu_end=2049575.0346621252 gpu_ms=0.21020835265517235 host_ms=0.34054200000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=18 status=4 gpu_start=2049575.0348403752 gpu_end=2049575.0350812918 gpu_ms=0.24091661907732487 host_ms=0.374583 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=18 status=4 gpu_start=2049575.0352547502 gpu_end=2049575.0354426252 gpu_ms=0.18787500448524952 host_ms=0.32000000000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=18 status=4 gpu_start=2049575.035624 gpu_end=2049575.0357084167 gpu_ms=0.08441670797765255 host_ms=0.22179199999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=18 status=4 gpu_start=2049575.0358823752 gpu_end=2049575.0359667502 gpu_ms=0.084375031292438507 host_ms=0.21308299999999999 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=18 status=4 gpu_start=2049575.0361403751 gpu_end=2049575.0362262502 gpu_ms=0.085875159129500389 host_ms=0.21337500000000001 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=18 status=4 gpu_start=2049575.0364021251 gpu_end=2049575.0364911668 gpu_ms=0.089041655883193016 host_ms=0.22175 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=18 status=4 gpu_start=2049575.0366633751 gpu_end=2049575.0368445001 gpu_ms=0.18112501129508018 host_ms=0.31125000000000003 logical_bytes=60475392
+E1_SAMPLE case=gdp_layer0_split M=7 on=0 rep=19 status=4 gpu_start=2049575.0370256668 gpu_end=2049575.0372660419 gpu_ms=0.24037505500018597 host_ms=0.38095800000000002 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=7 on=0 rep=19 sample_count=224 max_abs=2.1979212760925293e-07 relative_l2=9.1207692491554381e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=19 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=19 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=19 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=19 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=19 row=4 logits_sha256=e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=19 row=5 logits_sha256=e43e01e8512f52d0899e270199f018c39ca16c8d954548a0cd314c9df5d05d36
+E1_ROW case=gdp_layer0_split M=7 on=0 rep=19 row=6 logits_sha256=ba5385d52b5d88f610ac5dea4fef0cc2d7763d7611a79eae011a525d727a0d6e
+E1_SAMPLE case=gdp_layer0_split M=8 on=0 rep=19 status=4 gpu_start=2049575.0381237501 gpu_end=2049575.0383145001 gpu_ms=0.1907499972730875 host_ms=0.33250000000000002 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=8 on=0 rep=19 sample_count=256 max_abs=2.1979212760925293e-07 relative_l2=9.1276994481853746e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=19 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=19 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=19 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=19 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=19 row=4 logits_sha256=e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=19 row=5 logits_sha256=e43e01e8512f52d0899e270199f018c39ca16c8d954548a0cd314c9df5d05d36
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=19 row=6 logits_sha256=ba5385d52b5d88f610ac5dea4fef0cc2d7763d7611a79eae011a525d727a0d6e
+E1_ROW case=gdp_layer0_split M=8 on=0 rep=19 row=7 logits_sha256=f57ce32e80fa0b85c208cdb4b6977e92bc371992a3797939176b1b885af92807
+E1_SAMPLE case=gdp_layer0_split M=1 on=0 rep=19 status=4 gpu_start=2049575.0392493752 gpu_end=2049575.0393332501 gpu_ms=0.083874911069869995 host_ms=0.217666 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=1 on=0 rep=19 sample_count=32 max_abs=1.0617077350616455e-07 relative_l2=1.174059039030073e-07 max_ref_abs=1.1045409012585878 max_output_abs=1.1045409440994263 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=1 on=0 rep=19 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_SAMPLE case=gdp_layer0_split M=2 on=0 rep=19 status=4 gpu_start=2049575.0396083752 gpu_end=2049575.0396926252 gpu_ms=0.084250001236796379 host_ms=0.21929100000000001 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=2 on=0 rep=19 sample_count=64 max_abs=1.5459954738616943e-07 relative_l2=1.0189939215071552e-07 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=2 on=0 rep=19 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=2 on=0 rep=19 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_SAMPLE case=gdp_layer0_split M=3 on=0 rep=19 status=4 gpu_start=2049575.0400600417 gpu_end=2049575.0401455001 gpu_ms=0.085458392277359962 host_ms=0.222084 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=3 on=0 rep=19 sample_count=96 max_abs=1.5832483768463135e-07 relative_l2=9.4486894540125862e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=3 on=0 rep=19 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=3 on=0 rep=19 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=3 on=0 rep=19 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_SAMPLE case=gdp_layer0_split M=4 on=0 rep=19 status=4 gpu_start=2049575.0406107502 gpu_end=2049575.0406987502 gpu_ms=0.087999971583485603 host_ms=0.22262499999999999 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=4 on=0 rep=19 sample_count=128 max_abs=2.1979212760925293e-07 relative_l2=9.7765664157136486e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=4 on=0 rep=19 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=4 on=0 rep=19 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=4 on=0 rep=19 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=4 on=0 rep=19 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_SAMPLE case=gdp_layer0_split M=5 on=0 rep=19 status=4 gpu_start=2049575.0412682919 gpu_end=2049575.0414528751 gpu_ms=0.18458324484527111 host_ms=0.32883299999999999 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=5 on=0 rep=19 sample_count=160 max_abs=2.1979212760925293e-07 relative_l2=9.4765423203090536e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=19 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=19 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=19 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=19 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_ROW case=gdp_layer0_split M=5 on=0 rep=19 row=4 logits_sha256=e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8
+E1_SAMPLE case=gdp_layer0_split M=6 on=0 rep=19 status=4 gpu_start=2049575.0421017502 gpu_end=2049575.0423167502 gpu_ms=0.21500000730156898 host_ms=0.35037499999999999 logical_bytes=60475392
+E1_CPU_ORACLE case=gdp_layer0_split M=6 on=0 rep=19 sample_count=192 max_abs=2.1979212760925293e-07 relative_l2=9.351229253598454e-08 max_ref_abs=1.9924347046762705 max_output_abs=1.9924348592758179 oracle_scope=sampled_rows_only
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=19 row=0 logits_sha256=785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=19 row=1 logits_sha256=0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=19 row=2 logits_sha256=cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=19 row=3 logits_sha256=9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=19 row=4 logits_sha256=e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8
+E1_ROW case=gdp_layer0_split M=6 on=0 rep=19 row=5 logits_sha256=e43e01e8512f52d0899e270199f018c39ca16c8d954548a0cd314c9df5d05d36
+E1_WEIGHT name=output.weight bytes=855638016 permD=0 sha256=5a33140ac18761b48ae13efd7d49097681261ad9a5da5d5633496b35b44fa990
+E1_SCOPE case=lm_head weight_bytes=855638016 actual_weight_buffer=855638016 x_bytes=98304 y_bytes=8388672 device_before=770048 device_after_buffers=864911360 input_sha256=0508b5804091f7c24bd9f716e414e964aeef2ccda158bdbfd9280009462987ab
+E1_SAMPLE case=lm_head M=4 on=0 rep=0 status=4 gpu_start=2049575.6220568751 gpu_end=2049575.6239637502 gpu_ms=1.906875055283308 host_ms=2.6328339999999999 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=4 on=0 rep=0 sample_count=128 max_abs=1.1362135410308838e-07 relative_l2=7.6416715017738286e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=4 on=0 rep=0 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=4 on=0 rep=0 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=4 on=0 rep=0 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=4 on=0 rep=0 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_SAMPLE case=lm_head M=5 on=0 rep=0 status=4 gpu_start=2049575.6273643752 gpu_end=2049575.6296707501 gpu_ms=2.30637495405972 host_ms=2.4610409999999998 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=5 on=0 rep=0 sample_count=160 max_abs=1.2479722499847412e-07 relative_l2=7.7176593030988538e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=5 on=0 rep=0 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=5 on=0 rep=0 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=5 on=0 rep=0 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=5 on=0 rep=0 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_ROW case=lm_head M=5 on=0 rep=0 row=4 logits_sha256=132c8bf44c85ad26298482f1b2760679048c3555d87fa1c97b037e52d113b999
+E1_SAMPLE case=lm_head M=6 on=0 rep=0 status=4 gpu_start=2049575.63426325 gpu_end=2049575.6372375418 gpu_ms=2.9742917977273464 host_ms=3.840125 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=6 on=0 rep=0 sample_count=192 max_abs=1.2479722499847412e-07 relative_l2=7.9908263409414531e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=6 on=0 rep=0 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=6 on=0 rep=0 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=6 on=0 rep=0 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=6 on=0 rep=0 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_ROW case=lm_head M=6 on=0 rep=0 row=4 logits_sha256=132c8bf44c85ad26298482f1b2760679048c3555d87fa1c97b037e52d113b999
+E1_ROW case=lm_head M=6 on=0 rep=0 row=5 logits_sha256=420c1fa3c7e028bfe6bd19b245c30c6db9688638c8ee035ba928c681410be376
+E1_SAMPLE case=lm_head M=7 on=0 rep=0 status=4 gpu_start=2049575.64244275 gpu_end=2049575.6458396667 gpu_ms=3.3969166688621044 host_ms=4.0877920000000003 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=7 on=0 rep=0 sample_count=224 max_abs=1.2852251529693604e-07 relative_l2=8.3866855010980786e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=7 on=0 rep=0 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=7 on=0 rep=0 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=7 on=0 rep=0 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=7 on=0 rep=0 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_ROW case=lm_head M=7 on=0 rep=0 row=4 logits_sha256=132c8bf44c85ad26298482f1b2760679048c3555d87fa1c97b037e52d113b999
+E1_ROW case=lm_head M=7 on=0 rep=0 row=5 logits_sha256=420c1fa3c7e028bfe6bd19b245c30c6db9688638c8ee035ba928c681410be376
+E1_ROW case=lm_head M=7 on=0 rep=0 row=6 logits_sha256=05cff3a2a976f81c60ee2f9c9fe9883487307f22fcf0abe6c32665d13df212f1
+E1_SAMPLE case=lm_head M=8 on=0 rep=0 status=4 gpu_start=2049575.6516066669 gpu_end=2049575.6540983752 gpu_ms=2.4917083792388439 host_ms=3.2565409999999999 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=8 on=0 rep=0 sample_count=256 max_abs=1.2852251529693604e-07 relative_l2=8.47434898746689e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=8 on=0 rep=0 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=8 on=0 rep=0 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=8 on=0 rep=0 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=8 on=0 rep=0 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_ROW case=lm_head M=8 on=0 rep=0 row=4 logits_sha256=132c8bf44c85ad26298482f1b2760679048c3555d87fa1c97b037e52d113b999
+E1_ROW case=lm_head M=8 on=0 rep=0 row=5 logits_sha256=420c1fa3c7e028bfe6bd19b245c30c6db9688638c8ee035ba928c681410be376
+E1_ROW case=lm_head M=8 on=0 rep=0 row=6 logits_sha256=05cff3a2a976f81c60ee2f9c9fe9883487307f22fcf0abe6c32665d13df212f1
+E1_ROW case=lm_head M=8 on=0 rep=0 row=7 logits_sha256=234047ca35cb004ad28b0ec815adf519f30f34e3d1ed2a67ba13a192210cd0aa
+E1_SAMPLE case=lm_head M=1 on=0 rep=0 status=4 gpu_start=2049575.6606168752 gpu_end=2049575.6625488752 gpu_ms=1.9320000428706408 host_ms=2.610042 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=1 on=0 rep=0 sample_count=32 max_abs=1.0523945093154907e-07 relative_l2=7.2656987735475988e-08 max_ref_abs=1.2816405883058906 max_output_abs=1.2816405296325684 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=1 on=0 rep=0 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_SAMPLE case=lm_head M=2 on=0 rep=0 status=4 gpu_start=2049575.6644326251 gpu_end=2049575.6661427501 gpu_ms=1.7101250123232603 host_ms=2.3785409999999998 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=2 on=0 rep=0 sample_count=64 max_abs=1.0523945093154907e-07 relative_l2=6.695048002592762e-08 max_ref_abs=1.3460435969755054 max_output_abs=1.346043586730957 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=2 on=0 rep=0 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=2 on=0 rep=0 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_SAMPLE case=lm_head M=3 on=0 rep=0 status=4 gpu_start=2049575.6686396669 gpu_end=2049575.670477875 gpu_ms=1.8382081761956215 host_ms=2.4963329999999999 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=3 on=0 rep=0 sample_count=96 max_abs=1.1362135410308838e-07 relative_l2=7.0610278767500839e-08 max_ref_abs=1.4125687349587679 max_output_abs=1.4125688076019287 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=3 on=0 rep=0 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=3 on=0 rep=0 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=3 on=0 rep=0 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_SAMPLE case=lm_head M=5 on=0 rep=1 status=4 gpu_start=2049575.6736061252 gpu_end=2049575.675978 gpu_ms=2.3718748707324266 host_ms=2.9693749999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=1 status=4 gpu_start=2049575.6768082501 gpu_end=2049575.6795105 gpu_ms=2.702249912545085 host_ms=2.873583 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=1 status=4 gpu_start=2049575.6802497918 gpu_end=2049575.6833479167 gpu_ms=3.0981248710304499 host_ms=3.2731249999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=1 status=4 gpu_start=2049575.6845320419 gpu_end=2049575.6867183752 gpu_ms=2.1863332949578762 host_ms=2.791417 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=1 status=4 gpu_start=2049575.6879015418 gpu_end=2049575.6894228752 gpu_ms=1.5213333535939455 host_ms=2.1361659999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=1 status=4 gpu_start=2049575.6905531669 gpu_end=2049575.6921192501 gpu_ms=1.5660831704735756 host_ms=2.1421670000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=1 status=4 gpu_start=2049575.6928286669 gpu_end=2049575.6945399167 gpu_ms=1.7112498171627522 host_ms=1.864625 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=1 status=4 gpu_start=2049575.6952683751 gpu_end=2049575.6969796668 gpu_ms=1.7112917266786098 host_ms=1.8591660000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=2 status=4 gpu_start=2049575.6976895418 gpu_end=2049575.700387625 gpu_ms=2.6980831753462553 host_ms=2.8923329999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=2 status=4 gpu_start=2049575.701681375 gpu_end=2049575.7052206667 gpu_ms=3.5392916761338711 host_ms=4.2374999999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=2 status=4 gpu_start=2049575.7065030001 gpu_end=2049575.7089265001 gpu_ms=2.4234999436885118 host_ms=3.1265830000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=2 status=4 gpu_start=2049575.7096937918 gpu_end=2049575.7111528751 gpu_ms=1.4590832870453596 host_ms=1.598875 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=2 status=4 gpu_start=2049575.7118557917 gpu_end=2049575.713362375 gpu_ms=1.5065832994878292 host_ms=1.694291 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=2 status=4 gpu_start=2049575.714158375 gpu_end=2049575.7156661667 gpu_ms=1.5077916905283928 host_ms=1.6771659999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=2 status=4 gpu_start=2049575.7163480001 gpu_end=2049575.7178143752 gpu_ms=1.4663750771433115 host_ms=1.6542920000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=2 status=4 gpu_start=2049575.7191445001 gpu_end=2049575.7217442917 gpu_ms=2.5997916236519814 host_ms=3.3264580000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=3 status=4 gpu_start=2049575.72311725 gpu_end=2049575.7263707502 gpu_ms=3.253500210121274 host_ms=4.0361659999999997 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=3 status=4 gpu_start=2049575.7271670001 gpu_end=2049575.7293981251 gpu_ms=2.231125021353364 host_ms=2.369875 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=3 status=4 gpu_start=2049575.73007375 gpu_end=2049575.7315285001 gpu_ms=1.4547500759363174 host_ms=1.6457090000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=3 status=4 gpu_start=2049575.7322701251 gpu_end=2049575.7337288752 gpu_ms=1.4587501063942909 host_ms=1.6454580000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=3 status=4 gpu_start=2049575.7344971667 gpu_end=2049575.735998 gpu_ms=1.5008333139121532 host_ms=1.680458 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=3 status=4 gpu_start=2049575.7372945419 gpu_end=2049575.7391015 gpu_ms=1.8069581128656864 host_ms=2.5184579999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=3 status=4 gpu_start=2049575.7404191669 gpu_end=2049575.7428751667 gpu_ms=2.4559998419135809 host_ms=3.1834579999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=3 status=4 gpu_start=2049575.7436433751 gpu_end=2049575.7463392918 gpu_ms=2.695916686207056 host_ms=2.8525420000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=4 status=4 gpu_start=2049575.7470407502 gpu_end=2049575.7492142918 gpu_ms=2.1735415793955326 host_ms=2.3732500000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=4 status=4 gpu_start=2049575.7499627918 gpu_end=2049575.7514152918 gpu_ms=1.4525000005960464 host_ms=1.627875 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=4 status=4 gpu_start=2049575.752176875 gpu_end=2049575.7539391252 gpu_ms=1.762250205501914 host_ms=1.9384999999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=4 status=4 gpu_start=2049575.7546892501 gpu_end=2049575.756496625 gpu_ms=1.8073748797178268 host_ms=1.9748330000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=4 status=4 gpu_start=2049575.7572533751 gpu_end=2049575.7588845 gpu_ms=1.6311248764395714 host_ms=1.7957080000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=4 status=4 gpu_start=2049575.7596443752 gpu_end=2049575.7620030001 gpu_ms=2.3586249444633722 host_ms=2.4857499999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=4 status=4 gpu_start=2049575.7627476251 gpu_end=2049575.7654400002 gpu_ms=2.692375099286437 host_ms=2.8533750000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=4 status=4 gpu_start=2049575.7661817919 gpu_end=2049575.7693001251 gpu_ms=3.1183331739157438 host_ms=3.2912080000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=5 status=4 gpu_start=2049575.770602375 gpu_end=2049575.7726652501 gpu_ms=2.0628750789910555 host_ms=2.7715000000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=5 status=4 gpu_start=2049575.7734199169 gpu_end=2049575.7750786252 gpu_ms=1.6587083227932453 host_ms=1.8260829999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=5 status=4 gpu_start=2049575.7758276251 gpu_end=2049575.7779302918 gpu_ms=2.1026667673140764 host_ms=2.244208 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=5 status=4 gpu_start=2049575.7786261251 gpu_end=2049575.7802040419 gpu_ms=1.5779167879372835 host_ms=1.677791 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=5 status=4 gpu_start=2049575.7808755417 gpu_end=2049575.7831671252 gpu_ms=2.2915834560990334 host_ms=2.4703330000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=5 status=4 gpu_start=2049575.7839073751 gpu_end=2049575.7866010002 gpu_ms=2.6936251670122147 host_ms=2.8879579999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=5 status=4 gpu_start=2049575.787404875 gpu_end=2049575.7905012502 gpu_ms=3.096375148743391 host_ms=3.2789579999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=5 status=4 gpu_start=2049575.7912903752 gpu_end=2049575.7934660418 gpu_ms=2.1756666246801615 host_ms=2.3307500000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=6 status=4 gpu_start=2049575.7941721252 gpu_end=2049575.7956747918 gpu_ms=1.5026666224002838 host_ms=1.6445000000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=6 status=4 gpu_start=2049575.7964062502 gpu_end=2049575.7978813751 gpu_ms=1.4751248527318239 host_ms=1.7076249999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=6 status=4 gpu_start=2049575.7986676667 gpu_end=2049575.8001318751 gpu_ms=1.4642083551734686 host_ms=1.6895830000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=6 status=4 gpu_start=2049575.8009298751 gpu_end=2049575.8032201251 gpu_ms=2.2902500350028276 host_ms=2.4882919999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=6 status=4 gpu_start=2049575.8039837501 gpu_end=2049575.8066787501 gpu_ms=2.6950000319629908 host_ms=2.8511669999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=6 status=4 gpu_start=2049575.8073621667 gpu_end=2049575.8104593751 gpu_ms=3.0972084496170282 host_ms=3.2845420000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=6 status=4 gpu_start=2049575.8112628751 gpu_end=2049575.8134536252 gpu_ms=2.1907500922679901 host_ms=2.4064999999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=6 status=4 gpu_start=2049575.8142645 gpu_end=2049575.8157167502 gpu_ms=1.4522501733154058 host_ms=1.6778329999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=7 status=4 gpu_start=2049575.8164947501 gpu_end=2049575.8179605417 gpu_ms=1.4657916035503149 host_ms=1.6508750000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=7 status=4 gpu_start=2049575.8187306251 gpu_end=2049575.8201967918 gpu_ms=1.4661666937172413 host_ms=1.6841250000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=7 status=4 gpu_start=2049575.8209815419 gpu_end=2049575.8232733752 gpu_ms=2.291833283379674 host_ms=2.4717500000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=7 status=4 gpu_start=2049575.8240468751 gpu_end=2049575.826741375 gpu_ms=2.6944999117404222 host_ms=2.883667 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=7 status=4 gpu_start=2049575.8275103751 gpu_end=2049575.8306443752 gpu_ms=3.1340001150965691 host_ms=3.2978339999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=7 status=4 gpu_start=2049575.8313551669 gpu_end=2049575.8335306251 gpu_ms=2.1754582412540913 host_ms=2.3774999999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=7 status=4 gpu_start=2049575.8343550419 gpu_end=2049575.83581275 gpu_ms=1.4577081892639399 host_ms=1.640833 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=7 status=4 gpu_start=2049575.8365525 gpu_end=2049575.8380105002 gpu_ms=1.4580001588910818 host_ms=1.612916 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=8 status=4 gpu_start=2049575.8386917501 gpu_end=2049575.8401595417 gpu_ms=1.4677916187793016 host_ms=1.618959 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=8 status=4 gpu_start=2049575.8408501251 gpu_end=2049575.8431418752 gpu_ms=2.2917501628398895 host_ms=2.471209 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=8 status=4 gpu_start=2049575.8438826252 gpu_end=2049575.8465841669 gpu_ms=2.7015416417270899 host_ms=2.9219170000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=8 status=4 gpu_start=2049575.8473675419 gpu_end=2049575.8504653752 gpu_ms=3.0978333670645952 host_ms=3.2815829999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=8 status=4 gpu_start=2049575.8512320002 gpu_end=2049575.8534074167 gpu_ms=2.1754165645688772 host_ms=2.3593329999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=8 status=4 gpu_start=2049575.8541816669 gpu_end=2049575.8556322919 gpu_ms=1.4506250154227018 host_ms=1.6036250000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=8 status=4 gpu_start=2049575.8563052502 gpu_end=2049575.8577663752 gpu_ms=1.4611249789595604 host_ms=1.614125 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=8 status=4 gpu_start=2049575.8584419168 gpu_end=2049575.859901875 gpu_ms=1.4599582646042109 host_ms=1.61625 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=9 status=4 gpu_start=2049575.8605808751 gpu_end=2049575.8629281251 gpu_ms=2.3472500033676624 host_ms=2.4931670000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=9 status=4 gpu_start=2049575.8636266668 gpu_end=2049575.8663208752 gpu_ms=2.6942084077745676 host_ms=2.89975 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=9 status=4 gpu_start=2049575.8670947501 gpu_end=2049575.8701905417 gpu_ms=3.0957916751503944 host_ms=3.2861669999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=9 status=4 gpu_start=2049575.8709648752 gpu_end=2049575.8731382501 gpu_ms=2.1733748726546764 host_ms=2.3696250000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=9 status=4 gpu_start=2049575.8739147501 gpu_end=2049575.8753645001 gpu_ms=1.4497500378638506 host_ms=1.609208 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=9 status=4 gpu_start=2049575.8760479167 gpu_end=2049575.8775061667 gpu_ms=1.4582499861717224 host_ms=1.6067499999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=9 status=4 gpu_start=2049575.8782165002 gpu_end=2049575.8797277918 gpu_ms=1.5112916007637978 host_ms=1.650042 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=9 status=4 gpu_start=2049575.8804146252 gpu_end=2049575.8818817502 gpu_ms=1.4671250246465206 host_ms=1.6356250000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=10 status=4 gpu_start=2049575.8825662502 gpu_end=2049575.8852603752 gpu_ms=2.6941250544041395 host_ms=2.8741669999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=10 status=4 gpu_start=2049575.8860276667 gpu_end=2049575.889126125 gpu_ms=3.0984582845121622 host_ms=3.287792 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=10 status=4 gpu_start=2049575.8899021251 gpu_end=2049575.8920765002 gpu_ms=2.1743751130998135 host_ms=2.3577089999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=10 status=4 gpu_start=2049575.8928740001 gpu_end=2049575.8943235418 gpu_ms=1.4495416544377804 host_ms=1.6317919999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=10 status=4 gpu_start=2049575.8950685002 gpu_end=2049575.8965650001 gpu_ms=1.4964998699724674 host_ms=1.675708 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=10 status=4 gpu_start=2049575.8973946252 gpu_end=2049575.8988790002 gpu_ms=1.4843749813735485 host_ms=1.7062079999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=10 status=4 gpu_start=2049575.89965775 gpu_end=2049575.9011249167 gpu_ms=1.4671667013317347 host_ms=1.6482079999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=10 status=4 gpu_start=2049575.9018549167 gpu_end=2049575.9041461251 gpu_ms=2.291208365932107 host_ms=2.4700829999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=11 status=4 gpu_start=2049575.9049120001 gpu_end=2049575.9080090001 gpu_ms=3.097000066190958 host_ms=3.2809590000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=11 status=4 gpu_start=2049575.9087752502 gpu_end=2049575.9109522502 gpu_ms=2.1770000457763672 host_ms=2.3589159999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=11 status=4 gpu_start=2049575.9117409168 gpu_end=2049575.9132457501 gpu_ms=1.5048333443701267 host_ms=1.615292 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=11 status=4 gpu_start=2049575.9139365002 gpu_end=2049575.9154055419 gpu_ms=1.4690416865050793 host_ms=1.676833 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=11 status=4 gpu_start=2049575.9161486251 gpu_end=2049575.9176766251 gpu_ms=1.5279999934136868 host_ms=1.7135830000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=11 status=4 gpu_start=2049575.9184466668 gpu_end=2049575.9199141252 gpu_ms=1.467458438128233 host_ms=1.654833 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=11 status=4 gpu_start=2049575.9206807502 gpu_end=2049575.92297325 gpu_ms=2.292499877512455 host_ms=2.4807079999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=11 status=4 gpu_start=2049575.9237593752 gpu_end=2049575.9264541252 gpu_ms=2.6947499718517065 host_ms=2.8780420000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=12 status=4 gpu_start=2049575.9272361251 gpu_end=2049575.9294181252 gpu_ms=2.182000083848834 host_ms=2.3226249999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=12 status=4 gpu_start=2049575.9301090001 gpu_end=2049575.9315630002 gpu_ms=1.4540001284331083 host_ms=1.690917 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=12 status=4 gpu_start=2049575.9323485002 gpu_end=2049575.9338093752 gpu_ms=1.4608749188482761 host_ms=1.6405000000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=12 status=4 gpu_start=2049575.9345702501 gpu_end=2049575.9360411251 gpu_ms=1.4708749949932098 host_ms=1.6430419999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=12 status=4 gpu_start=2049575.9368044168 gpu_end=2049575.9382705418 gpu_ms=1.4661250170320272 host_ms=1.692083 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=12 status=4 gpu_start=2049575.9390691251 gpu_end=2049575.9413601251 gpu_ms=2.2909999825060368 host_ms=2.4858340000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=12 status=4 gpu_start=2049575.9421042502 gpu_end=2049575.9448385001 gpu_ms=2.7342499233782291 host_ms=2.8669579999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=12 status=4 gpu_start=2049575.9455820001 gpu_end=2049575.9486781668 gpu_ms=3.0961667653173208 host_ms=3.2546659999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=13 status=4 gpu_start=2049575.9493891252 gpu_end=2049575.950837875 gpu_ms=1.4487497974187136 host_ms=1.627834 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=13 status=4 gpu_start=2049575.951598 gpu_end=2049575.9530568752 gpu_ms=1.4588751364499331 host_ms=1.6377919999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=13 status=4 gpu_start=2049575.9537996252 gpu_end=2049575.9552650002 gpu_ms=1.4653750695288181 host_ms=1.648291 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=13 status=4 gpu_start=2049575.9560323751 gpu_end=2049575.957501 gpu_ms=1.4686249196529388 host_ms=1.651125 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=13 status=4 gpu_start=2049575.9583031668 gpu_end=2049575.9605941251 gpu_ms=2.2909583058208227 host_ms=2.4678749999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=13 status=4 gpu_start=2049575.9613798752 gpu_end=2049575.9640813752 gpu_ms=2.7014999650418758 host_ms=2.8687079999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=13 status=4 gpu_start=2049575.9648446252 gpu_end=2049575.9679676667 gpu_ms=3.1230414751917124 host_ms=3.281542 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=13 status=4 gpu_start=2049575.9686712918 gpu_end=2049575.9708465417 gpu_ms=2.175249857828021 host_ms=2.3314590000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=14 status=4 gpu_start=2049575.9715507501 gpu_end=2049575.9730437917 gpu_ms=1.4930416364222765 host_ms=1.6513329999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=14 status=4 gpu_start=2049575.9737554167 gpu_end=2049575.9752587501 gpu_ms=1.5033334493637085 host_ms=1.6636660000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=14 status=4 gpu_start=2049575.9759939169 gpu_end=2049575.9775720418 gpu_ms=1.5781249385327101 host_ms=1.733209 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=14 status=4 gpu_start=2049575.9782853751 gpu_end=2049575.9807333751 gpu_ms=2.4480000138282776 host_ms=2.5690409999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=14 status=4 gpu_start=2049575.9814263752 gpu_end=2049575.9841227501 gpu_ms=2.6963748969137669 host_ms=2.8930419999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=14 status=4 gpu_start=2049575.9849271667 gpu_end=2049575.9880446251 gpu_ms=3.1174584291875362 host_ms=3.3155830000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=14 status=4 gpu_start=2049575.9887935002 gpu_end=2049575.9909781667 gpu_ms=2.1846664603799582 host_ms=2.3638750000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=14 status=4 gpu_start=2049575.9917396251 gpu_end=2049575.99325275 gpu_ms=1.5131249092519283 host_ms=1.687541 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=15 status=4 gpu_start=2049575.994013 gpu_end=2049575.9955880002 gpu_ms=1.5750001184642315 host_ms=1.742 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=15 status=4 gpu_start=2049575.9964353752 gpu_end=2049575.9981180001 gpu_ms=1.6826249193400145 host_ms=1.909834 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=15 status=4 gpu_start=2049575.9987826252 gpu_end=2049576.0010764168 gpu_ms=2.2937916219234467 host_ms=2.4794580000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=15 status=4 gpu_start=2049576.001848625 gpu_end=2049576.0045417917 gpu_ms=2.6931667234748602 host_ms=2.882333 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=15 status=4 gpu_start=2049576.0053397501 gpu_end=2049576.00843625 gpu_ms=3.0964999459683895 host_ms=3.2824580000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=15 status=4 gpu_start=2049576.0092281252 gpu_end=2049576.0114028752 gpu_ms=2.1747499704360962 host_ms=2.3293750000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=15 status=4 gpu_start=2049576.0122256668 gpu_end=2049576.0138311668 gpu_ms=1.6055000014603138 host_ms=1.800333 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=15 status=4 gpu_start=2049576.0146227919 gpu_end=2049576.0160806668 gpu_ms=1.457874896004796 host_ms=1.679791 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=16 status=4 gpu_start=2049576.0168595419 gpu_end=2049576.0183462917 gpu_ms=1.486749853938818 host_ms=1.662458 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=16 status=4 gpu_start=2049576.0191073751 gpu_end=2049576.0213978752 gpu_ms=2.2905000951141119 host_ms=2.446958 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=16 status=4 gpu_start=2049576.0220822918 gpu_end=2049576.0247752918 gpu_ms=2.693000016734004 host_ms=2.866333 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=16 status=4 gpu_start=2049576.0255362918 gpu_end=2049576.02868025 gpu_ms=3.1439582817256451 host_ms=3.2952499999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=16 status=4 gpu_start=2049576.0294466252 gpu_end=2049576.0316271251 gpu_ms=2.1804999560117722 host_ms=2.3119999999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=16 status=4 gpu_start=2049576.0323330001 gpu_end=2049576.0337860002 gpu_ms=1.453000120818615 host_ms=1.634042 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=16 status=4 gpu_start=2049576.0345491667 gpu_end=2049576.0360111669 gpu_ms=1.4620001893490553 host_ms=1.6394580000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=16 status=4 gpu_start=2049576.0367817918 gpu_end=2049576.0382481252 gpu_ms=1.4663334004580975 host_ms=1.619208 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=17 status=4 gpu_start=2049576.0389325002 gpu_end=2049576.0412394167 gpu_ms=2.3069165181368589 host_ms=2.4918330000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=17 status=4 gpu_start=2049576.0420093751 gpu_end=2049576.0447020419 gpu_ms=2.6926668360829353 host_ms=2.8448329999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=17 status=4 gpu_start=2049576.0455307919 gpu_end=2049576.0486402919 gpu_ms=3.1095000449568033 host_ms=3.3302079999999998 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=17 status=4 gpu_start=2049576.0494280001 gpu_end=2049576.0516008751 gpu_ms=2.1728749852627516 host_ms=2.357583 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=17 status=4 gpu_start=2049576.0523973752 gpu_end=2049576.0538476668 gpu_ms=1.4502916019409895 host_ms=1.625208 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=17 status=4 gpu_start=2049576.0545875002 gpu_end=2049576.0560470002 gpu_ms=1.4595000538975 host_ms=1.6420840000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=17 status=4 gpu_start=2049576.0567948751 gpu_end=2049576.0583145001 gpu_ms=1.5196250751614571 host_ms=1.702542 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=17 status=4 gpu_start=2049576.059084875 gpu_end=2049576.0605481667 gpu_ms=1.4632917009294033 host_ms=1.643875 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=6 on=0 rep=18 status=4 gpu_start=2049576.0613172918 gpu_end=2049576.0640287919 gpu_ms=2.7115000411868095 host_ms=2.8892920000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=18 status=4 gpu_start=2049576.0647983751 gpu_end=2049576.0678970001 gpu_ms=3.0986249912530184 host_ms=3.2939579999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=8 on=0 rep=18 status=4 gpu_start=2049576.0686701252 gpu_end=2049576.0708449169 gpu_ms=2.1747916471213102 host_ms=2.356833 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=1 on=0 rep=18 status=4 gpu_start=2049576.0716173751 gpu_end=2049576.073066625 gpu_ms=1.4492499176412821 host_ms=1.602875 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=2 on=0 rep=18 status=4 gpu_start=2049576.0737383752 gpu_end=2049576.0752038751 gpu_ms=1.4654998667538166 host_ms=1.6185830000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=3 on=0 rep=18 status=4 gpu_start=2049576.0759147918 gpu_end=2049576.0774603751 gpu_ms=1.545583363622427 host_ms=1.7040409999999999 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=4 on=0 rep=18 status=4 gpu_start=2049576.0781867919 gpu_end=2049576.0797317501 gpu_ms=1.5449582133442163 host_ms=1.6870830000000001 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=5 on=0 rep=18 status=4 gpu_start=2049576.080480125 gpu_end=2049576.0827713751 gpu_ms=2.291250042617321 host_ms=2.4823750000000002 logical_bytes=855638016
+E1_SAMPLE case=lm_head M=7 on=0 rep=19 status=4 gpu_start=2049576.0835500418 gpu_end=2049576.0866447501 gpu_ms=3.094708314165473 host_ms=3.2899579999999999 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=7 on=0 rep=19 sample_count=224 max_abs=1.2852251529693604e-07 relative_l2=8.3866855010980786e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=7 on=0 rep=19 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=7 on=0 rep=19 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=7 on=0 rep=19 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=7 on=0 rep=19 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_ROW case=lm_head M=7 on=0 rep=19 row=4 logits_sha256=132c8bf44c85ad26298482f1b2760679048c3555d87fa1c97b037e52d113b999
+E1_ROW case=lm_head M=7 on=0 rep=19 row=5 logits_sha256=420c1fa3c7e028bfe6bd19b245c30c6db9688638c8ee035ba928c681410be376
+E1_ROW case=lm_head M=7 on=0 rep=19 row=6 logits_sha256=05cff3a2a976f81c60ee2f9c9fe9883487307f22fcf0abe6c32665d13df212f1
+E1_SAMPLE case=lm_head M=8 on=0 rep=19 status=4 gpu_start=2049576.0925487501 gpu_end=2049576.0950968752 gpu_ms=2.5481251068413258 host_ms=3.2522500000000001 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=8 on=0 rep=19 sample_count=256 max_abs=1.2852251529693604e-07 relative_l2=8.47434898746689e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=8 on=0 rep=19 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=8 on=0 rep=19 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=8 on=0 rep=19 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=8 on=0 rep=19 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_ROW case=lm_head M=8 on=0 rep=19 row=4 logits_sha256=132c8bf44c85ad26298482f1b2760679048c3555d87fa1c97b037e52d113b999
+E1_ROW case=lm_head M=8 on=0 rep=19 row=5 logits_sha256=420c1fa3c7e028bfe6bd19b245c30c6db9688638c8ee035ba928c681410be376
+E1_ROW case=lm_head M=8 on=0 rep=19 row=6 logits_sha256=05cff3a2a976f81c60ee2f9c9fe9883487307f22fcf0abe6c32665d13df212f1
+E1_ROW case=lm_head M=8 on=0 rep=19 row=7 logits_sha256=234047ca35cb004ad28b0ec815adf519f30f34e3d1ed2a67ba13a192210cd0aa
+E1_SAMPLE case=lm_head M=1 on=0 rep=19 status=4 gpu_start=2049576.1015691252 gpu_end=2049576.1034777919 gpu_ms=1.9086666870862246 host_ms=2.6047500000000001 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=1 on=0 rep=19 sample_count=32 max_abs=1.0523945093154907e-07 relative_l2=7.2656987735475988e-08 max_ref_abs=1.2816405883058906 max_output_abs=1.2816405296325684 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=1 on=0 rep=19 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_SAMPLE case=lm_head M=2 on=0 rep=19 status=4 gpu_start=2049576.1048887502 gpu_end=2049576.1063495418 gpu_ms=1.4607915654778481 host_ms=1.6432910000000001 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=2 on=0 rep=19 sample_count=64 max_abs=1.0523945093154907e-07 relative_l2=6.695048002592762e-08 max_ref_abs=1.3460435969755054 max_output_abs=1.346043586730957 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=2 on=0 rep=19 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=2 on=0 rep=19 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_SAMPLE case=lm_head M=3 on=0 rep=19 status=4 gpu_start=2049576.108389375 gpu_end=2049576.1098506667 gpu_ms=1.4612916857004166 host_ms=1.6911659999999999 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=3 on=0 rep=19 sample_count=96 max_abs=1.1362135410308838e-07 relative_l2=7.0610278767500839e-08 max_ref_abs=1.4125687349587679 max_output_abs=1.4125688076019287 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=3 on=0 rep=19 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=3 on=0 rep=19 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=3 on=0 rep=19 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_SAMPLE case=lm_head M=4 on=0 rep=19 status=4 gpu_start=2049576.1129166668 gpu_end=2049576.1144125001 gpu_ms=1.4958332758396864 host_ms=1.6506670000000001 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=4 on=0 rep=19 sample_count=128 max_abs=1.1362135410308838e-07 relative_l2=7.6416715017738286e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=4 on=0 rep=19 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=4 on=0 rep=19 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=4 on=0 rep=19 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=4 on=0 rep=19 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_SAMPLE case=lm_head M=5 on=0 rep=19 status=4 gpu_start=2049576.1176689167 gpu_end=2049576.1199701251 gpu_ms=2.3012084420770407 host_ms=2.4915409999999998 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=5 on=0 rep=19 sample_count=160 max_abs=1.2479722499847412e-07 relative_l2=7.7176593030988538e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=5 on=0 rep=19 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=5 on=0 rep=19 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=5 on=0 rep=19 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=5 on=0 rep=19 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_ROW case=lm_head M=5 on=0 rep=19 row=4 logits_sha256=132c8bf44c85ad26298482f1b2760679048c3555d87fa1c97b037e52d113b999
+E1_SAMPLE case=lm_head M=6 on=0 rep=19 status=4 gpu_start=2049576.1243231252 gpu_end=2049576.1273766251 gpu_ms=3.0534998513758183 host_ms=3.6139999999999999 logical_bytes=855638016
+E1_CPU_ORACLE case=lm_head M=6 on=0 rep=19 sample_count=192 max_abs=1.2479722499847412e-07 relative_l2=7.9908263409414531e-08 max_ref_abs=1.4831605283543468 max_output_abs=1.4831604957580566 oracle_scope=sampled_rows_only
+E1_ROW case=lm_head M=6 on=0 rep=19 row=0 logits_sha256=72981315df769b150e4e1d3d126a0ee9370628855a7c24afb9fd6409c82560ed
+E1_ROW case=lm_head M=6 on=0 rep=19 row=1 logits_sha256=d851dfce1624bed06ea6b372d7f7626872ad7e1ac8cb342987e250b2fb3a77cc
+E1_ROW case=lm_head M=6 on=0 rep=19 row=2 logits_sha256=2f70d5303fbc1c235110e2cbb6daf3c3152a21b3b2107b346e8f03fa406c90fc
+E1_ROW case=lm_head M=6 on=0 rep=19 row=3 logits_sha256=df2dbba3e1ebd54a1b74c4893517cff2d166f12466e04e93d735a70137a39f1c
+E1_ROW case=lm_head M=6 on=0 rep=19 row=4 logits_sha256=132c8bf44c85ad26298482f1b2760679048c3555d87fa1c97b037e52d113b999
+E1_ROW case=lm_head M=6 on=0 rep=19 row=5 logits_sha256=420c1fa3c7e028bfe6bd19b245c30c6db9688638c8ee035ba928c681410be376
+E1_WEIGHT name=blk.3.ffn_up_shexp.weight bytes=13369344 permD=0 sha256=f31b34c87abb6533092aa599d97aa5fe1f74823944e3935b967db25c094c25dd
+E1_SCOPE case=shared_w1_layer3_branch_only weight_bytes=13369344 actual_weight_buffer=13369344 x_bytes=98304 y_bytes=131136 device_before=1818624 device_after_buffers=15433728 input_sha256=0508b5804091f7c24bd9f716e414e964aeef2ccda158bdbfd9280009462987ab
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=0 status=4 gpu_start=2049576.5246292502 gpu_end=2049576.5247310002 gpu_ms=0.10175001807510853 host_ms=0.27720800000000001 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=4 on=0 rep=0 sample_count=128 max_abs=2.9638143494992164e-07 relative_l2=1.2427259640236964e-07 max_ref_abs=1.6925290210518451 max_output_abs=1.6925287246704102 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=4 on=0 rep=0 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=4 on=0 rep=0 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=4 on=0 rep=0 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=4 on=0 rep=0 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=0 status=4 gpu_start=2049576.5251865417 gpu_end=2049576.525413 gpu_ms=0.22645830176770687 host_ms=0.38633400000000001 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=5 on=0 rep=0 sample_count=160 max_abs=2.9638143494992164e-07 relative_l2=1.1408944506357836e-07 max_ref_abs=1.6925290210518451 max_output_abs=1.6925287246704102 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=0 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=0 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=0 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=0 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=0 row=4 logits_sha256=852e8392e45ba12bc82a533cb656346ae16ff63ec12a373cceaf828352feaab8
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=0 status=4 gpu_start=2049576.5259066252 gpu_end=2049576.5261693751 gpu_ms=0.26274984702467918 host_ms=0.43208299999999999 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=6 on=0 rep=0 sample_count=192 max_abs=3.9448034350186845e-07 relative_l2=1.2664230767400429e-07 max_ref_abs=2.521919359866458 max_output_abs=2.5219194889068604 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=0 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=0 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=0 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=0 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=0 row=4 logits_sha256=852e8392e45ba12bc82a533cb656346ae16ff63ec12a373cceaf828352feaab8
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=0 row=5 logits_sha256=50f71438012006d3a60a655b097afaa2b0f261c6ecbaf729c1c3dd3797178ee7
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=0 status=4 gpu_start=2049576.5267175001 gpu_end=2049576.5270186667 gpu_ms=0.30116667039692402 host_ms=0.456208 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=7 on=0 rep=0 sample_count=224 max_abs=3.9448034350186845e-07 relative_l2=1.2806035978555911e-07 max_ref_abs=2.521919359866458 max_output_abs=2.5219194889068604 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=0 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=0 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=0 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=0 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=0 row=4 logits_sha256=852e8392e45ba12bc82a533cb656346ae16ff63ec12a373cceaf828352feaab8
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=0 row=5 logits_sha256=50f71438012006d3a60a655b097afaa2b0f261c6ecbaf729c1c3dd3797178ee7
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=0 row=6 logits_sha256=b997c9cd0c18abbed677dbf391514a9d76631eb7e516f8d71fe536bfcba567ac
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=0 status=4 gpu_start=2049576.5276335417 gpu_end=2049576.5278552917 gpu_ms=0.22175000049173832 host_ms=0.37737500000000002 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=8 on=0 rep=0 sample_count=256 max_abs=4.0516567367809841e-07 relative_l2=1.3311115959286134e-07 max_ref_abs=2.521919359866458 max_output_abs=2.5219194889068604 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=0 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=0 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=0 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=0 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=0 row=4 logits_sha256=852e8392e45ba12bc82a533cb656346ae16ff63ec12a373cceaf828352feaab8
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=0 row=5 logits_sha256=50f71438012006d3a60a655b097afaa2b0f261c6ecbaf729c1c3dd3797178ee7
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=0 row=6 logits_sha256=b997c9cd0c18abbed677dbf391514a9d76631eb7e516f8d71fe536bfcba567ac
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=0 row=7 logits_sha256=ac35ce7b50b8f6ff8688ce7613b99079185ecd7e00fc624b338f2c953b6596e6
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=0 status=4 gpu_start=2049576.5285182919 gpu_end=2049576.5285883751 gpu_ms=0.070083187893033028 host_ms=0.19075 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=1 on=0 rep=0 sample_count=32 max_abs=1.1567670110679273e-07 relative_l2=8.1876439779308973e-08 max_ref_abs=1.1393559504540589 max_output_abs=1.1393558979034424 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=1 on=0 rep=0 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=0 status=4 gpu_start=2049576.528777 gpu_end=2049576.5288628752 gpu_ms=0.085875159129500389 host_ms=0.186583 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=2 on=0 rep=0 sample_count=64 max_abs=1.1567670110679273e-07 relative_l2=9.3691680904641345e-08 max_ref_abs=1.1393559504540589 max_output_abs=1.1393558979034424 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=2 on=0 rep=0 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=2 on=0 rep=0 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=0 status=4 gpu_start=2049576.5291824169 gpu_end=2049576.5292723752 gpu_ms=0.089958310127258301 host_ms=0.24408299999999999 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=3 on=0 rep=0 sample_count=96 max_abs=1.7518578410147256e-07 relative_l2=1.1786703528910357e-07 max_ref_abs=1.1393559504540589 max_output_abs=1.1393558979034424 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=3 on=0 rep=0 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=3 on=0 rep=0 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=3 on=0 rep=0 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=1 status=4 gpu_start=2049576.5296315418 gpu_end=2049576.5298580001 gpu_ms=0.22645830176770687 host_ms=0.454291 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=1 status=4 gpu_start=2049576.5301321251 gpu_end=2049576.5303912917 gpu_ms=0.25916658341884613 host_ms=0.41804200000000002 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=1 status=4 gpu_start=2049576.53096925 gpu_end=2049576.5312785418 gpu_ms=0.30929176136851311 host_ms=0.85708300000000004 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=1 status=4 gpu_start=2049576.5315006252 gpu_end=2049576.5317474168 gpu_ms=0.24679163470864296 host_ms=0.45300000000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=1 status=4 gpu_start=2049576.5319324168 gpu_end=2049576.53199675 gpu_ms=0.064333202317357063 host_ms=0.23899999999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=1 status=4 gpu_start=2049576.5321787917 gpu_end=2049576.5322525417 gpu_ms=0.07375003769993782 host_ms=0.24870800000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=1 status=4 gpu_start=2049576.5324511251 gpu_end=2049576.5325367919 gpu_ms=0.085666775703430176 host_ms=0.26520899999999997 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=1 status=4 gpu_start=2049576.5331215418 gpu_end=2049576.5332247501 gpu_ms=0.10320823639631271 host_ms=0.70566700000000004 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=2 status=4 gpu_start=2049576.533820125 gpu_end=2049576.5340793752 gpu_ms=0.25925016961991787 host_ms=0.83183300000000004 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=2 status=4 gpu_start=2049576.5347220418 gpu_end=2049576.5350187917 gpu_ms=0.29674987308681011 host_ms=0.87145899999999998 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=2 status=4 gpu_start=2049576.5352102502 gpu_end=2049576.5354357918 gpu_ms=0.22554164752364159 host_ms=0.38020799999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=2 status=4 gpu_start=2049576.5356125 gpu_end=2049576.5356765417 gpu_ms=0.064041698351502419 host_ms=0.22708300000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=2 status=4 gpu_start=2049576.5358453752 gpu_end=2049576.5359187501 gpu_ms=0.073374947533011436 host_ms=0.229875 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=2 status=4 gpu_start=2049576.5360879167 gpu_end=2049576.5361740417 gpu_ms=0.086124986410140991 host_ms=0.24604200000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=2 status=4 gpu_start=2049576.5367951251 gpu_end=2049576.536901375 gpu_ms=0.10624993592500687 host_ms=0.82325000000000004 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=2 status=4 gpu_start=2049576.537572375 gpu_end=2049576.5377964168 gpu_ms=0.22404175251722336 host_ms=0.75354200000000005 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=3 status=4 gpu_start=2049576.5380535002 gpu_end=2049576.5383517502 gpu_ms=0.29825000092387199 host_ms=0.60129100000000002 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=3 status=4 gpu_start=2049576.5389942918 gpu_end=2049576.5392336252 gpu_ms=0.23933337070047855 host_ms=0.84270800000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=3 status=4 gpu_start=2049576.5398326251 gpu_end=2049576.5398988752 gpu_ms=0.066250097006559372 host_ms=0.593167 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=3 status=4 gpu_start=2049576.5406857501 gpu_end=2049576.5407641251 gpu_ms=0.078374985605478287 host_ms=0.93049999999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=3 status=4 gpu_start=2049576.5411157918 gpu_end=2049576.5412021668 gpu_ms=0.086375046521425247 host_ms=0.28679199999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=3 status=4 gpu_start=2049576.5414092501 gpu_end=2049576.5415102502 gpu_ms=0.10100007057189941 host_ms=0.27704200000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=3 status=4 gpu_start=2049576.5416559167 gpu_end=2049576.5418745419 gpu_ms=0.21862518042325974 host_ms=0.343833 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=3 status=4 gpu_start=2049576.5420045417 gpu_end=2049576.5422556251 gpu_ms=0.25108340196311474 host_ms=0.370666 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=4 status=4 gpu_start=2049576.5424075001 gpu_end=2049576.5426157501 gpu_ms=0.20825001411139965 host_ms=0.34575 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=4 status=4 gpu_start=2049576.54277325 gpu_end=2049576.542837125 gpu_ms=0.063874991610646248 host_ms=0.200875 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=4 status=4 gpu_start=2049576.5429652501 gpu_end=2049576.5430381251 gpu_ms=0.072875060141086578 host_ms=0.19404199999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=4 status=4 gpu_start=2049576.5431865419 gpu_end=2049576.5432721667 gpu_ms=0.085624866187572479 host_ms=0.221083 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=4 status=4 gpu_start=2049576.5434072919 gpu_end=2049576.5435071669 gpu_ms=0.099875032901763916 host_ms=0.220833 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=4 status=4 gpu_start=2049576.5436597501 gpu_end=2049576.5438814168 gpu_ms=0.22166664712131023 host_ms=0.35949999999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=4 status=4 gpu_start=2049576.5440344168 gpu_end=2049576.5442846252 gpu_ms=0.2502084244042635 host_ms=0.38495800000000002 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=4 status=4 gpu_start=2049576.5444381668 gpu_end=2049576.5447212502 gpu_ms=0.28308341279625893 host_ms=0.42283300000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=5 status=4 gpu_start=2049576.5448607919 gpu_end=2049576.5449270001 gpu_ms=0.066208187490701675 host_ms=0.18412500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=5 status=4 gpu_start=2049576.5450378752 gpu_end=2049576.545132125 gpu_ms=0.094249844551086426 host_ms=0.198375 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=5 status=4 gpu_start=2049576.5452594168 gpu_end=2049576.5453634169 gpu_ms=0.10400009341537952 host_ms=0.21425 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=5 status=4 gpu_start=2049576.5454822502 gpu_end=2049576.5456042502 gpu_ms=0.12199999764561653 host_ms=0.22579199999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=5 status=4 gpu_start=2049576.5457393751 gpu_end=2049576.545964 gpu_ms=0.2246249932795763 host_ms=0.34991699999999998 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=5 status=4 gpu_start=2049576.5461156252 gpu_end=2049576.5463715002 gpu_ms=0.25587505660951138 host_ms=0.39087499999999997 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=5 status=4 gpu_start=2049576.5465287501 gpu_end=2049576.5468166252 gpu_ms=0.28787506744265556 host_ms=0.49887500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=5 status=4 gpu_start=2049576.5470640417 gpu_end=2049576.5472806252 gpu_ms=0.21658348850905895 host_ms=0.362458 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=6 status=4 gpu_start=2049576.54743775 gpu_end=2049576.5475111252 gpu_ms=0.07337518036365509 host_ms=0.23141700000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=6 status=4 gpu_start=2049576.5476690002 gpu_end=2049576.5477551252 gpu_ms=0.086124986410140991 host_ms=0.22375 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=6 status=4 gpu_start=2049576.5479305002 gpu_end=2049576.5480321252 gpu_ms=0.1016249880194664 host_ms=0.252834 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=6 status=4 gpu_start=2049576.5481985419 gpu_end=2049576.5484290002 gpu_ms=0.23045833222568035 host_ms=0.36020799999999997 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=6 status=4 gpu_start=2049576.5486260001 gpu_end=2049576.5487056251 gpu_ms=0.079625053331255913 host_ms=0.26516600000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=6 status=4 gpu_start=2049576.5488242917 gpu_end=2049576.5489076667 gpu_ms=0.083375023677945137 host_ms=0.18912499999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=6 status=4 gpu_start=2049576.549047125 gpu_end=2049576.5491177917 gpu_ms=0.070666661486029625 host_ms=0.19433400000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=6 status=4 gpu_start=2049576.5492437917 gpu_end=2049576.5492684168 gpu_ms=0.024625100195407867 host_ms=0.13950000000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=7 status=4 gpu_start=2049576.5494077501 gpu_end=2049576.5494357501 gpu_ms=0.027999980375170708 host_ms=0.153083 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=7 status=4 gpu_start=2049576.5495735419 gpu_end=2049576.5495989169 gpu_ms=0.025375047698616982 host_ms=0.15004200000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=7 status=4 gpu_start=2049576.5503525001 gpu_end=2049576.5504572918 gpu_ms=0.10479171760380268 host_ms=0.84375 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=7 status=4 gpu_start=2049576.5506109167 gpu_end=2049576.5506670002 gpu_ms=0.056083546951413155 host_ms=0.199375 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=7 status=4 gpu_start=2049576.5508252501 gpu_end=2049576.5508881251 gpu_ms=0.062874983996152878 host_ms=0.21304100000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=7 status=4 gpu_start=2049576.5517240418 gpu_end=2049576.5518528752 gpu_ms=0.12883334420621395 host_ms=1.0503750000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=7 status=4 gpu_start=2049576.5527471667 gpu_end=2049576.55278975 gpu_ms=0.042583327740430832 host_ms=0.83108300000000002 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=7 status=4 gpu_start=2049576.5529797501 gpu_end=2049576.5530055002 gpu_ms=0.025750137865543365 host_ms=0.17266699999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=8 status=4 gpu_start=2049576.553143125 gpu_end=2049576.5531655417 gpu_ms=0.022416701540350914 host_ms=0.145875 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=8 status=4 gpu_start=2049576.5540458751 gpu_end=2049576.5541151669 gpu_ms=0.069291796535253525 host_ms=1.0293749999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=8 status=4 gpu_start=2049576.554399125 gpu_end=2049576.5544572501 gpu_ms=0.058125006034970284 host_ms=0.206625 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=8 status=4 gpu_start=2049576.5545952502 gpu_end=2049576.5546585 gpu_ms=0.063249841332435608 host_ms=0.189 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=8 status=4 gpu_start=2049576.5547985001 gpu_end=2049576.5548505001 gpu_ms=0.051999930292367935 host_ms=0.17791699999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=8 status=4 gpu_start=2049576.5549914169 gpu_end=2049576.5550103751 gpu_ms=0.018958235159516335 host_ms=0.14333299999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=8 status=4 gpu_start=2049576.5551470418 gpu_end=2049576.5551662501 gpu_ms=0.019208295270800591 host_ms=0.14787500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=8 status=4 gpu_start=2049576.5553092917 gpu_end=2049576.5553300001 gpu_ms=0.020708423107862473 host_ms=0.15554200000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=9 status=4 gpu_start=2049576.5554693751 gpu_end=2049576.5555187501 gpu_ms=0.049374997615814209 host_ms=0.158584 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=9 status=4 gpu_start=2049576.5556622918 gpu_end=2049576.5557186669 gpu_ms=0.056375050917267799 host_ms=0.18825 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=9 status=4 gpu_start=2049576.5558652501 gpu_end=2049576.5559287502 gpu_ms=0.063500134274363518 host_ms=0.19416700000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=9 status=4 gpu_start=2049576.5560717501 gpu_end=2049576.5561235002 gpu_ms=0.051750103011727333 host_ms=0.18004100000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=9 status=4 gpu_start=2049576.5562652501 gpu_end=2049576.5562845417 gpu_ms=0.019291648641228676 host_ms=0.15054100000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=9 status=4 gpu_start=2049576.55642875 gpu_end=2049576.556448 gpu_ms=0.019249971956014633 host_ms=0.15016699999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=9 status=4 gpu_start=2049576.5565763752 gpu_end=2049576.5565969169 gpu_ms=0.020541716367006302 host_ms=0.139125 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=9 status=4 gpu_start=2049576.5567343752 gpu_end=2049576.556756875 gpu_ms=0.022499822080135345 host_ms=0.143708 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=10 status=4 gpu_start=2049576.5568807502 gpu_end=2049576.5569369169 gpu_ms=0.056166667491197586 host_ms=0.16500000000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=10 status=4 gpu_start=2049576.5570642501 gpu_end=2049576.5571275419 gpu_ms=0.063291750848293304 host_ms=0.18225 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=10 status=4 gpu_start=2049576.557277 gpu_end=2049576.5573286251 gpu_ms=0.051625072956085205 host_ms=0.18654100000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=10 status=4 gpu_start=2049576.5574750002 gpu_end=2049576.5574945002 gpu_ms=0.019500032067298889 host_ms=0.14983299999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=10 status=4 gpu_start=2049576.5576200418 gpu_end=2049576.5576411251 gpu_ms=0.021083280444145203 host_ms=0.13408400000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=10 status=4 gpu_start=2049576.557789125 gpu_end=2049576.5578095 gpu_ms=0.020375009626150131 host_ms=0.15725 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=10 status=4 gpu_start=2049576.5579552918 gpu_end=2049576.557978 gpu_ms=0.022708205506205559 host_ms=0.15187500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=10 status=4 gpu_start=2049576.5581040001 gpu_end=2049576.5581535001 gpu_ms=0.049500027671456337 host_ms=0.16733300000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=11 status=4 gpu_start=2049576.558317 gpu_end=2049576.5583801251 gpu_ms=0.063125044107437134 host_ms=0.21279200000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=11 status=4 gpu_start=2049576.5585258752 gpu_end=2049576.5585777918 gpu_ms=0.05191657692193985 host_ms=0.17808299999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=11 status=4 gpu_start=2049576.5587027501 gpu_end=2049576.55872175 gpu_ms=0.018999911844730377 host_ms=0.13900000000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=11 status=4 gpu_start=2049576.5588703752 gpu_end=2049576.5588907918 gpu_ms=0.020416686311364174 host_ms=0.14929200000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=11 status=4 gpu_start=2049576.5590427502 gpu_end=2049576.5590631668 gpu_ms=0.020416686311364174 host_ms=0.14891699999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=11 status=4 gpu_start=2049576.5591889168 gpu_end=2049576.5592115002 gpu_ms=0.022583408281207085 host_ms=0.14008399999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=11 status=4 gpu_start=2049576.5593626252 gpu_end=2049576.5594116251 gpu_ms=0.048999907448887825 host_ms=0.183167 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=11 status=4 gpu_start=2049576.5595536667 gpu_end=2049576.5596103752 gpu_ms=0.056708464398980141 host_ms=0.18562500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=12 status=4 gpu_start=2049576.559755875 gpu_end=2049576.5598076251 gpu_ms=0.051750103011727333 host_ms=0.18325 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=12 status=4 gpu_start=2049576.5599307502 gpu_end=2049576.5599502502 gpu_ms=0.019500032067298889 host_ms=0.12729199999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=12 status=4 gpu_start=2049576.5600730001 gpu_end=2049576.5600931668 gpu_ms=0.020166626200079918 host_ms=0.13204199999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=12 status=4 gpu_start=2049576.5602193752 gpu_end=2049576.56024 gpu_ms=0.020624836906790733 host_ms=0.13466700000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=12 status=4 gpu_start=2049576.5604023752 gpu_end=2049576.5604245418 gpu_ms=0.022166641429066658 host_ms=0.17058300000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=12 status=4 gpu_start=2049576.5605674167 gpu_end=2049576.5606164169 gpu_ms=0.049000140279531479 host_ms=0.18041599999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=12 status=4 gpu_start=2049576.5607600417 gpu_end=2049576.5608161667 gpu_ms=0.056124990805983543 host_ms=0.184583 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=12 status=4 gpu_start=2049576.5609415001 gpu_end=2049576.5610051251 gpu_ms=0.063624931499361992 host_ms=0.17879100000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=13 status=4 gpu_start=2049576.5611496668 gpu_end=2049576.5611689168 gpu_ms=0.019249971956014633 host_ms=0.151084 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=13 status=4 gpu_start=2049576.5613111667 gpu_end=2049576.5613307501 gpu_ms=0.019583385437726974 host_ms=0.14908299999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=13 status=4 gpu_start=2049576.5614440001 gpu_end=2049576.5614651667 gpu_ms=0.021166633814573288 host_ms=0.13454099999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=13 status=4 gpu_start=2049576.5616005 gpu_end=2049576.5616268751 gpu_ms=0.026375055313110352 host_ms=0.137708 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=13 status=4 gpu_start=2049576.5617395001 gpu_end=2049576.5617884167 gpu_ms=0.04891655407845974 host_ms=0.142541 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=13 status=4 gpu_start=2049576.561934625 gpu_end=2049576.5619911251 gpu_ms=0.056500080972909927 host_ms=0.18154100000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=13 status=4 gpu_start=2049576.5621093751 gpu_end=2049576.5621736669 gpu_ms=0.064291758462786674 host_ms=0.167291 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=13 status=4 gpu_start=2049576.5622996667 gpu_end=2049576.5623520417 gpu_ms=0.052375020459294319 host_ms=0.17358399999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=14 status=4 gpu_start=2049576.5624920002 gpu_end=2049576.5625121251 gpu_ms=0.020124949514865875 host_ms=0.14249999999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=14 status=4 gpu_start=2049576.5626660418 gpu_end=2049576.5626863751 gpu_ms=0.020333332940936089 host_ms=0.14887500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=14 status=4 gpu_start=2049576.5628330002 gpu_end=2049576.5628560418 gpu_ms=0.0230416189879179 host_ms=0.15487500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=14 status=4 gpu_start=2049576.5629925001 gpu_end=2049576.5630427501 gpu_ms=0.050249975174665451 host_ms=0.17599999999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=14 status=4 gpu_start=2049576.5631717918 gpu_end=2049576.5632278752 gpu_ms=0.056083314120769501 host_ms=0.16858300000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=14 status=4 gpu_start=2049576.563372625 gpu_end=2049576.5634360001 gpu_ms=0.06337510421872139 host_ms=0.19458300000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=14 status=4 gpu_start=2049576.5635640002 gpu_end=2049576.5636155419 gpu_ms=0.05154171958565712 host_ms=0.17166600000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=14 status=4 gpu_start=2049576.5637570417 gpu_end=2049576.563776375 gpu_ms=0.019333325326442719 host_ms=0.13775000000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=15 status=4 gpu_start=2049576.5638977501 gpu_end=2049576.5639185002 gpu_ms=0.020750099793076515 host_ms=0.13087499999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=15 status=4 gpu_start=2049576.5640469168 gpu_end=2049576.5640693752 gpu_ms=0.022458378225564957 host_ms=0.138041 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=15 status=4 gpu_start=2049576.5642025 gpu_end=2049576.5642510001 gpu_ms=0.048500020056962967 host_ms=0.167125 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=15 status=4 gpu_start=2049576.5643668752 gpu_end=2049576.5644231667 gpu_ms=0.05629146471619606 host_ms=0.16120799999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=15 status=4 gpu_start=2049576.5645620418 gpu_end=2049576.5646252502 gpu_ms=0.063208397477865219 host_ms=0.18554100000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=15 status=4 gpu_start=2049576.5647451251 gpu_end=2049576.5647952501 gpu_ms=0.050124945119023323 host_ms=0.156583 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=15 status=4 gpu_start=2049576.5649131667 gpu_end=2049576.5649318751 gpu_ms=0.018708407878875732 host_ms=0.123333 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=15 status=4 gpu_start=2049576.5650911669 gpu_end=2049576.5651109167 gpu_ms=0.019749859347939491 host_ms=0.16666700000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=16 status=4 gpu_start=2049576.5652447501 gpu_end=2049576.5652671251 gpu_ms=0.022375024855136871 host_ms=0.13825000000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=16 status=4 gpu_start=2049576.5654140001 gpu_end=2049576.5654633751 gpu_ms=0.049374997615814209 host_ms=0.18695800000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=16 status=4 gpu_start=2049576.565580375 gpu_end=2049576.565636625 gpu_ms=0.056250020861625671 host_ms=0.16037499999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=16 status=4 gpu_start=2049576.5657515002 gpu_end=2049576.5658142501 gpu_ms=0.06274995394051075 host_ms=0.16470799999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=16 status=4 gpu_start=2049576.5659325002 gpu_end=2049576.5659842917 gpu_ms=0.051791546866297722 host_ms=0.1615 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=16 status=4 gpu_start=2049576.5661336668 gpu_end=2049576.5661520418 gpu_ms=0.018374994397163391 host_ms=0.14133299999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=16 status=4 gpu_start=2049576.5662666252 gpu_end=2049576.5662858752 gpu_ms=0.019249971956014633 host_ms=0.119917 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=16 status=4 gpu_start=2049576.5664007918 gpu_end=2049576.5664215002 gpu_ms=0.020708423107862473 host_ms=0.122167 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=17 status=4 gpu_start=2049576.5665425002 gpu_end=2049576.566591375 gpu_ms=0.048874877393245697 host_ms=0.160166 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=17 status=4 gpu_start=2049576.5667070001 gpu_end=2049576.5667631251 gpu_ms=0.056124990805983543 host_ms=0.15512500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=17 status=4 gpu_start=2049576.5668980002 gpu_end=2049576.5669610002 gpu_ms=0.063000014051795006 host_ms=0.185333 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=17 status=4 gpu_start=2049576.5670741252 gpu_end=2049576.5671245002 gpu_ms=0.050375005230307579 host_ms=0.15029100000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=17 status=4 gpu_start=2049576.5672406252 gpu_end=2049576.5672586667 gpu_ms=0.01804158091545105 host_ms=0.119417 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=17 status=4 gpu_start=2049576.567369875 gpu_end=2049576.56738925 gpu_ms=0.019375002011656761 host_ms=0.11749999999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=17 status=4 gpu_start=2049576.5675211668 gpu_end=2049576.5675417501 gpu_ms=0.020583393052220345 host_ms=0.14025000000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=17 status=4 gpu_start=2049576.5676970419 gpu_end=2049576.5677196251 gpu_ms=0.022583175450563431 host_ms=0.16462499999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=18 status=4 gpu_start=2049576.5678342502 gpu_end=2049576.5678902501 gpu_ms=0.055999960750341415 host_ms=0.15595899999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=18 status=4 gpu_start=2049576.5680044168 gpu_end=2049576.5680673751 gpu_ms=0.062958337366580963 host_ms=0.16558300000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=18 status=4 gpu_start=2049576.5682067918 gpu_end=2049576.5682602501 gpu_ms=0.053458381444215775 host_ms=0.181667 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=18 status=4 gpu_start=2049576.5683979169 gpu_end=2049576.568416625 gpu_ms=0.018708175048232079 host_ms=0.14566599999999999 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=18 status=4 gpu_start=2049576.5685572501 gpu_end=2049576.5685770002 gpu_ms=0.019750092178583145 host_ms=0.14737500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=18 status=4 gpu_start=2049576.5687391667 gpu_end=2049576.5687597918 gpu_ms=0.020625069737434387 host_ms=0.16933300000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=18 status=4 gpu_start=2049576.5688981668 gpu_end=2049576.568921125 gpu_ms=0.022958265617489815 host_ms=0.14762500000000001 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=18 status=4 gpu_start=2049576.5690586667 gpu_end=2049576.5691080417 gpu_ms=0.049374997615814209 host_ms=0.171458 logical_bytes=13369344
+E1_SAMPLE case=shared_w1_layer3_branch_only M=7 on=0 rep=19 status=4 gpu_start=2049576.5692478751 gpu_end=2049576.5693110002 gpu_ms=0.063125044107437134 host_ms=0.19416700000000001 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=7 on=0 rep=19 sample_count=224 max_abs=3.9448034350186845e-07 relative_l2=1.2806035978555911e-07 max_ref_abs=2.521919359866458 max_output_abs=2.5219194889068604 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=19 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=19 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=19 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=19 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=19 row=4 logits_sha256=852e8392e45ba12bc82a533cb656346ae16ff63ec12a373cceaf828352feaab8
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=19 row=5 logits_sha256=50f71438012006d3a60a655b097afaa2b0f261c6ecbaf729c1c3dd3797178ee7
+E1_ROW case=shared_w1_layer3_branch_only M=7 on=0 rep=19 row=6 logits_sha256=b997c9cd0c18abbed677dbf391514a9d76631eb7e516f8d71fe536bfcba567ac
+E1_SAMPLE case=shared_w1_layer3_branch_only M=8 on=0 rep=19 status=4 gpu_start=2049576.5698878751 gpu_end=2049576.5699454169 gpu_ms=0.05754176527261734 host_ms=0.18041699999999999 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=8 on=0 rep=19 sample_count=256 max_abs=4.0516567367809841e-07 relative_l2=1.3311115959286134e-07 max_ref_abs=2.521919359866458 max_output_abs=2.5219194889068604 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=19 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=19 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=19 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=19 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=19 row=4 logits_sha256=852e8392e45ba12bc82a533cb656346ae16ff63ec12a373cceaf828352feaab8
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=19 row=5 logits_sha256=50f71438012006d3a60a655b097afaa2b0f261c6ecbaf729c1c3dd3797178ee7
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=19 row=6 logits_sha256=b997c9cd0c18abbed677dbf391514a9d76631eb7e516f8d71fe536bfcba567ac
+E1_ROW case=shared_w1_layer3_branch_only M=8 on=0 rep=19 row=7 logits_sha256=ac35ce7b50b8f6ff8688ce7613b99079185ecd7e00fc624b338f2c953b6596e6
+E1_SAMPLE case=shared_w1_layer3_branch_only M=1 on=0 rep=19 status=4 gpu_start=2049576.5705780417 gpu_end=2049576.5705976251 gpu_ms=0.019583385437726974 host_ms=0.15087500000000001 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=1 on=0 rep=19 sample_count=32 max_abs=1.1567670110679273e-07 relative_l2=8.1876439779308973e-08 max_ref_abs=1.1393559504540589 max_output_abs=1.1393558979034424 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=1 on=0 rep=19 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_SAMPLE case=shared_w1_layer3_branch_only M=2 on=0 rep=19 status=4 gpu_start=2049576.5708050001 gpu_end=2049576.5708251668 gpu_ms=0.020166626200079918 host_ms=0.14912500000000001 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=2 on=0 rep=19 sample_count=64 max_abs=1.1567670110679273e-07 relative_l2=9.3691680904641345e-08 max_ref_abs=1.1393559504540589 max_output_abs=1.1393558979034424 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=2 on=0 rep=19 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=2 on=0 rep=19 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_SAMPLE case=shared_w1_layer3_branch_only M=3 on=0 rep=19 status=4 gpu_start=2049576.5710990417 gpu_end=2049576.57112025 gpu_ms=0.021208310499787331 host_ms=0.14599999999999999 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=3 on=0 rep=19 sample_count=96 max_abs=1.7518578410147256e-07 relative_l2=1.1786703528910357e-07 max_ref_abs=1.1393559504540589 max_output_abs=1.1393558979034424 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=3 on=0 rep=19 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=3 on=0 rep=19 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=3 on=0 rep=19 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_SAMPLE case=shared_w1_layer3_branch_only M=4 on=0 rep=19 status=4 gpu_start=2049576.571445625 gpu_end=2049576.57146875 gpu_ms=0.023124972358345985 host_ms=0.15033299999999999 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=4 on=0 rep=19 sample_count=128 max_abs=2.9638143494992164e-07 relative_l2=1.2427259640236964e-07 max_ref_abs=1.6925290210518451 max_output_abs=1.6925287246704102 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=4 on=0 rep=19 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=4 on=0 rep=19 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=4 on=0 rep=19 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=4 on=0 rep=19 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_SAMPLE case=shared_w1_layer3_branch_only M=5 on=0 rep=19 status=4 gpu_start=2049576.5718554168 gpu_end=2049576.571907375 gpu_ms=0.051958253607153893 host_ms=0.17720900000000001 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=5 on=0 rep=19 sample_count=160 max_abs=2.9638143494992164e-07 relative_l2=1.1408944506357836e-07 max_ref_abs=1.6925290210518451 max_output_abs=1.6925287246704102 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=19 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=19 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=19 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=19 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_ROW case=shared_w1_layer3_branch_only M=5 on=0 rep=19 row=4 logits_sha256=852e8392e45ba12bc82a533cb656346ae16ff63ec12a373cceaf828352feaab8
+E1_SAMPLE case=shared_w1_layer3_branch_only M=6 on=0 rep=19 status=4 gpu_start=2049576.5723617501 gpu_end=2049576.5724203752 gpu_ms=0.058625126257538795 host_ms=0.18545800000000001 logical_bytes=13369344
+E1_CPU_ORACLE case=shared_w1_layer3_branch_only M=6 on=0 rep=19 sample_count=192 max_abs=3.9448034350186845e-07 relative_l2=1.2664230767400429e-07 max_ref_abs=2.521919359866458 max_output_abs=2.5219194889068604 oracle_scope=sampled_rows_only
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=19 row=0 logits_sha256=52b7b82eb5ae4743a3dca2caf7f68f69e41725dd841b734fad9edaa66a25ad26
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=19 row=1 logits_sha256=3c9988f8a2ee8c81b03f307745619d6f767330887f37e754ec3274296bd21e55
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=19 row=2 logits_sha256=18cc6707035ded8a50b40bbb2a9b66deea0980a0755cf87ffeacf8cc3d793a68
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=19 row=3 logits_sha256=4858c5f1e80870817f8f1be0e07a48d1a8c5647fc1f80970f009027419847d91
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=19 row=4 logits_sha256=852e8392e45ba12bc82a533cb656346ae16ff63ec12a373cceaf828352feaab8
+E1_ROW case=shared_w1_layer3_branch_only M=6 on=0 rep=19 row=5 logits_sha256=50f71438012006d3a60a655b097afaa2b0f261c6ecbaf729c1c3dd3797178ee7
+E1_WEIGHT name=blk.0.ffn_up.weight bytes=40108032 permD=0 sha256=3d34fb12e11a62aa5944620237d1a33a44ecdfae23ffc6201d9ad03a702a1608
+E1_SCOPE case=dense_w1_layer0 weight_bytes=40108032 actual_weight_buffer=40108032 x_bytes=98304 y_bytes=393280 device_before=1818624 device_after_buffers=42434560 input_sha256=0508b5804091f7c24bd9f716e414e964aeef2ccda158bdbfd9280009462987ab
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=0 status=4 gpu_start=2049576.7324072502 gpu_end=2049576.7325521251 gpu_ms=0.14487490989267826 host_ms=0.84404199999999996 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=4 on=0 rep=0 sample_count=128 max_abs=2.4587984559509835e-07 relative_l2=1.2536851584006245e-07 max_ref_abs=1.9166234290016362 max_output_abs=1.9166234731674194 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=4 on=0 rep=0 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=4 on=0 rep=0 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=4 on=0 rep=0 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=4 on=0 rep=0 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=0 status=4 gpu_start=2049576.7334691251 gpu_end=2049576.7336868751 gpu_ms=0.21774997003376484 host_ms=0.80883300000000002 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=5 on=0 rep=0 sample_count=160 max_abs=6.7041898921260668e-07 relative_l2=1.4360837341867288e-07 max_ref_abs=3.4807393102505322 max_output_abs=3.480738639831543 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=0 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=0 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=0 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=0 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=0 row=4 logits_sha256=d0c53a38279408619cd7ac2aa14568ca684f9b17b2f6e7eb449e56e2ef040da9
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=0 status=4 gpu_start=2049576.7347437502 gpu_end=2049576.7349758751 gpu_ms=0.23212493397295475 host_ms=0.829125 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=6 on=0 rep=0 sample_count=192 max_abs=6.7041898921260668e-07 relative_l2=1.6292743045064205e-07 max_ref_abs=3.4807393102505322 max_output_abs=3.480738639831543 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=0 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=0 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=0 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=0 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=0 row=4 logits_sha256=d0c53a38279408619cd7ac2aa14568ca684f9b17b2f6e7eb449e56e2ef040da9
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=0 row=5 logits_sha256=e7ba35470036e1f888e57eeac156a6ac11049deffaef93b5d73e87c64a252211
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=0 status=4 gpu_start=2049576.7361551251 gpu_end=2049576.736422125 gpu_ms=0.26699993759393692 host_ms=0.83225000000000005 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=7 on=0 rep=0 sample_count=224 max_abs=6.7041898921260668e-07 relative_l2=1.6919733368094839e-07 max_ref_abs=3.4807393102505322 max_output_abs=3.480738639831543 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=0 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=0 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=0 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=0 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=0 row=4 logits_sha256=d0c53a38279408619cd7ac2aa14568ca684f9b17b2f6e7eb449e56e2ef040da9
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=0 row=5 logits_sha256=e7ba35470036e1f888e57eeac156a6ac11049deffaef93b5d73e87c64a252211
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=0 row=6 logits_sha256=846a878edce31b0037ea752fcfb7c88b2d72a78220b3b186c301d7527b56ca33
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=0 status=4 gpu_start=2049576.7375951668 gpu_end=2049576.7377912502 gpu_ms=0.19608344882726669 host_ms=0.79133299999999995 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=8 on=0 rep=0 sample_count=256 max_abs=6.7041898921260668e-07 relative_l2=1.6628562682257432e-07 max_ref_abs=3.4807393102505322 max_output_abs=3.480738639831543 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=0 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=0 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=0 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=0 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=0 row=4 logits_sha256=d0c53a38279408619cd7ac2aa14568ca684f9b17b2f6e7eb449e56e2ef040da9
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=0 row=5 logits_sha256=e7ba35470036e1f888e57eeac156a6ac11049deffaef93b5d73e87c64a252211
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=0 row=6 logits_sha256=846a878edce31b0037ea752fcfb7c88b2d72a78220b3b186c301d7527b56ca33
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=0 row=7 logits_sha256=3b27131bbf36ee920176734437df720f01198e1c5e3f3d87cf747a338c32ccd8
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=0 status=4 gpu_start=2049576.7390800419 gpu_end=2049576.7392298752 gpu_ms=0.14983327127993107 host_ms=0.69204200000000005 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=1 on=0 rep=0 sample_count=32 max_abs=1.3711728019671909e-07 relative_l2=1.123965874189726e-07 max_ref_abs=1.1693042330204453 max_output_abs=1.1693041324615479 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=1 on=0 rep=0 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=0 status=4 gpu_start=2049576.7401625002 gpu_end=2049576.7403102501 gpu_ms=0.14774990268051624 host_ms=0.98445899999999997 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=2 on=0 rep=0 sample_count=64 max_abs=1.9283305052741895e-07 relative_l2=1.2057128036489188e-07 max_ref_abs=1.197301072801046 max_output_abs=1.1973010301589966 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=2 on=0 rep=0 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=2 on=0 rep=0 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=0 status=4 gpu_start=2049576.7407847918 gpu_end=2049576.7408360001 gpu_ms=0.051208306103944778 host_ms=0.187584 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=3 on=0 rep=0 sample_count=96 max_abs=1.9283305052741895e-07 relative_l2=1.304139894202576e-07 max_ref_abs=1.197301072801046 max_output_abs=1.1973010301589966 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=3 on=0 rep=0 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=3 on=0 rep=0 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=3 on=0 rep=0 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=1 status=4 gpu_start=2049576.7412513751 gpu_end=2049576.7413785001 gpu_ms=0.12712506577372551 host_ms=0.26320900000000003 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=1 status=4 gpu_start=2049576.74154375 gpu_end=2049576.7416880417 gpu_ms=0.14429166913032532 host_ms=0.277667 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=1 status=4 gpu_start=2049576.7418545 gpu_end=2049576.7420196251 gpu_ms=0.16512512229382992 host_ms=0.29575000000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=1 status=4 gpu_start=2049576.7421748752 gpu_end=2049576.7423051251 gpu_ms=0.13024988584220409 host_ms=0.25804199999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=1 status=4 gpu_start=2049576.7424531251 gpu_end=2049576.7424979168 gpu_ms=0.044791726395487785 host_ms=0.15262500000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=1 status=4 gpu_start=2049576.7426541669 gpu_end=2049576.7426994168 gpu_ms=0.045249937102198601 host_ms=0.17324999999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=1 status=4 gpu_start=2049576.7428598751 gpu_end=2049576.742909 gpu_ms=0.049124937504529953 host_ms=0.17912500000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=1 status=4 gpu_start=2049576.7430724169 gpu_end=2049576.7431248752 gpu_ms=0.052458373829722404 host_ms=0.18054200000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=2 status=4 gpu_start=2049576.7432835002 gpu_end=2049576.7434276252 gpu_ms=0.14412496238946915 host_ms=0.27900000000000003 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=2 status=4 gpu_start=2049576.7436025001 gpu_end=2049576.7437662918 gpu_ms=0.16379170119762421 host_ms=0.30591600000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=2 status=4 gpu_start=2049576.7439355 gpu_end=2049576.7440617501 gpu_ms=0.12625008821487427 host_ms=0.262291 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=2 status=4 gpu_start=2049576.7442310001 gpu_end=2049576.7442760002 gpu_ms=0.045000109821557999 host_ms=0.17929200000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=2 status=4 gpu_start=2049576.7444381251 gpu_end=2049576.7444846667 gpu_ms=0.046541681513190269 host_ms=0.18074999999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=2 status=4 gpu_start=2049576.744653875 gpu_end=2049576.7447049168 gpu_ms=0.051041832193732262 host_ms=0.18912499999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=2 status=4 gpu_start=2049576.7448485002 gpu_end=2049576.7449041668 gpu_ms=0.055666547268629074 host_ms=0.17758399999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=2 status=4 gpu_start=2049576.7450711252 gpu_end=2049576.7451968752 gpu_ms=0.12574996799230576 host_ms=0.34195900000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=3 status=4 gpu_start=2049576.7454708752 gpu_end=2049576.7456356252 gpu_ms=0.16475003212690353 host_ms=0.30716599999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=3 status=4 gpu_start=2049576.7458002502 gpu_end=2049576.74592825 gpu_ms=0.1279998105019331 host_ms=0.270125 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=3 status=4 gpu_start=2049576.7460934168 gpu_end=2049576.7461387501 gpu_ms=0.045333290472626686 host_ms=0.185333 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=3 status=4 gpu_start=2049576.7463241252 gpu_end=2049576.7463710418 gpu_ms=0.046916538849473 host_ms=0.186333 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=3 status=4 gpu_start=2049576.7465406251 gpu_end=2049576.7465922502 gpu_ms=0.051625072956085205 host_ms=0.18937499999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=3 status=4 gpu_start=2049576.7467802502 gpu_end=2049576.746832625 gpu_ms=0.052374787628650665 host_ms=0.18745800000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=3 status=4 gpu_start=2049576.7469991669 gpu_end=2049576.7471244168 gpu_ms=0.12524984776973724 host_ms=0.25929099999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=3 status=4 gpu_start=2049576.7472895002 gpu_end=2049576.7474338752 gpu_ms=0.1443750225007534 host_ms=0.27545799999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=4 status=4 gpu_start=2049576.7475962501 gpu_end=2049576.7477270418 gpu_ms=0.13079168274998665 host_ms=0.26220900000000003 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=4 status=4 gpu_start=2049576.747892125 gpu_end=2049576.7479367501 gpu_ms=0.044625019654631615 host_ms=0.175375 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=4 status=4 gpu_start=2049576.7488900002 gpu_end=2049576.7490429168 gpu_ms=0.15291664749383926 host_ms=1.181959 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=4 status=4 gpu_start=2049576.7501106251 gpu_end=2049576.7502843752 gpu_ms=0.17375010065734386 host_ms=1.1237919999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=4 status=4 gpu_start=2049576.7505881251 gpu_end=2049576.7506467502 gpu_ms=0.058625126257538795 host_ms=0.24258299999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=4 status=4 gpu_start=2049576.7508331251 gpu_end=2049576.7509572918 gpu_ms=0.12416671961545944 host_ms=0.27725 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=4 status=4 gpu_start=2049576.7518048752 gpu_end=2049576.7520275419 gpu_ms=0.2226666547358036 host_ms=1.101167 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=4 status=4 gpu_start=2049576.7528774168 gpu_end=2049576.753128875 gpu_ms=0.25145825929939747 host_ms=1.0918749999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=5 status=4 gpu_start=2049576.7540307501 gpu_end=2049576.7541757917 gpu_ms=0.14504161663353443 host_ms=0.90470799999999996 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=5 status=4 gpu_start=2049576.7544149167 gpu_end=2049576.7544727502 gpu_ms=0.057833502069115639 host_ms=0.22529199999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=5 status=4 gpu_start=2049576.7554052502 gpu_end=2049576.7555637502 gpu_ms=0.15849992632865906 host_ms=1.1688339999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=5 status=4 gpu_start=2049576.7558810418 gpu_end=2049576.7559382501 gpu_ms=0.057208351790904999 host_ms=0.19991700000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=5 status=4 gpu_start=2049576.7561058751 gpu_end=2049576.7562302917 gpu_ms=0.12441654689610004 host_ms=0.26295800000000003 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=5 status=4 gpu_start=2049576.7563937919 gpu_end=2049576.7565378752 gpu_ms=0.1440832857042551 host_ms=0.27195900000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=5 status=4 gpu_start=2049576.7567017502 gpu_end=2049576.7568661252 gpu_ms=0.16437494195997715 host_ms=0.29966700000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=5 status=4 gpu_start=2049576.7570202502 gpu_end=2049576.7571445 gpu_ms=0.12424984015524387 host_ms=0.251583 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=6 status=4 gpu_start=2049576.7572951252 gpu_end=2049576.7573406252 gpu_ms=0.045499997213482857 host_ms=0.15787499999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=6 status=4 gpu_start=2049576.7575037917 gpu_end=2049576.7575546252 gpu_ms=0.050833448767662048 host_ms=0.183417 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=6 status=4 gpu_start=2049576.7577180418 gpu_end=2049576.7577708752 gpu_ms=0.052833463996648788 host_ms=0.1845 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=6 status=4 gpu_start=2049576.7579424167 gpu_end=2049576.7580667501 gpu_ms=0.12433342635631561 host_ms=0.25779200000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=6 status=4 gpu_start=2049576.7582281667 gpu_end=2049576.7583724167 gpu_ms=0.14424999244511127 host_ms=0.27100000000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=6 status=4 gpu_start=2049576.7585327502 gpu_end=2049576.7586972502 gpu_ms=0.16449997201561928 host_ms=0.30666599999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=6 status=4 gpu_start=2049576.7588517917 gpu_end=2049576.7589763752 gpu_ms=0.12458348646759987 host_ms=0.23799999999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=6 status=4 gpu_start=2049576.759140125 gpu_end=2049576.7591841668 gpu_ms=0.044041778892278671 host_ms=0.175625 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=7 status=4 gpu_start=2049576.7593446667 gpu_end=2049576.759394875 gpu_ms=0.050208298489451408 host_ms=0.18024999999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=7 status=4 gpu_start=2049576.7595597501 gpu_end=2049576.7596126252 gpu_ms=0.052875140681862831 host_ms=0.18579200000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=7 status=4 gpu_start=2049576.7597767918 gpu_end=2049576.7599006668 gpu_ms=0.12387498281896114 host_ms=0.25587500000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=7 status=4 gpu_start=2049576.7600627502 gpu_end=2049576.7602065001 gpu_ms=0.14374987222254276 host_ms=0.27191700000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=7 status=4 gpu_start=2049576.760367 gpu_end=2049576.7605308751 gpu_ms=0.16387505456805229 host_ms=0.29562500000000003 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=7 status=4 gpu_start=2049576.7606796669 gpu_end=2049576.76080675 gpu_ms=0.12708315625786781 host_ms=0.25062499999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=7 status=4 gpu_start=2049576.7609792918 gpu_end=2049576.7610245417 gpu_ms=0.045249937102198601 host_ms=0.17891699999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=7 status=4 gpu_start=2049576.7611907502 gpu_end=2049576.7612370001 gpu_ms=0.046249944716691971 host_ms=0.184917 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=8 status=4 gpu_start=2049576.7614084168 gpu_end=2049576.7614620419 gpu_ms=0.053625088185071945 host_ms=0.24995800000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=8 status=4 gpu_start=2049576.7616500417 gpu_end=2049576.7617762918 gpu_ms=0.12625008821487427 host_ms=0.22237499999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=8 status=4 gpu_start=2049576.7619418751 gpu_end=2049576.7620875002 gpu_ms=0.14562509022653103 host_ms=0.28154200000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=8 status=4 gpu_start=2049576.7622480001 gpu_end=2049576.7624187919 gpu_ms=0.1707917544990778 host_ms=0.30529099999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=8 status=4 gpu_start=2049576.7625820418 gpu_end=2049576.7627057501 gpu_ms=0.12370827607810497 host_ms=0.24433299999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=8 status=4 gpu_start=2049576.7628723751 gpu_end=2049576.7629173752 gpu_ms=0.045000109821557999 host_ms=0.17533299999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=8 status=4 gpu_start=2049576.7630767501 gpu_end=2049576.7631222501 gpu_ms=0.045499997213482857 host_ms=0.17699999999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=8 status=4 gpu_start=2049576.7632757502 gpu_end=2049576.7633250002 gpu_ms=0.049249967560172081 host_ms=0.16783400000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=9 status=4 gpu_start=2049576.7634847502 gpu_end=2049576.7636091667 gpu_ms=0.12441654689610004 host_ms=0.25579200000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=9 status=4 gpu_start=2049576.7637980001 gpu_end=2049576.7639422917 gpu_ms=0.14429166913032532 host_ms=0.27845799999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=9 status=4 gpu_start=2049576.7641055002 gpu_end=2049576.7642695 gpu_ms=0.16399985179305077 host_ms=0.29925000000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=9 status=4 gpu_start=2049576.7644415002 gpu_end=2049576.7645670001 gpu_ms=0.1254999078810215 host_ms=0.263042 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=9 status=4 gpu_start=2049576.7647278751 gpu_end=2049576.7647726252 gpu_ms=0.044750049710273743 host_ms=0.17408299999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=9 status=4 gpu_start=2049576.7649342502 gpu_end=2049576.7649800002 gpu_ms=0.045750057324767113 host_ms=0.173958 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=9 status=4 gpu_start=2049576.7651401251 gpu_end=2049576.7651911252 gpu_ms=0.051000155508518219 host_ms=0.18124999999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=9 status=4 gpu_start=2049576.7653503751 gpu_end=2049576.7654032917 gpu_ms=0.05291658453643322 host_ms=0.18137500000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=10 status=4 gpu_start=2049576.7655590419 gpu_end=2049576.7657030418 gpu_ms=0.14399993233382702 host_ms=0.266291 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=10 status=4 gpu_start=2049576.7658762501 gpu_end=2049576.7660411252 gpu_ms=0.16487506218254566 host_ms=0.307 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=10 status=4 gpu_start=2049576.7662063751 gpu_end=2049576.766333 gpu_ms=0.126624945551157 host_ms=0.25358399999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=10 status=4 gpu_start=2049576.7664896252 gpu_end=2049576.7665348751 gpu_ms=0.045249937102198601 host_ms=0.17199999999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=10 status=4 gpu_start=2049576.7666945001 gpu_end=2049576.7667403752 gpu_ms=0.045875087380409241 host_ms=0.17258399999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=10 status=4 gpu_start=2049576.7668919167 gpu_end=2049576.7669408752 gpu_ms=0.048958463594317436 host_ms=0.171042 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=10 status=4 gpu_start=2049576.76710375 gpu_end=2049576.7671566668 gpu_ms=0.052916817367076874 host_ms=0.18437500000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=10 status=4 gpu_start=2049576.7673180001 gpu_end=2049576.767442625 gpu_ms=0.12462493032217026 host_ms=0.25416699999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=11 status=4 gpu_start=2049576.7676032919 gpu_end=2049576.7677675418 gpu_ms=0.16424991190433502 host_ms=0.28970899999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=11 status=4 gpu_start=2049576.7679266252 gpu_end=2049576.76805475 gpu_ms=0.12812484055757523 host_ms=0.25795800000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=11 status=4 gpu_start=2049576.7682093752 gpu_end=2049576.7682537918 gpu_ms=0.044416636228561401 host_ms=0.16612499999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=11 status=4 gpu_start=2049576.768410125 gpu_end=2049576.768455625 gpu_ms=0.045499997213482857 host_ms=0.17183300000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=11 status=4 gpu_start=2049576.7686140002 gpu_end=2049576.7686642502 gpu_ms=0.050249975174665451 host_ms=0.17841699999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=11 status=4 gpu_start=2049576.7688241252 gpu_end=2049576.76887675 gpu_ms=0.052624847739934921 host_ms=0.1825 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=11 status=4 gpu_start=2049576.7690388751 gpu_end=2049576.7691634167 gpu_ms=0.12454157695174217 host_ms=0.25374999999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=11 status=4 gpu_start=2049576.7693340417 gpu_end=2049576.7694786668 gpu_ms=0.14462508261203766 host_ms=0.27675 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=12 status=4 gpu_start=2049576.769639875 gpu_end=2049576.7697641251 gpu_ms=0.12425007298588753 host_ms=0.26445800000000003 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=12 status=4 gpu_start=2049576.769938125 gpu_end=2049576.7699832502 gpu_ms=0.045125139877200127 host_ms=0.173791 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=12 status=4 gpu_start=2049576.7701421252 gpu_end=2049576.7701885419 gpu_ms=0.046416651457548141 host_ms=0.17987500000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=12 status=4 gpu_start=2049576.7703548751 gpu_end=2049576.7704050001 gpu_ms=0.050124945119023323 host_ms=0.18279100000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=12 status=4 gpu_start=2049576.77056175 gpu_end=2049576.7706140417 gpu_ms=0.052291667088866234 host_ms=0.17845800000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=12 status=4 gpu_start=2049576.7707810418 gpu_end=2049576.7709060002 gpu_ms=0.1249583438038826 host_ms=0.25954100000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=12 status=4 gpu_start=2049576.7710575 gpu_end=2049576.7712022502 gpu_ms=0.14475011266767979 host_ms=0.26324999999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=12 status=4 gpu_start=2049576.7713501251 gpu_end=2049576.7715147501 gpu_ms=0.16462500207126141 host_ms=0.280833 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=13 status=4 gpu_start=2049576.7716776668 gpu_end=2049576.7717225002 gpu_ms=0.044833403080701828 host_ms=0.176208 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=13 status=4 gpu_start=2049576.771866 gpu_end=2049576.7719118751 gpu_ms=0.045875087380409241 host_ms=0.15729199999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=13 status=4 gpu_start=2049576.7720772501 gpu_end=2049576.7721270001 gpu_ms=0.049750087782740593 host_ms=0.188333 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=13 status=4 gpu_start=2049576.7722952501 gpu_end=2049576.7723485001 gpu_ms=0.053249998018145561 host_ms=0.187833 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=13 status=4 gpu_start=2049576.7725163752 gpu_end=2049576.772641625 gpu_ms=0.12524984776973724 host_ms=0.263125 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=13 status=4 gpu_start=2049576.7728094168 gpu_end=2049576.7729535 gpu_ms=0.1440832857042551 host_ms=0.27741700000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=13 status=4 gpu_start=2049576.7731198752 gpu_end=2049576.7732842502 gpu_ms=0.16437494195997715 host_ms=0.29875000000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=13 status=4 gpu_start=2049576.7734382919 gpu_end=2049576.7735623752 gpu_ms=0.12408336624503136 host_ms=0.247167 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=14 status=4 gpu_start=2049576.7737279169 gpu_end=2049576.7737745417 gpu_ms=0.046624802052974701 host_ms=0.17883299999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=14 status=4 gpu_start=2049576.773918 gpu_end=2049576.7739674167 gpu_ms=0.049416674301028252 host_ms=0.16070899999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=14 status=4 gpu_start=2049576.7741325002 gpu_end=2049576.7741856251 gpu_ms=0.053124967962503433 host_ms=0.1855 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=14 status=4 gpu_start=2049576.7743459167 gpu_end=2049576.7744700001 gpu_ms=0.12408336624503136 host_ms=0.25750000000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=14 status=4 gpu_start=2049576.7746366251 gpu_end=2049576.774780625 gpu_ms=0.14399993233382702 host_ms=0.27537499999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=14 status=4 gpu_start=2049576.7749495418 gpu_end=2049576.7751135419 gpu_ms=0.16400008462369442 host_ms=0.29870799999999997 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=14 status=4 gpu_start=2049576.7752608752 gpu_end=2049576.7753845418 gpu_ms=0.12366659939289093 host_ms=0.24124999999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=14 status=4 gpu_start=2049576.775552375 gpu_end=2049576.7755966252 gpu_ms=0.044250162318348885 host_ms=0.175542 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=15 status=4 gpu_start=2049576.7757491251 gpu_end=2049576.775799375 gpu_ms=0.050249975174665451 host_ms=0.171125 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=15 status=4 gpu_start=2049576.7759662501 gpu_end=2049576.7760187918 gpu_ms=0.05254172720015049 host_ms=0.188083 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=15 status=4 gpu_start=2049576.7761822501 gpu_end=2049576.7763064168 gpu_ms=0.12416671961545944 host_ms=0.25824999999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=15 status=4 gpu_start=2049576.7764704167 gpu_end=2049576.7766143752 gpu_ms=0.14395848847925663 host_ms=0.27695799999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=15 status=4 gpu_start=2049576.7767812917 gpu_end=2049576.7769457502 gpu_ms=0.16445852816104889 host_ms=0.30125000000000002 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=15 status=4 gpu_start=2049576.7771212501 gpu_end=2049576.777246125 gpu_ms=0.12487499043345451 host_ms=0.26587499999999997 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=15 status=4 gpu_start=2049576.7774108751 gpu_end=2049576.7774553751 gpu_ms=0.044499989598989487 host_ms=0.17683399999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=15 status=4 gpu_start=2049576.7776035417 gpu_end=2049576.7776490001 gpu_ms=0.045458320528268814 host_ms=0.16495899999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=16 status=4 gpu_start=2049576.7778136667 gpu_end=2049576.7778670001 gpu_ms=0.053333351388573647 host_ms=0.18862499999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=16 status=4 gpu_start=2049576.7780327501 gpu_end=2049576.7781588752 gpu_ms=0.12612505815923214 host_ms=0.27420899999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=16 status=4 gpu_start=2049576.7783131667 gpu_end=2049576.7784586251 gpu_ms=0.14545838348567486 host_ms=0.26274999999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=16 status=4 gpu_start=2049576.7786349168 gpu_end=2049576.7788005418 gpu_ms=0.16562500968575478 host_ms=0.30345800000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=16 status=4 gpu_start=2049576.778963 gpu_end=2049576.7790887917 gpu_ms=0.1257916446775198 host_ms=0.26258399999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=16 status=4 gpu_start=2049576.7792517918 gpu_end=2049576.7792965418 gpu_ms=0.044750049710273743 host_ms=0.169792 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=16 status=4 gpu_start=2049576.7794954167 gpu_end=2049576.779542875 gpu_ms=0.047458335757255554 host_ms=0.21775 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=16 status=4 gpu_start=2049576.7797024169 gpu_end=2049576.7797530417 gpu_ms=0.050624832510948181 host_ms=0.18637500000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=17 status=4 gpu_start=2049576.7799160418 gpu_end=2049576.7800415002 gpu_ms=0.12545846402645111 host_ms=0.25274999999999997 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=17 status=4 gpu_start=2049576.7802055001 gpu_end=2049576.7803504169 gpu_ms=0.14491681940853596 host_ms=0.27308399999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=17 status=4 gpu_start=2049576.7805148752 gpu_end=2049576.7806803752 gpu_ms=0.16549997963011265 host_ms=0.30579200000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=17 status=4 gpu_start=2049576.7808812917 gpu_end=2049576.7810102501 gpu_ms=0.12895837426185608 host_ms=0.264125 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=17 status=4 gpu_start=2049576.7811768751 gpu_end=2049576.7812215418 gpu_ms=0.044666696339845657 host_ms=0.17854100000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=17 status=4 gpu_start=2049576.7813855002 gpu_end=2049576.7814317918 gpu_ms=0.046291621401906013 host_ms=0.17791699999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=17 status=4 gpu_start=2049576.7815962501 gpu_end=2049576.7816460002 gpu_ms=0.049750087782740593 host_ms=0.19716700000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=17 status=4 gpu_start=2049576.7818332918 gpu_end=2049576.7818859168 gpu_ms=0.052625080570578575 host_ms=0.19433300000000001 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=18 status=4 gpu_start=2049576.782031625 gpu_end=2049576.7821752501 gpu_ms=0.14362507499754429 host_ms=0.262125 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=18 status=4 gpu_start=2049576.7823468752 gpu_end=2049576.7825116669 gpu_ms=0.16479170881211758 host_ms=0.29966599999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=18 status=4 gpu_start=2049576.7826751252 gpu_end=2049576.7827991252 gpu_ms=0.12400001287460327 host_ms=0.25933299999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=18 status=4 gpu_start=2049576.7829648752 gpu_end=2049576.7830093752 gpu_ms=0.044499989598989487 host_ms=0.169792 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=18 status=4 gpu_start=2049576.7831691252 gpu_end=2049576.7832151251 gpu_ms=0.045999884605407715 host_ms=0.17783299999999999 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=18 status=4 gpu_start=2049576.7833761252 gpu_end=2049576.7834281251 gpu_ms=0.051999930292367935 host_ms=0.182 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=18 status=4 gpu_start=2049576.7835925 gpu_end=2049576.7836451251 gpu_ms=0.052625080570578575 host_ms=0.185333 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=18 status=4 gpu_start=2049576.7838073752 gpu_end=2049576.7839312502 gpu_ms=0.12387498281896114 host_ms=0.25324999999999998 logical_bytes=40108032
+E1_SAMPLE case=dense_w1_layer0 M=7 on=0 rep=19 status=4 gpu_start=2049576.7840717917 gpu_end=2049576.7842354167 gpu_ms=0.16362499445676804 host_ms=0.27550000000000002 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=7 on=0 rep=19 sample_count=224 max_abs=6.7041898921260668e-07 relative_l2=1.6919733368094839e-07 max_ref_abs=3.4807393102505322 max_output_abs=3.480738639831543 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=19 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=19 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=19 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=19 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=19 row=4 logits_sha256=d0c53a38279408619cd7ac2aa14568ca684f9b17b2f6e7eb449e56e2ef040da9
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=19 row=5 logits_sha256=e7ba35470036e1f888e57eeac156a6ac11049deffaef93b5d73e87c64a252211
+E1_ROW case=dense_w1_layer0 M=7 on=0 rep=19 row=6 logits_sha256=846a878edce31b0037ea752fcfb7c88b2d72a78220b3b186c301d7527b56ca33
+E1_SAMPLE case=dense_w1_layer0 M=8 on=0 rep=19 status=4 gpu_start=2049576.78497525 gpu_end=2049576.7851055001 gpu_ms=0.13025011867284775 host_ms=0.26066699999999998 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=8 on=0 rep=19 sample_count=256 max_abs=6.7041898921260668e-07 relative_l2=1.6628562682257432e-07 max_ref_abs=3.4807393102505322 max_output_abs=3.480738639831543 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=19 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=19 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=19 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=19 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=19 row=4 logits_sha256=d0c53a38279408619cd7ac2aa14568ca684f9b17b2f6e7eb449e56e2ef040da9
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=19 row=5 logits_sha256=e7ba35470036e1f888e57eeac156a6ac11049deffaef93b5d73e87c64a252211
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=19 row=6 logits_sha256=846a878edce31b0037ea752fcfb7c88b2d72a78220b3b186c301d7527b56ca33
+E1_ROW case=dense_w1_layer0 M=8 on=0 rep=19 row=7 logits_sha256=3b27131bbf36ee920176734437df720f01198e1c5e3f3d87cf747a338c32ccd8
+E1_SAMPLE case=dense_w1_layer0 M=1 on=0 rep=19 status=4 gpu_start=2049576.7859167501 gpu_end=2049576.7859616252 gpu_ms=0.044875079765915871 host_ms=0.17908399999999999 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=1 on=0 rep=19 sample_count=32 max_abs=1.3711728019671909e-07 relative_l2=1.123965874189726e-07 max_ref_abs=1.1693042330204453 max_output_abs=1.1693041324615479 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=1 on=0 rep=19 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_SAMPLE case=dense_w1_layer0 M=2 on=0 rep=19 status=4 gpu_start=2049576.7862082501 gpu_end=2049576.7862546667 gpu_ms=0.046416651457548141 host_ms=0.17816599999999999 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=2 on=0 rep=19 sample_count=64 max_abs=1.9283305052741895e-07 relative_l2=1.2057128036489188e-07 max_ref_abs=1.197301072801046 max_output_abs=1.1973010301589966 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=2 on=0 rep=19 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=2 on=0 rep=19 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_SAMPLE case=dense_w1_layer0 M=3 on=0 rep=19 status=4 gpu_start=2049576.7865805002 gpu_end=2049576.7866308752 gpu_ms=0.050375005230307579 host_ms=0.18058399999999999 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=3 on=0 rep=19 sample_count=96 max_abs=1.9283305052741895e-07 relative_l2=1.304139894202576e-07 max_ref_abs=1.197301072801046 max_output_abs=1.1973010301589966 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=3 on=0 rep=19 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=3 on=0 rep=19 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=3 on=0 rep=19 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_SAMPLE case=dense_w1_layer0 M=4 on=0 rep=19 status=4 gpu_start=2049576.7870321251 gpu_end=2049576.7870855001 gpu_ms=0.053375028073787689 host_ms=0.18562500000000001 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=4 on=0 rep=19 sample_count=128 max_abs=2.4587984559509835e-07 relative_l2=1.2536851584006245e-07 max_ref_abs=1.9166234290016362 max_output_abs=1.9166234731674194 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=4 on=0 rep=19 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=4 on=0 rep=19 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=4 on=0 rep=19 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=4 on=0 rep=19 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_SAMPLE case=dense_w1_layer0 M=5 on=0 rep=19 status=4 gpu_start=2049576.7875747501 gpu_end=2049576.7877017502 gpu_ms=0.12700003571808338 host_ms=0.25579200000000002 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=5 on=0 rep=19 sample_count=160 max_abs=6.7041898921260668e-07 relative_l2=1.4360837341867288e-07 max_ref_abs=3.4807393102505322 max_output_abs=3.480738639831543 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=19 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=19 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=19 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=19 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_ROW case=dense_w1_layer0 M=5 on=0 rep=19 row=4 logits_sha256=d0c53a38279408619cd7ac2aa14568ca684f9b17b2f6e7eb449e56e2ef040da9
+E1_SAMPLE case=dense_w1_layer0 M=6 on=0 rep=19 status=4 gpu_start=2049576.7882668751 gpu_end=2049576.7884141668 gpu_ms=0.14729169197380543 host_ms=0.28025 logical_bytes=40108032
+E1_CPU_ORACLE case=dense_w1_layer0 M=6 on=0 rep=19 sample_count=192 max_abs=6.7041898921260668e-07 relative_l2=1.6292743045064205e-07 max_ref_abs=3.4807393102505322 max_output_abs=3.480738639831543 oracle_scope=sampled_rows_only
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=19 row=0 logits_sha256=53ca6f4af0c8af500b95bc4feebcd17fd483eb27a76d826afd2efc43e300030f
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=19 row=1 logits_sha256=00f786d05f10ec0cfd8bd73a41848be6fa15b300cb09af36883dcd1802e7222e
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=19 row=2 logits_sha256=986e30be1bc88831e96b8af27c954b53662522a075dc894ed0311fdd068ae4dd
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=19 row=3 logits_sha256=ac7a67ff6f161f1be17503475f0d95b94cb08ff0e92607cd3fece7a18b312f03
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=19 row=4 logits_sha256=d0c53a38279408619cd7ac2aa14568ca684f9b17b2f6e7eb449e56e2ef040da9
+E1_ROW case=dense_w1_layer0 M=6 on=0 rep=19 row=5 logits_sha256=e7ba35470036e1f888e57eeac156a6ac11049deffaef93b5d73e87c64a252211
+E1_COMPLETE selected_matrices_only=1 routed_experts=NOT_RUN full_model=NOT_RUN

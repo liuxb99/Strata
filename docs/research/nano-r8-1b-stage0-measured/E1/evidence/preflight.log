@@ -1,0 +1,20 @@
+shared routed companion type=21 (metadata only)
+blk.0.attn_q.weight type=8 dims=3072,3072,1,1, bytes=10027008
+blk.0.attn_q.weight rows=3072 cols=3072 gguf_type=8 offset=1770670144 bytes=10027008
+blk.0.attn_k.weight type=8 dims=3072,9216,1,1, bytes=30081024
+blk.0.attn_k.weight rows=9216 cols=3072 gguf_type=8 offset=1735563328 bytes=30081024
+blk.0.attn_v.weight type=8 dims=3072,4608,1,1, bytes=15040512
+blk.0.attn_v.weight rows=4608 cols=3072 gguf_type=8 offset=1780697152 bytes=15040512
+blk.0.attn_gate.weight type=8 dims=3072,1536,1,1, bytes=5013504
+blk.0.attn_gate.weight rows=1536 cols=3072 gguf_type=8 offset=1730549824 bytes=5013504
+blk.0.ssm_alpha.weight type=8 dims=3072,24,1,1, bytes=78336
+blk.0.ssm_alpha.weight rows=24 cols=3072 gguf_type=8 offset=1875966304 bytes=78336
+blk.0.ssm_beta.weight type=8 dims=3072,72,1,1, bytes=235008
+blk.0.ssm_beta.weight rows=72 cols=3072 gguf_type=8 offset=1876044640 bytes=235008
+output.weight type=8 dims=3072,262144,1,1, bytes=855638016
+output.weight rows=262144 cols=3072 gguf_type=8 offset=19261504 bytes=855638016
+blk.3.ffn_up_shexp.weight type=8 dims=3072,4096,1,1, bytes=13369344
+blk.3.ffn_up_shexp.weight rows=4096 cols=3072 gguf_type=8 offset=3525587040 bytes=13369344
+blk.0.ffn_up.weight type=8 dims=3072,12288,1,1, bytes=40108032
+blk.0.ffn_up.weight rows=12288 cols=3072 gguf_type=8 offset=1835857984 bytes=40108032
+HEADER_ONLY candidates=9 total_logical_bytes=969590784 gdp_layer=0 shared_layer=3 dense_layer=0

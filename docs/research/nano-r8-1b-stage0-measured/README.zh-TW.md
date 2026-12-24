@@ -1,0 +1,9 @@
+# Nano Metal R8.1b Stage 0 實機量測
+研究計畫 [072b99e9](https://github.com/liuxb99/Strata/commit/072b99e90c13fba8922573d54b2484c7fe5c248d)，原 NT8 隔離候選 [718d6f9](https://github.com/liuxb99/Strata/commit/718d6f986b187fc41239f0893a3234bd3d64253c)（原建置 c55db355；FAIL）；現役 Q8 Vision + DMTP5 head cohort，未部署本候選。
+- E1：真實 Q8 既有九個權重張量，合成 FP32 activation；四種矩陣×八寬度×三臂×20 次，1920 筆真正 GPU command buffer 完成收據。相同張量、same-arm repeat、OFF official/runtime 和 ON vs OFF 32 cells 的所有 sampled output rows SHA exact，非全模型。10個系統採樣 pressure1、Swapout 零增量、min Free21.582GiB、現役四槽空閒；無服務停止。M1–4 固定 NT8 大多較慢，M5–7有收益，M8四類矩陣皆稍慢。詳 E1 矩陣。有效頻寬以邏輯 packed bytes/GPU時間計算，不能稱 DRAM 硬體計數。
+- E2：真實同槽前向 T1/4/8 GPU profile span 12.246/18.401/29.242ms（單次插樁，不能與原 uninstrumented P50 30.876ms 直接比較），每寬度 369 dispatch counters；T8 counter sum33.6780ms，expert14.5563ms、multi projection9.7579ms、single projection4.8780ms、router1.3164ms。counter sum 非可加總的 GPU wall 時間。診斷 profile 與原始 ON uninstrumented fingerprint exact；原候選 C0–C2 數值仍 FAIL，無速度 PASS。
+- E3：[獨立真實路由分支 de21d654](https://github.com/liuxb99/Strata/commit/de21d6542da426515513992df5b9225c68df8493)。同槽、8固定 token ID、28層、2240 pair、U1250/D1152/spill98（不是硬體 register spill）；min/max29/69、均值44.642857，hist1/2/3/4=720/241/118/171，邏輯 routed weight bytes3,088,416,768；348,480/813,568=42.83% empty threadgroup，非實測加速，依使用者指示延後間接 dispatch。原生輸出全 SHA exact；獨立實際 GGUF header-only 56/56 descriptor +14 parser negatives，證明原層映射解析器錯誤後修正重放，不重新執行模型。自然文本/真正4×2 rows、GPU 寄存器 spill/occupancy 未測。
+- E2/E3 單次使用者授權隔離維護，23:46:06台北 exact current combined 恢復；Swapout 135268382→135268382。主線未更改，正式服務未部署 NT8。
+
+## 實測裁決
+K0 首要：恢復窄寬度專用化、逐列採舊 T1 canonical；F1 Q8 generic codec switch 消除、K1 row blocking、K2 shared/routed separation 個別 A/B。E2 專家與投影兩類約佔 counter sum 各43%，需 E1 固定矩陣細分和實際原生 profile 驗證；不是宣稱能節省同等 wall time。C0–C7 逐位元與狀態門檻未鬆，R8-2 未開始。T8 ≤23ms、19–20ms、四槽250–280 tok/s 均為研究目標，尚未實測達成。

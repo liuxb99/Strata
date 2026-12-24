@@ -1,0 +1,13 @@
+[metal] weight-map main=shared-ro bytes=40598237632
+[metal] GGUF loaded: 40 blocks (28 MoE x 512 experts), trunk 5.07 GiB (0 repacked, fast=0), experts 0/56 repacked (0.00 GiB rp / 32.72 GiB raw, all_rp=0, ws=107.5 GiB) across 3 chunks in 0.56s
+loaded in 0.94s (device Apple M5 Max)
+[metal] DSA KV format=q4_0 row_bytes=144 indexer=fp16 indexer_row_bytes=256 context=4096
+RID_GPU rid=33 phase=x0_forward seq=1 pos=8 gpu_start=2046161.973911500 gpu_end=2046161.999081125 observed=2046161.999139458 status=4
+RID_GPU rid=34 phase=x0_forward seq=1 pos=8 gpu_start=2046162.040321875 gpu_end=2046162.069373625 observed=2046162.069454166 status=4
+RID_GPU rid=35 phase=x0_forward seq=1 pos=8 gpu_start=2046162.111342167 gpu_end=2046162.144781917 observed=2046162.144861750 status=4
+RID_GPU rid=36 phase=x0_forward seq=1 pos=8 gpu_start=2046162.187963875 gpu_end=2046162.219547000 observed=2046162.219631833 status=4
+RID_GPU rid=37 phase=x0_forward seq=1 pos=8 gpu_start=2046162.261965417 gpu_end=2046162.273573250 observed=2046162.273655125 status=4
+RID_GPU rid=38 phase=x0_forward seq=1 pos=8 gpu_start=2046162.308038292 gpu_end=2046162.321349792 observed=2046162.321422458 status=4
+RID_GPU rid=39 phase=x0_forward seq=1 pos=8 gpu_start=2046162.357021625 gpu_end=2046162.372093250 observed=2046162.372179333 status=4
+RID_GPU rid=40 phase=x0_forward seq=1 pos=8 gpu_start=2046162.410180500 gpu_end=2046162.426834125 observed=2046162.426904708 status=4
+R8_X0_TARGET_FORWARD_COMPLETE timing_only_for_T5_8=1

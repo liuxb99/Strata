@@ -1,0 +1,5 @@
+import fs from 'node:fs';const s=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+const shape={gdp_layer0_split:[18528,3072],lm_head:[262144,3072],shared_w1_layer3_branch_only:[4096,3072],dense_w1_layer0:[12288,3072]};
+const out=['matrix\trows\tK\tM\tarm\tsamples\tGPU_p50_ms\tGPU_p95_ms\thost_p50_ms\thost_p95_ms\tlogical_packed_bytes\tmodeled_read_GBps_p50\teffective_GEMV_TFLOPS_p50\tmax_abs_FP64_sample\trelative_L2_FP64_sample\tcompiler_OFF_bitwise\tNT8_vs_OFF_bitwise'];
+for(const c of s.comparisons){const [rows,K]=shape[c.case];for(const [arm,obj,on] of [['official-off',s.official,0],['runtime-off',s.runtime,0],['runtime-on',s.runtime,1]]){const v=obj.result[[c.case,on,c.M].join('/')],f=x=>Number(x).toPrecision(10);out.push([c.case,rows,K,c.M,arm,v.gpuMs.n,f(v.gpuMs.p50),f(v.gpuMs.p95),f(v.hostMs.p50),f(v.hostMs.p95),v.logicalPackedBytes,f(v.modeledLogicalReadGBps),f(2*rows*K*c.M/(v.gpuMs.p50*1e9)),f(v.cpuSampleOracle.max_abs),f(v.cpuSampleOracle.relative_l2),c.compilerOffBitwise,c.nt8VsRuntimeOffBitwise].join('\t'));}}
+console.log(out.join('\n'));

@@ -1,0 +1,1125 @@
+{
+  "verdict": "LEGACY_REFERENCE_REPLAY_ONLY",
+  "numericGate": "LEGACY_T5_8_NUMERIC_DEVIATION_KNOWN",
+  "fingerprintControl": "OLD_HARNESS_NO_FULL_ROW_SHA",
+  "scope": "same-slot short prefix actual pos8..15; diagnostic counter timestamps not timing/serving or DRAM; profile one measured repeat, repeat_equal is trivial",
+  "rawSHA": {
+    "stdout": "ef16e69557d03ab658279c54fc4da2dce062c917366885dfaaeeff51d302ce27",
+    "stderr": "f6e5d9c5c1ce397d63782917d81a0d1f03db3d8dcf9363709f95c18a42373283"
+  },
+  "os": {
+    "samples": 3,
+    "minFreeGiB": 38.446807861328125,
+    "swapoutDelta": 0
+  },
+  "selected": [
+    {
+      "T": 1,
+      "profileGpuSpanMs": 11.607832973822951,
+      "hostTotalMs": 13.40358402,
+      "hostWaitMs": 11.875208,
+      "stageCounterSumMs": 14.094127,
+      "counterCalls": 369,
+      "families": {
+        "other": 0.019249000000000002,
+        "dsa_state": 0.24791399999999997,
+        "gdp_state": 0.269292,
+        "single_projection_includes_head": 2.703546,
+        "expert_routed_and_shared": 3.331747,
+        "multi_projection": 5.6645,
+        "norm_residual": 0.870376,
+        "router": 0.681169,
+        "router_combine": 0.306334
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.008083
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.005583
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.106874
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.005583
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.269292
+        },
+        {
+          "name": "nc_gemv_q8_0_1",
+          "calls": 49,
+          "stageCounterMs": 2.703546
+        },
+        {
+          "name": "nc_moe_fused_iq3s",
+          "calls": 8,
+          "stageCounterMs": 0.501209
+        },
+        {
+          "name": "nc_moe_fused_iq3xxs",
+          "calls": 48,
+          "stageCounterMs": 2.830538
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_1",
+          "calls": 68,
+          "stageCounterMs": 5.6645
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.05225
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.08879
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.236334
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "stageCounterMs": 0.681169
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 0.306334
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.634042
+        }
+      ]
+    },
+    {
+      "T": 4,
+      "profileGpuSpanMs": 16.65362506173551,
+      "hostTotalMs": 18.43037503,
+      "hostWaitMs": 16.88520913,
+      "stageCounterSumMs": 19.34967,
+      "counterCalls": 369,
+      "families": {
+        "other": 0.016792,
+        "dsa_state": 0.21745799999999998,
+        "gdp_state": 0.493666,
+        "single_projection_includes_head": 2.900752,
+        "expert_routed_and_shared": 7.637291,
+        "multi_projection": 5.764998,
+        "norm_residual": 0.90313,
+        "router": 0.89396,
+        "router_combine": 0.521623
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.006917
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.00425
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.06629
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.005625
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.493666
+        },
+        {
+          "name": "nc_gemv_q8_0_4",
+          "calls": 49,
+          "stageCounterMs": 2.900752
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3s",
+          "calls": 8,
+          "stageCounterMs": 1.268668
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3xxs",
+          "calls": 48,
+          "stageCounterMs": 6.368623
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_4",
+          "calls": 68,
+          "stageCounterMs": 5.764998
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.075833
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.075335
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.259958
+        },
+        {
+          "name": "nc_route2_dedup",
+          "calls": 28,
+          "stageCounterMs": 0.89396
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 0.521623
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.643172
+        }
+      ]
+    },
+    {
+      "T": 8,
+      "profileGpuSpanMs": 31.583125004544854,
+      "hostTotalMs": 33.7725,
+      "hostWaitMs": 31.84966603,
+      "stageCounterSumMs": 41.653156,
+      "counterCalls": 481,
+      "families": {
+        "other": 0.258124,
+        "dsa_state": 0.218874,
+        "expert_routed_and_shared": 20.217992000000002,
+        "gdp_state": 0.794085,
+        "single_projection_includes_head": 7.606581,
+        "multi_projection": 9.544541,
+        "norm_residual": 1.213625,
+        "router": 0.792499,
+        "router_combine": 1.006835
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.006833
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.0045
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.071042
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.005375
+        },
+        {
+          "name": "nc_expert_act",
+          "calls": 28,
+          "stageCounterMs": 0.184999
+        },
+        {
+          "name": "nc_expert_gemv_iq",
+          "calls": 56,
+          "stageCounterMs": 20.032993
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.794085
+        },
+        {
+          "name": "nc_gemv_act_gguf_8",
+          "calls": 4,
+          "stageCounterMs": 0.511708
+        },
+        {
+          "name": "nc_gemv_gguf_8",
+          "calls": 101,
+          "stageCounterMs": 7.094873
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_8",
+          "calls": 68,
+          "stageCounterMs": 9.544541
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.082458
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.065374
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.517375
+        },
+        {
+          "name": "nc_relu2",
+          "calls": 28,
+          "stageCounterMs": 0.241416
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "stageCounterMs": 0.792499
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 1.006835
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.69625
+        }
+      ]
+    }
+  ],
+  "allWidths": [
+    {
+      "T": 1,
+      "profileGpuSpanMs": 11.607832973822951,
+      "hostTotalMs": 13.40358402,
+      "hostWaitMs": 11.875208,
+      "stageCounterSumMs": 14.094127,
+      "counterCalls": 369,
+      "families": {
+        "other": 0.019249000000000002,
+        "dsa_state": 0.24791399999999997,
+        "gdp_state": 0.269292,
+        "single_projection_includes_head": 2.703546,
+        "expert_routed_and_shared": 3.331747,
+        "multi_projection": 5.6645,
+        "norm_residual": 0.870376,
+        "router": 0.681169,
+        "router_combine": 0.306334
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.008083
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.005583
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.106874
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.005583
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.269292
+        },
+        {
+          "name": "nc_gemv_q8_0_1",
+          "calls": 49,
+          "stageCounterMs": 2.703546
+        },
+        {
+          "name": "nc_moe_fused_iq3s",
+          "calls": 8,
+          "stageCounterMs": 0.501209
+        },
+        {
+          "name": "nc_moe_fused_iq3xxs",
+          "calls": 48,
+          "stageCounterMs": 2.830538
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_1",
+          "calls": 68,
+          "stageCounterMs": 5.6645
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.05225
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.08879
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.236334
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "stageCounterMs": 0.681169
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 0.306334
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.634042
+        }
+      ]
+    },
+    {
+      "T": 2,
+      "profileGpuSpanMs": 13.311499962583184,
+      "hostTotalMs": 15.10775019,
+      "hostWaitMs": 13.5715839,
+      "stageCounterSumMs": 15.896709000000001,
+      "counterCalls": 369,
+      "families": {
+        "other": 0.019833,
+        "dsa_state": 0.212418,
+        "gdp_state": 0.364625,
+        "single_projection_includes_head": 2.749082,
+        "expert_routed_and_shared": 4.865209,
+        "multi_projection": 5.653412,
+        "norm_residual": 0.8740450000000001,
+        "router": 0.807708,
+        "router_combine": 0.350377
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.008708
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.005542
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.066293
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.005583
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.364625
+        },
+        {
+          "name": "nc_gemv_q8_0_2",
+          "calls": 49,
+          "stageCounterMs": 2.749082
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3s",
+          "calls": 8,
+          "stageCounterMs": 0.757084
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3xxs",
+          "calls": 48,
+          "stageCounterMs": 4.108125
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_2",
+          "calls": 68,
+          "stageCounterMs": 5.653412
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.057333
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.088792
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.239584
+        },
+        {
+          "name": "nc_route2_dedup",
+          "calls": 28,
+          "stageCounterMs": 0.807708
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 0.350377
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.634461
+        }
+      ]
+    },
+    {
+      "T": 3,
+      "profileGpuSpanMs": 15.07162512280047,
+      "hostTotalMs": 16.85833302,
+      "hostWaitMs": 15.32920799,
+      "stageCounterSumMs": 17.691459,
+      "counterCalls": 369,
+      "families": {
+        "other": 0.018833999999999997,
+        "dsa_state": 0.21058300000000002,
+        "gdp_state": 0.417751,
+        "single_projection_includes_head": 2.805377,
+        "expert_routed_and_shared": 6.3637880000000004,
+        "multi_projection": 5.716086,
+        "norm_residual": 0.886083,
+        "router": 0.838747,
+        "router_combine": 0.43421
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.008084
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.005375
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.064583
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.005375
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.417751
+        },
+        {
+          "name": "nc_gemv_q8_0_3",
+          "calls": 49,
+          "stageCounterMs": 2.805377
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3s",
+          "calls": 8,
+          "stageCounterMs": 1.014915
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3xxs",
+          "calls": 48,
+          "stageCounterMs": 5.348873
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_3",
+          "calls": 68,
+          "stageCounterMs": 5.716086
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.068334
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.077666
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.240918
+        },
+        {
+          "name": "nc_route2_dedup",
+          "calls": 28,
+          "stageCounterMs": 0.838747
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 0.43421
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.645165
+        }
+      ]
+    },
+    {
+      "T": 4,
+      "profileGpuSpanMs": 16.65362506173551,
+      "hostTotalMs": 18.43037503,
+      "hostWaitMs": 16.88520913,
+      "stageCounterSumMs": 19.34967,
+      "counterCalls": 369,
+      "families": {
+        "other": 0.016792,
+        "dsa_state": 0.21745799999999998,
+        "gdp_state": 0.493666,
+        "single_projection_includes_head": 2.900752,
+        "expert_routed_and_shared": 7.637291,
+        "multi_projection": 5.764998,
+        "norm_residual": 0.90313,
+        "router": 0.89396,
+        "router_combine": 0.521623
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.006917
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.00425
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.06629
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.005625
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.493666
+        },
+        {
+          "name": "nc_gemv_q8_0_4",
+          "calls": 49,
+          "stageCounterMs": 2.900752
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3s",
+          "calls": 8,
+          "stageCounterMs": 1.268668
+        },
+        {
+          "name": "nc_moe_fused_dedup_iq3xxs",
+          "calls": 48,
+          "stageCounterMs": 6.368623
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_4",
+          "calls": 68,
+          "stageCounterMs": 5.764998
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.075833
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.075335
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.259958
+        },
+        {
+          "name": "nc_route2_dedup",
+          "calls": 28,
+          "stageCounterMs": 0.89396
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 0.521623
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.643172
+        }
+      ]
+    },
+    {
+      "T": 5,
+      "profileGpuSpanMs": 25.16962494701147,
+      "hostTotalMs": 29.81470805,
+      "hostWaitMs": 26.04599996,
+      "stageCounterSumMs": 36.686121,
+      "counterCalls": 481,
+      "families": {
+        "other": 0.229289,
+        "dsa_state": 0.206416,
+        "expert_routed_and_shared": 14.366421,
+        "gdp_state": 0.59458,
+        "single_projection_includes_head": 9.154627,
+        "multi_projection": 9.534248,
+        "norm_residual": 1.0993300000000001,
+        "router": 0.89446,
+        "router_combine": 0.60675
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.006875
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.004333
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.075374
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.011209
+        },
+        {
+          "name": "nc_expert_act",
+          "calls": 28,
+          "stageCounterMs": 0.159587
+        },
+        {
+          "name": "nc_expert_gemv_iq",
+          "calls": 56,
+          "stageCounterMs": 14.206834
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.59458
+        },
+        {
+          "name": "nc_gemv_act_gguf_8",
+          "calls": 4,
+          "stageCounterMs": 0.514626
+        },
+        {
+          "name": "nc_gemv_gguf_8",
+          "calls": 101,
+          "stageCounterMs": 8.640001
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_8",
+          "calls": 68,
+          "stageCounterMs": 9.534248
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.050709
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.080333
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.393583
+        },
+        {
+          "name": "nc_relu2",
+          "calls": 28,
+          "stageCounterMs": 0.206872
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "stageCounterMs": 0.89446
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 0.60675
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.705747
+        }
+      ]
+    },
+    {
+      "T": 6,
+      "profileGpuSpanMs": 29.051750199869275,
+      "hostTotalMs": 31.26641596,
+      "hostWaitMs": 29.32670899,
+      "stageCounterSumMs": 41.480623,
+      "counterCalls": 481,
+      "families": {
+        "other": 0.23991600000000002,
+        "dsa_state": 0.186417,
+        "expert_routed_and_shared": 17.079754,
+        "gdp_state": 0.654292,
+        "single_projection_includes_head": 9.9875,
+        "multi_projection": 10.440167,
+        "norm_residual": 1.139871,
+        "router": 1.024331,
+        "router_combine": 0.728375
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.007
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.00425
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.070083
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.00525
+        },
+        {
+          "name": "nc_expert_act",
+          "calls": 28,
+          "stageCounterMs": 0.168333
+        },
+        {
+          "name": "nc_expert_gemv_iq",
+          "calls": 56,
+          "stageCounterMs": 16.911421
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.654292
+        },
+        {
+          "name": "nc_gemv_act_gguf_8",
+          "calls": 4,
+          "stageCounterMs": 0.577875
+        },
+        {
+          "name": "nc_gemv_gguf_8",
+          "calls": 101,
+          "stageCounterMs": 9.409625
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_8",
+          "calls": 68,
+          "stageCounterMs": 10.440167
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.063084
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.05325
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.440498
+        },
+        {
+          "name": "nc_relu2",
+          "calls": 28,
+          "stageCounterMs": 0.223416
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "stageCounterMs": 1.024331
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 0.728375
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.699373
+        }
+      ]
+    },
+    {
+      "T": 7,
+      "profileGpuSpanMs": 33.4397500846535,
+      "hostTotalMs": 35.68325005,
+      "hostWaitMs": 33.71487511,
+      "stageCounterSumMs": 47.655537,
+      "counterCalls": 481,
+      "families": {
+        "other": 0.439331,
+        "dsa_state": 0.189374,
+        "expert_routed_and_shared": 19.779078,
+        "gdp_state": 0.738957,
+        "single_projection_includes_head": 11.512958000000001,
+        "multi_projection": 11.772173,
+        "norm_residual": 1.206501,
+        "router": 1.106957,
+        "router_combine": 0.910208
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.00725
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.004375
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.067166
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.005375
+        },
+        {
+          "name": "nc_expert_act",
+          "calls": 28,
+          "stageCounterMs": 0.183041
+        },
+        {
+          "name": "nc_expert_gemv_iq",
+          "calls": 56,
+          "stageCounterMs": 19.596037
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.738957
+        },
+        {
+          "name": "nc_gemv_act_gguf_8",
+          "calls": 4,
+          "stageCounterMs": 0.64925
+        },
+        {
+          "name": "nc_gemv_gguf_8",
+          "calls": 101,
+          "stageCounterMs": 10.863708
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_8",
+          "calls": 68,
+          "stageCounterMs": 11.772173
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.067374
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.054834
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.497582
+        },
+        {
+          "name": "nc_relu2",
+          "calls": 28,
+          "stageCounterMs": 0.422331
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "stageCounterMs": 1.106957
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 0.910208
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.708919
+        }
+      ]
+    },
+    {
+      "T": 8,
+      "profileGpuSpanMs": 31.583125004544854,
+      "hostTotalMs": 33.7725,
+      "hostWaitMs": 31.84966603,
+      "stageCounterSumMs": 41.653156,
+      "counterCalls": 481,
+      "families": {
+        "other": 0.258124,
+        "dsa_state": 0.218874,
+        "expert_routed_and_shared": 20.217992000000002,
+        "gdp_state": 0.794085,
+        "single_projection_includes_head": 7.606581,
+        "multi_projection": 9.544541,
+        "norm_residual": 1.213625,
+        "router": 0.792499,
+        "router_combine": 1.006835
+      },
+      "kernels": [
+        {
+          "name": "nc_argmax1",
+          "calls": 1,
+          "stageCounterMs": 0.006833
+        },
+        {
+          "name": "nc_argmax2",
+          "calls": 1,
+          "stageCounterMs": 0.0045
+        },
+        {
+          "name": "nc_dsa_attn_merge",
+          "calls": 8,
+          "stageCounterMs": 0.071042
+        },
+        {
+          "name": "nc_embed",
+          "calls": 1,
+          "stageCounterMs": 0.005375
+        },
+        {
+          "name": "nc_expert_act",
+          "calls": 28,
+          "stageCounterMs": 0.184999
+        },
+        {
+          "name": "nc_expert_gemv_iq",
+          "calls": 56,
+          "stageCounterMs": 20.032993
+        },
+        {
+          "name": "nc_gdp_step",
+          "calls": 32,
+          "stageCounterMs": 0.794085
+        },
+        {
+          "name": "nc_gemv_act_gguf_8",
+          "calls": 4,
+          "stageCounterMs": 0.511708
+        },
+        {
+          "name": "nc_gemv_gguf_8",
+          "calls": 101,
+          "stageCounterMs": 7.094873
+        },
+        {
+          "name": "nc_multi_gemv6_gguf_8",
+          "calls": 68,
+          "stageCounterMs": 9.544541
+        },
+        {
+          "name": "nc_q4_dsa_attn_part",
+          "calls": 8,
+          "stageCounterMs": 0.082458
+        },
+        {
+          "name": "nc_q4_dsa_kv_write",
+          "calls": 8,
+          "stageCounterMs": 0.065374
+        },
+        {
+          "name": "nc_read_rms2",
+          "calls": 9,
+          "stageCounterMs": 0.517375
+        },
+        {
+          "name": "nc_relu2",
+          "calls": 28,
+          "stageCounterMs": 0.241416
+        },
+        {
+          "name": "nc_route2_norot",
+          "calls": 28,
+          "stageCounterMs": 0.792499
+        },
+        {
+          "name": "nc_up_combine",
+          "calls": 28,
+          "stageCounterMs": 1.006835
+        },
+        {
+          "name": "nc_write_read",
+          "calls": 72,
+          "stageCounterMs": 0.69625
+        }
+      ]
+    }
+  ]
+}
