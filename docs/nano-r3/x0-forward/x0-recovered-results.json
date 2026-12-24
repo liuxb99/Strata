@@ -1,0 +1,169 @@
+{
+  "scope": "full real model same-slot fixed-window target forward, no cross-slot or service benchmark",
+  "synthetic_prior": "f4758dac unchanged; not rerun",
+  "physical_dram_bandwidth": "NOT_VERIFIED",
+  "gpu_core_utilization": "NOT_VERIFIED",
+  "total_model_weight_bytes": "NOT_VERIFIED unless explicitly supplied as a theoretical ledger",
+  "q8_head_logical_unique_weight_bytes_per_forward": 855638016,
+  "head_rate_caveat": "denominator is full forward GPU span, not isolated head throughput; logical bytes are not DRAM reads",
+  "t4_over_t1_p50_gpu": 1.4455286910050775,
+  "timing": {
+    "1": {
+      "gpu_p50_ms": 11.689062346704304,
+      "gpu_p95_ms": 11.808125069364905,
+      "host_p50_ms": 12.287041985,
+      "host_wait_p50_ms": 11.95750048,
+      "gpu_p50_per_row_ms": 11.689062346704304,
+      "head_effective_logical_GBps_whole_forward_denominator": 73.19988469744492,
+      "head_matmul_equivalent_TFLOPs_whole_forward_denominator": 0.13778801825401396
+    },
+    "2": {
+      "gpu_p50_ms": 13.471895945258439,
+      "gpu_p95_ms": 13.567208079621196,
+      "host_p50_ms": 14.065749945,
+      "host_wait_p50_ms": 13.747146005000001,
+      "gpu_p50_per_row_ms": 6.735947972629219,
+      "head_effective_logical_GBps_whole_forward_denominator": 63.51281359927293,
+      "head_matmul_equivalent_TFLOPs_whole_forward_denominator": 0.23910706296196868
+    },
+    "3": {
+      "gpu_p50_ms": 15.214770915918052,
+      "gpu_p95_ms": 15.350958099588752,
+      "host_p50_ms": 15.82227042,
+      "host_wait_p50_ms": 15.48960409,
+      "gpu_p50_per_row_ms": 5.071590305306017,
+      "head_effective_logical_GBps_whole_forward_denominator": 56.237324947483195,
+      "head_matmul_equivalent_TFLOPs_whole_forward_denominator": 0.31757548205637565
+    },
+    "4": {
+      "gpu_p50_ms": 16.896874993108213,
+      "gpu_p95_ms": 17.054874915629625,
+      "host_p50_ms": 17.51206303,
+      "host_wait_p50_ms": 17.16985402,
+      "gpu_p50_per_row_ms": 4.224218748277053,
+      "head_effective_logical_GBps_whole_forward_denominator": 50.63883211238718,
+      "head_matmul_equivalent_TFLOPs_whole_forward_denominator": 0.381280618257974
+    }
+  },
+  "separate_instrumented_profile": {
+    "1": {
+      "gemv": {
+        "calls": 117,
+        "ms": 8.387537
+      },
+      "gemm": null,
+      "other": {
+        "calls": 252,
+        "ms": 5.7593879999999995
+      }
+    },
+    "2": {
+      "gemv": {
+        "calls": 117,
+        "ms": 8.376
+      },
+      "gemm": null,
+      "other": {
+        "calls": 252,
+        "ms": 7.510756
+      }
+    },
+    "3": {
+      "gemv": {
+        "calls": 117,
+        "ms": 8.461042
+      },
+      "gemm": null,
+      "other": {
+        "calls": 252,
+        "ms": 9.170254000000002
+      }
+    },
+    "4": {
+      "gemv": {
+        "calls": 117,
+        "ms": 8.814452000000001
+      },
+      "gemm": null,
+      "other": {
+        "calls": 252,
+        "ms": 10.713963000000001
+      }
+    }
+  },
+  "stage_profile_caveat": "NC_PROF uses one encoder per dispatch, so do not add this to baseline or call utilization; absent GEMM family means no counted GEMM, not an optimization",
+  "parity_records": [
+    {
+      "t": "1",
+      "rep": "0",
+      "repeat_equal": "1",
+      "bit_diffs": "0",
+      "argmax_diffs": "0",
+      "nonfinite": "0",
+      "max_abs": "0"
+    },
+    {
+      "t": "2",
+      "rep": "0",
+      "repeat_equal": "1",
+      "bit_diffs": "452888",
+      "argmax_diffs": "0",
+      "nonfinite": "0",
+      "max_abs": "5.24520874e-06"
+    },
+    {
+      "t": "3",
+      "rep": "0",
+      "repeat_equal": "1",
+      "bit_diffs": "688158",
+      "argmax_diffs": "0",
+      "nonfinite": "0",
+      "max_abs": "5.24520874e-06"
+    },
+    {
+      "t": "4",
+      "rep": "0",
+      "repeat_equal": "1",
+      "bit_diffs": "940176",
+      "argmax_diffs": "0",
+      "nonfinite": "0",
+      "max_abs": "5.24520874e-06"
+    },
+    {
+      "t": "4",
+      "rep": "199",
+      "repeat_equal": "1",
+      "bit_diffs": "940176",
+      "argmax_diffs": "0",
+      "nonfinite": "0",
+      "max_abs": "5.24520874e-06"
+    },
+    {
+      "t": "1",
+      "rep": "199",
+      "repeat_equal": "1",
+      "bit_diffs": "0",
+      "argmax_diffs": "0",
+      "nonfinite": "0",
+      "max_abs": "0"
+    },
+    {
+      "t": "2",
+      "rep": "199",
+      "repeat_equal": "1",
+      "bit_diffs": "452888",
+      "argmax_diffs": "0",
+      "nonfinite": "0",
+      "max_abs": "5.24520874e-06"
+    },
+    {
+      "t": "3",
+      "rep": "199",
+      "repeat_equal": "1",
+      "bit_diffs": "688158",
+      "argmax_diffs": "0",
+      "nonfinite": "0",
+      "max_abs": "5.24520874e-06"
+    }
+  ]
+}

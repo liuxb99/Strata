@@ -1,0 +1,101 @@
+{
+  "source_sha256": "1c3b261f008cd49a6f96dcf4e68fd3c3397e55d3bb906437b7cbcd78a89b05e9",
+  "full_GPU_records": 800,
+  "full_sample_records": 800,
+  "missing_GPU": [],
+  "missing_sample": [],
+  "unique_GPU": 800,
+  "unique_sample": 800,
+  "embedded_GPU": [
+    {
+      "rid": 59,
+      "byte_offset": 10096,
+      "physical_line": 93
+    },
+    {
+      "rid": 107,
+      "byte_offset": 20631,
+      "physical_line": 189
+    },
+    {
+      "rid": 154,
+      "byte_offset": 31072,
+      "physical_line": 283
+    },
+    {
+      "rid": 201,
+      "byte_offset": 41513,
+      "physical_line": 377
+    },
+    {
+      "rid": 248,
+      "byte_offset": 51954,
+      "physical_line": 471
+    },
+    {
+      "rid": 295,
+      "byte_offset": 62395,
+      "physical_line": 565
+    },
+    {
+      "rid": 342,
+      "byte_offset": 72836,
+      "physical_line": 659
+    },
+    {
+      "rid": 390,
+      "byte_offset": 83412,
+      "physical_line": 755
+    },
+    {
+      "rid": 436,
+      "byte_offset": 93718,
+      "physical_line": 847
+    },
+    {
+      "rid": 483,
+      "byte_offset": 104159,
+      "physical_line": 941
+    },
+    {
+      "rid": 529,
+      "byte_offset": 114465,
+      "physical_line": 1033
+    },
+    {
+      "rid": 576,
+      "byte_offset": 124906,
+      "physical_line": 1127
+    },
+    {
+      "rid": 623,
+      "byte_offset": 135347,
+      "physical_line": 1221
+    },
+    {
+      "rid": 669,
+      "byte_offset": 145653,
+      "physical_line": 1313
+    },
+    {
+      "rid": 716,
+      "byte_offset": 156094,
+      "physical_line": 1407
+    },
+    {
+      "rid": 762,
+      "byte_offset": 166400,
+      "physical_line": 1499
+    },
+    {
+      "rid": 809,
+      "byte_offset": 176841,
+      "physical_line": 1593
+    }
+  ],
+  "exact_inverse_byte_partition": true,
+  "raw_rid_occurrences": 800,
+  "other_unparsed_rid_remaining": 0,
+  "reconstructed_stdout_sha256": "aff933daf926d6936203ccc42170163a94ce4d2e6b1c15a11fa1324b657d2a78",
+  "extracted_gpu_sha256": "db6926d8bda82b3dfb06e2c64c27595e894fa2a2e0e9d2bf33c0c3cc5f26a84e"
+}

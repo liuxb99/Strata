@@ -1,0 +1,15 @@
+{
+  "source_sha256": "4d9f43e557f475120dc9b749f077827bc46ec412294a61acb932d9ad55fd784b",
+  "full_GPU_records": 4,
+  "full_sample_records": 4,
+  "missing_GPU": [],
+  "missing_sample": [],
+  "unique_GPU": 4,
+  "unique_sample": 4,
+  "embedded_GPU": [],
+  "exact_inverse_byte_partition": true,
+  "raw_rid_occurrences": 4,
+  "other_unparsed_rid_remaining": 0,
+  "reconstructed_stdout_sha256": "a8f78474af59f6a1bf00c4c72cedf8080c0a2886562c43b8710eca8dd35d6982",
+  "extracted_gpu_sha256": "d074f977182a1f3818969c7ecd28a4a71e21c6183548e2435a5143c4f5105681"
+}

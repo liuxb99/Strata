@@ -1,0 +1,1613 @@
+[metal] weight-map main=shared-ro bytes=40598237632
+[metal] GGUF loaded: 40 blocks (28 MoE x 512 experts), trunk 5.07 GiB (0 repacked, fast=0), experts 0/56 repacked (0.00 GiB rp / 32.72 GiB raw, all_rp=0, ws=107.5 GiB) across 3 chunks in 0.56s
+loaded in 1.10s (device Apple M5 Max)
+[metal] DSA KV format=q4_0 row_bytes=144 indexer=fp16 indexer_row_bytes=256 context=4096
+RID_GPU rid=17 phase=x0_forward seq=1 pos=8 gpu_start=2037058.131873375 gpu_end=2037058.143619792 observed=2037058.143726833 status=4
+RID_GPU rid=18 phase=x0_forward seq=1 pos=8 gpu_start=2037058.177736750 gpu_end=2037058.191174042 observed=2037058.191258500 status=4
+RID_GPU rid=19 phase=x0_forward seq=1 pos=8 gpu_start=2037058.225492500 gpu_end=2037058.240665250 observed=2037058.240760625 status=4
+RID_GPU rid=20 phase=x0_forward seq=1 pos=8 gpu_start=2037058.275650250 gpu_end=2037058.292505750 observed=2037058.292578458 status=4
+RID_GPU rid=21 phase=x0_forward seq=1 pos=8 gpu_start=2037058.327930292 gpu_end=2037058.341351125 observed=2037058.341440958 status=4
+RID_GPU rid=22 phase=x0_forward seq=1 pos=8 gpu_start=2037058.374690750 gpu_end=2037058.389887917 observed=2037058.390029375 status=4
+RID_GPU rid=23 phase=x0_forward seq=1 pos=8 gpu_start=2037058.423244875 gpu_end=2037058.440092375 observed=2037058.440183166 status=4
+RID_GPU rid=24 phase=x0_forward seq=1 pos=8 gpu_start=2037058.473451042 gpu_end=2037058.485769917 observed=2037058.485873916 status=4
+RID_GPU rid=25 phase=x0_forward seq=1 pos=8 gpu_start=2037058.520526250 gpu_end=2037058.535702625 observed=2037058.535794375 status=4
+RID_GPU rid=26 phase=x0_forward seq=1 pos=8 gpu_start=2037058.569031000 gpu_end=2037058.585900000 observed=2037058.585998791 status=4
+RID_GPU rid=27 phase=x0_forward seq=1 pos=8 gpu_start=2037058.619271042 gpu_end=2037058.630972125 observed=2037058.631064291 status=4
+RID_GPU rid=28 phase=x0_forward seq=1 pos=8 gpu_start=2037058.664470750 gpu_end=2037058.677913167 observed=2037058.678002416 status=4
+RID_GPU rid=29 phase=x0_forward seq=1 pos=8 gpu_start=2037058.711304042 gpu_end=2037058.728135292 observed=2037058.728225458 status=4
+RID_GPU rid=30 phase=x0_forward seq=1 pos=8 gpu_start=2037058.761464625 gpu_end=2037058.773147417 observed=2037058.773213166 status=4
+RID_GPU rid=31 phase=x0_forward seq=1 pos=8 gpu_start=2037058.806572000 gpu_end=2037058.820016167 observed=2037058.820081541 status=4
+RID_GPU rid=32 phase=x0_forward seq=1 pos=8 gpu_start=2037058.853227375 gpu_end=2037058.868440792 observed=2037058.868529791 status=4
+RID_GPU rid=33 phase=x0_forward seq=1 pos=8 gpu_start=2037058.901777375 gpu_end=2037058.913417417 observed=2037058.913505583 status=4
+RID_GPU rid=34 phase=x0_forward seq=1 pos=8 gpu_start=2037058.946921250 gpu_end=2037058.960356750 observed=2037058.960448625 status=4
+RID_GPU rid=35 phase=x0_forward seq=1 pos=8 gpu_start=2037058.993739792 gpu_end=2037059.008940500 observed=2037059.009030583 status=4
+RID_GPU rid=36 phase=x0_forward seq=1 pos=8 gpu_start=2037059.042305417 gpu_end=2037059.059133625 observed=2037059.059225375 status=4
+RID_GPU rid=37 phase=x0_forward seq=1 pos=8 gpu_start=2037059.092438625 gpu_end=2037059.105864000 observed=2037059.105949666 status=4
+RID_GPU rid=38 phase=x0_forward seq=1 pos=8 gpu_start=2037059.139267500 gpu_end=2037059.154491667 observed=2037059.154540791 status=4
+RID_GPU rid=39 phase=x0_forward seq=1 pos=8 gpu_start=2037059.187696250 gpu_end=2037059.204575542 observed=2037059.204631083 status=4
+RID_GPU rid=40 phase=x0_forward seq=1 pos=8 gpu_start=2037059.237832000 gpu_end=2037059.249462250 observed=2037059.249558500 status=4
+RID_GPU rid=41 phase=x0_forward seq=1 pos=8 gpu_start=2037059.283073875 gpu_end=2037059.298236167 observed=2037059.298324250 status=4
+RID_GPU rid=42 phase=x0_forward seq=1 pos=8 gpu_start=2037059.331570000 gpu_end=2037059.348406750 observed=2037059.348496875 status=4
+RID_GPU rid=43 phase=x0_forward seq=1 pos=8 gpu_start=2037059.381673000 gpu_end=2037059.393297500 observed=2037059.393387708 status=4
+RID_GPU rid=44 phase=x0_forward seq=1 pos=8 gpu_start=2037059.426864250 gpu_end=2037059.440266250 observed=2037059.440353833 status=4
+RID_GPU rid=45 phase=x0_forward seq=1 pos=8 gpu_start=2037059.473563375 gpu_end=2037059.490402917 observed=2037059.490490041 status=4
+RID_GPU rid=46 phase=x0_forward seq=1 pos=8 gpu_start=2037059.523714375 gpu_end=2037059.535323750 observed=2037059.535453416 status=4
+RID_GPU rid=47 phase=x0_forward seq=1 pos=8 gpu_start=2037059.568844375 gpu_end=2037059.582291875 observed=2037059.582380166 status=4
+RID_GPU rid=48 phase=x0_forward seq=1 pos=8 gpu_start=2037059.615617000 gpu_end=2037059.630781542 observed=2037059.630870708 status=4
+RID_GPU rid=49 phase=x0_forward seq=1 pos=8 gpu_start=2037059.664073667 gpu_end=2037059.675693375 observed=2037059.675829750 status=4
+RID_GPU rid=50 phase=x0_forward seq=1 pos=8 gpu_start=2037059.709316250 gpu_end=2037059.722738667 observed=2037059.722817458 status=4
+RID_GPU rid=51 phase=x0_forward seq=1 pos=8 gpu_start=2037059.756090625 gpu_end=2037059.771325875 observed=2037059.771390166 status=4
+RID_GPU rid=52 phase=x0_forward seq=1 pos=8 gpu_start=2037059.804696875 gpu_end=2037059.821552500 observed=2037059.821628333 status=4
+RID_GPU rid=53 phase=x0_forward seq=1 pos=8 gpu_start=2037059.854979750 gpu_end=2037059.868385125 observed=2037059.868460000 status=4
+RID_GPU rid=54 phase=x0_forward seq=1 pos=8 gpu_start=2037059.902076875 gpu_end=2037059.917323375 observed=2037059.917417625 status=4
+RID_GPU rid=55 phase=x0_forward seq=1 pos=8 gpu_start=2037059.951135542 gpu_end=2037059.968040500 observed=2037059.968130750 status=4
+RID_GPU rid=56 phase=x0_forward seq=1 pos=8 gpu_start=2037060.002144250 gpu_end=2037060.013890250 observed=2037060.013980875 status=4
+RID_GPU rid=57 phase=x0_forward seq=1 pos=8 gpu_start=2037060.048082250 gpu_end=2037060.063246917 observed=2037060.063331791 status=4
+RID_GPU rid=58 phase=x0_forward seq=1 pos=8 gpu_start=2037060.097175000 gpu_end=2037060.114018167 observed=2037060.114110875 status=4
+X0_META mode=timing prefix=8 iters=200 warmup=4 head_q8_logical_bytes_per_forward=855638016 ctx=4096 fuse_max=8 gemm_min=16 mps_min=128
+X0_SAMPLE rid=17 t=1 rep=0 host_total_ms=12.15887512 host_commit_wait_ms=12.01737509
+X0_PARITY t=1 rep=0 repeat_equal=1 bit_diffs=0 argmax_diffs=0 nonfinite=0 max_abs=0
+X0_SAMPLE rid=18 t=2 rep=0 host_total_ms=13.84029188 host_commit_wait_ms=13.69045791
+X0_PARITY t=2 rep=0 repeat_equal=1 bit_diffs=452888 argmax_diffs=0 nonfinite=0 max_abs=5.24520874e-06
+X0_SAMPLE rid=19 t=3 rep=0 host_total_ms=15.54229110 host_commit_wait_ms=15.41850017
+X0_PARITY t=3 rep=0 repeat_equal=1 bit_diffs=688158 argmax_diffs=0 nonfinite=0 max_abs=5.24520874e-06
+X0_SAMPLE rid=20 t=4 rep=0 host_total_ms=17.20058289 host_commit_wait_ms=17.05516689
+X0_PARITY t=4 rep=0 repeat_equal=1 bit_diffs=940176 argmax_diffs=0 nonfinite=0 max_abs=5.24520874e-06
+X0_SAMPLE rid=21 t=2 rep=1 host_total_ms=13.80687510 host_commit_wait_ms=13.66058295
+X0_SAMPLE rid=22 t=3 rep=1 host_total_ms=15.60508390 host_commit_wait_ms=15.48358309
+X0_SAMPLE rid=23 t=4 rep=1 host_total_ms=17.20187510 host_commit_wait_ms=17.09566708
+X0_SAMPLE rid=24 t=1 rep=1 host_total_ms=12.70970795 host_commit_wait_ms=12.58945791
+X0_SAMPLE rid=25 t=3 rep=2 host_total_ms=15.55508305 host_commit_wait_ms=15.42399987
+X0_SAMPLE rid=26 t=4 rep=2 host_total_ms=17.27566589 host_commit_wait_ms=17.12616719
+X0_SAMPLE rid=27 t=1 rep=2 host_total_ms=12.09933381 host_commit_wait_ms=11.95283304
+X0_SAMPLE rid=28 t=2 rep=2 host_total_ms=13.83704203 host_commit_wait_ms=13.68887513
+X0_SAMPLE rid=29 t=4 rep=3 host_total_ms=17.21966709 host_commit_wait_ms=17.07191695
+X0_SAMPLE rid=30 t=1 rep=3 host_total_ms=12.02300005 host_commit_wait_ms=11.88179199
+X0_SAMPLE rid=31 t=2 rep=3 host_total_ms=13.76449992 host_commit_wait_ms=13.64095788
+X0_SAMPLE rid=32 t=3 rep=3 host_total_ms=15.56304214 host_commit_wait_ms=15.44800005
+X0_SAMPLE rid=33 t=1 rep=4 host_total_ms=12.02541706 host_commit_wait_ms=11.87825017
+X0_SAMPLE rid=34 t=2 rep=4 host_total_ms=13.82783288 host_commit_wait_ms=13.67812511
+X0_SAMPLE rid=35 t=3 rep=4 host_total_ms=15.58083296 host_commit_wait_ms=15.43595898
+X0_SAMPLE rid=36 t=4 rep=4 host_total_ms=17.19258400 host_commit_wait_ms=17.07024989
+X0_SAMPLE rid=37 t=2 rep=5 host_total_ms=13.80408416 host_commit_wait_ms=13.65862484
+X0_SAMPLE rid=38 t=3 rep=5 host_total_ms=15.56099998 host_commit_wait_ms=15.40133404
+X0_SAMPLE rid=39 t=4 rep=5 host_total_ms=17.17983396 host_commit_wait_ms=17.07537519
+X0_SAMPLE rid=40 t=1 rep=5 host_total_ms=11.98766707 host_commit_wait_ms=11.87349996
+X0_SAMPLE rid=41 t=3 rep=6 host_total_ms=15.54958313 host_commit_wait_ms=15.39995801
+X0_SAMPLE rid=42 t=4 rep=6 host_total_ms=17.19220798 host_commit_wait_ms=17.07033394
+X0_SAMPLE rid=43 t=1 rep=6 host_total_ms=11.99795795 host_commit_wait_ms=11.85308304
+X0_SAMPLE rid=44 t=2 rep=6 host_total_ms=13.79454206 host_commit_wait_ms=13.64641613
+X0_SAMPLE rid=45 t=4 rep=7 host_total_ms=17.17466605 host_commit_wait_ms=17.07104105
+X0_SAMPLE rid=46 t=1 rep=7 host_total_ms=12.03416684 host_commit_wait_ms=11.89287496
+X0_SAMPLE rid=47 t=2 rep=7 host_total_ms=13.82245799 host_commit_wait_ms=13.67558399
+X0_SAMPLE rid=48 t=3 rep=7 host_total_ms=15.54025011 host_commit_wait_ms=15.38949995
+X0_SAMPLE rid=49 t=1 rep=8 host_total_ms=12.03329186 host_commit_wait_ms=11.88675012
+X0_SAMPLE rid=50 t=2 rep=8 host_total_ms=13.78154219 host_commit_wait_ms=13.63187516
+X0_SAMPLE rid=51 t=3 rep=8 host_total_ms=15.57333395 host_commit_wait_ms=15.42516588
+X0_SAMPLE rid=52 t=4 rep=8 host_total_ms=17.24679186 host_commit_wait_ms=17.10570813
+X0_SAMPLE rid=53 t=2 rep=9 host_total_ms=13.81029212 host_commit_wait_ms=13.62354099
+X0_SAMPLE rid=54 t=3 rep=9 host_total_ms=15.73208300 host_commit_wait_ms=15.50079114
+X0_SAMPLE rid=55 t=4 rep=9 host_total_ms=17.45408401 host_commit_wait_ms=17.18429197
+X0_SAMPLE rid=56 t=1 rep=9 host_total_ms=12.53491710 host_commit_wait_ms=12.05933397
+X0_SAMPLE rid=57 t=3 rep=10 host_total_ms=15.81316604 host_commit_wait_ms=15.43529192
+X0_SAMPLE rid=58 t=4 rep=10 host_total_ms=17.44591584 host_commit_wait_ms=17.1220831RID_GPU rid=59 phase=x0_forward seq=1 pos=8 gpu_start=2037060.148082625 gpu_end=2037060.159828750 observed=2037060.159911083 status=4
+RID_GPU rid=60 phase=x0_forward seq=1 pos=8 gpu_start=2037060.193902667 gpu_end=2037060.207396875 observed=2037060.207458291 status=4
+RID_GPU rid=61 phase=x0_forward seq=1 pos=8 gpu_start=2037060.241219917 gpu_end=2037060.258106042 observed=2037060.258193958 status=4
+RID_GPU rid=62 phase=x0_forward seq=1 pos=8 gpu_start=2037060.291850542 gpu_end=2037060.303533375 observed=2037060.303593333 status=4
+RID_GPU rid=63 phase=x0_forward seq=1 pos=8 gpu_start=2037060.337695500 gpu_end=2037060.351166750 observed=2037060.351270708 status=4
+RID_GPU rid=64 phase=x0_forward seq=1 pos=8 gpu_start=2037060.385504792 gpu_end=2037060.400701375 observed=2037060.400788125 status=4
+RID_GPU rid=65 phase=x0_forward seq=1 pos=8 gpu_start=2037060.434903250 gpu_end=2037060.446613917 observed=2037060.446709000 status=4
+RID_GPU rid=66 phase=x0_forward seq=1 pos=8 gpu_start=2037060.480733375 gpu_end=2037060.494190542 observed=2037060.494280833 status=4
+RID_GPU rid=67 phase=x0_forward seq=1 pos=8 gpu_start=2037060.528380875 gpu_end=2037060.544242125 observed=2037060.544350125 status=4
+RID_GPU rid=68 phase=x0_forward seq=1 pos=8 gpu_start=2037060.578209167 gpu_end=2037060.595090750 observed=2037060.595188250 status=4
+RID_GPU rid=69 phase=x0_forward seq=1 pos=8 gpu_start=2037060.629040167 gpu_end=2037060.642484667 observed=2037060.642566416 status=4
+RID_GPU rid=70 phase=x0_forward seq=1 pos=8 gpu_start=2037060.676415542 gpu_end=2037060.691713500 observed=2037060.691834541 status=4
+RID_GPU rid=71 phase=x0_forward seq=1 pos=8 gpu_start=2037060.725692375 gpu_end=2037060.742626375 observed=2037060.742712500 status=4
+RID_GPU rid=72 phase=x0_forward seq=1 pos=8 gpu_start=2037060.776498875 gpu_end=2037060.788164000 observed=2037060.788247875 status=4
+RID_GPU rid=73 phase=x0_forward seq=1 pos=8 gpu_start=2037060.822838125 gpu_end=2037060.838054917 observed=2037060.838166208 status=4
+RID_GPU rid=74 phase=x0_forward seq=1 pos=8 gpu_start=2037060.872353875 gpu_end=2037060.889217625 observed=2037060.889303833 status=4
+RID_GPU rid=75 phase=x0_forward seq=1 pos=8 gpu_start=2037060.923551042 gpu_end=2037060.935187250 observed=2037060.935273958 status=4
+RID_GPU rid=76 phase=x0_forward seq=1 pos=8 gpu_start=2037060.969823375 gpu_end=2037060.983919417 observed=2037060.984030166 status=4
+RID_GPU rid=77 phase=x0_forward seq=1 pos=8 gpu_start=2037061.018249500 gpu_end=2037061.035191500 observed=2037061.035278791 status=4
+RID_GPU rid=78 phase=x0_forward seq=1 pos=8 gpu_start=2037061.069908750 gpu_end=2037061.081645125 observed=2037061.081733166 status=4
+RID_GPU rid=79 phase=x0_forward seq=1 pos=8 gpu_start=2037061.116116167 gpu_end=2037061.129602500 observed=2037061.129680208 status=4
+RID_GPU rid=80 phase=x0_forward seq=1 pos=8 gpu_start=2037061.163671750 gpu_end=2037061.178871042 observed=2037061.178953041 status=4
+RID_GPU rid=81 phase=x0_forward seq=1 pos=8 gpu_start=2037061.212941167 gpu_end=2037061.224620375 observed=2037061.224698208 status=4
+RID_GPU rid=82 phase=x0_forward seq=1 pos=8 gpu_start=2037061.258596792 gpu_end=2037061.272036125 observed=2037061.272107541 status=4
+RID_GPU rid=83 phase=x0_forward seq=1 pos=8 gpu_start=2037061.306340500 gpu_end=2037061.321577000 observed=2037061.321659041 status=4
+RID_GPU rid=84 phase=x0_forward seq=1 pos=8 gpu_start=2037061.356139875 gpu_end=2037061.373058625 observed=2037061.373137250 status=4
+RID_GPU rid=85 phase=x0_forward seq=1 pos=8 gpu_start=2037061.407200125 gpu_end=2037061.420693375 observed=2037061.420821416 status=4
+RID_GPU rid=86 phase=x0_forward seq=1 pos=8 gpu_start=2037061.454712667 gpu_end=2037061.469962292 observed=2037061.470019166 status=4
+RID_GPU rid=87 phase=x0_forward seq=1 pos=8 gpu_start=2037061.503732875 gpu_end=2037061.520697875 observed=2037061.520813250 status=4
+RID_GPU rid=88 phase=x0_forward seq=1 pos=8 gpu_start=2037061.554960167 gpu_end=2037061.567618250 observed=2037061.567727416 status=4
+RID_GPU rid=89 phase=x0_forward seq=1 pos=8 gpu_start=2037061.602632625 gpu_end=2037061.617872875 observed=2037061.617972875 status=4
+RID_GPU rid=90 phase=x0_forward seq=1 pos=8 gpu_start=2037061.652112500 gpu_end=2037061.669007375 observed=2037061.669100958 status=4
+RID_GPU rid=91 phase=x0_forward seq=1 pos=8 gpu_start=2037061.703504000 gpu_end=2037061.715271792 observed=2037061.715369083 status=4
+RID_GPU rid=92 phase=x0_forward seq=1 pos=8 gpu_start=2037061.749381042 gpu_end=2037061.762836875 observed=2037061.762926458 status=4
+RID_GPU rid=93 phase=x0_forward seq=1 pos=8 gpu_start=2037061.797082000 gpu_end=2037061.813987292 observed=2037061.814075583 status=4
+RID_GPU rid=94 phase=x0_forward seq=1 pos=8 gpu_start=2037061.848065000 gpu_end=2037061.859793625 observed=2037061.859863708 status=4
+RID_GPU rid=95 phase=x0_forward seq=1 pos=8 gpu_start=2037061.893701250 gpu_end=2037061.907176125 observed=2037061.907265250 status=4
+RID_GPU rid=96 phase=x0_forward seq=1 pos=8 gpu_start=2037061.940988542 gpu_end=2037061.956238292 observed=2037061.956320541 status=4
+RID_GPU rid=97 phase=x0_forward seq=1 pos=8 gpu_start=2037061.990084042 gpu_end=2037062.001737167 observed=2037062.001834375 status=4
+RID_GPU rid=98 phase=x0_forward seq=1 pos=8 gpu_start=2037062.036003625 gpu_end=2037062.049501750 observed=2037062.049592583 status=4
+RID_GPU rid=99 phase=x0_forward seq=1 pos=8 gpu_start=2037062.083847792 gpu_end=2037062.099021375 observed=2037062.099115000 status=4
+RID_GPU rid=100 phase=x0_forward seq=1 pos=8 gpu_start=2037062.133109000 gpu_end=2037062.150085167 observed=2037062.150194458 status=4
+RID_GPU rid=101 phase=x0_forward seq=1 pos=8 gpu_start=2037062.184150875 gpu_end=2037062.197617250 observed=2037062.197700958 status=4
+RID_GPU rid=102 phase=x0_forward seq=1 pos=8 gpu_start=2037062.231816250 gpu_end=2037062.247022042 observed=2037062.247112625 status=4
+RID_GPU rid=103 phase=x0_forward seq=1 pos=8 gpu_start=2037062.281027125 gpu_end=2037062.297899000 observed=2037062.298009625 status=4
+RID_GPU rid=104 phase=x0_forward seq=1 pos=8 gpu_start=2037062.331782375 gpu_end=2037062.343461167 observed=2037062.343546541 status=4
+RID_GPU rid=105 phase=x0_forward seq=1 pos=8 gpu_start=2037062.377415500 gpu_end=2037062.392614750 observed=2037062.392679666 status=4
+RID_GPU rid=106 phase=x0_forward seq=1 pos=8 gpu_start=2037062.426509250 gpu_end=2037062.443372000 observed=2037062.443458000 status=4
+1
+X0_SAMPLE rid=59 t=1 rep=10 host_total_ms=12.35808292 host_commit_wait_ms=12.03516684
+X0_SAMPLE rid=60 t=2 rep=10 host_total_ms=14.04787507 host_commit_wait_ms=13.72579206
+X0_SAMPLE rid=61 t=4 rep=11 host_total_ms=17.43049989 host_commit_wait_ms=17.14633312
+X0_SAMPLE rid=62 t=1 rep=11 host_total_ms=12.16074987 host_commit_wait_ms=11.89554110
+X0_SAMPLE rid=63 t=2 rep=11 host_total_ms=14.23137519 host_commit_wait_ms=13.75212497
+X0_SAMPLE rid=64 t=3 rep=11 host_total_ms=15.95008280 host_commit_wait_ms=15.48412512
+X0_SAMPLE rid=65 t=1 rep=12 host_total_ms=12.37233402 host_commit_wait_ms=11.98908314
+X0_SAMPLE rid=66 t=2 rep=12 host_total_ms=14.07699985 host_commit_wait_ms=13.74150021
+X0_SAMPLE rid=67 t=3 rep=12 host_total_ms=16.39616606 host_commit_wait_ms=16.14629198
+X0_SAMPLE rid=68 t=4 rep=12 host_total_ms=17.47933286 host_commit_wait_ms=17.16974983
+X0_SAMPLE rid=69 t=2 rep=13 host_total_ms=14.03562492 host_commit_wait_ms=13.71462503
+X0_SAMPLE rid=70 t=3 rep=13 host_total_ms=15.87220887 host_commit_wait_ms=15.57333395
+X0_SAMPLE rid=71 t=4 rep=13 host_total_ms=17.51004206 host_commit_wait_ms=17.18487497
+X0_SAMPLE rid=72 t=1 rep=13 host_total_ms=12.21195818 host_commit_wait_ms=11.92379091
+X0_SAMPLE rid=73 t=3 rep=14 host_total_ms=16.09033393 host_commit_wait_ms=15.62212501
+X0_SAMPLE rid=74 t=4 rep=14 host_total_ms=17.62466691 host_commit_wait_ms=17.15525007
+X0_SAMPLE rid=75 t=1 rep=14 host_total_ms=12.25283393 host_commit_wait_ms=11.90204197
+X0_SAMPLE rid=76 t=2 rep=14 host_total_ms=14.96437495 host_commit_wait_ms=14.44433304
+X0_SAMPLE rid=77 t=4 rep=15 host_total_ms=17.62045920 host_commit_wait_ms=17.23587513
+X0_SAMPLE rid=78 t=1 rep=15 host_total_ms=12.51249993 host_commit_wait_ms=12.04225002
+X0_SAMPLE rid=79 t=2 rep=15 host_total_ms=14.14966700 host_commit_wait_ms=13.75304093
+X0_SAMPLE rid=80 t=3 rep=15 host_total_ms=15.78366710 host_commit_wait_ms=15.45975008
+X0_SAMPLE rid=81 t=1 rep=16 host_total_ms=12.26716698 host_commit_wait_ms=11.94450003
+X0_SAMPLE rid=82 t=2 rep=16 host_total_ms=13.95233301 host_commit_wait_ms=13.67570786
+X0_SAMPLE rid=83 t=3 rep=16 host_total_ms=15.77891712 host_commit_wait_ms=15.47387498
+X0_SAMPLE rid=84 t=4 rep=16 host_total_ms=17.67229103 host_commit_wait_ms=17.20220782
+X0_SAMPLE rid=85 t=2 rep=17 host_total_ms=14.05445789 host_commit_wait_ms=13.80633400
+X0_SAMPLE rid=86 t=3 rep=17 host_total_ms=15.77329100 host_commit_wait_ms=15.46608307
+X0_SAMPLE rid=87 t=4 rep=17 host_total_ms=17.54566608 host_commit_wait_ms=17.27125002
+X0_SAMPLE rid=88 t=1 rep=17 host_total_ms=13.29370798 host_commit_wait_ms=12.98820809
+X0_SAMPLE rid=89 t=3 rep=18 host_total_ms=15.91062499 host_commit_wait_ms=15.52150003
+X0_SAMPLE rid=90 t=4 rep=18 host_total_ms=17.55574998 host_commit_wait_ms=17.19883387
+X0_SAMPLE rid=91 t=1 rep=18 host_total_ms=12.45404105 host_commit_wait_ms=12.03725021
+X0_SAMPLE rid=92 t=2 rep=18 host_total_ms=14.09370801 host_commit_wait_ms=13.71366717
+X0_SAMPLE rid=93 t=4 rep=19 host_total_ms=17.50641712 host_commit_wait_ms=17.18016691
+X0_SAMPLE rid=94 t=1 rep=19 host_total_ms=12.35445798 host_commit_wait_ms=11.97470794
+X0_SAMPLE rid=95 t=2 rep=19 host_total_ms=13.94829201 host_commit_wait_ms=13.73312483
+X0_SAMPLE rid=96 t=3 rep=19 host_total_ms=15.81125008 host_commit_wait_ms=15.55729192
+X0_SAMPLE rid=97 t=1 rep=20 host_total_ms=12.22641696 host_commit_wait_ms=11.89845800
+X0_SAMPLE rid=98 t=2 rep=20 host_total_ms=14.19495908 host_commit_wait_ms=13.79737491
+X0_SAMPLE rid=99 t=3 rep=20 host_total_ms=15.84412483 host_commit_wait_ms=15.45387483
+X0_SAMPLE rid=100 t=4 rep=20 host_total_ms=17.60441600 host_commit_wait_ms=17.27091707
+X0_SAMPLE rid=101 t=2 rep=21 host_total_ms=14.15599999 host_commit_wait_ms=13.75966705
+X0_SAMPLE rid=102 t=3 rep=21 host_total_ms=15.89004206 host_commit_wait_ms=15.49925003
+X0_SAMPLE rid=103 t=4 rep=21 host_total_ms=17.50266715 host_commit_wait_ms=17.16991607
+X0_SAMPLE rid=104 t=1 rep=21 host_total_ms=12.28183298 host_commit_wait_ms=11.96266618
+X0_SAMPLE rid=105 t=3 rep=22 host_total_ms=15.75675001 host_commit_wait_ms=15.46095801
+X0_SAMPLE rid=106 t=4 rep=22 host_total_ms=17.RID_GPU rid=107 phase=x0_forward seq=1 pos=8 gpu_start=2037062.477444875 gpu_end=2037062.489115250 observed=2037062.489188125 status=4
+RID_GPU rid=108 phase=x0_forward seq=1 pos=8 gpu_start=2037062.523166625 gpu_end=2037062.536609667 observed=2037062.536676916 status=4
+RID_GPU rid=109 phase=x0_forward seq=1 pos=8 gpu_start=2037062.570787750 gpu_end=2037062.587696792 observed=2037062.587806333 status=4
+RID_GPU rid=110 phase=x0_forward seq=1 pos=8 gpu_start=2037062.622297625 gpu_end=2037062.633956375 observed=2037062.634051791 status=4
+RID_GPU rid=111 phase=x0_forward seq=1 pos=8 gpu_start=2037062.668342500 gpu_end=2037062.681844250 observed=2037062.681939666 status=4
+RID_GPU rid=112 phase=x0_forward seq=1 pos=8 gpu_start=2037062.715889875 gpu_end=2037062.731064500 observed=2037062.731156666 status=4
+RID_GPU rid=113 phase=x0_forward seq=1 pos=8 gpu_start=2037062.765113375 gpu_end=2037062.776810500 observed=2037062.776894250 status=4
+RID_GPU rid=114 phase=x0_forward seq=1 pos=8 gpu_start=2037062.811016625 gpu_end=2037062.824488542 observed=2037062.824557750 status=4
+RID_GPU rid=115 phase=x0_forward seq=1 pos=8 gpu_start=2037062.858242667 gpu_end=2037062.873469250 observed=2037062.873535333 status=4
+RID_GPU rid=116 phase=x0_forward seq=1 pos=8 gpu_start=2037062.907226750 gpu_end=2037062.924112000 observed=2037062.924190166 status=4
+RID_GPU rid=117 phase=x0_forward seq=1 pos=8 gpu_start=2037062.957983375 gpu_end=2037062.971439250 observed=2037062.971525250 status=4
+RID_GPU rid=118 phase=x0_forward seq=1 pos=8 gpu_start=2037063.005735375 gpu_end=2037063.020918917 observed=2037063.020990083 status=4
+RID_GPU rid=119 phase=x0_forward seq=1 pos=8 gpu_start=2037063.054960875 gpu_end=2037063.071840125 observed=2037063.071925000 status=4
+RID_GPU rid=120 phase=x0_forward seq=1 pos=8 gpu_start=2037063.105846125 gpu_end=2037063.117499542 observed=2037063.117593250 status=4
+RID_GPU rid=121 phase=x0_forward seq=1 pos=8 gpu_start=2037063.151890375 gpu_end=2037063.167093500 observed=2037063.167183416 status=4
+RID_GPU rid=122 phase=x0_forward seq=1 pos=8 gpu_start=2037063.201292500 gpu_end=2037063.218170250 observed=2037063.218277708 status=4
+RID_GPU rid=123 phase=x0_forward seq=1 pos=8 gpu_start=2037063.252377542 gpu_end=2037063.264126125 observed=2037063.264211458 status=4
+RID_GPU rid=124 phase=x0_forward seq=1 pos=8 gpu_start=2037063.298087250 gpu_end=2037063.311590417 observed=2037063.311680875 status=4
+RID_GPU rid=125 phase=x0_forward seq=1 pos=8 gpu_start=2037063.345219250 gpu_end=2037063.362089875 observed=2037063.362185208 status=4
+RID_GPU rid=126 phase=x0_forward seq=1 pos=8 gpu_start=2037063.395664125 gpu_end=2037063.407387542 observed=2037063.407497583 status=4
+RID_GPU rid=127 phase=x0_forward seq=1 pos=8 gpu_start=2037063.441371375 gpu_end=2037063.454865625 observed=2037063.454919000 status=4
+RID_GPU rid=128 phase=x0_forward seq=1 pos=8 gpu_start=2037063.488897125 gpu_end=2037063.504107500 observed=2037063.504200291 status=4
+RID_GPU rid=129 phase=x0_forward seq=1 pos=8 gpu_start=2037063.538614667 gpu_end=2037063.550720500 observed=2037063.550844166 status=4
+RID_GPU rid=130 phase=x0_forward seq=1 pos=8 gpu_start=2037063.586337125 gpu_end=2037063.599796625 observed=2037063.599890666 status=4
+RID_GPU rid=131 phase=x0_forward seq=1 pos=8 gpu_start=2037063.633997125 gpu_end=2037063.649206042 observed=2037063.649309708 status=4
+RID_GPU rid=132 phase=x0_forward seq=1 pos=8 gpu_start=2037063.683573875 gpu_end=2037063.700425042 observed=2037063.700523916 status=4
+RID_GPU rid=133 phase=x0_forward seq=1 pos=8 gpu_start=2037063.735011375 gpu_end=2037063.748448750 observed=2037063.748536291 status=4
+RID_GPU rid=134 phase=x0_forward seq=1 pos=8 gpu_start=2037063.782698667 gpu_end=2037063.797857125 observed=2037063.797940833 status=4
+RID_GPU rid=135 phase=x0_forward seq=1 pos=8 gpu_start=2037063.831801125 gpu_end=2037063.848608917 observed=2037063.848709750 status=4
+RID_GPU rid=136 phase=x0_forward seq=1 pos=8 gpu_start=2037063.882900000 gpu_end=2037063.894610250 observed=2037063.894744166 status=4
+RID_GPU rid=137 phase=x0_forward seq=1 pos=8 gpu_start=2037063.928892042 gpu_end=2037063.944022417 observed=2037063.944117541 status=4
+RID_GPU rid=138 phase=x0_forward seq=1 pos=8 gpu_start=2037063.978035000 gpu_end=2037063.995396542 observed=2037063.995476500 status=4
+RID_GPU rid=139 phase=x0_forward seq=1 pos=8 gpu_start=2037064.029301000 gpu_end=2037064.041136750 observed=2037064.041200166 status=4
+RID_GPU rid=140 phase=x0_forward seq=1 pos=8 gpu_start=2037064.075269625 gpu_end=2037064.088763500 observed=2037064.088828458 status=4
+RID_GPU rid=141 phase=x0_forward seq=1 pos=8 gpu_start=2037064.122659625 gpu_end=2037064.139714500 observed=2037064.139790583 status=4
+RID_GPU rid=142 phase=x0_forward seq=1 pos=8 gpu_start=2037064.173622917 gpu_end=2037064.185269542 observed=2037064.185360666 status=4
+RID_GPU rid=143 phase=x0_forward seq=1 pos=8 gpu_start=2037064.219896125 gpu_end=2037064.233361500 observed=2037064.233451291 status=4
+RID_GPU rid=144 phase=x0_forward seq=1 pos=8 gpu_start=2037064.267565500 gpu_end=2037064.282780042 observed=2037064.282869916 status=4
+RID_GPU rid=145 phase=x0_forward seq=1 pos=8 gpu_start=2037064.317007625 gpu_end=2037064.328751125 observed=2037064.328838958 status=4
+RID_GPU rid=146 phase=x0_forward seq=1 pos=8 gpu_start=2037064.362753292 gpu_end=2037064.376239792 observed=2037064.376329166 status=4
+RID_GPU rid=147 phase=x0_forward seq=1 pos=8 gpu_start=2037064.410183750 gpu_end=2037064.425409250 observed=2037064.425491541 status=4
+RID_GPU rid=148 phase=x0_forward seq=1 pos=8 gpu_start=2037064.459209875 gpu_end=2037064.476096375 observed=2037064.476182333 status=4
+RID_GPU rid=149 phase=x0_forward seq=1 pos=8 gpu_start=2037064.510028750 gpu_end=2037064.523563125 observed=2037064.523632416 status=4
+RID_GPU rid=150 phase=x0_forward seq=1 pos=8 gpu_start=2037064.557541500 gpu_end=2037064.572737375 observed=2037064.572803250 status=4
+RID_GPU rid=151 phase=x0_forward seq=1 pos=8 gpu_start=2037064.606841250 gpu_end=2037064.623747500 observed=2037064.623817416 status=4
+RID_GPU rid=152 phase=x0_forward seq=1 pos=8 gpu_start=2037064.657490500 gpu_end=2037064.669130000 observed=2037064.669228250 status=4
+RID_GPU rid=153 phase=x0_forward seq=1 pos=8 gpu_start=2037064.703800125 gpu_end=2037064.719026125 observed=2037064.719114458 status=4
+40958309 host_commit_wait_ms=17.11437502
+X0_SAMPLE rid=107 t=1 rep=22 host_total_ms=12.23537489 host_commit_wait_ms=11.91779203
+X0_SAMPLE rid=108 t=2 rep=22 host_total_ms=14.01295909 host_commit_wait_ms=13.70283403
+X0_SAMPLE rid=109 t=4 rep=23 host_total_ms=17.56116608 host_commit_wait_ms=17.23591704
+X0_SAMPLE rid=110 t=1 rep=23 host_total_ms=12.41966686 host_commit_wait_ms=11.96270785
+X0_SAMPLE rid=111 t=2 rep=23 host_total_ms=14.24475014 host_commit_wait_ms=13.78770801
+X0_SAMPLE rid=112 t=3 rep=23 host_total_ms=15.82424995 host_commit_wait_ms=15.44129197
+X0_SAMPLE rid=113 t=1 rep=24 host_total_ms=12.37579202 host_commit_wait_ms=11.98012498
+X0_SAMPLE rid=114 t=2 rep=24 host_total_ms=14.03812482 host_commit_wait_ms=13.71429209
+X0_SAMPLE rid=115 t=3 rep=24 host_total_ms=15.74387494 host_commit_wait_ms=15.45324991
+X0_SAMPLE rid=116 t=4 rep=24 host_total_ms=17.40545896 host_commit_wait_ms=17.12491619
+X0_SAMPLE rid=117 t=2 rep=25 host_total_ms=14.00941610 host_commit_wait_ms=13.72637507
+X0_SAMPLE rid=118 t=3 rep=25 host_total_ms=15.70883417 host_commit_wait_ms=15.41758305
+X0_SAMPLE rid=119 t=4 rep=25 host_total_ms=17.63679204 host_commit_wait_ms=17.14050001
+X0_SAMPLE rid=120 t=1 rep=25 host_total_ms=12.20958307 host_commit_wait_ms=11.92600001
+X0_SAMPLE rid=121 t=3 rep=26 host_total_ms=15.95779206 host_commit_wait_ms=15.49595897
+X0_SAMPLE rid=122 t=4 rep=26 host_total_ms=17.55720912 host_commit_wait_ms=17.16954191
+X0_SAMPLE rid=123 t=1 rep=26 host_total_ms=12.24666694 host_commit_wait_ms=11.99241588
+X0_SAMPLE rid=124 t=2 rep=26 host_total_ms=13.97454203 host_commit_wait_ms=13.78745795
+X0_SAMPLE rid=125 t=4 rep=27 host_total_ms=17.32191606 host_commit_wait_ms=17.13345805
+X0_SAMPLE rid=126 t=1 rep=27 host_total_ms=12.19916600 host_commit_wait_ms=11.99054113
+X0_SAMPLE rid=127 t=2 rep=27 host_total_ms=13.95170903 host_commit_wait_ms=13.72383418
+X0_SAMPLE rid=128 t=3 rep=27 host_total_ms=15.90525010 host_commit_wait_ms=15.50700003
+X0_SAMPLE rid=129 t=1 rep=28 host_total_ms=12.74695806 host_commit_wait_ms=12.42283289
+X0_SAMPLE rid=130 t=2 rep=28 host_total_ms=14.25354090 host_commit_wait_ms=13.76549993
+X0_SAMPLE rid=131 t=3 rep=28 host_total_ms=15.90545801 host_commit_wait_ms=15.51329182
+X0_SAMPLE rid=132 t=4 rep=28 host_total_ms=17.63066603 host_commit_wait_ms=17.16683409
+X0_SAMPLE rid=133 t=2 rep=29 host_total_ms=14.21470917 host_commit_wait_ms=13.73550016
+X0_SAMPLE rid=134 t=3 rep=29 host_total_ms=15.89358295 host_commit_wait_ms=15.42654191
+X0_SAMPLE rid=135 t=4 rep=29 host_total_ms=17.49941683 host_commit_wait_ms=17.10945810
+X0_SAMPLE rid=136 t=1 rep=29 host_total_ms=12.25425000 host_commit_wait_ms=12.00095913
+X0_SAMPLE rid=137 t=3 rep=30 host_total_ms=15.64854081 host_commit_wait_ms=15.41037485
+X0_SAMPLE rid=138 t=4 rep=30 host_total_ms=18.02533306 host_commit_wait_ms=17.66004111
+X0_SAMPLE rid=139 t=1 rep=30 host_total_ms=12.39633304 host_commit_wait_ms=12.08349993
+X0_SAMPLE rid=140 t=2 rep=30 host_total_ms=14.00308288 host_commit_wait_ms=13.72204209
+X0_SAMPLE rid=141 t=4 rep=31 host_total_ms=17.59570790 host_commit_wait_ms=17.26674987
+X0_SAMPLE rid=142 t=1 rep=31 host_total_ms=12.19162485 host_commit_wait_ms=11.90166711
+X0_SAMPLE rid=143 t=2 rep=31 host_total_ms=14.24570894 host_commit_wait_ms=13.76858400
+X0_SAMPLE rid=144 t=3 rep=31 host_total_ms=15.88383294 host_commit_wait_ms=15.50025004
+X0_SAMPLE rid=145 t=1 rep=32 host_total_ms=12.50025001 host_commit_wait_ms=12.03137496
+X0_SAMPLE rid=146 t=2 rep=32 host_total_ms=14.07049992 host_commit_wait_ms=13.74999993
+X0_SAMPLE rid=147 t=3 rep=32 host_total_ms=15.77824983 host_commit_wait_ms=15.48725017
+X0_SAMPLE rid=148 t=4 rep=32 host_total_ms=17.43004099 host_commit_wait_ms=17.13454118
+X0_SAMPLE rid=149 t=2 rep=33 host_total_ms=14.09370801 host_commit_wait_ms=13.76283308
+X0_SAMPLE rid=150 t=3 rep=33 host_total_ms=15.70316707 host_commit_wait_ms=15.42874984
+X0_SAMPLE rid=151 t=4 rep=33 host_total_ms=17.43641682 host_commit_wait_ms=17.16320892
+X0_SAMPLE rid=152 t=1 rep=33 host_total_ms=12.19416712 host_commit_wait_ms=11.91354194
+X0_SAMPLE rid=153 t=3 rep=34 host_total_ms=15.9972910RID_GPU rid=154 phase=x0_forward seq=1 pos=8 gpu_start=2037064.753654667 gpu_end=2037064.770560500 observed=2037064.770658875 status=4
+RID_GPU rid=155 phase=x0_forward seq=1 pos=8 gpu_start=2037064.805215875 gpu_end=2037064.816863875 observed=2037064.816947125 status=4
+RID_GPU rid=156 phase=x0_forward seq=1 pos=8 gpu_start=2037064.851532500 gpu_end=2037064.864989500 observed=2037064.865091541 status=4
+RID_GPU rid=157 phase=x0_forward seq=1 pos=8 gpu_start=2037064.899218875 gpu_end=2037064.916102917 observed=2037064.916215041 status=4
+RID_GPU rid=158 phase=x0_forward seq=1 pos=8 gpu_start=2037064.950415750 gpu_end=2037064.962194250 observed=2037064.962300791 status=4
+RID_GPU rid=159 phase=x0_forward seq=1 pos=8 gpu_start=2037064.996555125 gpu_end=2037065.010066917 observed=2037065.010163958 status=4
+RID_GPU rid=160 phase=x0_forward seq=1 pos=8 gpu_start=2037065.044118625 gpu_end=2037065.059333292 observed=2037065.059427458 status=4
+RID_GPU rid=161 phase=x0_forward seq=1 pos=8 gpu_start=2037065.093263625 gpu_end=2037065.105042667 observed=2037065.105119333 status=4
+RID_GPU rid=162 phase=x0_forward seq=1 pos=8 gpu_start=2037065.139066250 gpu_end=2037065.152499000 observed=2037065.152593958 status=4
+RID_GPU rid=163 phase=x0_forward seq=1 pos=8 gpu_start=2037065.187146625 gpu_end=2037065.202373542 observed=2037065.202473166 status=4
+RID_GPU rid=164 phase=x0_forward seq=1 pos=8 gpu_start=2037065.237005000 gpu_end=2037065.253928917 observed=2037065.254076083 status=4
+RID_GPU rid=165 phase=x0_forward seq=1 pos=8 gpu_start=2037065.288843292 gpu_end=2037065.302292042 observed=2037065.302405083 status=4
+RID_GPU rid=166 phase=x0_forward seq=1 pos=8 gpu_start=2037065.336702167 gpu_end=2037065.351954792 observed=2037065.352066000 status=4
+RID_GPU rid=167 phase=x0_forward seq=1 pos=8 gpu_start=2037065.386111375 gpu_end=2037065.403032500 observed=2037065.403184666 status=4
+RID_GPU rid=168 phase=x0_forward seq=1 pos=8 gpu_start=2037065.437464125 gpu_end=2037065.449145500 observed=2037065.449234500 status=4
+RID_GPU rid=169 phase=x0_forward seq=1 pos=8 gpu_start=2037065.483312500 gpu_end=2037065.498511917 observed=2037065.498612458 status=4
+RID_GPU rid=170 phase=x0_forward seq=1 pos=8 gpu_start=2037065.532562917 gpu_end=2037065.549509417 observed=2037065.549594708 status=4
+RID_GPU rid=171 phase=x0_forward seq=1 pos=8 gpu_start=2037065.583650917 gpu_end=2037065.595364875 observed=2037065.595473708 status=4
+RID_GPU rid=172 phase=x0_forward seq=1 pos=8 gpu_start=2037065.629517125 gpu_end=2037065.642961250 observed=2037065.643044708 status=4
+RID_GPU rid=173 phase=x0_forward seq=1 pos=8 gpu_start=2037065.676995042 gpu_end=2037065.693892167 observed=2037065.693989708 status=4
+RID_GPU rid=174 phase=x0_forward seq=1 pos=8 gpu_start=2037065.727803542 gpu_end=2037065.739586792 observed=2037065.739672083 status=4
+RID_GPU rid=175 phase=x0_forward seq=1 pos=8 gpu_start=2037065.773648500 gpu_end=2037065.787146750 observed=2037065.787242291 status=4
+RID_GPU rid=176 phase=x0_forward seq=1 pos=8 gpu_start=2037065.822044792 gpu_end=2037065.837292125 observed=2037065.837376250 status=4
+RID_GPU rid=177 phase=x0_forward seq=1 pos=8 gpu_start=2037065.871331875 gpu_end=2037065.883091875 observed=2037065.883204791 status=4
+RID_GPU rid=178 phase=x0_forward seq=1 pos=8 gpu_start=2037065.917400875 gpu_end=2037065.930879250 observed=2037065.930984666 status=4
+RID_GPU rid=179 phase=x0_forward seq=1 pos=8 gpu_start=2037065.964642792 gpu_end=2037065.979906292 observed=2037065.980011875 status=4
+RID_GPU rid=180 phase=x0_forward seq=1 pos=8 gpu_start=2037066.013862375 gpu_end=2037066.030768625 observed=2037066.030876083 status=4
+RID_GPU rid=181 phase=x0_forward seq=1 pos=8 gpu_start=2037066.064739875 gpu_end=2037066.078253375 observed=2037066.078347250 status=4
+RID_GPU rid=182 phase=x0_forward seq=1 pos=8 gpu_start=2037066.112318625 gpu_end=2037066.127668375 observed=2037066.127810416 status=4
+RID_GPU rid=183 phase=x0_forward seq=1 pos=8 gpu_start=2037066.161706375 gpu_end=2037066.178605125 observed=2037066.178705375 status=4
+RID_GPU rid=184 phase=x0_forward seq=1 pos=8 gpu_start=2037066.212567417 gpu_end=2037066.224248542 observed=2037066.224331833 status=4
+RID_GPU rid=185 phase=x0_forward seq=1 pos=8 gpu_start=2037066.258138042 gpu_end=2037066.273332542 observed=2037066.273403625 status=4
+RID_GPU rid=186 phase=x0_forward seq=1 pos=8 gpu_start=2037066.307143250 gpu_end=2037066.324066625 observed=2037066.324151750 status=4
+RID_GPU rid=187 phase=x0_forward seq=1 pos=8 gpu_start=2037066.357831292 gpu_end=2037066.369479500 observed=2037066.369585083 status=4
+RID_GPU rid=188 phase=x0_forward seq=1 pos=8 gpu_start=2037066.404214000 gpu_end=2037066.417700750 observed=2037066.417800250 status=4
+RID_GPU rid=189 phase=x0_forward seq=1 pos=8 gpu_start=2037066.452278417 gpu_end=2037066.469178750 observed=2037066.469275833 status=4
+RID_GPU rid=190 phase=x0_forward seq=1 pos=8 gpu_start=2037066.503817875 gpu_end=2037066.515523667 observed=2037066.515619750 status=4
+RID_GPU rid=191 phase=x0_forward seq=1 pos=8 gpu_start=2037066.549825417 gpu_end=2037066.563369542 observed=2037066.563475375 status=4
+RID_GPU rid=192 phase=x0_forward seq=1 pos=8 gpu_start=2037066.597418000 gpu_end=2037066.612990500 observed=2037066.613110833 status=4
+RID_GPU rid=193 phase=x0_forward seq=1 pos=8 gpu_start=2037066.647408875 gpu_end=2037066.659127750 observed=2037066.659217166 status=4
+RID_GPU rid=194 phase=x0_forward seq=1 pos=8 gpu_start=2037066.693213375 gpu_end=2037066.706690417 observed=2037066.706759250 status=4
+RID_GPU rid=195 phase=x0_forward seq=1 pos=8 gpu_start=2037066.740471750 gpu_end=2037066.755671792 observed=2037066.755750750 status=4
+RID_GPU rid=196 phase=x0_forward seq=1 pos=8 gpu_start=2037066.789545625 gpu_end=2037066.806429625 observed=2037066.806495125 status=4
+RID_GPU rid=197 phase=x0_forward seq=1 pos=8 gpu_start=2037066.840348167 gpu_end=2037066.853874792 observed=2037066.853973583 status=4
+RID_GPU rid=198 phase=x0_forward seq=1 pos=8 gpu_start=2037066.888698000 gpu_end=2037066.903961375 observed=2037066.904063875 status=4
+RID_GPU rid=199 phase=x0_forward seq=1 pos=8 gpu_start=2037066.938795500 gpu_end=2037066.955775542 observed=2037066.955844583 status=4
+RID_GPU rid=200 phase=x0_forward seq=1 pos=8 gpu_start=2037066.989774500 gpu_end=2037067.001918917 observed=2037067.002034875 status=4
+8 host_commit_wait_ms=15.51658404
+X0_SAMPLE rid=154 t=4 rep=34 host_total_ms=17.70833298 host_commit_wait_ms=17.22058398
+X0_SAMPLE rid=155 t=1 rep=34 host_total_ms=12.37962511 host_commit_wait_ms=11.93341706
+X0_SAMPLE rid=156 t=2 rep=34 host_total_ms=14.14904092 host_commit_wait_ms=13.74500012
+X0_SAMPLE rid=157 t=4 rep=35 host_total_ms=17.52704196 host_commit_wait_ms=17.18999981
+X0_SAMPLE rid=158 t=1 rep=35 host_total_ms=12.46837503 host_commit_wait_ms=12.08445802
+X0_SAMPLE rid=159 t=2 rep=35 host_total_ms=14.13741615 host_commit_wait_ms=13.80966697
+X0_SAMPLE rid=160 t=3 rep=35 host_total_ms=15.84479096 host_commit_wait_ms=15.50733391
+X0_SAMPLE rid=161 t=1 rep=36 host_total_ms=12.36262522 host_commit_wait_ms=12.04316714
+X0_SAMPLE rid=162 t=2 rep=36 host_total_ms=13.99879204 host_commit_wait_ms=13.71399988
+X0_SAMPLE rid=163 t=3 rep=36 host_total_ms=16.07254101 host_commit_wait_ms=15.54566692
+X0_SAMPLE rid=164 t=4 rep=36 host_total_ms=17.83704199 host_commit_wait_ms=17.31058396
+X0_SAMPLE rid=165 t=2 rep=37 host_total_ms=14.27679206 host_commit_wait_ms=13.76629202
+X0_SAMPLE rid=166 t=3 rep=37 host_total_ms=16.05224982 host_commit_wait_ms=15.58112493
+X0_SAMPLE rid=167 t=4 rep=37 host_total_ms=17.69716688 host_commit_wait_ms=17.28829206
+X0_SAMPLE rid=168 t=1 rep=37 host_total_ms=12.44558394 host_commit_wait_ms=11.98700001
+X0_SAMPLE rid=169 t=3 rep=38 host_total_ms=15.88599989 host_commit_wait_ms=15.49933292
+X0_SAMPLE rid=170 t=4 rep=38 host_total_ms=17.50062499 host_commit_wait_ms=17.21095806
+X0_SAMPLE rid=171 t=1 rep=38 host_total_ms=12.38616696 host_commit_wait_ms=12.00866699
+X0_SAMPLE rid=172 t=2 rep=38 host_total_ms=14.03783308 host_commit_wait_ms=13.71308393
+X0_SAMPLE rid=173 t=4 rep=39 host_total_ms=17.50616683 host_commit_wait_ms=17.19762501
+X0_SAMPLE rid=174 t=1 rep=39 host_total_ms=12.37604208 host_commit_wait_ms=12.05329201
+X0_SAMPLE rid=175 t=2 rep=39 host_total_ms=14.04316607 host_commit_wait_ms=13.74854194
+X0_SAMPLE rid=176 t=3 rep=39 host_total_ms=16.22279105 host_commit_wait_ms=15.54162498
+X0_SAMPLE rid=177 t=1 rep=40 host_total_ms=12.53679208 host_commit_wait_ms=12.03304110
+X0_SAMPLE rid=178 t=2 rep=40 host_total_ms=14.02366580 host_commit_wait_ms=13.79770902
+X0_SAMPLE rid=179 t=3 rep=40 host_total_ms=15.74166701 host_commit_wait_ms=15.50866687
+X0_SAMPLE rid=180 t=4 rep=40 host_total_ms=17.48137502 host_commit_wait_ms=17.20512495
+X0_SAMPLE rid=181 t=2 rep=41 host_total_ms=14.12974996 host_commit_wait_ms=13.80275004
+X0_SAMPLE rid=182 t=3 rep=41 host_total_ms=15.99470805 host_commit_wait_ms=15.66991699
+X0_SAMPLE rid=183 t=4 rep=41 host_total_ms=17.52749993 host_commit_wait_ms=17.19262497
+X0_SAMPLE rid=184 t=1 rep=41 host_total_ms=12.24662480 host_commit_wait_ms=11.93579193
+X0_SAMPLE rid=185 t=3 rep=42 host_total_ms=15.71704098 host_commit_wait_ms=15.43404208
+X0_SAMPLE rid=186 t=4 rep=42 host_total_ms=17.43629202 host_commit_wait_ms=17.15612481
+X0_SAMPLE rid=187 t=1 rep=42 host_total_ms=12.21974986 host_commit_wait_ms=11.94541692
+X0_SAMPLE rid=188 t=2 rep=42 host_total_ms=14.36866587 host_commit_wait_ms=13.81729101
+X0_SAMPLE rid=189 t=4 rep=43 host_total_ms=17.68270810 host_commit_wait_ms=17.20962510
+X0_SAMPLE rid=190 t=1 rep=43 host_total_ms=12.49125018 host_commit_wait_ms=12.01645797
+X0_SAMPLE rid=191 t=2 rep=43 host_total_ms=14.18141695 host_commit_wait_ms=13.84399994
+X0_SAMPLE rid=192 t=3 rep=43 host_total_ms=16.22733288 host_commit_wait_ms=15.89270798
+X0_SAMPLE rid=193 t=1 rep=44 host_total_ms=12.39324990 host_commit_wait_ms=12.00808398
+X0_SAMPLE rid=194 t=2 rep=44 host_total_ms=14.02458292 host_commit_wait_ms=13.70054111
+X0_SAMPLE rid=195 t=3 rep=44 host_total_ms=15.73120803 host_commit_wait_ms=15.44962497
+X0_SAMPLE rid=196 t=4 rep=44 host_total_ms=17.40254206 host_commit_wait_ms=17.09991600
+X0_SAMPLE rid=197 t=2 rep=45 host_total_ms=14.17341596 host_commit_wait_ms=13.86470906
+X0_SAMPLE rid=198 t=3 rep=45 host_total_ms=16.05345914 host_commit_wait_ms=15.57716704
+X0_SAMPLE rid=199 t=4 rep=45 host_total_ms=17.80616678 host_commit_wait_ms=17.26375008
+X0_SAMPLE rid=200 t=1 rep=45 host_total_ms=12.75516604 host_RID_GPU rid=201 phase=x0_forward seq=1 pos=8 gpu_start=2037067.036442375 gpu_end=2037067.051700417 observed=2037067.051796458 status=4
+RID_GPU rid=202 phase=x0_forward seq=1 pos=8 gpu_start=2037067.085725750 gpu_end=2037067.102585042 observed=2037067.102676083 status=4
+RID_GPU rid=203 phase=x0_forward seq=1 pos=8 gpu_start=2037067.136947125 gpu_end=2037067.148687542 observed=2037067.148774500 status=4
+RID_GPU rid=204 phase=x0_forward seq=1 pos=8 gpu_start=2037067.182362292 gpu_end=2037067.195837625 observed=2037067.195910166 status=4
+RID_GPU rid=205 phase=x0_forward seq=1 pos=8 gpu_start=2037067.229193375 gpu_end=2037067.246122125 observed=2037067.246195583 status=4
+RID_GPU rid=206 phase=x0_forward seq=1 pos=8 gpu_start=2037067.279386542 gpu_end=2037067.291130375 observed=2037067.291196583 status=4
+RID_GPU rid=207 phase=x0_forward seq=1 pos=8 gpu_start=2037067.324694042 gpu_end=2037067.338193875 observed=2037067.338241291 status=4
+RID_GPU rid=208 phase=x0_forward seq=1 pos=8 gpu_start=2037067.371717042 gpu_end=2037067.386961875 observed=2037067.387062708 status=4
+RID_GPU rid=209 phase=x0_forward seq=1 pos=8 gpu_start=2037067.420369792 gpu_end=2037067.432044417 observed=2037067.432117791 status=4
+RID_GPU rid=210 phase=x0_forward seq=1 pos=8 gpu_start=2037067.465766250 gpu_end=2037067.479338500 observed=2037067.479408791 status=4
+RID_GPU rid=211 phase=x0_forward seq=1 pos=8 gpu_start=2037067.512733500 gpu_end=2037067.527905417 observed=2037067.527999916 status=4
+RID_GPU rid=212 phase=x0_forward seq=1 pos=8 gpu_start=2037067.561454000 gpu_end=2037067.578368875 observed=2037067.578443625 status=4
+RID_GPU rid=213 phase=x0_forward seq=1 pos=8 gpu_start=2037067.611920792 gpu_end=2037067.625488000 observed=2037067.628015041 status=4
+RID_GPU rid=214 phase=x0_forward seq=1 pos=8 gpu_start=2037067.661302500 gpu_end=2037067.676526542 observed=2037067.676612333 status=4
+RID_GPU rid=215 phase=x0_forward seq=1 pos=8 gpu_start=2037067.709976750 gpu_end=2037067.726962875 observed=2037067.727050083 status=4
+RID_GPU rid=216 phase=x0_forward seq=1 pos=8 gpu_start=2037067.760356875 gpu_end=2037067.772091125 observed=2037067.772157625 status=4
+RID_GPU rid=217 phase=x0_forward seq=1 pos=8 gpu_start=2037067.805481750 gpu_end=2037067.820768500 observed=2037067.820837291 status=4
+RID_GPU rid=218 phase=x0_forward seq=1 pos=8 gpu_start=2037067.854091917 gpu_end=2037067.871009000 observed=2037067.871074958 status=4
+RID_GPU rid=219 phase=x0_forward seq=1 pos=8 gpu_start=2037067.904351875 gpu_end=2037067.916037375 observed=2037067.916115875 status=4
+RID_GPU rid=220 phase=x0_forward seq=1 pos=8 gpu_start=2037067.949913750 gpu_end=2037067.963455667 observed=2037067.963529291 status=4
+RID_GPU rid=221 phase=x0_forward seq=1 pos=8 gpu_start=2037067.996977125 gpu_end=2037068.013936167 observed=2037068.014018916 status=4
+RID_GPU rid=222 phase=x0_forward seq=1 pos=8 gpu_start=2037068.047286250 gpu_end=2037068.059048375 observed=2037068.059114166 status=4
+RID_GPU rid=223 phase=x0_forward seq=1 pos=8 gpu_start=2037068.092842917 gpu_end=2037068.106388750 observed=2037068.106458250 status=4
+RID_GPU rid=224 phase=x0_forward seq=1 pos=8 gpu_start=2037068.139772625 gpu_end=2037068.155058792 observed=2037068.155145541 status=4
+RID_GPU rid=225 phase=x0_forward seq=1 pos=8 gpu_start=2037068.188428875 gpu_end=2037068.200190667 observed=2037068.200303625 status=4
+RID_GPU rid=226 phase=x0_forward seq=1 pos=8 gpu_start=2037068.233819000 gpu_end=2037068.247279250 observed=2037068.247371791 status=4
+RID_GPU rid=227 phase=x0_forward seq=1 pos=8 gpu_start=2037068.280820625 gpu_end=2037068.295977792 observed=2037068.296072208 status=4
+RID_GPU rid=228 phase=x0_forward seq=1 pos=8 gpu_start=2037068.329529625 gpu_end=2037068.346420875 observed=2037068.346512958 status=4
+RID_GPU rid=229 phase=x0_forward seq=1 pos=8 gpu_start=2037068.380070125 gpu_end=2037068.393544667 observed=2037068.393649583 status=4
+RID_GPU rid=230 phase=x0_forward seq=1 pos=8 gpu_start=2037068.427468292 gpu_end=2037068.442708750 observed=2037068.442804250 status=4
+RID_GPU rid=231 phase=x0_forward seq=1 pos=8 gpu_start=2037068.476530375 gpu_end=2037068.493403542 observed=2037068.493503333 status=4
+RID_GPU rid=232 phase=x0_forward seq=1 pos=8 gpu_start=2037068.527321750 gpu_end=2037068.539027625 observed=2037068.539123583 status=4
+RID_GPU rid=233 phase=x0_forward seq=1 pos=8 gpu_start=2037068.573567375 gpu_end=2037068.588781167 observed=2037068.588847708 status=4
+RID_GPU rid=234 phase=x0_forward seq=1 pos=8 gpu_start=2037068.622766000 gpu_end=2037068.639702917 observed=2037068.639787291 status=4
+RID_GPU rid=235 phase=x0_forward seq=1 pos=8 gpu_start=2037068.673760500 gpu_end=2037068.685401667 observed=2037068.685489916 status=4
+RID_GPU rid=236 phase=x0_forward seq=1 pos=8 gpu_start=2037068.719886375 gpu_end=2037068.733349792 observed=2037068.733443791 status=4
+RID_GPU rid=237 phase=x0_forward seq=1 pos=8 gpu_start=2037068.767540667 gpu_end=2037068.784389500 observed=2037068.784486583 status=4
+RID_GPU rid=238 phase=x0_forward seq=1 pos=8 gpu_start=2037068.818766250 gpu_end=2037068.830453875 observed=2037068.830533333 status=4
+RID_GPU rid=239 phase=x0_forward seq=1 pos=8 gpu_start=2037068.864713042 gpu_end=2037068.878216875 observed=2037068.878305333 status=4
+RID_GPU rid=240 phase=x0_forward seq=1 pos=8 gpu_start=2037068.912327625 gpu_end=2037068.927586500 observed=2037068.927685333 status=4
+RID_GPU rid=241 phase=x0_forward seq=1 pos=8 gpu_start=2037068.961589125 gpu_end=2037068.973230292 observed=2037068.973319583 status=4
+RID_GPU rid=242 phase=x0_forward seq=1 pos=8 gpu_start=2037069.007275375 gpu_end=2037069.020696500 observed=2037069.020801250 status=4
+RID_GPU rid=243 phase=x0_forward seq=1 pos=8 gpu_start=2037069.054999167 gpu_end=2037069.070167625 observed=2037069.070264791 status=4
+RID_GPU rid=244 phase=x0_forward seq=1 pos=8 gpu_start=2037069.104643375 gpu_end=2037069.121469000 observed=2037069.121574583 status=4
+RID_GPU rid=245 phase=x0_forward seq=1 pos=8 gpu_start=2037069.155826500 gpu_end=2037069.169259250 observed=2037069.169358166 status=4
+RID_GPU rid=246 phase=x0_forward seq=1 pos=8 gpu_start=2037069.203793250 gpu_end=2037069.218962542 observed=2037069.219050791 status=4
+RID_GPU rid=247 phase=x0_forward seq=1 pos=8 gpu_start=2037069.253416667 gpu_end=2037069.270263917 observed=2037069.270365958 status=4
+commit_wait_ms=12.43566698
+X0_SAMPLE rid=201 t=3 rep=46 host_total_ms=16.03783388 host_commit_wait_ms=15.55991708
+X0_SAMPLE rid=202 t=4 rep=46 host_total_ms=17.52987504 host_commit_wait_ms=17.14508398
+X0_SAMPLE rid=203 t=1 rep=46 host_total_ms=12.26887503 host_commit_wait_ms=12.01691688
+X0_SAMPLE rid=204 t=2 rep=46 host_total_ms=13.83200008 host_commit_wait_ms=13.68883299
+X0_SAMPLE rid=205 t=4 rep=47 host_total_ms=17.26516685 host_commit_wait_ms=17.14333310
+X0_SAMPLE rid=206 t=1 rep=47 host_total_ms=12.07475015 host_commit_wait_ms=11.95345796
+X0_SAMPLE rid=207 t=2 rep=47 host_total_ms=13.81620811 host_commit_wait_ms=13.69433291
+X0_SAMPLE rid=208 t=3 rep=47 host_total_ms=15.67266695 host_commit_wait_ms=15.54370788
+X0_SAMPLE rid=209 t=1 rep=48 host_total_ms=12.00666698 host_commit_wait_ms=11.89062512
+X0_SAMPLE rid=210 t=2 rep=48 host_total_ms=13.92620802 host_commit_wait_ms=13.79658282
+X0_SAMPLE rid=211 t=3 rep=48 host_total_ms=15.59295901 host_commit_wait_ms=15.43412497
+X0_SAMPLE rid=212 t=4 rep=48 host_total_ms=17.28700008 host_commit_wait_ms=17.11337501
+X0_SAMPLE rid=213 t=2 rep=49 host_total_ms=16.43875008 host_commit_wait_ms=16.24279213
+X0_SAMPLE rid=214 t=3 rep=49 host_total_ms=15.60370903 host_commit_wait_ms=15.47066704
+X0_SAMPLE rid=215 t=4 rep=49 host_total_ms=17.35187485 host_commit_wait_ms=17.18708291
+X0_SAMPLE rid=216 t=1 rep=49 host_total_ms=12.05587480 host_commit_wait_ms=11.93262497
+X0_SAMPLE rid=217 t=3 rep=50 host_total_ms=15.60204104 host_commit_wait_ms=15.48399986
+X0_SAMPLE rid=218 t=4 rep=50 host_total_ms=17.25791604 host_commit_wait_ms=17.12308289
+X0_SAMPLE rid=219 t=1 rep=50 host_total_ms=12.01845799 host_commit_wait_ms=11.89529104
+X0_SAMPLE rid=220 t=2 rep=50 host_total_ms=13.88433389 host_commit_wait_ms=13.75766611
+X0_SAMPLE rid=221 t=4 rep=51 host_total_ms=17.29795802 host_commit_wait_ms=17.17187511
+X0_SAMPLE rid=222 t=1 rep=51 host_total_ms=12.09729211 host_commit_wait_ms=11.97891706
+X0_SAMPLE rid=223 t=2 rep=51 host_total_ms=13.87754106 host_commit_wait_ms=13.75704189
+X0_SAMPLE rid=224 t=3 rep=51 host_total_ms=15.63229109 host_commit_wait_ms=15.50891600
+X0_SAMPLE rid=225 t=1 rep=52 host_total_ms=12.15062500 host_commit_wait_ms=12.02804106
+X0_SAMPLE rid=226 t=2 rep=52 host_total_ms=13.86608300 host_commit_wait_ms=13.72199995
+X0_SAMPLE rid=227 t=3 rep=52 host_total_ms=15.62404213 host_commit_wait_ms=15.43662511
+X0_SAMPLE rid=228 t=4 rep=52 host_total_ms=17.34604198 host_commit_wait_ms=17.14487490
+X0_SAMPLE rid=229 t=2 rep=53 host_total_ms=13.96912499 host_commit_wait_ms=13.74308299
+X0_SAMPLE rid=230 t=3 rep=53 host_total_ms=15.73320804 host_commit_wait_ms=15.50620818
+X0_SAMPLE rid=231 t=4 rep=53 host_total_ms=17.43204100 host_commit_wait_ms=17.13737496
+X0_SAMPLE rid=232 t=1 rep=53 host_total_ms=12.23054202 host_commit_wait_ms=11.94404182
+X0_SAMPLE rid=233 t=3 rep=54 host_total_ms=15.74108307 host_commit_wait_ms=15.43749985
+X0_SAMPLE rid=234 t=4 rep=54 host_total_ms=17.67891599 host_commit_wait_ms=17.21141697
+X0_SAMPLE rid=235 t=1 rep=54 host_total_ms=12.17612508 host_commit_wait_ms=11.90383290
+X0_SAMPLE rid=236 t=2 rep=54 host_total_ms=14.24766611 host_commit_wait_ms=13.77841714
+X0_SAMPLE rid=237 t=4 rep=55 host_total_ms=17.53616682 host_commit_wait_ms=17.14445907
+X0_SAMPLE rid=238 t=1 rep=55 host_total_ms=12.33008294 host_commit_wait_ms=11.95858303
+X0_SAMPLE rid=239 t=2 rep=55 host_total_ms=14.15725006 host_commit_wait_ms=13.76875001
+X0_SAMPLE rid=240 t=3 rep=55 host_total_ms=15.92174987 host_commit_wait_ms=15.54183313
+X0_SAMPLE rid=241 t=1 rep=56 host_total_ms=12.22666702 host_commit_wait_ms=11.91220782
+X0_SAMPLE rid=242 t=2 rep=56 host_total_ms=13.99650006 host_commit_wait_ms=13.70562520
+X0_SAMPLE rid=243 t=3 rep=56 host_total_ms=15.75270784 host_commit_wait_ms=15.46275010
+X0_SAMPLE rid=244 t=4 rep=56 host_total_ms=17.63908309 host_commit_wait_ms=17.16729207
+X0_SAMPLE rid=245 t=2 rep=57 host_total_ms=14.22858308 host_commit_wait_ms=13.74450000
+X0_SAMPLE rid=246 t=3 rep=57 host_total_ms=15.93579212 host_commit_wait_ms=15.46899998
+X0_SAMPLE rid=247 t=4 rep=57 host_total_ms=17.67212478 host_commit_RID_GPU rid=248 phase=x0_forward seq=1 pos=8 gpu_start=2037069.304422250 gpu_end=2037069.316045250 observed=2037069.316135125 status=4
+RID_GPU rid=249 phase=x0_forward seq=1 pos=8 gpu_start=2037069.350326750 gpu_end=2037069.365475875 observed=2037069.365571375 status=4
+RID_GPU rid=250 phase=x0_forward seq=1 pos=8 gpu_start=2037069.399989000 gpu_end=2037069.416837917 observed=2037069.416926083 status=4
+RID_GPU rid=251 phase=x0_forward seq=1 pos=8 gpu_start=2037069.451034292 gpu_end=2037069.462720417 observed=2037069.462814541 status=4
+RID_GPU rid=252 phase=x0_forward seq=1 pos=8 gpu_start=2037069.496815542 gpu_end=2037069.510273375 observed=2037069.510360625 status=4
+RID_GPU rid=253 phase=x0_forward seq=1 pos=8 gpu_start=2037069.544166500 gpu_end=2037069.561169375 observed=2037069.561285875 status=4
+RID_GPU rid=254 phase=x0_forward seq=1 pos=8 gpu_start=2037069.595104250 gpu_end=2037069.606812792 observed=2037069.606884666 status=4
+RID_GPU rid=255 phase=x0_forward seq=1 pos=8 gpu_start=2037069.640718917 gpu_end=2037069.654167625 observed=2037069.654305833 status=4
+RID_GPU rid=256 phase=x0_forward seq=1 pos=8 gpu_start=2037069.688683542 gpu_end=2037069.703873417 observed=2037069.703964375 status=4
+RID_GPU rid=257 phase=x0_forward seq=1 pos=8 gpu_start=2037069.738478125 gpu_end=2037069.750138375 observed=2037069.750220250 status=4
+RID_GPU rid=258 phase=x0_forward seq=1 pos=8 gpu_start=2037069.784816375 gpu_end=2037069.798295125 observed=2037069.798389541 status=4
+RID_GPU rid=259 phase=x0_forward seq=1 pos=8 gpu_start=2037069.832292125 gpu_end=2037069.847467375 observed=2037069.847554125 status=4
+RID_GPU rid=260 phase=x0_forward seq=1 pos=8 gpu_start=2037069.881789542 gpu_end=2037069.898699000 observed=2037069.898788458 status=4
+RID_GPU rid=261 phase=x0_forward seq=1 pos=8 gpu_start=2037069.932908625 gpu_end=2037069.946398125 observed=2037069.946480958 status=4
+RID_GPU rid=262 phase=x0_forward seq=1 pos=8 gpu_start=2037069.980505792 gpu_end=2037069.996476000 observed=2037069.996571875 status=4
+RID_GPU rid=263 phase=x0_forward seq=1 pos=8 gpu_start=2037070.030291625 gpu_end=2037070.047201500 observed=2037070.047292541 status=4
+RID_GPU rid=264 phase=x0_forward seq=1 pos=8 gpu_start=2037070.081182125 gpu_end=2037070.092878542 observed=2037070.092962291 status=4
+RID_GPU rid=265 phase=x0_forward seq=1 pos=8 gpu_start=2037070.126969375 gpu_end=2037070.142245250 observed=2037070.142335500 status=4
+RID_GPU rid=266 phase=x0_forward seq=1 pos=8 gpu_start=2037070.176114625 gpu_end=2037070.193011167 observed=2037070.193097500 status=4
+RID_GPU rid=267 phase=x0_forward seq=1 pos=8 gpu_start=2037070.226989542 gpu_end=2037070.238652750 observed=2037070.238729791 status=4
+RID_GPU rid=268 phase=x0_forward seq=1 pos=8 gpu_start=2037070.272608875 gpu_end=2037070.286044000 observed=2037070.286145291 status=4
+RID_GPU rid=269 phase=x0_forward seq=1 pos=8 gpu_start=2037070.320788125 gpu_end=2037070.337733417 observed=2037070.337812041 status=4
+RID_GPU rid=270 phase=x0_forward seq=1 pos=8 gpu_start=2037070.372300875 gpu_end=2037070.383958375 observed=2037070.384056708 status=4
+RID_GPU rid=271 phase=x0_forward seq=1 pos=8 gpu_start=2037070.418339667 gpu_end=2037070.431831792 observed=2037070.431917541 status=4
+RID_GPU rid=272 phase=x0_forward seq=1 pos=8 gpu_start=2037070.466136542 gpu_end=2037070.481348125 observed=2037070.481445708 status=4
+RID_GPU rid=273 phase=x0_forward seq=1 pos=8 gpu_start=2037070.515521167 gpu_end=2037070.527218625 observed=2037070.527312166 status=4
+RID_GPU rid=274 phase=x0_forward seq=1 pos=8 gpu_start=2037070.561304042 gpu_end=2037070.574808750 observed=2037070.574874666 status=4
+RID_GPU rid=275 phase=x0_forward seq=1 pos=8 gpu_start=2037070.608681917 gpu_end=2037070.623953167 observed=2037070.624016791 status=4
+RID_GPU rid=276 phase=x0_forward seq=1 pos=8 gpu_start=2037070.657718000 gpu_end=2037070.674622750 observed=2037070.674704500 status=4
+RID_GPU rid=277 phase=x0_forward seq=1 pos=8 gpu_start=2037070.708695625 gpu_end=2037070.722183625 observed=2037070.722270875 status=4
+RID_GPU rid=278 phase=x0_forward seq=1 pos=8 gpu_start=2037070.756842542 gpu_end=2037070.772878875 observed=2037070.772948958 status=4
+RID_GPU rid=279 phase=x0_forward seq=1 pos=8 gpu_start=2037070.806781125 gpu_end=2037070.823677375 observed=2037070.823743083 status=4
+RID_GPU rid=280 phase=x0_forward seq=1 pos=8 gpu_start=2037070.857608625 gpu_end=2037070.869243750 observed=2037070.869337333 status=4
+RID_GPU rid=281 phase=x0_forward seq=1 pos=8 gpu_start=2037070.903693875 gpu_end=2037070.919251375 observed=2037070.919359666 status=4
+RID_GPU rid=282 phase=x0_forward seq=1 pos=8 gpu_start=2037070.953520667 gpu_end=2037070.970491500 observed=2037070.970571833 status=4
+RID_GPU rid=283 phase=x0_forward seq=1 pos=8 gpu_start=2037071.004846500 gpu_end=2037071.016494375 observed=2037071.016593416 status=4
+RID_GPU rid=284 phase=x0_forward seq=1 pos=8 gpu_start=2037071.050970750 gpu_end=2037071.064450000 observed=2037071.064545500 status=4
+RID_GPU rid=285 phase=x0_forward seq=1 pos=8 gpu_start=2037071.098569000 gpu_end=2037071.115436042 observed=2037071.115524958 status=4
+RID_GPU rid=286 phase=x0_forward seq=1 pos=8 gpu_start=2037071.149766292 gpu_end=2037071.161472917 observed=2037071.161568083 status=4
+RID_GPU rid=287 phase=x0_forward seq=1 pos=8 gpu_start=2037071.195523625 gpu_end=2037071.209015125 observed=2037071.209096541 status=4
+RID_GPU rid=288 phase=x0_forward seq=1 pos=8 gpu_start=2037071.242934000 gpu_end=2037071.258136292 observed=2037071.258223875 status=4
+RID_GPU rid=289 phase=x0_forward seq=1 pos=8 gpu_start=2037071.292021000 gpu_end=2037071.303664250 observed=2037071.303759208 status=4
+RID_GPU rid=290 phase=x0_forward seq=1 pos=8 gpu_start=2037071.338569042 gpu_end=2037071.351971375 observed=2037071.352066791 status=4
+RID_GPU rid=291 phase=x0_forward seq=1 pos=8 gpu_start=2037071.386481250 gpu_end=2037071.401722750 observed=2037071.401821166 status=4
+RID_GPU rid=292 phase=x0_forward seq=1 pos=8 gpu_start=2037071.436193667 gpu_end=2037071.453093750 observed=2037071.453214333 status=4
+RID_GPU rid=293 phase=x0_forward seq=1 pos=8 gpu_start=2037071.487744625 gpu_end=2037071.501300625 observed=2037071.501400875 status=4
+RID_GPU rid=294 phase=x0_forward seq=1 pos=8 gpu_start=2037071.535816667 gpu_end=2037071.551518417 observed=2037071.551607083 status=4
+wait_ms=17.16383407
+X0_SAMPLE rid=248 t=1 rep=57 host_total_ms=12.40083412 host_commit_wait_ms=11.93212485
+X0_SAMPLE rid=249 t=3 rep=58 host_total_ms=15.92737506 host_commit_wait_ms=15.44695813
+X0_SAMPLE rid=250 t=4 rep=58 host_total_ms=17.59491581 host_commit_wait_ms=17.12979097
+X0_SAMPLE rid=251 t=1 rep=58 host_total_ms=12.38933299 host_commit_wait_ms=11.94979204
+X0_SAMPLE rid=252 t=2 rep=58 host_total_ms=14.05729190 host_commit_wait_ms=13.73087498
+X0_SAMPLE rid=253 t=4 rep=59 host_total_ms=17.54250005 host_commit_wait_ms=17.26954104
+X0_SAMPLE rid=254 t=1 rep=59 host_total_ms=12.24037493 host_commit_wait_ms=11.96191693
+X0_SAMPLE rid=255 t=2 rep=59 host_total_ms=14.04874981 host_commit_wait_ms=13.76704103
+X0_SAMPLE rid=256 t=3 rep=59 host_total_ms=15.78324987 host_commit_wait_ms=15.45829209
+X0_SAMPLE rid=257 t=1 rep=60 host_total_ms=12.43337500 host_commit_wait_ms=11.93999988
+X0_SAMPLE rid=258 t=2 rep=60 host_total_ms=14.26433306 host_commit_wait_ms=13.78095895
+X0_SAMPLE rid=259 t=3 rep=60 host_total_ms=15.75383288 host_commit_wait_ms=15.43016685
+X0_SAMPLE rid=260 t=4 rep=60 host_total_ms=17.55812508 host_commit_wait_ms=17.18258299
+X0_SAMPLE rid=261 t=2 rep=61 host_total_ms=14.12958396 host_commit_wait_ms=13.74129206
+X0_SAMPLE rid=262 t=3 rep=61 host_total_ms=16.46166691 host_commit_wait_ms=16.23233315
+X0_SAMPLE rid=263 t=4 rep=61 host_total_ms=17.43404195 host_commit_wait_ms=17.17849984
+X0_SAMPLE rid=264 t=1 rep=61 host_total_ms=12.31041690 host_commit_wait_ms=11.98645798
+X0_SAMPLE rid=265 t=3 rep=62 host_total_ms=15.89549985 host_commit_wait_ms=15.55033284
+X0_SAMPLE rid=266 t=4 rep=62 host_total_ms=17.44070905 host_commit_wait_ms=17.15237484
+X0_SAMPLE rid=267 t=1 rep=62 host_total_ms=12.20433321 host_commit_wait_ms=11.91587490
+X0_SAMPLE rid=268 t=2 rep=62 host_total_ms=13.96345790 host_commit_wait_ms=13.66983401
+X0_SAMPLE rid=269 t=4 rep=63 host_total_ms=17.73829199 host_commit_wait_ms=17.26454194
+X0_SAMPLE rid=270 t=1 rep=63 host_total_ms=12.41516601 host_commit_wait_ms=11.95250009
+X0_SAMPLE rid=271 t=2 rep=63 host_total_ms=14.13970813 host_commit_wait_ms=13.75674992
+X0_SAMPLE rid=272 t=3 rep=63 host_total_ms=15.91058401 host_commit_wait_ms=15.51112509
+X0_SAMPLE rid=273 t=1 rep=64 host_total_ms=12.35020789 host_commit_wait_ms=11.96562499
+X0_SAMPLE rid=274 t=2 rep=64 host_total_ms=14.04887484 host_commit_wait_ms=13.75229098
+X0_SAMPLE rid=275 t=3 rep=64 host_total_ms=15.76999994 host_commit_wait_ms=15.49195801
+X0_SAMPLE rid=276 t=4 rep=64 host_total_ms=17.41820807 host_commit_wait_ms=17.14162505
+X0_SAMPLE rid=277 t=2 rep=65 host_total_ms=14.05237499 host_commit_wait_ms=13.75983306
+X0_SAMPLE rid=278 t=3 rep=65 host_total_ms=16.58816705 host_commit_wait_ms=16.26929198
+X0_SAMPLE rid=279 t=4 rep=65 host_total_ms=17.38379197 host_commit_wait_ms=17.11154217
+X0_SAMPLE rid=280 t=1 rep=65 host_total_ms=12.20150013 host_commit_wait_ms=11.93404198
+X0_SAMPLE rid=281 t=3 rep=66 host_total_ms=16.32245793 host_commit_wait_ms=15.86720790
+X0_SAMPLE rid=282 t=4 rep=66 host_total_ms=17.77145895 host_commit_wait_ms=17.26299990
+X0_SAMPLE rid=283 t=1 rep=66 host_total_ms=12.31720811 host_commit_wait_ms=11.90920803
+X0_SAMPLE rid=284 t=2 rep=66 host_total_ms=14.15920909 host_commit_wait_ms=13.76908296
+X0_SAMPLE rid=285 t=4 rep=67 host_total_ms=17.49249990 host_commit_wait_ms=17.15858397
+X0_SAMPLE rid=286 t=1 rep=67 host_total_ms=12.46849983 host_commit_wait_ms=12.00562506
+X0_SAMPLE rid=287 t=2 rep=67 host_total_ms=14.09479184 host_commit_wait_ms=13.77395797
+X0_SAMPLE rid=288 t=3 rep=67 host_total_ms=15.74920793 host_commit_wait_ms=15.45345807
+X0_SAMPLE rid=289 t=1 rep=68 host_total_ms=12.21758290 host_commit_wait_ms=11.93037513
+X0_SAMPLE rid=290 t=2 rep=68 host_total_ms=14.24787496 host_commit_wait_ms=13.69004184
+X0_SAMPLE rid=291 t=3 rep=68 host_total_ms=15.93695791 host_commit_wait_ms=15.51591698
+X0_SAMPLE rid=292 t=4 rep=68 host_total_ms=17.70150010 host_commit_wait_ms=17.23395893
+X0_SAMPLE rid=293 t=2 rep=69 host_total_ms=14.31408292 host_commit_wait_ms=13.84091703
+X0_SAMPLE rid=294 t=3 rep=69 host_total_ms=16.49724995 host_commit_wait_msRID_GPU rid=295 phase=x0_forward seq=1 pos=8 gpu_start=2037071.585960792 gpu_end=2037071.602879875 observed=2037071.602988000 status=4
+RID_GPU rid=296 phase=x0_forward seq=1 pos=8 gpu_start=2037071.636962292 gpu_end=2037071.648622625 observed=2037071.648716208 status=4
+RID_GPU rid=297 phase=x0_forward seq=1 pos=8 gpu_start=2037071.683071875 gpu_end=2037071.698609375 observed=2037071.698708208 status=4
+RID_GPU rid=298 phase=x0_forward seq=1 pos=8 gpu_start=2037071.732924625 gpu_end=2037071.749782250 observed=2037071.749865833 status=4
+RID_GPU rid=299 phase=x0_forward seq=1 pos=8 gpu_start=2037071.784007500 gpu_end=2037071.795730500 observed=2037071.795818958 status=4
+RID_GPU rid=300 phase=x0_forward seq=1 pos=8 gpu_start=2037071.829923292 gpu_end=2037071.843365917 observed=2037071.843448416 status=4
+RID_GPU rid=301 phase=x0_forward seq=1 pos=8 gpu_start=2037071.877279750 gpu_end=2037071.894151625 observed=2037071.894242333 status=4
+RID_GPU rid=302 phase=x0_forward seq=1 pos=8 gpu_start=2037071.928105792 gpu_end=2037071.939784417 observed=2037071.939844583 status=4
+RID_GPU rid=303 phase=x0_forward seq=1 pos=8 gpu_start=2037071.973706542 gpu_end=2037071.987207042 observed=2037071.987324375 status=4
+RID_GPU rid=304 phase=x0_forward seq=1 pos=8 gpu_start=2037072.021118625 gpu_end=2037072.036324042 observed=2037072.036391375 status=4
+RID_GPU rid=305 phase=x0_forward seq=1 pos=8 gpu_start=2037072.070214000 gpu_end=2037072.081903000 observed=2037072.081999250 status=4
+RID_GPU rid=306 phase=x0_forward seq=1 pos=8 gpu_start=2037072.116107625 gpu_end=2037072.129633375 observed=2037072.129730791 status=4
+RID_GPU rid=307 phase=x0_forward seq=1 pos=8 gpu_start=2037072.163787875 gpu_end=2037072.178994500 observed=2037072.179091708 status=4
+RID_GPU rid=308 phase=x0_forward seq=1 pos=8 gpu_start=2037072.212987125 gpu_end=2037072.229820000 observed=2037072.229910791 status=4
+RID_GPU rid=309 phase=x0_forward seq=1 pos=8 gpu_start=2037072.263854042 gpu_end=2037072.277289375 observed=2037072.277379500 status=4
+RID_GPU rid=310 phase=x0_forward seq=1 pos=8 gpu_start=2037072.311372125 gpu_end=2037072.326571125 observed=2037072.326654791 status=4
+RID_GPU rid=311 phase=x0_forward seq=1 pos=8 gpu_start=2037072.360566542 gpu_end=2037072.377424542 observed=2037072.377523208 status=4
+RID_GPU rid=312 phase=x0_forward seq=1 pos=8 gpu_start=2037072.411493750 gpu_end=2037072.423181292 observed=2037072.423246458 status=4
+RID_GPU rid=313 phase=x0_forward seq=1 pos=8 gpu_start=2037072.457061000 gpu_end=2037072.472259000 observed=2037072.472352500 status=4
+RID_GPU rid=314 phase=x0_forward seq=1 pos=8 gpu_start=2037072.506558375 gpu_end=2037072.523423917 observed=2037072.523492083 status=4
+RID_GPU rid=315 phase=x0_forward seq=1 pos=8 gpu_start=2037072.557307042 gpu_end=2037072.568964250 observed=2037072.569069208 status=4
+RID_GPU rid=316 phase=x0_forward seq=1 pos=8 gpu_start=2037072.603709417 gpu_end=2037072.617170000 observed=2037072.617262750 status=4
+RID_GPU rid=317 phase=x0_forward seq=1 pos=8 gpu_start=2037072.651398917 gpu_end=2037072.668286750 observed=2037072.668379875 status=4
+RID_GPU rid=318 phase=x0_forward seq=1 pos=8 gpu_start=2037072.702520792 gpu_end=2037072.714243625 observed=2037072.714327083 status=4
+RID_GPU rid=319 phase=x0_forward seq=1 pos=8 gpu_start=2037072.748376250 gpu_end=2037072.761820875 observed=2037072.761913416 status=4
+RID_GPU rid=320 phase=x0_forward seq=1 pos=8 gpu_start=2037072.796099125 gpu_end=2037072.811372250 observed=2037072.811456666 status=4
+RID_GPU rid=321 phase=x0_forward seq=1 pos=8 gpu_start=2037072.845465375 gpu_end=2037072.857135125 observed=2037072.857218625 status=4
+RID_GPU rid=322 phase=x0_forward seq=1 pos=8 gpu_start=2037072.891113000 gpu_end=2037072.904565542 observed=2037072.904645208 status=4
+RID_GPU rid=323 phase=x0_forward seq=1 pos=8 gpu_start=2037072.938796125 gpu_end=2037072.953984167 observed=2037072.954199416 status=4
+RID_GPU rid=324 phase=x0_forward seq=1 pos=8 gpu_start=2037072.988681042 gpu_end=2037073.005951625 observed=2037073.006036833 status=4
+RID_GPU rid=325 phase=x0_forward seq=1 pos=8 gpu_start=2037073.040174917 gpu_end=2037073.054161125 observed=2037073.054277083 status=4
+RID_GPU rid=326 phase=x0_forward seq=1 pos=8 gpu_start=2037073.089193000 gpu_end=2037073.104495125 observed=2037073.104551958 status=4
+RID_GPU rid=327 phase=x0_forward seq=1 pos=8 gpu_start=2037073.138233500 gpu_end=2037073.155141042 observed=2037073.155212000 status=4
+RID_GPU rid=328 phase=x0_forward seq=1 pos=8 gpu_start=2037073.188968792 gpu_end=2037073.200626875 observed=2037073.200711750 status=4
+RID_GPU rid=329 phase=x0_forward seq=1 pos=8 gpu_start=2037073.235126000 gpu_end=2037073.250336000 observed=2037073.250426750 status=4
+RID_GPU rid=330 phase=x0_forward seq=1 pos=8 gpu_start=2037073.284762167 gpu_end=2037073.301670250 observed=2037073.301757625 status=4
+RID_GPU rid=331 phase=x0_forward seq=1 pos=8 gpu_start=2037073.336180917 gpu_end=2037073.347805875 observed=2037073.347904166 status=4
+RID_GPU rid=332 phase=x0_forward seq=1 pos=8 gpu_start=2037073.381947042 gpu_end=2037073.395372875 observed=2037073.395472708 status=4
+RID_GPU rid=333 phase=x0_forward seq=1 pos=8 gpu_start=2037073.429474792 gpu_end=2037073.446302250 observed=2037073.446403625 status=4
+RID_GPU rid=334 phase=x0_forward seq=1 pos=8 gpu_start=2037073.480603625 gpu_end=2037073.492260000 observed=2037073.492345708 status=4
+RID_GPU rid=335 phase=x0_forward seq=1 pos=8 gpu_start=2037073.526180875 gpu_end=2037073.539619917 observed=2037073.539766708 status=4
+RID_GPU rid=336 phase=x0_forward seq=1 pos=8 gpu_start=2037073.573966000 gpu_end=2037073.589127875 observed=2037073.589219333 status=4
+RID_GPU rid=337 phase=x0_forward seq=1 pos=8 gpu_start=2037073.623091417 gpu_end=2037073.634741500 observed=2037073.634837208 status=4
+RID_GPU rid=338 phase=x0_forward seq=1 pos=8 gpu_start=2037073.669308250 gpu_end=2037073.682742167 observed=2037073.682847083 status=4
+RID_GPU rid=339 phase=x0_forward seq=1 pos=8 gpu_start=2037073.717173125 gpu_end=2037073.732446250 observed=2037073.732538875 status=4
+RID_GPU rid=340 phase=x0_forward seq=1 pos=8 gpu_start=2037073.766721000 gpu_end=2037073.783595750 observed=2037073.783693333 status=4
+RID_GPU rid=341 phase=x0_forward seq=1 pos=8 gpu_start=2037073.817919625 gpu_end=2037073.831403917 observed=2037073.831488875 status=4
+=16.00129111
+X0_SAMPLE rid=295 t=4 rep=69 host_total_ms=17.56316586 host_commit_wait_ms=17.23341597
+X0_SAMPLE rid=296 t=1 rep=69 host_total_ms=12.19724980 host_commit_wait_ms=11.91912498
+X0_SAMPLE rid=297 t=3 rep=70 host_total_ms=16.29512478 host_commit_wait_ms=15.86433291
+X0_SAMPLE rid=298 t=4 rep=70 host_total_ms=17.52012502 host_commit_wait_ms=17.12954207
+X0_SAMPLE rid=299 t=1 rep=70 host_total_ms=12.45354186 host_commit_wait_ms=11.99866598
+X0_SAMPLE rid=300 t=2 rep=70 host_total_ms=14.04095790 host_commit_wait_ms=13.71370908
+X0_SAMPLE rid=301 t=4 rep=71 host_total_ms=17.44241617 host_commit_wait_ms=17.14041689
+X0_SAMPLE rid=302 t=1 rep=71 host_total_ms=12.23875000 host_commit_wait_ms=11.92404190
+X0_SAMPLE rid=303 t=2 rep=71 host_total_ms=14.13899986 host_commit_wait_ms=13.77570909
+X0_SAMPLE rid=304 t=3 rep=71 host_total_ms=15.70508303 host_commit_wait_ms=15.46875015
+X0_SAMPLE rid=305 t=1 rep=72 host_total_ms=12.36895798 host_commit_wait_ms=11.98600000
+X0_SAMPLE rid=306 t=2 rep=72 host_total_ms=14.23670910 host_commit_wait_ms=13.82729202
+X0_SAMPLE rid=307 t=3 rep=72 host_total_ms=15.82029089 host_commit_wait_ms=15.49345814
+X0_SAMPLE rid=308 t=4 rep=72 host_total_ms=17.44199987 host_commit_wait_ms=17.11308397
+X0_SAMPLE rid=309 t=2 rep=73 host_total_ms=14.04587505 host_commit_wait_ms=13.71570909
+X0_SAMPLE rid=310 t=3 rep=73 host_total_ms=15.77579207 host_commit_wait_ms=15.45466599
+X0_SAMPLE rid=311 t=4 rep=73 host_total_ms=17.46504102 host_commit_wait_ms=17.14495802
+X0_SAMPLE rid=312 t=1 rep=73 host_total_ms=12.24291604 host_commit_wait_ms=11.92658278
+X0_SAMPLE rid=313 t=3 rep=74 host_total_ms=15.78241587 host_commit_wait_ms=15.46479180
+X0_SAMPLE rid=314 t=4 rep=74 host_total_ms=17.45870803 host_commit_wait_ms=17.08916598
+X0_SAMPLE rid=315 t=1 rep=74 host_total_ms=12.15354097 host_commit_wait_ms=11.89979189
+X0_SAMPLE rid=316 t=2 rep=74 host_total_ms=14.25349992 host_commit_wait_ms=13.77912494
+X0_SAMPLE rid=317 t=4 rep=75 host_total_ms=17.57870801 host_commit_wait_ms=17.17941696
+X0_SAMPLE rid=318 t=1 rep=75 host_total_ms=12.49858295 host_commit_wait_ms=12.04075012
+X0_SAMPLE rid=319 t=2 rep=75 host_total_ms=14.02212516 host_commit_wait_ms=13.70362495
+X0_SAMPLE rid=320 t=3 rep=75 host_total_ms=15.87729203 host_commit_wait_ms=15.56025003
+X0_SAMPLE rid=321 t=1 rep=76 host_total_ms=12.23183400 host_commit_wait_ms=11.91762486
+X0_SAMPLE rid=322 t=2 rep=76 host_total_ms=13.98175000 host_commit_wait_ms=13.69283302
+X0_SAMPLE rid=323 t=3 rep=76 host_total_ms=15.87004191 host_commit_wait_ms=15.58258291
+X0_SAMPLE rid=324 t=4 rep=76 host_total_ms=17.91783306 host_commit_wait_ms=17.55908411
+X0_SAMPLE rid=325 t=2 rep=77 host_total_ms=14.57524998 host_commit_wait_ms=14.26058286
+X0_SAMPLE rid=326 t=3 rep=77 host_total_ms=15.89216595 host_commit_wait_ms=15.52341599
+X0_SAMPLE rid=327 t=4 rep=77 host_total_ms=17.42641581 host_commit_wait_ms=17.13887486
+X0_SAMPLE rid=328 t=1 rep=77 host_total_ms=12.20470807 host_commit_wait_ms=11.92637510
+X0_SAMPLE rid=329 t=3 rep=78 host_total_ms=15.88249998 host_commit_wait_ms=15.49512497
+X0_SAMPLE rid=330 t=4 rep=78 host_total_ms=17.70625007 host_commit_wait_ms=17.22170808
+X0_SAMPLE rid=331 t=1 rep=78 host_total_ms=12.40608306 host_commit_wait_ms=11.91929192
+X0_SAMPLE rid=332 t=2 rep=78 host_total_ms=13.98095815 host_commit_wait_ms=13.66679207
+X0_SAMPLE rid=333 t=4 rep=79 host_total_ms=17.49849995 host_commit_wait_ms=17.11683301
+X0_SAMPLE rid=334 t=1 rep=79 host_total_ms=12.24929094 host_commit_wait_ms=11.92637486
+X0_SAMPLE rid=335 t=2 rep=79 host_total_ms=14.07908299 host_commit_wait_ms=13.76245799
+X0_SAMPLE rid=336 t=3 rep=79 host_total_ms=15.66458400 host_commit_wait_ms=15.41220816
+X0_SAMPLE rid=337 t=1 rep=80 host_total_ms=12.26645801 host_commit_wait_ms=11.88383298
+X0_SAMPLE rid=338 t=2 rep=80 host_total_ms=14.22641706 host_commit_wait_ms=13.75541696
+X0_SAMPLE rid=339 t=3 rep=80 host_total_ms=16.04854083 host_commit_wait_ms=15.57845809
+X0_SAMPLE rid=340 t=4 rep=80 host_total_ms=17.54133287 host_commit_wait_ms=17.15791714
+X0_SAMPLE rid=341 t=2 rep=81 host_total_ms=14.27395805 host_commit_wait_ms=13.780RID_GPU rid=342 phase=x0_forward seq=1 pos=8 gpu_start=2037073.865700625 gpu_end=2037073.880886750 observed=2037073.880972875 status=4
+RID_GPU rid=343 phase=x0_forward seq=1 pos=8 gpu_start=2037073.914947167 gpu_end=2037073.931842250 observed=2037073.931926708 status=4
+RID_GPU rid=344 phase=x0_forward seq=1 pos=8 gpu_start=2037073.966083500 gpu_end=2037073.977789000 observed=2037073.977871666 status=4
+RID_GPU rid=345 phase=x0_forward seq=1 pos=8 gpu_start=2037074.012260167 gpu_end=2037074.027440875 observed=2037074.027547458 status=4
+RID_GPU rid=346 phase=x0_forward seq=1 pos=8 gpu_start=2037074.061208125 gpu_end=2037074.078066250 observed=2037074.078164750 status=4
+RID_GPU rid=347 phase=x0_forward seq=1 pos=8 gpu_start=2037074.111940125 gpu_end=2037074.123716917 observed=2037074.123817125 status=4
+RID_GPU rid=348 phase=x0_forward seq=1 pos=8 gpu_start=2037074.157886375 gpu_end=2037074.171379042 observed=2037074.171479291 status=4
+RID_GPU rid=349 phase=x0_forward seq=1 pos=8 gpu_start=2037074.205472875 gpu_end=2037074.222352000 observed=2037074.222418833 status=4
+RID_GPU rid=350 phase=x0_forward seq=1 pos=8 gpu_start=2037074.256129542 gpu_end=2037074.267769500 observed=2037074.267863500 status=4
+RID_GPU rid=351 phase=x0_forward seq=1 pos=8 gpu_start=2037074.302175917 gpu_end=2037074.315671250 observed=2037074.315756750 status=4
+RID_GPU rid=352 phase=x0_forward seq=1 pos=8 gpu_start=2037074.349957875 gpu_end=2037074.365140042 observed=2037074.365230125 status=4
+RID_GPU rid=353 phase=x0_forward seq=1 pos=8 gpu_start=2037074.399303000 gpu_end=2037074.411042875 observed=2037074.411136541 status=4
+RID_GPU rid=354 phase=x0_forward seq=1 pos=8 gpu_start=2037074.444990542 gpu_end=2037074.458464125 observed=2037074.458554083 status=4
+RID_GPU rid=355 phase=x0_forward seq=1 pos=8 gpu_start=2037074.492280500 gpu_end=2037074.507487625 observed=2037074.507567333 status=4
+RID_GPU rid=356 phase=x0_forward seq=1 pos=8 gpu_start=2037074.541273167 gpu_end=2037074.558160042 observed=2037074.558232125 status=4
+RID_GPU rid=357 phase=x0_forward seq=1 pos=8 gpu_start=2037074.592046625 gpu_end=2037074.605566625 observed=2037074.605658250 status=4
+RID_GPU rid=358 phase=x0_forward seq=1 pos=8 gpu_start=2037074.639484917 gpu_end=2037074.654719500 observed=2037074.654798708 status=4
+RID_GPU rid=359 phase=x0_forward seq=1 pos=8 gpu_start=2037074.688876167 gpu_end=2037074.705933375 observed=2037074.706010333 status=4
+RID_GPU rid=360 phase=x0_forward seq=1 pos=8 gpu_start=2037074.739907750 gpu_end=2037074.751730250 observed=2037074.751814916 status=4
+RID_GPU rid=361 phase=x0_forward seq=1 pos=8 gpu_start=2037074.786215625 gpu_end=2037074.801464167 observed=2037074.801563166 status=4
+RID_GPU rid=362 phase=x0_forward seq=1 pos=8 gpu_start=2037074.835910917 gpu_end=2037074.852791625 observed=2037074.852897666 status=4
+RID_GPU rid=363 phase=x0_forward seq=1 pos=8 gpu_start=2037074.887314167 gpu_end=2037074.898998625 observed=2037074.899087416 status=4
+RID_GPU rid=364 phase=x0_forward seq=1 pos=8 gpu_start=2037074.933468792 gpu_end=2037074.946906625 observed=2037074.946997250 status=4
+RID_GPU rid=365 phase=x0_forward seq=1 pos=8 gpu_start=2037074.980982500 gpu_end=2037074.997926500 observed=2037074.998021416 status=4
+RID_GPU rid=366 phase=x0_forward seq=1 pos=8 gpu_start=2037075.032238500 gpu_end=2037075.044028042 observed=2037075.044105958 status=4
+RID_GPU rid=367 phase=x0_forward seq=1 pos=8 gpu_start=2037075.078250000 gpu_end=2037075.091719625 observed=2037075.091788791 status=4
+RID_GPU rid=368 phase=x0_forward seq=1 pos=8 gpu_start=2037075.125614125 gpu_end=2037075.140874875 observed=2037075.140937833 status=4
+RID_GPU rid=369 phase=x0_forward seq=1 pos=8 gpu_start=2037075.174719292 gpu_end=2037075.186350792 observed=2037075.186455083 status=4
+RID_GPU rid=370 phase=x0_forward seq=1 pos=8 gpu_start=2037075.220933500 gpu_end=2037075.234387250 observed=2037075.234491708 status=4
+RID_GPU rid=371 phase=x0_forward seq=1 pos=8 gpu_start=2037075.268851625 gpu_end=2037075.284076500 observed=2037075.284163041 status=4
+RID_GPU rid=372 phase=x0_forward seq=1 pos=8 gpu_start=2037075.318458292 gpu_end=2037075.335335375 observed=2037075.335423416 status=4
+RID_GPU rid=373 phase=x0_forward seq=1 pos=8 gpu_start=2037075.370023667 gpu_end=2037075.383507917 observed=2037075.383602666 status=4
+RID_GPU rid=374 phase=x0_forward seq=1 pos=8 gpu_start=2037075.417604667 gpu_end=2037075.432817875 observed=2037075.432911041 status=4
+RID_GPU rid=375 phase=x0_forward seq=1 pos=8 gpu_start=2037075.467068042 gpu_end=2037075.483961875 observed=2037075.484058208 status=4
+RID_GPU rid=376 phase=x0_forward seq=1 pos=8 gpu_start=2037075.518340000 gpu_end=2037075.530026042 observed=2037075.530117125 status=4
+RID_GPU rid=377 phase=x0_forward seq=1 pos=8 gpu_start=2037075.564190792 gpu_end=2037075.579463625 observed=2037075.579558833 status=4
+RID_GPU rid=378 phase=x0_forward seq=1 pos=8 gpu_start=2037075.613386750 gpu_end=2037075.630271875 observed=2037075.630371500 status=4
+RID_GPU rid=379 phase=x0_forward seq=1 pos=8 gpu_start=2037075.664232125 gpu_end=2037075.676015625 observed=2037075.676110875 status=4
+RID_GPU rid=380 phase=x0_forward seq=1 pos=8 gpu_start=2037075.710095792 gpu_end=2037075.724133375 observed=2037075.724234625 status=4
+RID_GPU rid=381 phase=x0_forward seq=1 pos=8 gpu_start=2037075.758535292 gpu_end=2037075.775370667 observed=2037075.775482416 status=4
+RID_GPU rid=382 phase=x0_forward seq=1 pos=8 gpu_start=2037075.809595625 gpu_end=2037075.821249875 observed=2037075.821337041 status=4
+RID_GPU rid=383 phase=x0_forward seq=1 pos=8 gpu_start=2037075.855435917 gpu_end=2037075.868859167 observed=2037075.868942666 status=4
+RID_GPU rid=384 phase=x0_forward seq=1 pos=8 gpu_start=2037075.903354792 gpu_end=2037075.918509792 observed=2037075.918612541 status=4
+RID_GPU rid=385 phase=x0_forward seq=1 pos=8 gpu_start=2037075.953075292 gpu_end=2037075.964747750 observed=2037075.964833000 status=4
+RID_GPU rid=386 phase=x0_forward seq=1 pos=8 gpu_start=2037075.999197375 gpu_end=2037076.012643167 observed=2037076.012749458 status=4
+RID_GPU rid=387 phase=x0_forward seq=1 pos=8 gpu_start=2037076.046838000 gpu_end=2037076.062011625 observed=2037076.062093125 status=4
+RID_GPU rid=388 phase=x0_forward seq=1 pos=8 gpu_start=2037076.095642167 gpu_end=2037076.112477792 observed=2037076.112581916 status=4
+RID_GPU rid=389 phase=x0_forward seq=1 pos=8 gpu_start=2037076.146975125 gpu_end=2037076.160514125 observed=2037076.160611625 status=4
+83299
+X0_SAMPLE rid=342 t=3 rep=81 host_total_ms=15.84200002 host_commit_wait_ms=15.47012501
+X0_SAMPLE rid=343 t=4 rep=81 host_total_ms=17.55312504 host_commit_wait_ms=17.17108418
+X0_SAMPLE rid=344 t=1 rep=81 host_total_ms=12.32562494 host_commit_wait_ms=11.96025009
+X0_SAMPLE rid=345 t=3 rep=82 host_total_ms=15.70912497 host_commit_wait_ms=15.47791599
+X0_SAMPLE rid=346 t=4 rep=82 host_total_ms=17.37366687 host_commit_wait_ms=17.14074984
+X0_SAMPLE rid=347 t=1 rep=82 host_total_ms=12.37820811 host_commit_wait_ms=12.05666619
+X0_SAMPLE rid=348 t=2 rep=82 host_total_ms=14.06541700 host_commit_wait_ms=13.77579104
+X0_SAMPLE rid=349 t=4 rep=83 host_total_ms=17.40125008 host_commit_wait_ms=17.11504208
+X0_SAMPLE rid=350 t=1 rep=83 host_total_ms=12.18520803 host_commit_wait_ms=11.90491579
+X0_SAMPLE rid=351 t=2 rep=83 host_total_ms=14.27104208 host_commit_wait_ms=13.79516697
+X0_SAMPLE rid=352 t=3 rep=83 host_total_ms=15.86950012 host_commit_wait_ms=15.46925004
+X0_SAMPLE rid=353 t=1 rep=84 host_total_ms=12.41724985 host_commit_wait_ms=12.03287509
+X0_SAMPLE rid=354 t=2 rep=84 host_total_ms=14.05837503 host_commit_wait_ms=13.73533392
+X0_SAMPLE rid=355 t=3 rep=84 host_total_ms=15.74337506 host_commit_wait_ms=15.45204083
+X0_SAMPLE rid=356 t=4 rep=84 host_total_ms=17.41512492 host_commit_wait_ms=17.12404215
+X0_SAMPLE rid=357 t=2 rep=85 host_total_ms=14.04616702 host_commit_wait_ms=13.79766688
+X0_SAMPLE rid=358 t=3 rep=85 host_total_ms=15.80808288 host_commit_wait_ms=15.50099999
+X0_SAMPLE rid=359 t=4 rep=85 host_total_ms=17.62787509 host_commit_wait_ms=17.31804106
+X0_SAMPLE rid=360 t=1 rep=85 host_total_ms=12.37487490 host_commit_wait_ms=12.07166701
+X0_SAMPLE rid=361 t=3 rep=86 host_total_ms=16.00358402 host_commit_wait_ms=15.54454211
+X0_SAMPLE rid=362 t=4 rep=86 host_total_ms=17.52795908 host_commit_wait_ms=17.19316607
+X0_SAMPLE rid=363 t=1 rep=86 host_total_ms=12.45545922 host_commit_wait_ms=11.97758317
+X0_SAMPLE rid=364 t=2 rep=86 host_total_ms=14.12900002 host_commit_wait_ms=13.72954203
+X0_SAMPLE rid=365 t=4 rep=87 host_total_ms=17.56591699 host_commit_wait_ms=17.23295799
+X0_SAMPLE rid=366 t=1 rep=87 host_total_ms=12.46958319 host_commit_wait_ms=12.06141617
+X0_SAMPLE rid=367 t=2 rep=87 host_total_ms=14.05479200 host_commit_wait_ms=13.72141601
+X0_SAMPLE rid=368 t=3 rep=87 host_total_ms=15.76462504 host_commit_wait_ms=15.47866594
+X0_SAMPLE rid=369 t=1 rep=88 host_total_ms=12.20283308 host_commit_wait_ms=11.92966686
+X0_SAMPLE rid=370 t=2 rep=88 host_total_ms=14.22837516 host_commit_wait_ms=13.74945906
+X0_SAMPLE rid=371 t=3 rep=88 host_total_ms=15.91570792 host_commit_wait_ms=15.51904087
+X0_SAMPLE rid=372 t=4 rep=88 host_total_ms=17.64033409 host_commit_wait_ms=17.17283297
+X0_SAMPLE rid=373 t=2 rep=89 host_total_ms=14.29212489 host_commit_wait_ms=13.80595798
+X0_SAMPLE rid=374 t=3 rep=89 host_total_ms=15.90154180 host_commit_wait_ms=15.50537487
+X0_SAMPLE rid=375 t=4 rep=89 host_total_ms=17.56191603 host_commit_wait_ms=17.18062488
+X0_SAMPLE rid=376 t=1 rep=89 host_total_ms=12.43841602 host_commit_wait_ms=11.97408303
+X0_SAMPLE rid=377 t=3 rep=90 host_total_ms=15.88912494 host_commit_wait_ms=15.55404114
+X0_SAMPLE rid=378 t=4 rep=90 host_total_ms=17.49429200 host_commit_wait_ms=17.16741594
+X0_SAMPLE rid=379 t=1 rep=90 host_total_ms=12.34829193 host_commit_wait_ms=12.03437499
+X0_SAMPLE rid=380 t=2 rep=90 host_total_ms=14.59600008 host_commit_wait_ms=14.30554199
+X0_SAMPLE rid=381 t=4 rep=91 host_total_ms=17.64079113 host_commit_wait_ms=17.16149994
+X0_SAMPLE rid=382 t=1 rep=91 host_total_ms=12.42891699 host_commit_wait_ms=11.97291608
+X0_SAMPLE rid=383 t=2 rep=91 host_total_ms=14.21199995 host_commit_wait_ms=13.72962492
+X0_SAMPLE rid=384 t=3 rep=91 host_total_ms=15.95808310 host_commit_wait_ms=15.47637489
+X0_SAMPLE rid=385 t=1 rep=92 host_total_ms=12.45404081 host_commit_wait_ms=11.98120881
+X0_SAMPLE rid=386 t=2 rep=92 host_total_ms=14.05983279 host_commit_wait_ms=13.77033396
+X0_SAMPLE rid=387 t=3 rep=92 host_total_ms=15.56774997 host_commit_wait_ms=15.41325008
+X0_SAMPLE rid=388 t=4 rep=92 host_total_ms=17.56170904 host_commit_wait_ms=17.16437517
+XRID_GPU rid=390 phase=x0_forward seq=1 pos=8 gpu_start=2037076.194496917 gpu_end=2037076.209745500 observed=2037076.209835166 status=4
+RID_GPU rid=391 phase=x0_forward seq=1 pos=8 gpu_start=2037076.243703917 gpu_end=2037076.260588625 observed=2037076.260673958 status=4
+RID_GPU rid=392 phase=x0_forward seq=1 pos=8 gpu_start=2037076.294592875 gpu_end=2037076.306322500 observed=2037076.306395041 status=4
+RID_GPU rid=393 phase=x0_forward seq=1 pos=8 gpu_start=2037076.340206375 gpu_end=2037076.355423000 observed=2037076.355506708 status=4
+RID_GPU rid=394 phase=x0_forward seq=1 pos=8 gpu_start=2037076.389602750 gpu_end=2037076.406561875 observed=2037076.406677416 status=4
+RID_GPU rid=395 phase=x0_forward seq=1 pos=8 gpu_start=2037076.440389750 gpu_end=2037076.452041500 observed=2037076.452127666 status=4
+RID_GPU rid=396 phase=x0_forward seq=1 pos=8 gpu_start=2037076.486958167 gpu_end=2037076.500449292 observed=2037076.500537958 status=4
+RID_GPU rid=397 phase=x0_forward seq=1 pos=8 gpu_start=2037076.534691417 gpu_end=2037076.551639167 observed=2037076.551735333 status=4
+RID_GPU rid=398 phase=x0_forward seq=1 pos=8 gpu_start=2037076.586025500 gpu_end=2037076.597774917 observed=2037076.597870000 status=4
+RID_GPU rid=399 phase=x0_forward seq=1 pos=8 gpu_start=2037076.632055250 gpu_end=2037076.645506542 observed=2037076.645598625 status=4
+RID_GPU rid=400 phase=x0_forward seq=1 pos=8 gpu_start=2037076.679587625 gpu_end=2037076.694786125 observed=2037076.694875583 status=4
+RID_GPU rid=401 phase=x0_forward seq=1 pos=8 gpu_start=2037076.728787000 gpu_end=2037076.740488292 observed=2037076.740547833 status=4
+RID_GPU rid=402 phase=x0_forward seq=1 pos=8 gpu_start=2037076.774243875 gpu_end=2037076.787674042 observed=2037076.787783541 status=4
+RID_GPU rid=403 phase=x0_forward seq=1 pos=8 gpu_start=2037076.822270625 gpu_end=2037076.837812500 observed=2037076.837878958 status=4
+RID_GPU rid=404 phase=x0_forward seq=1 pos=8 gpu_start=2037076.871910875 gpu_end=2037076.888794875 observed=2037076.888886333 status=4
+RID_GPU rid=405 phase=x0_forward seq=1 pos=8 gpu_start=2037076.922642125 gpu_end=2037076.936061125 observed=2037076.936154750 status=4
+RID_GPU rid=406 phase=x0_forward seq=1 pos=8 gpu_start=2037076.970568167 gpu_end=2037076.985798375 observed=2037076.985888125 status=4
+RID_GPU rid=407 phase=x0_forward seq=1 pos=8 gpu_start=2037077.020456042 gpu_end=2037077.037395167 observed=2037077.037458375 status=4
+RID_GPU rid=408 phase=x0_forward seq=1 pos=8 gpu_start=2037077.071475625 gpu_end=2037077.083132167 observed=2037077.083220458 status=4
+RID_GPU rid=409 phase=x0_forward seq=1 pos=8 gpu_start=2037077.117455542 gpu_end=2037077.132694625 observed=2037077.132789666 status=4
+RID_GPU rid=410 phase=x0_forward seq=1 pos=8 gpu_start=2037077.167144250 gpu_end=2037077.184069500 observed=2037077.184166083 status=4
+RID_GPU rid=411 phase=x0_forward seq=1 pos=8 gpu_start=2037077.218598625 gpu_end=2037077.230282792 observed=2037077.230375041 status=4
+RID_GPU rid=412 phase=x0_forward seq=1 pos=8 gpu_start=2037077.264375542 gpu_end=2037077.277835375 observed=2037077.277927416 status=4
+RID_GPU rid=413 phase=x0_forward seq=1 pos=8 gpu_start=2037077.311823917 gpu_end=2037077.328744625 observed=2037077.328831583 status=4
+RID_GPU rid=414 phase=x0_forward seq=1 pos=8 gpu_start=2037077.362304750 gpu_end=2037077.374056375 observed=2037077.374124208 status=4
+RID_GPU rid=415 phase=x0_forward seq=1 pos=8 gpu_start=2037077.407854625 gpu_end=2037077.421421292 observed=2037077.421476458 status=4
+RID_GPU rid=416 phase=x0_forward seq=1 pos=8 gpu_start=2037077.454853000 gpu_end=2037077.470026000 observed=2037077.470091750 status=4
+RID_GPU rid=417 phase=x0_forward seq=1 pos=8 gpu_start=2037077.503281792 gpu_end=2037077.514965542 observed=2037077.515061541 status=4
+RID_GPU rid=418 phase=x0_forward seq=1 pos=8 gpu_start=2037077.548756250 gpu_end=2037077.562220417 observed=2037077.562310291 status=4
+RID_GPU rid=419 phase=x0_forward seq=1 pos=8 gpu_start=2037077.595905375 gpu_end=2037077.611110750 observed=2037077.611194333 status=4
+RID_GPU rid=420 phase=x0_forward seq=1 pos=8 gpu_start=2037077.644709750 gpu_end=2037077.661590625 observed=2037077.661694375 status=4
+RID_GPU rid=421 phase=x0_forward seq=1 pos=8 gpu_start=2037077.695367500 gpu_end=2037077.708869500 observed=2037077.708954416 status=4
+RID_GPU rid=422 phase=x0_forward seq=1 pos=8 gpu_start=2037077.742769667 gpu_end=2037077.757965000 observed=2037077.758047625 status=4
+RID_GPU rid=423 phase=x0_forward seq=1 pos=8 gpu_start=2037077.791851125 gpu_end=2037077.808768042 observed=2037077.808849166 status=4
+RID_GPU rid=424 phase=x0_forward seq=1 pos=8 gpu_start=2037077.842587417 gpu_end=2037077.854260917 observed=2037077.854391041 status=4
+RID_GPU rid=425 phase=x0_forward seq=1 pos=8 gpu_start=2037077.888899375 gpu_end=2037077.904088375 observed=2037077.904210625 status=4
+RID_GPU rid=426 phase=x0_forward seq=1 pos=8 gpu_start=2037077.938598500 gpu_end=2037077.955457500 observed=2037077.955547625 status=4
+RID_GPU rid=427 phase=x0_forward seq=1 pos=8 gpu_start=2037077.989542125 gpu_end=2037078.001204250 observed=2037078.001300458 status=4
+RID_GPU rid=428 phase=x0_forward seq=1 pos=8 gpu_start=2037078.035600000 gpu_end=2037078.049148375 observed=2037078.049242458 status=4
+RID_GPU rid=429 phase=x0_forward seq=1 pos=8 gpu_start=2037078.083059875 gpu_end=2037078.099922250 observed=2037078.100029833 status=4
+RID_GPU rid=430 phase=x0_forward seq=1 pos=8 gpu_start=2037078.133790625 gpu_end=2037078.145649125 observed=2037078.145805041 status=4
+RID_GPU rid=431 phase=x0_forward seq=1 pos=8 gpu_start=2037078.179952125 gpu_end=2037078.193394375 observed=2037078.193480083 status=4
+RID_GPU rid=432 phase=x0_forward seq=1 pos=8 gpu_start=2037078.227333875 gpu_end=2037078.242548250 observed=2037078.242632375 status=4
+RID_GPU rid=433 phase=x0_forward seq=1 pos=8 gpu_start=2037078.276356375 gpu_end=2037078.288015167 observed=2037078.288107541 status=4
+RID_GPU rid=434 phase=x0_forward seq=1 pos=8 gpu_start=2037078.322544542 gpu_end=2037078.336039167 observed=2037078.336130333 status=4
+RID_GPU rid=435 phase=x0_forward seq=1 pos=8 gpu_start=2037078.370683667 gpu_end=2037078.385887125 observed=2037078.385975666 status=4
+0_SAMPLE rid=389 t=2 rep=93 host_total_ms=14.13066708 host_commit_wait_ms=13.82074994
+X0_SAMPLE rid=390 t=3 rep=93 host_total_ms=15.85075003 host_commit_wait_ms=15.52391704
+X0_SAMPLE rid=391 t=4 rep=93 host_total_ms=17.46920915 host_commit_wait_ms=17.14299992
+X0_SAMPLE rid=392 t=1 rep=93 host_total_ms=12.29124982 host_commit_wait_ms=11.97679201
+X0_SAMPLE rid=393 t=3 rep=94 host_total_ms=15.76154097 host_commit_wait_ms=15.47774998
+X0_SAMPLE rid=394 t=4 rep=94 host_total_ms=17.54687517 host_commit_wait_ms=17.22829090
+X0_SAMPLE rid=395 t=1 rep=94 host_total_ms=12.18600012 host_commit_wait_ms=11.91204088
+X0_SAMPLE rid=396 t=2 rep=94 host_total_ms=14.27491708 host_commit_wait_ms=13.78129213
+X0_SAMPLE rid=397 t=4 rep=95 host_total_ms=17.71795913 host_commit_wait_ms=17.25391694
+X0_SAMPLE rid=398 t=1 rep=95 host_total_ms=12.34625001 host_commit_wait_ms=12.02420797
+X0_SAMPLE rid=399 t=2 rep=95 host_total_ms=14.06608289 host_commit_wait_ms=13.73070804
+X0_SAMPLE rid=400 t=3 rep=95 host_total_ms=15.77141695 host_commit_wait_ms=15.45208390
+X0_SAMPLE rid=401 t=1 rep=96 host_total_ms=12.26045913 host_commit_wait_ms=11.94087509
+X0_SAMPLE rid=402 t=2 rep=96 host_total_ms=13.99533288 host_commit_wait_ms=13.71933403
+X0_SAMPLE rid=403 t=3 rep=96 host_total_ms=16.22474985 host_commit_wait_ms=15.75704105
+X0_SAMPLE rid=404 t=4 rep=96 host_total_ms=17.42629218 host_commit_wait_ms=17.13616704
+X0_SAMPLE rid=405 t=2 rep=97 host_total_ms=14.00991692 host_commit_wait_ms=13.69629195
+X0_SAMPLE rid=406 t=3 rep=97 host_total_ms=16.02866687 host_commit_wait_ms=15.54441708
+X0_SAMPLE rid=407 t=4 rep=97 host_total_ms=17.67308288 host_commit_wait_ms=17.19658286
+X0_SAMPLE rid=408 t=1 rep=97 host_total_ms=12.42720801 host_commit_wait_ms=11.90683385
+X0_SAMPLE rid=409 t=3 rep=98 host_total_ms=15.88141709 host_commit_wait_ms=15.50229196
+X0_SAMPLE rid=410 t=4 rep=98 host_total_ms=17.71570789 host_commit_wait_ms=17.23954198
+X0_SAMPLE rid=411 t=1 rep=98 host_total_ms=12.44520792 host_commit_wait_ms=11.98741701
+X0_SAMPLE rid=412 t=2 rep=98 host_total_ms=14.05500015 host_commit_wait_ms=13.73112481
+X0_SAMPLE rid=413 t=4 rep=99 host_total_ms=17.47599989 host_commit_wait_ms=17.15808315
+X0_SAMPLE rid=414 t=1 rep=99 host_total_ms=12.10162486 host_commit_wait_ms=11.95491711
+X0_SAMPLE rid=415 t=2 rep=99 host_total_ms=13.92975007 host_commit_wait_ms=13.75500020
+X0_SAMPLE rid=416 t=3 rep=99 host_total_ms=15.49133402 host_commit_wait_ms=15.36758291
+X0_SAMPLE rid=417 t=1 rep=100 host_total_ms=12.07391592 host_commit_wait_ms=11.94291702
+X0_SAMPLE rid=418 t=2 rep=100 host_total_ms=13.90370796 host_commit_wait_ms=13.72241601
+X0_SAMPLE rid=419 t=3 rep=100 host_total_ms=15.63304197 host_commit_wait_ms=15.44470782
+X0_SAMPLE rid=420 t=4 rep=100 host_total_ms=17.35362480 host_commit_wait_ms=17.14108302
+X0_SAMPLE rid=421 t=2 rep=101 host_total_ms=14.05499992 host_commit_wait_ms=13.78699997
+X0_SAMPLE rid=422 t=3 rep=101 host_total_ms=15.72787506 host_commit_wait_ms=15.43916715
+X0_SAMPLE rid=423 t=4 rep=101 host_total_ms=17.44374982 host_commit_wait_ms=17.16608298
+X0_SAMPLE rid=424 t=1 rep=101 host_total_ms=12.32354203 host_commit_wait_ms=12.03454193
+X0_SAMPLE rid=425 t=3 rep=102 host_total_ms=15.99904196 host_commit_wait_ms=15.52404114
+X0_SAMPLE rid=426 t=4 rep=102 host_total_ms=17.39087491 host_commit_wait_ms=17.11045904
+X0_SAMPLE rid=427 t=1 rep=102 host_total_ms=12.41945801 host_commit_wait_ms=11.95345796
+X0_SAMPLE rid=428 t=2 rep=102 host_total_ms=14.28991603 host_commit_wait_ms=13.81637505
+X0_SAMPLE rid=429 t=4 rep=103 host_total_ms=17.37870905 host_commit_wait_ms=17.13904203
+X0_SAMPLE rid=430 t=1 rep=103 host_total_ms=12.47279206 host_commit_wait_ms=12.18399988
+X0_SAMPLE rid=431 t=2 rep=103 host_total_ms=14.05579108 host_commit_wait_ms=13.72770802
+X0_SAMPLE rid=432 t=3 rep=103 host_total_ms=15.80533315 host_commit_wait_ms=15.48179192
+X0_SAMPLE rid=433 t=1 rep=104 host_total_ms=12.20849995 host_commit_wait_ms=11.92516601
+X0_SAMPLE rid=434 t=2 rep=104 host_total_ms=14.28366709 host_commit_wait_ms=13.81462486
+X0_SAMPLE rid=435 t=3 rep=104 host_total_ms=16.11229219 host_commit_wait_ms=1RID_GPU rid=436 phase=x0_forward seq=1 pos=8 gpu_start=2037078.420773000 gpu_end=2037078.437654000 observed=2037078.437731625 status=4
+RID_GPU rid=437 phase=x0_forward seq=1 pos=8 gpu_start=2037078.471811792 gpu_end=2037078.485242125 observed=2037078.485333250 status=4
+RID_GPU rid=438 phase=x0_forward seq=1 pos=8 gpu_start=2037078.519756625 gpu_end=2037078.534929667 observed=2037078.535018125 status=4
+RID_GPU rid=439 phase=x0_forward seq=1 pos=8 gpu_start=2037078.569396542 gpu_end=2037078.586376625 observed=2037078.586440458 status=4
+RID_GPU rid=440 phase=x0_forward seq=1 pos=8 gpu_start=2037078.620322125 gpu_end=2037078.632046917 observed=2037078.632137583 status=4
+RID_GPU rid=441 phase=x0_forward seq=1 pos=8 gpu_start=2037078.666402250 gpu_end=2037078.681667375 observed=2037078.681749375 status=4
+RID_GPU rid=442 phase=x0_forward seq=1 pos=8 gpu_start=2037078.715741625 gpu_end=2037078.732591250 observed=2037078.732684291 status=4
+RID_GPU rid=443 phase=x0_forward seq=1 pos=8 gpu_start=2037078.766799792 gpu_end=2037078.778485292 observed=2037078.778574291 status=4
+RID_GPU rid=444 phase=x0_forward seq=1 pos=8 gpu_start=2037078.812569167 gpu_end=2037078.826043125 observed=2037078.826128541 status=4
+RID_GPU rid=445 phase=x0_forward seq=1 pos=8 gpu_start=2037078.859870875 gpu_end=2037078.877013500 observed=2037078.877107208 status=4
+RID_GPU rid=446 phase=x0_forward seq=1 pos=8 gpu_start=2037078.911067000 gpu_end=2037078.922839875 observed=2037078.922904291 status=4
+RID_GPU rid=447 phase=x0_forward seq=1 pos=8 gpu_start=2037078.957019375 gpu_end=2037078.970467125 observed=2037078.970584500 status=4
+RID_GPU rid=448 phase=x0_forward seq=1 pos=8 gpu_start=2037079.005425250 gpu_end=2037079.020684625 observed=2037079.020771208 status=4
+RID_GPU rid=449 phase=x0_forward seq=1 pos=8 gpu_start=2037079.055154375 gpu_end=2037079.066821625 observed=2037079.066932083 status=4
+RID_GPU rid=450 phase=x0_forward seq=1 pos=8 gpu_start=2037079.101311750 gpu_end=2037079.114795667 observed=2037079.114880833 status=4
+RID_GPU rid=451 phase=x0_forward seq=1 pos=8 gpu_start=2037079.148899917 gpu_end=2037079.164137250 observed=2037079.164234541 status=4
+RID_GPU rid=452 phase=x0_forward seq=1 pos=8 gpu_start=2037079.198204917 gpu_end=2037079.215078167 observed=2037079.215174791 status=4
+RID_GPU rid=453 phase=x0_forward seq=1 pos=8 gpu_start=2037079.249277417 gpu_end=2037079.262766500 observed=2037079.262854750 status=4
+RID_GPU rid=454 phase=x0_forward seq=1 pos=8 gpu_start=2037079.297009250 gpu_end=2037079.312181167 observed=2037079.312273833 status=4
+RID_GPU rid=455 phase=x0_forward seq=1 pos=8 gpu_start=2037079.346381125 gpu_end=2037079.363255417 observed=2037079.363346083 status=4
+RID_GPU rid=456 phase=x0_forward seq=1 pos=8 gpu_start=2037079.397393125 gpu_end=2037079.409149625 observed=2037079.409231208 status=4
+RID_GPU rid=457 phase=x0_forward seq=1 pos=8 gpu_start=2037079.443201625 gpu_end=2037079.458392917 observed=2037079.458484458 status=4
+RID_GPU rid=458 phase=x0_forward seq=1 pos=8 gpu_start=2037079.492199500 gpu_end=2037079.509075750 observed=2037079.509164416 status=4
+RID_GPU rid=459 phase=x0_forward seq=1 pos=8 gpu_start=2037079.542918625 gpu_end=2037079.554575500 observed=2037079.554661583 status=4
+RID_GPU rid=460 phase=x0_forward seq=1 pos=8 gpu_start=2037079.588933042 gpu_end=2037079.602354375 observed=2037079.602447583 status=4
+RID_GPU rid=461 phase=x0_forward seq=1 pos=8 gpu_start=2037079.636597000 gpu_end=2037079.653544750 observed=2037079.653626666 status=4
+RID_GPU rid=462 phase=x0_forward seq=1 pos=8 gpu_start=2037079.687660875 gpu_end=2037079.699333875 observed=2037079.699438666 status=4
+RID_GPU rid=463 phase=x0_forward seq=1 pos=8 gpu_start=2037079.733902542 gpu_end=2037079.747379625 observed=2037079.747472458 status=4
+RID_GPU rid=464 phase=x0_forward seq=1 pos=8 gpu_start=2037079.781627417 gpu_end=2037079.796840500 observed=2037079.796939750 status=4
+RID_GPU rid=465 phase=x0_forward seq=1 pos=8 gpu_start=2037079.830900125 gpu_end=2037079.842614125 observed=2037079.842686458 status=4
+RID_GPU rid=466 phase=x0_forward seq=1 pos=8 gpu_start=2037079.876505125 gpu_end=2037079.890008750 observed=2037079.890065333 status=4
+RID_GPU rid=467 phase=x0_forward seq=1 pos=8 gpu_start=2037079.924024000 gpu_end=2037079.939248625 observed=2037079.939329958 status=4
+RID_GPU rid=468 phase=x0_forward seq=1 pos=8 gpu_start=2037079.973491500 gpu_end=2037079.990378375 observed=2037079.990444208 status=4
+RID_GPU rid=469 phase=x0_forward seq=1 pos=8 gpu_start=2037080.024368500 gpu_end=2037080.037795667 observed=2037080.037898291 status=4
+RID_GPU rid=470 phase=x0_forward seq=1 pos=8 gpu_start=2037080.072069625 gpu_end=2037080.087345250 observed=2037080.087470916 status=4
+RID_GPU rid=471 phase=x0_forward seq=1 pos=8 gpu_start=2037080.121076250 gpu_end=2037080.138089625 observed=2037080.138185083 status=4
+RID_GPU rid=472 phase=x0_forward seq=1 pos=8 gpu_start=2037080.172058292 gpu_end=2037080.183695125 observed=2037080.183773333 status=4
+RID_GPU rid=473 phase=x0_forward seq=1 pos=8 gpu_start=2037080.218255500 gpu_end=2037080.233409042 observed=2037080.233513916 status=4
+RID_GPU rid=474 phase=x0_forward seq=1 pos=8 gpu_start=2037080.267862917 gpu_end=2037080.284689292 observed=2037080.284794583 status=4
+RID_GPU rid=475 phase=x0_forward seq=1 pos=8 gpu_start=2037080.319155000 gpu_end=2037080.330827125 observed=2037080.330920458 status=4
+RID_GPU rid=476 phase=x0_forward seq=1 pos=8 gpu_start=2037080.365053000 gpu_end=2037080.378562875 observed=2037080.378661875 status=4
+RID_GPU rid=477 phase=x0_forward seq=1 pos=8 gpu_start=2037080.412543917 gpu_end=2037080.429421417 observed=2037080.429513458 status=4
+RID_GPU rid=478 phase=x0_forward seq=1 pos=8 gpu_start=2037080.463358667 gpu_end=2037080.475034667 observed=2037080.475113958 status=4
+RID_GPU rid=479 phase=x0_forward seq=1 pos=8 gpu_start=2037080.508927875 gpu_end=2037080.522368917 observed=2037080.522436750 status=4
+RID_GPU rid=480 phase=x0_forward seq=1 pos=8 gpu_start=2037080.556173250 gpu_end=2037080.571380875 observed=2037080.571464750 status=4
+RID_GPU rid=481 phase=x0_forward seq=1 pos=8 gpu_start=2037080.605879500 gpu_end=2037080.617521750 observed=2037080.617620750 status=4
+RID_GPU rid=482 phase=x0_forward seq=1 pos=8 gpu_start=2037080.651835042 gpu_end=2037080.665328750 observed=2037080.665423333 status=4
+5.52945795
+X0_SAMPLE rid=436 t=4 rep=104 host_total_ms=17.89116696 host_commit_wait_ms=17.16612489
+X0_SAMPLE rid=437 t=2 rep=105 host_total_ms=13.96495802 host_commit_wait_ms=13.68324994
+X0_SAMPLE rid=438 t=3 rep=105 host_total_ms=15.94975009 host_commit_wait_ms=15.46258386
+X0_SAMPLE rid=439 t=4 rep=105 host_total_ms=17.70904101 host_commit_wait_ms=17.24099996
+X0_SAMPLE rid=440 t=1 rep=105 host_total_ms=12.42812490 host_commit_wait_ms=12.00291701
+X0_SAMPLE rid=441 t=3 rep=106 host_total_ms=15.96420817 host_commit_wait_ms=15.55508398
+X0_SAMPLE rid=442 t=4 rep=106 host_total_ms=17.48312498 host_commit_wait_ms=17.14841696
+X0_SAMPLE rid=443 t=1 rep=106 host_total_ms=12.34050002 host_commit_wait_ms=11.96120819
+X0_SAMPLE rid=444 t=2 rep=106 host_total_ms=14.05908400 host_commit_wait_ms=13.74229090
+X0_SAMPLE rid=445 t=4 rep=107 host_total_ms=17.71945809 host_commit_wait_ms=17.40150014
+X0_SAMPLE rid=446 t=1 rep=107 host_total_ms=12.32008310 host_commit_wait_ms=12.02216698
+X0_SAMPLE rid=447 t=2 rep=107 host_total_ms=14.03229102 host_commit_wait_ms=13.73695815
+X0_SAMPLE rid=448 t=3 rep=107 host_total_ms=16.01404091 host_commit_wait_ms=15.54862503
+X0_SAMPLE rid=449 t=1 rep=108 host_total_ms=12.42812490 host_commit_wait_ms=11.95820887
+X0_SAMPLE rid=450 t=2 rep=108 host_total_ms=14.14379198 host_commit_wait_ms=13.75883422
+X0_SAMPLE rid=451 t=3 rep=108 host_total_ms=15.87470807 host_commit_wait_ms=15.49991686
+X0_SAMPLE rid=452 t=4 rep=108 host_total_ms=17.52287499 host_commit_wait_ms=17.14891708
+X0_SAMPLE rid=453 t=2 rep=109 host_total_ms=14.16237489 host_commit_wait_ms=13.77562503
+X0_SAMPLE rid=454 t=3 rep=109 host_total_ms=15.83733293 host_commit_wait_ms=15.45366598
+X0_SAMPLE rid=455 t=4 rep=109 host_total_ms=17.57233310 host_commit_wait_ms=17.17654197
+X0_SAMPLE rid=456 t=1 rep=109 host_total_ms=12.36300007 host_commit_wait_ms=12.03962509
+X0_SAMPLE rid=457 t=3 rep=110 host_total_ms=15.74720815 host_commit_wait_ms=15.45512513
+X0_SAMPLE rid=458 t=4 rep=110 host_total_ms=17.40612485 host_commit_wait_ms=17.13124989
+X0_SAMPLE rid=459 t=1 rep=110 host_total_ms=12.23300002 host_commit_wait_ms=11.92270801
+X0_SAMPLE rid=460 t=2 rep=110 host_total_ms=13.96458293 host_commit_wait_ms=13.70170922
+X0_SAMPLE rid=461 t=4 rep=111 host_total_ms=17.74670812 host_commit_wait_ms=17.24362490
+X0_SAMPLE rid=462 t=1 rep=111 host_total_ms=12.43233401 host_commit_wait_ms=11.97654195
+X0_SAMPLE rid=463 t=2 rep=111 host_total_ms=14.15595785 host_commit_wait_ms=13.76458304
+X0_SAMPLE rid=464 t=3 rep=111 host_total_ms=15.88887488 host_commit_wait_ms=15.50354203
+X0_SAMPLE rid=465 t=1 rep=112 host_total_ms=12.33029203 host_commit_wait_ms=11.95679209
+X0_SAMPLE rid=466 t=2 rep=112 host_total_ms=14.01112508 host_commit_wait_ms=13.71941715
+X0_SAMPLE rid=467 t=3 rep=112 host_total_ms=15.85875009 host_commit_wait_ms=15.48675005
+X0_SAMPLE rid=468 t=4 rep=112 host_total_ms=17.64545916 host_commit_wait_ms=17.17125019
+X0_SAMPLE rid=469 t=2 rep=113 host_total_ms=14.22683289 host_commit_wait_ms=13.75766704
+X0_SAMPLE rid=470 t=3 rep=113 host_total_ms=15.87362518 host_commit_wait_ms=15.61058406
+X0_SAMPLE rid=471 t=4 rep=113 host_total_ms=17.56604202 host_commit_wait_ms=17.31162518
+X0_SAMPLE rid=472 t=1 rep=113 host_total_ms=12.32933393 host_commit_wait_ms=11.93983410
+X0_SAMPLE rid=473 t=3 rep=114 host_total_ms=15.97304200 host_commit_wait_ms=15.49254102
+X0_SAMPLE rid=474 t=4 rep=114 host_total_ms=17.62179099 host_commit_wait_ms=17.14670798
+X0_SAMPLE rid=475 t=1 rep=114 host_total_ms=12.42287504 host_commit_wait_ms=11.97312493
+X0_SAMPLE rid=476 t=2 rep=114 host_total_ms=14.17429186 host_commit_wait_ms=13.78858392
+X0_SAMPLE rid=477 t=4 rep=115 host_total_ms=17.44033280 host_commit_wait_ms=17.14845886
+X0_SAMPLE rid=478 t=1 rep=115 host_total_ms=12.25166698 host_commit_wait_ms=11.93879195
+X0_SAMPLE rid=479 t=2 rep=115 host_total_ms=13.96912499 host_commit_wait_ms=13.67675001
+X0_SAMPLE rid=480 t=3 rep=115 host_total_ms=15.74299997 host_commit_wait_ms=15.46541718
+X0_SAMPLE rid=481 t=1 rep=116 host_total_ms=12.22929196 host_commit_wait_ms=11.93895889
+X0_SAMPLE rid=482 t=2 rep=116 host_toRID_GPU rid=483 phase=x0_forward seq=1 pos=8 gpu_start=2037080.699522292 gpu_end=2037080.714762917 observed=2037080.714846500 status=4
+RID_GPU rid=484 phase=x0_forward seq=1 pos=8 gpu_start=2037080.748841000 gpu_end=2037080.765717792 observed=2037080.765813708 status=4
+RID_GPU rid=485 phase=x0_forward seq=1 pos=8 gpu_start=2037080.799892375 gpu_end=2037080.813365000 observed=2037080.813458583 status=4
+RID_GPU rid=486 phase=x0_forward seq=1 pos=8 gpu_start=2037080.847353875 gpu_end=2037080.862580000 observed=2037080.862663041 status=4
+RID_GPU rid=487 phase=x0_forward seq=1 pos=8 gpu_start=2037080.896659125 gpu_end=2037080.913540375 observed=2037080.913638791 status=4
+RID_GPU rid=488 phase=x0_forward seq=1 pos=8 gpu_start=2037080.947628042 gpu_end=2037080.959348875 observed=2037080.959429833 status=4
+RID_GPU rid=489 phase=x0_forward seq=1 pos=8 gpu_start=2037080.993717375 gpu_end=2037081.008927250 observed=2037081.009014166 status=4
+RID_GPU rid=490 phase=x0_forward seq=1 pos=8 gpu_start=2037081.042822875 gpu_end=2037081.059686875 observed=2037081.059774083 status=4
+RID_GPU rid=491 phase=x0_forward seq=1 pos=8 gpu_start=2037081.093540042 gpu_end=2037081.105213625 observed=2037081.105294125 status=4
+RID_GPU rid=492 phase=x0_forward seq=1 pos=8 gpu_start=2037081.139165250 gpu_end=2037081.152597542 observed=2037081.152697583 status=4
+RID_GPU rid=493 phase=x0_forward seq=1 pos=8 gpu_start=2037081.187181542 gpu_end=2037081.204149625 observed=2037081.204257708 status=4
+RID_GPU rid=494 phase=x0_forward seq=1 pos=8 gpu_start=2037081.238729750 gpu_end=2037081.250352875 observed=2037081.250440875 status=4
+RID_GPU rid=495 phase=x0_forward seq=1 pos=8 gpu_start=2037081.284483125 gpu_end=2037081.297935875 observed=2037081.298029791 status=4
+RID_GPU rid=496 phase=x0_forward seq=1 pos=8 gpu_start=2037081.332171625 gpu_end=2037081.347361250 observed=2037081.347453416 status=4
+RID_GPU rid=497 phase=x0_forward seq=1 pos=8 gpu_start=2037081.381353250 gpu_end=2037081.393079375 observed=2037081.393159625 status=4
+RID_GPU rid=498 phase=x0_forward seq=1 pos=8 gpu_start=2037081.427451375 gpu_end=2037081.440931250 observed=2037081.441003958 status=4
+RID_GPU rid=499 phase=x0_forward seq=1 pos=8 gpu_start=2037081.474893750 gpu_end=2037081.490158875 observed=2037081.490221083 status=4
+RID_GPU rid=500 phase=x0_forward seq=1 pos=8 gpu_start=2037081.523951500 gpu_end=2037081.540916875 observed=2037081.540989750 status=4
+RID_GPU rid=501 phase=x0_forward seq=1 pos=8 gpu_start=2037081.575189750 gpu_end=2037081.588675500 observed=2037081.588764958 status=4
+RID_GPU rid=502 phase=x0_forward seq=1 pos=8 gpu_start=2037081.622784125 gpu_end=2037081.638125917 observed=2037081.638187500 status=4
+RID_GPU rid=503 phase=x0_forward seq=1 pos=8 gpu_start=2037081.672016500 gpu_end=2037081.689380500 observed=2037081.689467958 status=4
+RID_GPU rid=504 phase=x0_forward seq=1 pos=8 gpu_start=2037081.723638667 gpu_end=2037081.735277042 observed=2037081.735364083 status=4
+RID_GPU rid=505 phase=x0_forward seq=1 pos=8 gpu_start=2037081.769927250 gpu_end=2037081.785134042 observed=2037081.785230708 status=4
+RID_GPU rid=506 phase=x0_forward seq=1 pos=8 gpu_start=2037081.819704042 gpu_end=2037081.836714292 observed=2037081.836845125 status=4
+RID_GPU rid=507 phase=x0_forward seq=1 pos=8 gpu_start=2037081.871087542 gpu_end=2037081.882800625 observed=2037081.882903333 status=4
+RID_GPU rid=508 phase=x0_forward seq=1 pos=8 gpu_start=2037081.917141875 gpu_end=2037081.930676625 observed=2037081.930765125 status=4
+RID_GPU rid=509 phase=x0_forward seq=1 pos=8 gpu_start=2037081.964864542 gpu_end=2037081.982320417 observed=2037081.982423166 status=4
+RID_GPU rid=510 phase=x0_forward seq=1 pos=8 gpu_start=2037082.016789875 gpu_end=2037082.028583292 observed=2037082.028687375 status=4
+RID_GPU rid=511 phase=x0_forward seq=1 pos=8 gpu_start=2037082.062889375 gpu_end=2037082.076483250 observed=2037082.076576708 status=4
+RID_GPU rid=512 phase=x0_forward seq=1 pos=8 gpu_start=2037082.110433125 gpu_end=2037082.125717250 observed=2037082.125811791 status=4
+RID_GPU rid=513 phase=x0_forward seq=1 pos=8 gpu_start=2037082.159475750 gpu_end=2037082.171140125 observed=2037082.171231166 status=4
+RID_GPU rid=514 phase=x0_forward seq=1 pos=8 gpu_start=2037082.205220750 gpu_end=2037082.218668000 observed=2037082.218756541 status=4
+RID_GPU rid=515 phase=x0_forward seq=1 pos=8 gpu_start=2037082.252841375 gpu_end=2037082.268018542 observed=2037082.268127041 status=4
+RID_GPU rid=516 phase=x0_forward seq=1 pos=8 gpu_start=2037082.302363917 gpu_end=2037082.319260917 observed=2037082.319347041 status=4
+RID_GPU rid=517 phase=x0_forward seq=1 pos=8 gpu_start=2037082.353597292 gpu_end=2037082.367014750 observed=2037082.367110375 status=4
+RID_GPU rid=518 phase=x0_forward seq=1 pos=8 gpu_start=2037082.401427750 gpu_end=2037082.416640625 observed=2037082.416741541 status=4
+RID_GPU rid=519 phase=x0_forward seq=1 pos=8 gpu_start=2037082.450730917 gpu_end=2037082.467624125 observed=2037082.467720000 status=4
+RID_GPU rid=520 phase=x0_forward seq=1 pos=8 gpu_start=2037082.501780125 gpu_end=2037082.513480375 observed=2037082.513571833 status=4
+RID_GPU rid=521 phase=x0_forward seq=1 pos=8 gpu_start=2037082.547545375 gpu_end=2037082.562740292 observed=2037082.562836166 status=4
+RID_GPU rid=522 phase=x0_forward seq=1 pos=8 gpu_start=2037082.596718750 gpu_end=2037082.613639000 observed=2037082.613721916 status=4
+RID_GPU rid=523 phase=x0_forward seq=1 pos=8 gpu_start=2037082.647632125 gpu_end=2037082.659357417 observed=2037082.659444958 status=4
+RID_GPU rid=524 phase=x0_forward seq=1 pos=8 gpu_start=2037082.693426667 gpu_end=2037082.706931125 observed=2037082.706990333 status=4
+RID_GPU rid=525 phase=x0_forward seq=1 pos=8 gpu_start=2037082.740967292 gpu_end=2037082.757880417 observed=2037082.757971291 status=4
+RID_GPU rid=526 phase=x0_forward seq=1 pos=8 gpu_start=2037082.791760792 gpu_end=2037082.803479167 observed=2037082.803580416 status=4
+RID_GPU rid=527 phase=x0_forward seq=1 pos=8 gpu_start=2037082.838234625 gpu_end=2037082.851706500 observed=2037082.851810166 status=4
+RID_GPU rid=528 phase=x0_forward seq=1 pos=8 gpu_start=2037082.886243167 gpu_end=2037082.901458042 observed=2037082.901546416 status=4
+tal_ms=14.17283295 host_commit_wait_ms=13.78541603
+X0_SAMPLE rid=483 t=3 rep=116 host_total_ms=15.88533400 host_commit_wait_ms=15.50920820
+X0_SAMPLE rid=484 t=4 rep=116 host_total_ms=17.53962506 host_commit_wait_ms=17.16270810
+X0_SAMPLE rid=485 t=2 rep=117 host_total_ms=14.14054190 host_commit_wait_ms=13.75970803
+X0_SAMPLE rid=486 t=3 rep=117 host_total_ms=15.80945798 host_commit_wait_ms=15.49245790
+X0_SAMPLE rid=487 t=4 rep=117 host_total_ms=17.49654207 host_commit_wait_ms=17.16183405
+X0_SAMPLE rid=488 t=1 rep=117 host_total_ms=12.37275009 host_commit_wait_ms=11.99745806
+X0_SAMPLE rid=489 t=3 rep=118 host_total_ms=15.81174997 host_commit_wait_ms=15.48366598
+X0_SAMPLE rid=490 t=4 rep=118 host_total_ms=17.39637507 host_commit_wait_ms=17.11104088
+X0_SAMPLE rid=491 t=1 rep=118 host_total_ms=12.24995800 host_commit_wait_ms=11.94079197
+X0_SAMPLE rid=492 t=2 rep=118 host_total_ms=14.02241713 host_commit_wait_ms=13.73083401
+X0_SAMPLE rid=493 t=4 rep=119 host_total_ms=17.78799994 host_commit_wait_ms=17.30283303
+X0_SAMPLE rid=494 t=1 rep=119 host_total_ms=12.14479189 host_commit_wait_ms=11.87366690
+X0_SAMPLE rid=495 t=2 rep=119 host_total_ms=14.14799993 host_commit_wait_ms=13.75408308
+X0_SAMPLE rid=496 t=3 rep=119 host_total_ms=15.85324993 host_commit_wait_ms=15.47254110
+X0_SAMPLE rid=497 t=1 rep=120 host_total_ms=12.36712490 host_commit_wait_ms=11.99612487
+X0_SAMPLE rid=498 t=2 rep=120 host_total_ms=14.06145794 host_commit_wait_ms=13.73374998
+X0_SAMPLE rid=499 t=3 rep=120 host_total_ms=15.79841599 host_commit_wait_ms=15.49979113
+X0_SAMPLE rid=500 t=4 rep=120 host_total_ms=17.47479197 host_commit_wait_ms=17.19308295
+X0_SAMPLE rid=501 t=2 rep=121 host_total_ms=14.29120917 host_commit_wait_ms=13.79241701
+X0_SAMPLE rid=502 t=3 rep=121 host_total_ms=15.86070913 host_commit_wait_ms=15.56708314
+X0_SAMPLE rid=503 t=4 rep=121 host_total_ms=17.96745788 host_commit_wait_ms=17.63099991
+X0_SAMPLE rid=504 t=1 rep=121 host_total_ms=12.38500001 host_commit_wait_ms=11.92329102
+X0_SAMPLE rid=505 t=3 rep=122 host_total_ms=16.02312503 host_commit_wait_ms=15.52120782
+X0_SAMPLE rid=506 t=4 rep=122 host_total_ms=17.82891713 host_commit_wait_ms=17.35870796
+X0_SAMPLE rid=507 t=1 rep=122 host_total_ms=12.51087501 host_commit_wait_ms=12.03366718
+X0_SAMPLE rid=508 t=2 rep=122 host_total_ms=14.21425003 host_commit_wait_ms=13.81841698
+X0_SAMPLE rid=509 t=4 rep=123 host_total_ms=18.15670799 host_commit_wait_ms=17.76570897
+X0_SAMPLE rid=510 t=1 rep=123 host_total_ms=12.49841694 host_commit_wait_ms=12.10687496
+X0_SAMPLE rid=511 t=2 rep=123 host_total_ms=14.19966691 host_commit_wait_ms=13.87154195
+X0_SAMPLE rid=512 t=3 rep=123 host_total_ms=15.81620798 host_commit_wait_ms=15.56254202
+X0_SAMPLE rid=513 t=1 rep=124 host_total_ms=12.17883383 host_commit_wait_ms=11.91545883
+X0_SAMPLE rid=514 t=2 rep=124 host_total_ms=14.03399999 host_commit_wait_ms=13.73633300
+X0_SAMPLE rid=515 t=3 rep=124 host_total_ms=15.97641595 host_commit_wait_ms=15.49212518
+X0_SAMPLE rid=516 t=4 rep=124 host_total_ms=17.60012493 host_commit_wait_ms=17.20087510
+X0_SAMPLE rid=517 t=2 rep=125 host_total_ms=14.21154221 host_commit_wait_ms=13.73637514
+X0_SAMPLE rid=518 t=3 rep=125 host_total_ms=15.95183299 host_commit_wait_ms=15.50366706
+X0_SAMPLE rid=519 t=4 rep=125 host_total_ms=17.58891693 host_commit_wait_ms=17.19300007
+X0_SAMPLE rid=520 t=1 rep=125 host_total_ms=12.35595904 host_commit_wait_ms=11.98104094
+X0_SAMPLE rid=521 t=3 rep=126 host_total_ms=15.81137511 host_commit_wait_ms=15.48108296
+X0_SAMPLE rid=522 t=4 rep=126 host_total_ms=17.49162492 host_commit_wait_ms=17.18983287
+X0_SAMPLE rid=523 t=1 rep=126 host_total_ms=12.32583309 host_commit_wait_ms=12.00245903
+X0_SAMPLE rid=524 t=2 rep=126 host_total_ms=14.08650004 host_commit_wait_ms=13.74966698
+X0_SAMPLE rid=525 t=4 rep=127 host_total_ms=17.47533306 host_commit_wait_ms=17.18545798
+X0_SAMPLE rid=526 t=1 rep=127 host_total_ms=12.28729216 host_commit_wait_ms=11.99312508
+X0_SAMPLE rid=527 t=2 rep=127 host_total_ms=14.15045816 host_commit_wait_ms=13.75699998
+X0_SAMPLE rid=528 t=3 rep=127 host_total_ms=15.89187491 host_commit_wait_ms=15.498459RID_GPU rid=529 phase=x0_forward seq=1 pos=8 gpu_start=2037082.935949375 gpu_end=2037082.947663875 observed=2037082.947768458 status=4
+RID_GPU rid=530 phase=x0_forward seq=1 pos=8 gpu_start=2037082.982003250 gpu_end=2037082.995922125 observed=2037082.996034125 status=4
+RID_GPU rid=531 phase=x0_forward seq=1 pos=8 gpu_start=2037083.030691500 gpu_end=2037083.045926500 observed=2037083.046027708 status=4
+RID_GPU rid=532 phase=x0_forward seq=1 pos=8 gpu_start=2037083.079918125 gpu_end=2037083.096807375 observed=2037083.096903958 status=4
+RID_GPU rid=533 phase=x0_forward seq=1 pos=8 gpu_start=2037083.130892250 gpu_end=2037083.144354500 observed=2037083.144451416 status=4
+RID_GPU rid=534 phase=x0_forward seq=1 pos=8 gpu_start=2037083.178491792 gpu_end=2037083.193680292 observed=2037083.193762583 status=4
+RID_GPU rid=535 phase=x0_forward seq=1 pos=8 gpu_start=2037083.227676917 gpu_end=2037083.244552792 observed=2037083.244651041 status=4
+RID_GPU rid=536 phase=x0_forward seq=1 pos=8 gpu_start=2037083.278471375 gpu_end=2037083.290237042 observed=2037083.290300666 status=4
+RID_GPU rid=537 phase=x0_forward seq=1 pos=8 gpu_start=2037083.324352792 gpu_end=2037083.339623375 observed=2037083.339683958 status=4
+RID_GPU rid=538 phase=x0_forward seq=1 pos=8 gpu_start=2037083.373415625 gpu_end=2037083.390287625 observed=2037083.390345916 status=4
+RID_GPU rid=539 phase=x0_forward seq=1 pos=8 gpu_start=2037083.424014125 gpu_end=2037083.435641625 observed=2037083.435730125 status=4
+RID_GPU rid=540 phase=x0_forward seq=1 pos=8 gpu_start=2037083.470557750 gpu_end=2037083.483991125 observed=2037083.484088750 status=4
+RID_GPU rid=541 phase=x0_forward seq=1 pos=8 gpu_start=2037083.518462250 gpu_end=2037083.535385917 observed=2037083.535523625 status=4
+RID_GPU rid=542 phase=x0_forward seq=1 pos=8 gpu_start=2037083.569892792 gpu_end=2037083.581674542 observed=2037083.581765791 status=4
+RID_GPU rid=543 phase=x0_forward seq=1 pos=8 gpu_start=2037083.615803625 gpu_end=2037083.629304750 observed=2037083.629402208 status=4
+RID_GPU rid=544 phase=x0_forward seq=1 pos=8 gpu_start=2037083.663353292 gpu_end=2037083.678536250 observed=2037083.678632958 status=4
+RID_GPU rid=545 phase=x0_forward seq=1 pos=8 gpu_start=2037083.712567292 gpu_end=2037083.724281667 observed=2037083.724352625 status=4
+RID_GPU rid=546 phase=x0_forward seq=1 pos=8 gpu_start=2037083.758380750 gpu_end=2037083.771825250 observed=2037083.771884083 status=4
+RID_GPU rid=547 phase=x0_forward seq=1 pos=8 gpu_start=2037083.805783625 gpu_end=2037083.820977042 observed=2037083.821093375 status=4
+RID_GPU rid=548 phase=x0_forward seq=1 pos=8 gpu_start=2037083.855265875 gpu_end=2037083.872200500 observed=2037083.872268541 status=4
+RID_GPU rid=549 phase=x0_forward seq=1 pos=8 gpu_start=2037083.906022250 gpu_end=2037083.919458625 observed=2037083.919552250 status=4
+RID_GPU rid=550 phase=x0_forward seq=1 pos=8 gpu_start=2037083.954027167 gpu_end=2037083.969224125 observed=2037083.969325250 status=4
+RID_GPU rid=551 phase=x0_forward seq=1 pos=8 gpu_start=2037084.003814167 gpu_end=2037084.020827875 observed=2037084.020902958 status=4
+RID_GPU rid=552 phase=x0_forward seq=1 pos=8 gpu_start=2037084.054663625 gpu_end=2037084.066298167 observed=2037084.066381958 status=4
+RID_GPU rid=553 phase=x0_forward seq=1 pos=8 gpu_start=2037084.100587167 gpu_end=2037084.115872750 observed=2037084.115959458 status=4
+RID_GPU rid=554 phase=x0_forward seq=1 pos=8 gpu_start=2037084.149870125 gpu_end=2037084.166727375 observed=2037084.166822375 status=4
+RID_GPU rid=555 phase=x0_forward seq=1 pos=8 gpu_start=2037084.200555917 gpu_end=2037084.212298500 observed=2037084.212395583 status=4
+RID_GPU rid=556 phase=x0_forward seq=1 pos=8 gpu_start=2037084.246597500 gpu_end=2037084.260117375 observed=2037084.260199833 status=4
+RID_GPU rid=557 phase=x0_forward seq=1 pos=8 gpu_start=2037084.294087625 gpu_end=2037084.310992750 observed=2037084.311081250 status=4
+RID_GPU rid=558 phase=x0_forward seq=1 pos=8 gpu_start=2037084.344933792 gpu_end=2037084.356639667 observed=2037084.356701666 status=4
+RID_GPU rid=559 phase=x0_forward seq=1 pos=8 gpu_start=2037084.390563250 gpu_end=2037084.403999250 observed=2037084.404111583 status=4
+RID_GPU rid=560 phase=x0_forward seq=1 pos=8 gpu_start=2037084.438513875 gpu_end=2037084.453683125 observed=2037084.453769750 status=4
+RID_GPU rid=561 phase=x0_forward seq=1 pos=8 gpu_start=2037084.488170250 gpu_end=2037084.499814417 observed=2037084.499905250 status=4
+RID_GPU rid=562 phase=x0_forward seq=1 pos=8 gpu_start=2037084.534382292 gpu_end=2037084.547809875 observed=2037084.547900916 status=4
+RID_GPU rid=563 phase=x0_forward seq=1 pos=8 gpu_start=2037084.581905250 gpu_end=2037084.597083500 observed=2037084.597178500 status=4
+RID_GPU rid=564 phase=x0_forward seq=1 pos=8 gpu_start=2037084.631227667 gpu_end=2037084.648056542 observed=2037084.648151875 status=4
+RID_GPU rid=565 phase=x0_forward seq=1 pos=8 gpu_start=2037084.682043250 gpu_end=2037084.695705292 observed=2037084.695802833 status=4
+RID_GPU rid=566 phase=x0_forward seq=1 pos=8 gpu_start=2037084.729189000 gpu_end=2037084.744443167 observed=2037084.744519791 status=4
+RID_GPU rid=567 phase=x0_forward seq=1 pos=8 gpu_start=2037084.777779875 gpu_end=2037084.794660125 observed=2037084.794732375 status=4
+RID_GPU rid=568 phase=x0_forward seq=1 pos=8 gpu_start=2037084.827907417 gpu_end=2037084.839566500 observed=2037084.839645250 status=4
+RID_GPU rid=569 phase=x0_forward seq=1 pos=8 gpu_start=2037084.873143625 gpu_end=2037084.888403667 observed=2037084.888473083 status=4
+RID_GPU rid=570 phase=x0_forward seq=1 pos=8 gpu_start=2037084.921688917 gpu_end=2037084.938615000 observed=2037084.938687875 status=4
+RID_GPU rid=571 phase=x0_forward seq=1 pos=8 gpu_start=2037084.971880917 gpu_end=2037084.984299750 observed=2037084.984385000 status=4
+RID_GPU rid=572 phase=x0_forward seq=1 pos=8 gpu_start=2037085.018012667 gpu_end=2037085.032196125 observed=2037085.032285375 status=4
+RID_GPU rid=573 phase=x0_forward seq=1 pos=8 gpu_start=2037085.066066292 gpu_end=2037085.082974125 observed=2037085.083055458 status=4
+RID_GPU rid=574 phase=x0_forward seq=1 pos=8 gpu_start=2037085.116287000 gpu_end=2037085.127995750 observed=2037085.128066708 status=4
+RID_GPU rid=575 phase=x0_forward seq=1 pos=8 gpu_start=2037085.161605500 gpu_end=2037085.175054917 observed=2037085.175122375 status=4
+11
+X0_SAMPLE rid=529 t=1 rep=128 host_total_ms=12.39495794 host_commit_wait_ms=12.01829105
+X0_SAMPLE rid=530 t=2 rep=128 host_total_ms=14.62658402 host_commit_wait_ms=14.23720806
+X0_SAMPLE rid=531 t=3 rep=128 host_total_ms=15.93762496 host_commit_wait_ms=15.53645800
+X0_SAMPLE rid=532 t=4 rep=128 host_total_ms=17.51070912 host_commit_wait_ms=17.18129194
+X0_SAMPLE rid=533 t=2 rep=129 host_total_ms=14.06791713 host_commit_wait_ms=13.74129206
+X0_SAMPLE rid=534 t=3 rep=129 host_total_ms=15.76787513 host_commit_wait_ms=15.44412505
+X0_SAMPLE rid=535 t=4 rep=129 host_total_ms=17.50466693 host_commit_wait_ms=17.17841718
+X0_SAMPLE rid=536 t=1 rep=129 host_total_ms=12.32204214 host_commit_wait_ms=12.00191700
+X0_SAMPLE rid=537 t=3 rep=130 host_total_ms=15.76641714 host_commit_wait_ms=15.48204105
+X0_SAMPLE rid=538 t=4 rep=130 host_total_ms=17.38129184 host_commit_wait_ms=17.08695781
+X0_SAMPLE rid=539 t=1 rep=130 host_total_ms=12.15850003 host_commit_wait_ms=11.88779203
+X0_SAMPLE rid=540 t=2 rep=130 host_total_ms=14.42554104 host_commit_wait_ms=13.73112481
+X0_SAMPLE rid=541 t=4 rep=131 host_total_ms=17.67483307 host_commit_wait_ms=17.25737494
+X0_SAMPLE rid=542 t=1 rep=131 host_total_ms=12.44237507 host_commit_wait_ms=12.04454200
+X0_SAMPLE rid=543 t=2 rep=131 host_total_ms=14.10083286 host_commit_wait_ms=13.79895909
+X0_SAMPLE rid=544 t=3 rep=131 host_total_ms=15.79291699 host_commit_wait_ms=15.46741603
+X0_SAMPLE rid=545 t=1 rep=132 host_total_ms=12.26804103 host_commit_wait_ms=11.95637486
+X0_SAMPLE rid=546 t=2 rep=132 host_total_ms=13.94704101 host_commit_wait_ms=13.66675016
+X0_SAMPLE rid=547 t=3 rep=132 host_total_ms=15.90370806 host_commit_wait_ms=15.60454094
+X0_SAMPLE rid=548 t=4 rep=132 host_total_ms=17.43808296 host_commit_wait_ms=17.15920796
+X0_SAMPLE rid=549 t=2 rep=133 host_total_ms=14.04091693 host_commit_wait_ms=13.73641705
+X0_SAMPLE rid=550 t=3 rep=133 host_total_ms=15.94708278 host_commit_wait_ms=15.47220885
+X0_SAMPLE rid=551 t=4 rep=133 host_total_ms=17.79108285 host_commit_wait_ms=17.32129185
+X0_SAMPLE rid=552 t=1 rep=133 host_total_ms=12.15912495 host_commit_wait_ms=11.87749999
+X0_SAMPLE rid=553 t=3 rep=134 host_total_ms=15.92970779 host_commit_wait_ms=15.54437494
+X0_SAMPLE rid=554 t=4 rep=134 host_total_ms=17.35387510 host_commit_wait_ms=17.12550013
+X0_SAMPLE rid=555 t=1 rep=134 host_total_ms=12.32316694 host_commit_wait_ms=12.03941694
+X0_SAMPLE rid=556 t=2 rep=134 host_total_ms=14.11316707 host_commit_wait_ms=13.78333289
+X0_SAMPLE rid=557 t=4 rep=135 host_total_ms=17.46274997 host_commit_wait_ms=17.17737503
+X0_SAMPLE rid=558 t=1 rep=135 host_total_ms=12.25070795 host_commit_wait_ms=11.94154192
+X0_SAMPLE rid=559 t=2 rep=135 host_total_ms=14.03004210 host_commit_wait_ms=13.73737515
+X0_SAMPLE rid=560 t=3 rep=135 host_total_ms=15.80887497 host_commit_wait_ms=15.46029095
+X0_SAMPLE rid=561 t=1 rep=136 host_total_ms=12.33191695 host_commit_wait_ms=11.91925001
+X0_SAMPLE rid=562 t=2 rep=136 host_total_ms=14.15225002 host_commit_wait_ms=13.69433384
+X0_SAMPLE rid=563 t=3 rep=136 host_total_ms=15.80350008 host_commit_wait_ms=15.43420809
+X0_SAMPLE rid=564 t=4 rep=136 host_total_ms=17.40991604 host_commit_wait_ms=17.09558303
+X0_SAMPLE rid=565 t=2 rep=137 host_total_ms=14.12212499 host_commit_wait_ms=13.93679087
+X0_SAMPLE rid=566 t=3 rep=137 host_total_ms=15.58295800 host_commit_wait_ms=15.45524993
+X0_SAMPLE rid=567 t=4 rep=137 host_total_ms=17.25370903 host_commit_wait_ms=17.12129219
+X0_SAMPLE rid=568 t=1 rep=137 host_total_ms=11.99841686 host_commit_wait_ms=11.87558402
+X0_SAMPLE rid=569 t=3 rep=138 host_total_ms=15.57695912 host_commit_wait_ms=15.45762504
+X0_SAMPLE rid=570 t=4 rep=138 host_total_ms=17.25341706 host_commit_wait_ms=17.13399985
+X0_SAMPLE rid=571 t=1 rep=138 host_total_ms=12.74745818 host_commit_wait_ms=12.63200003
+X0_SAMPLE rid=572 t=2 rep=138 host_total_ms=14.57441715 host_commit_wait_ms=14.44429206
+X0_SAMPLE rid=573 t=4 rep=139 host_total_ms=17.26666698 host_commit_wait_ms=17.14395802
+X0_SAMPLE rid=574 t=1 rep=139 host_total_ms=12.04020786 host_commit_wait_ms=11.92475017
+X0_SAMPLE rid=575 t=2 rep=139 host_total_ms=1RID_GPU rid=576 phase=x0_forward seq=1 pos=8 gpu_start=2037085.208490667 gpu_end=2037085.223785500 observed=2037085.223855541 status=4
+RID_GPU rid=577 phase=x0_forward seq=1 pos=8 gpu_start=2037085.257081750 gpu_end=2037085.268770875 observed=2037085.268859500 status=4
+RID_GPU rid=578 phase=x0_forward seq=1 pos=8 gpu_start=2037085.302265792 gpu_end=2037085.315794667 observed=2037085.315867541 status=4
+RID_GPU rid=579 phase=x0_forward seq=1 pos=8 gpu_start=2037085.349261792 gpu_end=2037085.364491625 observed=2037085.364563000 status=4
+RID_GPU rid=580 phase=x0_forward seq=1 pos=8 gpu_start=2037085.397843667 gpu_end=2037085.414733542 observed=2037085.414806125 status=4
+RID_GPU rid=581 phase=x0_forward seq=1 pos=8 gpu_start=2037085.448065500 gpu_end=2037085.461608750 observed=2037085.461680500 status=4
+RID_GPU rid=582 phase=x0_forward seq=1 pos=8 gpu_start=2037085.494980500 gpu_end=2037085.510221750 observed=2037085.510293583 status=4
+RID_GPU rid=583 phase=x0_forward seq=1 pos=8 gpu_start=2037085.543577542 gpu_end=2037085.560510417 observed=2037085.560590416 status=4
+RID_GPU rid=584 phase=x0_forward seq=1 pos=8 gpu_start=2037085.593878500 gpu_end=2037085.605627917 observed=2037085.605695583 status=4
+RID_GPU rid=585 phase=x0_forward seq=1 pos=8 gpu_start=2037085.639166375 gpu_end=2037085.654405750 observed=2037085.654473666 status=4
+RID_GPU rid=586 phase=x0_forward seq=1 pos=8 gpu_start=2037085.687778250 gpu_end=2037085.704698875 observed=2037085.704768666 status=4
+RID_GPU rid=587 phase=x0_forward seq=1 pos=8 gpu_start=2037085.738030500 gpu_end=2037085.749732625 observed=2037085.749815666 status=4
+RID_GPU rid=588 phase=x0_forward seq=1 pos=8 gpu_start=2037085.783351875 gpu_end=2037085.796896167 observed=2037085.796973458 status=4
+RID_GPU rid=589 phase=x0_forward seq=1 pos=8 gpu_start=2037085.830326667 gpu_end=2037085.847262417 observed=2037085.847349416 status=4
+RID_GPU rid=590 phase=x0_forward seq=1 pos=8 gpu_start=2037085.880619500 gpu_end=2037085.892353125 observed=2037085.892415500 status=4
+RID_GPU rid=591 phase=x0_forward seq=1 pos=8 gpu_start=2037085.925741125 gpu_end=2037085.939279125 observed=2037085.939349291 status=4
+RID_GPU rid=592 phase=x0_forward seq=1 pos=8 gpu_start=2037085.972628750 gpu_end=2037085.987894917 observed=2037085.987961416 status=4
+RID_GPU rid=593 phase=x0_forward seq=1 pos=8 gpu_start=2037086.021162000 gpu_end=2037086.032837250 observed=2037086.032921333 status=4
+RID_GPU rid=594 phase=x0_forward seq=1 pos=8 gpu_start=2037086.066439875 gpu_end=2037086.080000667 observed=2037086.080079958 status=4
+RID_GPU rid=595 phase=x0_forward seq=1 pos=8 gpu_start=2037086.113459792 gpu_end=2037086.128850625 observed=2037086.128930250 status=4
+RID_GPU rid=596 phase=x0_forward seq=1 pos=8 gpu_start=2037086.162210625 gpu_end=2037086.179129875 observed=2037086.179209416 status=4
+RID_GPU rid=597 phase=x0_forward seq=1 pos=8 gpu_start=2037086.212449042 gpu_end=2037086.225915917 observed=2037086.225984125 status=4
+RID_GPU rid=598 phase=x0_forward seq=1 pos=8 gpu_start=2037086.259442250 gpu_end=2037086.274632292 observed=2037086.274698583 status=4
+RID_GPU rid=599 phase=x0_forward seq=1 pos=8 gpu_start=2037086.307940625 gpu_end=2037086.324837375 observed=2037086.324909083 status=4
+RID_GPU rid=600 phase=x0_forward seq=1 pos=8 gpu_start=2037086.358108375 gpu_end=2037086.369761500 observed=2037086.369828458 status=4
+RID_GPU rid=601 phase=x0_forward seq=1 pos=8 gpu_start=2037086.403348250 gpu_end=2037086.418552625 observed=2037086.418622875 status=4
+RID_GPU rid=602 phase=x0_forward seq=1 pos=8 gpu_start=2037086.451877375 gpu_end=2037086.468774500 observed=2037086.468842708 status=4
+RID_GPU rid=603 phase=x0_forward seq=1 pos=8 gpu_start=2037086.502083000 gpu_end=2037086.513810750 observed=2037086.513882791 status=4
+RID_GPU rid=604 phase=x0_forward seq=1 pos=8 gpu_start=2037086.547346000 gpu_end=2037086.560831167 observed=2037086.560902750 status=4
+RID_GPU rid=605 phase=x0_forward seq=1 pos=8 gpu_start=2037086.594221125 gpu_end=2037086.611204042 observed=2037086.611285125 status=4
+RID_GPU rid=606 phase=x0_forward seq=1 pos=8 gpu_start=2037086.644680000 gpu_end=2037086.656446417 observed=2037086.656507916 status=4
+RID_GPU rid=607 phase=x0_forward seq=1 pos=8 gpu_start=2037086.690054875 gpu_end=2037086.703509917 observed=2037086.703587666 status=4
+RID_GPU rid=608 phase=x0_forward seq=1 pos=8 gpu_start=2037086.736893250 gpu_end=2037086.752113000 observed=2037086.752191208 status=4
+RID_GPU rid=609 phase=x0_forward seq=1 pos=8 gpu_start=2037086.785532000 gpu_end=2037086.797298375 observed=2037086.797369208 status=4
+RID_GPU rid=610 phase=x0_forward seq=1 pos=8 gpu_start=2037086.830910500 gpu_end=2037086.844394000 observed=2037086.844468833 status=4
+RID_GPU rid=611 phase=x0_forward seq=1 pos=8 gpu_start=2037086.877899500 gpu_end=2037086.893132167 observed=2037086.893199125 status=4
+RID_GPU rid=612 phase=x0_forward seq=1 pos=8 gpu_start=2037086.926443417 gpu_end=2037086.943343875 observed=2037086.943415166 status=4
+RID_GPU rid=613 phase=x0_forward seq=1 pos=8 gpu_start=2037086.976628125 gpu_end=2037086.990085167 observed=2037086.990220208 status=4
+RID_GPU rid=614 phase=x0_forward seq=1 pos=8 gpu_start=2037087.023548167 gpu_end=2037087.038739250 observed=2037087.038867750 status=4
+RID_GPU rid=615 phase=x0_forward seq=1 pos=8 gpu_start=2037087.072471625 gpu_end=2037087.089360125 observed=2037087.089436583 status=4
+RID_GPU rid=616 phase=x0_forward seq=1 pos=8 gpu_start=2037087.122804875 gpu_end=2037087.134434917 observed=2037087.134526833 status=4
+RID_GPU rid=617 phase=x0_forward seq=1 pos=8 gpu_start=2037087.168151667 gpu_end=2037087.183338875 observed=2037087.183431166 status=4
+RID_GPU rid=618 phase=x0_forward seq=1 pos=8 gpu_start=2037087.217188375 gpu_end=2037087.234050500 observed=2037087.234144708 status=4
+RID_GPU rid=619 phase=x0_forward seq=1 pos=8 gpu_start=2037087.268312292 gpu_end=2037087.279998750 observed=2037087.280094500 status=4
+RID_GPU rid=620 phase=x0_forward seq=1 pos=8 gpu_start=2037087.314108250 gpu_end=2037087.327572667 observed=2037087.327661666 status=4
+RID_GPU rid=621 phase=x0_forward seq=1 pos=8 gpu_start=2037087.361540167 gpu_end=2037087.378425375 observed=2037087.378518583 status=4
+RID_GPU rid=622 phase=x0_forward seq=1 pos=8 gpu_start=2037087.412359375 gpu_end=2037087.424091250 observed=2037087.424152416 status=4
+3.77574983 host_commit_wait_ms=13.65254191
+X0_SAMPLE rid=576 t=3 rep=139 host_total_ms=15.61341714 host_commit_wait_ms=15.49379202
+X0_SAMPLE rid=577 t=1 rep=140 host_total_ms=12.02958403 host_commit_wait_ms=11.91162481
+X0_SAMPLE rid=578 t=2 rep=140 host_total_ms=13.88358301 host_commit_wait_ms=13.75733386
+X0_SAMPLE rid=579 t=3 rep=140 host_total_ms=15.59016597 host_commit_wait_ms=15.46412497
+X0_SAMPLE rid=580 t=4 rep=140 host_total_ms=17.23087486 host_commit_wait_ms=17.10862503
+X0_SAMPLE rid=581 t=2 rep=141 host_total_ms=13.88099999 host_commit_wait_ms=13.76087521
+X0_SAMPLE rid=582 t=3 rep=141 host_total_ms=15.57433419 host_commit_wait_ms=15.45233303
+X0_SAMPLE rid=583 t=4 rep=141 host_total_ms=17.27641700 host_commit_wait_ms=17.15587499
+X0_SAMPLE rid=584 t=1 rep=141 host_total_ms=12.06970797 host_commit_wait_ms=11.95187494
+X0_SAMPLE rid=585 t=3 rep=142 host_total_ms=15.58037498 host_commit_wait_ms=15.45487507
+X0_SAMPLE rid=586 t=4 rep=142 host_total_ms=17.26691704 host_commit_wait_ms=17.14737504
+X0_SAMPLE rid=587 t=1 rep=142 host_total_ms=12.08683383 host_commit_wait_ms=11.96383312
+X0_SAMPLE rid=588 t=2 rep=142 host_total_ms=13.88995908 host_commit_wait_ms=13.76779098
+X0_SAMPLE rid=589 t=4 rep=143 host_total_ms=17.29412517 host_commit_wait_ms=17.17620902
+X0_SAMPLE rid=590 t=1 rep=143 host_total_ms=12.08141702 host_commit_wait_ms=11.95924985
+X0_SAMPLE rid=591 t=2 rep=143 host_total_ms=13.88620818 host_commit_wait_ms=13.76350014
+X0_SAMPLE rid=592 t=3 rep=143 host_total_ms=15.60154208 host_commit_wait_ms=15.48312511
+X0_SAMPLE rid=593 t=1 rep=144 host_total_ms=12.02941709 host_commit_wait_ms=11.90970885
+X0_SAMPLE rid=594 t=2 rep=144 host_total_ms=13.90937506 host_commit_wait_ms=13.78262509
+X0_SAMPLE rid=595 t=3 rep=144 host_total_ms=15.73520899 host_commit_wait_ms=15.61224996
+X0_SAMPLE rid=596 t=4 rep=144 host_total_ms=17.25641615 host_commit_wait_ms=17.13491697
+X0_SAMPLE rid=597 t=2 rep=145 host_total_ms=13.79066706 host_commit_wait_ms=13.67262495
+X0_SAMPLE rid=598 t=3 rep=145 host_total_ms=15.53791598 host_commit_wait_ms=15.41037508
+X0_SAMPLE rid=599 t=4 rep=145 host_total_ms=17.22070784 host_commit_wait_ms=17.10083289
+X0_SAMPLE rid=600 t=1 rep=145 host_total_ms=11.97895780 host_commit_wait_ms=11.86054107
+X0_SAMPLE rid=601 t=3 rep=146 host_total_ms=15.54479217 host_commit_wait_ms=15.38208406
+X0_SAMPLE rid=602 t=4 rep=146 host_total_ms=17.23129209 host_commit_wait_ms=17.11124997
+X0_SAMPLE rid=603 t=1 rep=146 host_total_ms=12.07537483 host_commit_wait_ms=11.95325004
+X0_SAMPLE rid=604 t=2 rep=146 host_total_ms=13.81408283 host_commit_wait_ms=13.69012496
+X0_SAMPLE rid=605 t=4 rep=147 host_total_ms=17.31470786 host_commit_wait_ms=17.19224988
+X0_SAMPLE rid=606 t=1 rep=147 host_total_ms=12.10145792 host_commit_wait_ms=11.97504206
+X0_SAMPLE rid=607 t=2 rep=147 host_total_ms=13.78925005 host_commit_wait_ms=13.66870804
+X0_SAMPLE rid=608 t=3 rep=147 host_total_ms=15.53533296 host_commit_wait_ms=15.40766703
+X0_SAMPLE rid=609 t=1 rep=148 host_total_ms=12.13387516 host_commit_wait_ms=12.00475008
+X0_SAMPLE rid=610 t=2 rep=148 host_total_ms=13.85287498 host_commit_wait_ms=13.72583397
+X0_SAMPLE rid=611 t=3 rep=148 host_total_ms=15.56662493 host_commit_wait_ms=15.44345892
+X0_SAMPLE rid=612 t=4 rep=148 host_total_ms=17.25991606 host_commit_wait_ms=17.13391603
+X0_SAMPLE rid=613 t=2 rep=149 host_total_ms=13.87437480 host_commit_wait_ms=13.75245815
+X0_SAMPLE rid=614 t=3 rep=149 host_total_ms=15.62791714 host_commit_wait_ms=15.47837490
+X0_SAMPLE rid=615 t=4 rep=149 host_total_ms=17.31554186 host_commit_wait_ms=17.11262506
+X0_SAMPLE rid=616 t=1 rep=149 host_total_ms=12.07612501 host_commit_wait_ms=11.88375009
+X0_SAMPLE rid=617 t=3 rep=150 host_total_ms=15.68258298 host_commit_wait_ms=15.45758289
+X0_SAMPLE rid=618 t=4 rep=150 host_total_ms=17.48766680 host_commit_wait_ms=17.15766708
+X0_SAMPLE rid=619 t=1 rep=150 host_total_ms=12.42250018 host_commit_wait_ms=11.97812497
+X0_SAMPLE rid=620 t=2 rep=150 host_total_ms=14.05366696 host_commit_wait_ms=13.73337489
+X0_SAMPLE rid=621 t=4 rep=151 host_total_ms=17.48279110 host_commit_wait_ms=17.15287520
+X0_SARID_GPU rid=623 phase=x0_forward seq=1 pos=8 gpu_start=2037087.458171750 gpu_end=2037087.471610625 observed=2037087.471682750 status=4
+RID_GPU rid=624 phase=x0_forward seq=1 pos=8 gpu_start=2037087.505746250 gpu_end=2037087.521092667 observed=2037087.521219000 status=4
+RID_GPU rid=625 phase=x0_forward seq=1 pos=8 gpu_start=2037087.555629667 gpu_end=2037087.567342917 observed=2037087.567435291 status=4
+RID_GPU rid=626 phase=x0_forward seq=1 pos=8 gpu_start=2037087.601709292 gpu_end=2037087.615200500 observed=2037087.615295916 status=4
+RID_GPU rid=627 phase=x0_forward seq=1 pos=8 gpu_start=2037087.649344750 gpu_end=2037087.664598167 observed=2037087.664688541 status=4
+RID_GPU rid=628 phase=x0_forward seq=1 pos=8 gpu_start=2037087.698611125 gpu_end=2037087.715495500 observed=2037087.715586166 status=4
+RID_GPU rid=629 phase=x0_forward seq=1 pos=8 gpu_start=2037087.749796417 gpu_end=2037087.763356750 observed=2037087.763439333 status=4
+RID_GPU rid=630 phase=x0_forward seq=1 pos=8 gpu_start=2037087.797402917 gpu_end=2037087.812666625 observed=2037087.812772166 status=4
+RID_GPU rid=631 phase=x0_forward seq=1 pos=8 gpu_start=2037087.846655250 gpu_end=2037087.863527625 observed=2037087.863621958 status=4
+RID_GPU rid=632 phase=x0_forward seq=1 pos=8 gpu_start=2037087.897472625 gpu_end=2037087.909210500 observed=2037087.909299666 status=4
+RID_GPU rid=633 phase=x0_forward seq=1 pos=8 gpu_start=2037087.943389500 gpu_end=2037087.958678375 observed=2037087.958769500 status=4
+RID_GPU rid=634 phase=x0_forward seq=1 pos=8 gpu_start=2037087.992491542 gpu_end=2037088.010294000 observed=2037088.010389791 status=4
+RID_GPU rid=635 phase=x0_forward seq=1 pos=8 gpu_start=2037088.044403125 gpu_end=2037088.056147125 observed=2037088.056217208 status=4
+RID_GPU rid=636 phase=x0_forward seq=1 pos=8 gpu_start=2037088.090107625 gpu_end=2037088.103581750 observed=2037088.103641666 status=4
+RID_GPU rid=637 phase=x0_forward seq=1 pos=8 gpu_start=2037088.137441667 gpu_end=2037088.154509250 observed=2037088.154580958 status=4
+RID_GPU rid=638 phase=x0_forward seq=1 pos=8 gpu_start=2037088.188391250 gpu_end=2037088.200006000 observed=2037088.200103000 status=4
+RID_GPU rid=639 phase=x0_forward seq=1 pos=8 gpu_start=2037088.233953750 gpu_end=2037088.247447167 observed=2037088.247549916 status=4
+RID_GPU rid=640 phase=x0_forward seq=1 pos=8 gpu_start=2037088.281698875 gpu_end=2037088.296943000 observed=2037088.297035791 status=4
+RID_GPU rid=641 phase=x0_forward seq=1 pos=8 gpu_start=2037088.330911625 gpu_end=2037088.342589250 observed=2037088.342676166 status=4
+RID_GPU rid=642 phase=x0_forward seq=1 pos=8 gpu_start=2037088.376479542 gpu_end=2037088.389963000 observed=2037088.390021875 status=4
+RID_GPU rid=643 phase=x0_forward seq=1 pos=8 gpu_start=2037088.424155625 gpu_end=2037088.439325000 observed=2037088.439422333 status=4
+RID_GPU rid=644 phase=x0_forward seq=1 pos=8 gpu_start=2037088.473444792 gpu_end=2037088.490324500 observed=2037088.490414458 status=4
+RID_GPU rid=645 phase=x0_forward seq=1 pos=8 gpu_start=2037088.524149000 gpu_end=2037088.537592750 observed=2037088.537721708 status=4
+RID_GPU rid=646 phase=x0_forward seq=1 pos=8 gpu_start=2037088.571965250 gpu_end=2037088.587116000 observed=2037088.587215291 status=4
+RID_GPU rid=647 phase=x0_forward seq=1 pos=8 gpu_start=2037088.621426875 gpu_end=2037088.638386000 observed=2037088.638473458 status=4
+RID_GPU rid=648 phase=x0_forward seq=1 pos=8 gpu_start=2037088.672173250 gpu_end=2037088.683869875 observed=2037088.683960583 status=4
+RID_GPU rid=649 phase=x0_forward seq=1 pos=8 gpu_start=2037088.718310292 gpu_end=2037088.733528125 observed=2037088.733625083 status=4
+RID_GPU rid=650 phase=x0_forward seq=1 pos=8 gpu_start=2037088.767736042 gpu_end=2037088.784642792 observed=2037088.784735208 status=4
+RID_GPU rid=651 phase=x0_forward seq=1 pos=8 gpu_start=2037088.818977250 gpu_end=2037088.830716375 observed=2037088.830808833 status=4
+RID_GPU rid=652 phase=x0_forward seq=1 pos=8 gpu_start=2037088.864826125 gpu_end=2037088.878307667 observed=2037088.878386291 status=4
+RID_GPU rid=653 phase=x0_forward seq=1 pos=8 gpu_start=2037088.912366917 gpu_end=2037088.929236000 observed=2037088.929329750 status=4
+RID_GPU rid=654 phase=x0_forward seq=1 pos=8 gpu_start=2037088.963207250 gpu_end=2037088.974912417 observed=2037088.974976250 status=4
+RID_GPU rid=655 phase=x0_forward seq=1 pos=8 gpu_start=2037089.008915125 gpu_end=2037089.022389750 observed=2037089.022449291 status=4
+RID_GPU rid=656 phase=x0_forward seq=1 pos=8 gpu_start=2037089.056437875 gpu_end=2037089.071636625 observed=2037089.071717000 status=4
+RID_GPU rid=657 phase=x0_forward seq=1 pos=8 gpu_start=2037089.105778625 gpu_end=2037089.117483750 observed=2037089.117597458 status=4
+RID_GPU rid=658 phase=x0_forward seq=1 pos=8 gpu_start=2037089.151697292 gpu_end=2037089.165154167 observed=2037089.165251750 status=4
+RID_GPU rid=659 phase=x0_forward seq=1 pos=8 gpu_start=2037089.199400000 gpu_end=2037089.214668625 observed=2037089.214760166 status=4
+RID_GPU rid=660 phase=x0_forward seq=1 pos=8 gpu_start=2037089.248836875 gpu_end=2037089.265724375 observed=2037089.265807416 status=4
+RID_GPU rid=661 phase=x0_forward seq=1 pos=8 gpu_start=2037089.299915125 gpu_end=2037089.313373375 observed=2037089.313476083 status=4
+RID_GPU rid=662 phase=x0_forward seq=1 pos=8 gpu_start=2037089.347428875 gpu_end=2037089.362625000 observed=2037089.362716125 status=4
+RID_GPU rid=663 phase=x0_forward seq=1 pos=8 gpu_start=2037089.396579000 gpu_end=2037089.413509750 observed=2037089.413598125 status=4
+RID_GPU rid=664 phase=x0_forward seq=1 pos=8 gpu_start=2037089.447528375 gpu_end=2037089.459239750 observed=2037089.459322875 status=4
+RID_GPU rid=665 phase=x0_forward seq=1 pos=8 gpu_start=2037089.493217125 gpu_end=2037089.508439750 observed=2037089.508528166 status=4
+RID_GPU rid=666 phase=x0_forward seq=1 pos=8 gpu_start=2037089.542219875 gpu_end=2037089.559125750 observed=2037089.559214416 status=4
+RID_GPU rid=667 phase=x0_forward seq=1 pos=8 gpu_start=2037089.592915125 gpu_end=2037089.604602667 observed=2037089.604671000 status=4
+RID_GPU rid=668 phase=x0_forward seq=1 pos=8 gpu_start=2037089.638460667 gpu_end=2037089.652005250 observed=2037089.652091625 status=4
+MPLE rid=622 t=1 rep=151 host_total_ms=12.28883304 host_commit_wait_ms=11.97108394
+X0_SAMPLE rid=623 t=2 rep=151 host_total_ms=13.94779189 host_commit_wait_ms=13.67520797
+X0_SAMPLE rid=624 t=3 rep=151 host_total_ms=15.91925020 host_commit_wait_ms=15.65433387
+X0_SAMPLE rid=625 t=1 rep=152 host_total_ms=12.46820786 host_commit_wait_ms=12.01800001
+X0_SAMPLE rid=626 t=2 rep=152 host_total_ms=14.14187509 host_commit_wait_ms=13.75716692
+X0_SAMPLE rid=627 t=3 rep=152 host_total_ms=15.83908405 host_commit_wait_ms=15.52054193
+X0_SAMPLE rid=628 t=4 rep=152 host_total_ms=17.56633283 host_commit_wait_ms=17.17412495
+X0_SAMPLE rid=629 t=2 rep=153 host_total_ms=14.20416683 host_commit_wait_ms=13.81779090
+X0_SAMPLE rid=630 t=3 rep=153 host_total_ms=15.88466694 host_commit_wait_ms=15.55320807
+X0_SAMPLE rid=631 t=4 rep=153 host_total_ms=17.50425017 host_commit_wait_ms=17.16679195
+X0_SAMPLE rid=632 t=1 rep=153 host_total_ms=12.32241699 host_commit_wait_ms=12.00662507
+X0_SAMPLE rid=633 t=3 rep=154 host_total_ms=15.87445801 host_commit_wait_ms=15.56320814
+X0_SAMPLE rid=634 t=4 rep=154 host_total_ms=18.36049999 host_commit_wait_ms=18.07354204
+X0_SAMPLE rid=635 t=1 rep=154 host_total_ms=12.27462501 host_commit_wait_ms=11.98920910
+X0_SAMPLE rid=636 t=2 rep=154 host_total_ms=13.97245890 host_commit_wait_ms=13.69412499
+X0_SAMPLE rid=637 t=4 rep=155 host_total_ms=17.62145897 host_commit_wait_ms=17.30170893
+X0_SAMPLE rid=638 t=1 rep=155 host_total_ms=12.12724997 host_commit_wait_ms=11.89099997
+X0_SAMPLE rid=639 t=2 rep=155 host_total_ms=14.09012498 host_commit_wait_ms=13.79641704
+X0_SAMPLE rid=640 t=3 rep=155 host_total_ms=15.93487500 host_commit_wait_ms=15.54237516
+X0_SAMPLE rid=641 t=1 rep=156 host_total_ms=12.25512498 host_commit_wait_ms=11.94379199
+X0_SAMPLE rid=642 t=2 rep=156 host_total_ms=13.99991685 host_commit_wait_ms=13.70325009
+X0_SAMPLE rid=643 t=3 rep=156 host_total_ms=15.84775001 host_commit_wait_ms=15.46304184
+X0_SAMPLE rid=644 t=4 rep=156 host_total_ms=17.65375002 host_commit_wait_ms=17.18050009
+X0_SAMPLE rid=645 t=2 rep=157 host_total_ms=14.10537492 host_commit_wait_ms=13.80724995
+X0_SAMPLE rid=646 t=3 rep=157 host_total_ms=15.74954111 host_commit_wait_ms=15.42662480
+X0_SAMPLE rid=647 t=4 rep=157 host_total_ms=17.56470790 host_commit_wait_ms=17.21033291
+X0_SAMPLE rid=648 t=1 rep=157 host_total_ms=12.23429083 host_commit_wait_ms=11.95658301
+X0_SAMPLE rid=649 t=3 rep=158 host_total_ms=15.97083313 host_commit_wait_ms=15.50108381
+X0_SAMPLE rid=650 t=4 rep=158 host_total_ms=17.57804211 host_commit_wait_ms=17.18883403
+X0_SAMPLE rid=651 t=1 rep=158 host_total_ms=12.47383282 host_commit_wait_ms=12.02745782
+X0_SAMPLE rid=652 t=2 rep=158 host_total_ms=14.15262511 host_commit_wait_ms=13.76212505
+X0_SAMPLE rid=653 t=4 rep=159 host_total_ms=17.47629186 host_commit_wait_ms=17.14829099
+X0_SAMPLE rid=654 t=1 rep=159 host_total_ms=12.25679205 host_commit_wait_ms=11.94458292
+X0_SAMPLE rid=655 t=2 rep=159 host_total_ms=13.98358308 host_commit_wait_ms=13.70341610
+X0_SAMPLE rid=656 t=3 rep=159 host_total_ms=15.94137517 host_commit_wait_ms=15.44112503
+X0_SAMPLE rid=657 t=1 rep=160 host_total_ms=12.28062506 host_commit_wait_ms=11.97287487
+X0_SAMPLE rid=658 t=2 rep=160 host_total_ms=14.14049999 host_commit_wait_ms=13.74854194
+X0_SAMPLE rid=659 t=3 rep=160 host_total_ms=15.91654215 host_commit_wait_ms=15.53662494
+X0_SAMPLE rid=660 t=4 rep=160 host_total_ms=17.53787510 host_commit_wait_ms=17.15483307
+X0_SAMPLE rid=661 t=2 rep=161 host_total_ms=14.12870805 host_commit_wait_ms=13.73450016
+X0_SAMPLE rid=662 t=3 rep=161 host_total_ms=15.85024991 host_commit_wait_ms=15.46916692
+X0_SAMPLE rid=663 t=4 rep=161 host_total_ms=17.52154203 host_commit_wait_ms=17.19829207
+X0_SAMPLE rid=664 t=1 rep=161 host_total_ms=12.27200008 host_commit_wait_ms=11.96333300
+X0_SAMPLE rid=665 t=3 rep=162 host_total_ms=15.76962508 host_commit_wait_ms=15.47912485
+X0_SAMPLE rid=666 t=4 rep=162 host_total_ms=17.44970819 host_commit_wait_ms=17.16162497
+X0_SAMPLE rid=667 t=1 rep=162 host_total_ms=12.22820813 host_commit_wait_ms=11.93749998
+X0_SAMPLE rid=668 t=2 rep=162 host_total_ms=14.100166RID_GPU rid=669 phase=x0_forward seq=1 pos=8 gpu_start=2037089.686176375 gpu_end=2037089.703110500 observed=2037089.703204333 status=4
+RID_GPU rid=670 phase=x0_forward seq=1 pos=8 gpu_start=2037089.737732167 gpu_end=2037089.749385125 observed=2037089.749458958 status=4
+RID_GPU rid=671 phase=x0_forward seq=1 pos=8 gpu_start=2037089.783677875 gpu_end=2037089.797226292 observed=2037089.797319541 status=4
+RID_GPU rid=672 phase=x0_forward seq=1 pos=8 gpu_start=2037089.831232667 gpu_end=2037089.846421500 observed=2037089.846513791 status=4
+RID_GPU rid=673 phase=x0_forward seq=1 pos=8 gpu_start=2037089.880343792 gpu_end=2037089.892035417 observed=2037089.892120916 status=4
+RID_GPU rid=674 phase=x0_forward seq=1 pos=8 gpu_start=2037089.926065750 gpu_end=2037089.939522250 observed=2037089.939617541 status=4
+RID_GPU rid=675 phase=x0_forward seq=1 pos=8 gpu_start=2037089.973382625 gpu_end=2037089.988597875 observed=2037089.988679500 status=4
+RID_GPU rid=676 phase=x0_forward seq=1 pos=8 gpu_start=2037090.022869625 gpu_end=2037090.039781875 observed=2037090.039878958 status=4
+RID_GPU rid=677 phase=x0_forward seq=1 pos=8 gpu_start=2037090.073683875 gpu_end=2037090.087123875 observed=2037090.087220750 status=4
+RID_GPU rid=678 phase=x0_forward seq=1 pos=8 gpu_start=2037090.121512417 gpu_end=2037090.136863375 observed=2037090.136971208 status=4
+RID_GPU rid=679 phase=x0_forward seq=1 pos=8 gpu_start=2037090.171013125 gpu_end=2037090.187947500 observed=2037090.188044125 status=4
+RID_GPU rid=680 phase=x0_forward seq=1 pos=8 gpu_start=2037090.221795000 gpu_end=2037090.233419292 observed=2037090.233513208 status=4
+RID_GPU rid=681 phase=x0_forward seq=1 pos=8 gpu_start=2037090.267370667 gpu_end=2037090.282630917 observed=2037090.282721916 status=4
+RID_GPU rid=682 phase=x0_forward seq=1 pos=8 gpu_start=2037090.316702375 gpu_end=2037090.333597042 observed=2037090.333690125 status=4
+RID_GPU rid=683 phase=x0_forward seq=1 pos=8 gpu_start=2037090.367782750 gpu_end=2037090.379485375 observed=2037090.379575125 status=4
+RID_GPU rid=684 phase=x0_forward seq=1 pos=8 gpu_start=2037090.413505000 gpu_end=2037090.426980542 observed=2037090.427067333 status=4
+RID_GPU rid=685 phase=x0_forward seq=1 pos=8 gpu_start=2037090.460967667 gpu_end=2037090.477893292 observed=2037090.477992083 status=4
+RID_GPU rid=686 phase=x0_forward seq=1 pos=8 gpu_start=2037090.511907875 gpu_end=2037090.523665917 observed=2037090.523725583 status=4
+RID_GPU rid=687 phase=x0_forward seq=1 pos=8 gpu_start=2037090.557627792 gpu_end=2037090.571078750 observed=2037090.571210916 status=4
+RID_GPU rid=688 phase=x0_forward seq=1 pos=8 gpu_start=2037090.605341250 gpu_end=2037090.620533250 observed=2037090.620654166 status=4
+RID_GPU rid=689 phase=x0_forward seq=1 pos=8 gpu_start=2037090.655019542 gpu_end=2037090.666695375 observed=2037090.666788291 status=4
+RID_GPU rid=690 phase=x0_forward seq=1 pos=8 gpu_start=2037090.700860875 gpu_end=2037090.714322625 observed=2037090.714415375 status=4
+RID_GPU rid=691 phase=x0_forward seq=1 pos=8 gpu_start=2037090.748320125 gpu_end=2037090.763523125 observed=2037090.763620166 status=4
+RID_GPU rid=692 phase=x0_forward seq=1 pos=8 gpu_start=2037090.797453250 gpu_end=2037090.814339000 observed=2037090.814424708 status=4
+RID_GPU rid=693 phase=x0_forward seq=1 pos=8 gpu_start=2037090.848266667 gpu_end=2037090.861733375 observed=2037090.861829083 status=4
+RID_GPU rid=694 phase=x0_forward seq=1 pos=8 gpu_start=2037090.895788542 gpu_end=2037090.911050375 observed=2037090.911150833 status=4
+RID_GPU rid=695 phase=x0_forward seq=1 pos=8 gpu_start=2037090.945061417 gpu_end=2037090.961968125 observed=2037090.962066833 status=4
+RID_GPU rid=696 phase=x0_forward seq=1 pos=8 gpu_start=2037090.996214625 gpu_end=2037091.008022750 observed=2037091.008088958 status=4
+RID_GPU rid=697 phase=x0_forward seq=1 pos=8 gpu_start=2037091.042075417 gpu_end=2037091.057326792 observed=2037091.057415666 status=4
+RID_GPU rid=698 phase=x0_forward seq=1 pos=8 gpu_start=2037091.091193875 gpu_end=2037091.108078750 observed=2037091.108165958 status=4
+RID_GPU rid=699 phase=x0_forward seq=1 pos=8 gpu_start=2037091.142269167 gpu_end=2037091.153927792 observed=2037091.154039791 status=4
+RID_GPU rid=700 phase=x0_forward seq=1 pos=8 gpu_start=2037091.188362917 gpu_end=2037091.201790625 observed=2037091.201888125 status=4
+RID_GPU rid=701 phase=x0_forward seq=1 pos=8 gpu_start=2037091.236361917 gpu_end=2037091.253275625 observed=2037091.253353625 status=4
+RID_GPU rid=702 phase=x0_forward seq=1 pos=8 gpu_start=2037091.287565667 gpu_end=2037091.299223250 observed=2037091.299312083 status=4
+RID_GPU rid=703 phase=x0_forward seq=1 pos=8 gpu_start=2037091.333552875 gpu_end=2037091.346971917 observed=2037091.347072958 status=4
+RID_GPU rid=704 phase=x0_forward seq=1 pos=8 gpu_start=2037091.381297750 gpu_end=2037091.396476500 observed=2037091.396576541 status=4
+RID_GPU rid=705 phase=x0_forward seq=1 pos=8 gpu_start=2037091.430650292 gpu_end=2037091.442296375 observed=2037091.442395208 status=4
+RID_GPU rid=706 phase=x0_forward seq=1 pos=8 gpu_start=2037091.476482292 gpu_end=2037091.490123375 observed=2037091.490216000 status=4
+RID_GPU rid=707 phase=x0_forward seq=1 pos=8 gpu_start=2037091.523982500 gpu_end=2037091.539263125 observed=2037091.539334125 status=4
+RID_GPU rid=708 phase=x0_forward seq=1 pos=8 gpu_start=2037091.573280500 gpu_end=2037091.590104667 observed=2037091.590202041 status=4
+RID_GPU rid=709 phase=x0_forward seq=1 pos=8 gpu_start=2037091.623948750 gpu_end=2037091.637526792 observed=2037091.637587708 status=4
+RID_GPU rid=710 phase=x0_forward seq=1 pos=8 gpu_start=2037091.671325750 gpu_end=2037091.686876750 observed=2037091.686947291 status=4
+RID_GPU rid=711 phase=x0_forward seq=1 pos=8 gpu_start=2037091.721328000 gpu_end=2037091.738355125 observed=2037091.738433041 status=4
+RID_GPU rid=712 phase=x0_forward seq=1 pos=8 gpu_start=2037091.772512792 gpu_end=2037091.784177417 observed=2037091.784272458 status=4
+RID_GPU rid=713 phase=x0_forward seq=1 pos=8 gpu_start=2037091.818821250 gpu_end=2037091.834050250 observed=2037091.834139416 status=4
+RID_GPU rid=714 phase=x0_forward seq=1 pos=8 gpu_start=2037091.868356042 gpu_end=2037091.885247167 observed=2037091.885347000 status=4
+RID_GPU rid=715 phase=x0_forward seq=1 pos=8 gpu_start=2037091.919827542 gpu_end=2037091.931501125 observed=2037091.931596041 status=4
+97 host_commit_wait_ms=13.80041591
+X0_SAMPLE rid=669 t=4 rep=163 host_total_ms=17.66695804 host_commit_wait_ms=17.24687498
+X0_SAMPLE rid=670 t=1 rep=163 host_total_ms=12.36745785 host_commit_wait_ms=11.92129194
+X0_SAMPLE rid=671 t=2 rep=163 host_total_ms=14.21529194 host_commit_wait_ms=13.83079099
+X0_SAMPLE rid=672 t=3 rep=163 host_total_ms=15.78474999 host_commit_wait_ms=15.46266698
+X0_SAMPLE rid=673 t=1 rep=164 host_total_ms=12.27045897 host_commit_wait_ms=11.95454085
+X0_SAMPLE rid=674 t=2 rep=164 host_total_ms=14.01604107 host_commit_wait_ms=13.72362487
+X0_SAMPLE rid=675 t=3 rep=164 host_total_ms=15.74533316 host_commit_wait_ms=15.47133294
+X0_SAMPLE rid=676 t=4 rep=164 host_total_ms=17.46625011 host_commit_wait_ms=17.17295800
+X0_SAMPLE rid=677 t=2 rep=165 host_total_ms=14.04495817 host_commit_wait_ms=13.74008297
+X0_SAMPLE rid=678 t=3 rep=165 host_total_ms=15.93162515 host_commit_wait_ms=15.62095899
+X0_SAMPLE rid=679 t=4 rep=165 host_total_ms=17.47208298 host_commit_wait_ms=17.18283398
+X0_SAMPLE rid=680 t=1 rep=165 host_total_ms=12.11329084 host_commit_wait_ms=11.88570913
+X0_SAMPLE rid=681 t=3 rep=166 host_total_ms=15.84858284 host_commit_wait_ms=15.54829208
+X0_SAMPLE rid=682 t=4 rep=166 host_total_ms=17.60179107 host_commit_wait_ms=17.19712513
+X0_SAMPLE rid=683 t=1 rep=166 host_total_ms=12.38629106 host_commit_wait_ms=11.99970790
+X0_SAMPLE rid=684 t=2 rep=166 host_total_ms=14.07549996 host_commit_wait_ms=13.75108305
+X0_SAMPLE rid=685 t=4 rep=167 host_total_ms=17.51412498 host_commit_wait_ms=17.18541700
+X0_SAMPLE rid=686 t=1 rep=167 host_total_ms=12.31595781 host_commit_wait_ms=11.99799986
+X0_SAMPLE rid=687 t=2 rep=167 host_total_ms=14.10391717 host_commit_wait_ms=13.80929095
+X0_SAMPLE rid=688 t=3 rep=167 host_total_ms=15.79320803 host_commit_wait_ms=15.51345806
+X0_SAMPLE rid=689 t=1 rep=168 host_total_ms=12.26891694 host_commit_wait_ms=11.94529212
+X0_SAMPLE rid=690 t=2 rep=168 host_total_ms=14.19545803 host_commit_wait_ms=13.73770786
+X0_SAMPLE rid=691 t=3 rep=168 host_total_ms=15.86045907 host_commit_wait_ms=15.47837513
+X0_SAMPLE rid=692 t=4 rep=168 host_total_ms=17.46420888 host_commit_wait_ms=17.14654104
+X0_SAMPLE rid=693 t=2 rep=169 host_total_ms=14.05362482 host_commit_wait_ms=13.74000008
+X0_SAMPLE rid=694 t=3 rep=169 host_total_ms=15.93904197 host_commit_wait_ms=15.55450005
+X0_SAMPLE rid=695 t=4 rep=169 host_total_ms=17.51341694 host_commit_wait_ms=17.19204197
+X0_SAMPLE rid=696 t=1 rep=169 host_total_ms=12.37058290 host_commit_wait_ms=12.07174989
+X0_SAMPLE rid=697 t=3 rep=170 host_total_ms=15.76370816 host_commit_wait_ms=15.47674998
+X0_SAMPLE rid=698 t=4 rep=170 host_total_ms=17.40970812 host_commit_wait_ms=17.13541709
+X0_SAMPLE rid=699 t=1 rep=170 host_total_ms=12.25583302 host_commit_wait_ms=11.97374985
+X0_SAMPLE rid=700 t=2 rep=170 host_total_ms=13.97925010 host_commit_wait_ms=13.69620790
+X0_SAMPLE rid=701 t=4 rep=171 host_total_ms=17.73116714 host_commit_wait_ms=17.19891722
+X0_SAMPLE rid=702 t=1 rep=171 host_total_ms=12.40000012 host_commit_wait_ms=11.94316591
+X0_SAMPLE rid=703 t=2 rep=171 host_total_ms=14.09670804 host_commit_wait_ms=13.71724997
+X0_SAMPLE rid=704 t=3 rep=171 host_total_ms=15.83774993 host_commit_wait_ms=15.45404200
+X0_SAMPLE rid=705 t=1 rep=172 host_total_ms=12.30004197 host_commit_wait_ms=11.92824985
+X0_SAMPLE rid=706 t=2 rep=172 host_total_ms=14.27366701 host_commit_wait_ms=13.92250019
+X0_SAMPLE rid=707 t=3 rep=172 host_total_ms=15.82533284 host_commit_wait_ms=15.53208381
+X0_SAMPLE rid=708 t=4 rep=172 host_total_ms=17.41274982 host_commit_wait_ms=17.09087496
+X0_SAMPLE rid=709 t=2 rep=173 host_total_ms=14.09004210 host_commit_wait_ms=13.80595914
+X0_SAMPLE rid=710 t=3 rep=173 host_total_ms=16.09295816 host_commit_wait_ms=15.80225001
+X0_SAMPLE rid=711 t=4 rep=173 host_total_ms=17.85566704 host_commit_wait_ms=17.25079096
+X0_SAMPLE rid=712 t=1 rep=173 host_total_ms=12.43766700 host_commit_wait_ms=11.97612495
+X0_SAMPLE rid=713 t=3 rep=174 host_total_ms=15.91370814 host_commit_wait_ms=15.51516703
+X0_SAMPLE rid=714 t=4 rep=174 host_total_ms=17.65629207 host_commit_wait_ms=17.19241706
+X0_SAMPLE ridRID_GPU rid=716 phase=x0_forward seq=1 pos=8 gpu_start=2037091.965858125 gpu_end=2037091.979303917 observed=2037091.979386416 status=4
+RID_GPU rid=717 phase=x0_forward seq=1 pos=8 gpu_start=2037092.013416000 gpu_end=2037092.030319875 observed=2037092.030413541 status=4
+RID_GPU rid=718 phase=x0_forward seq=1 pos=8 gpu_start=2037092.064508625 gpu_end=2037092.076210500 observed=2037092.076267958 status=4
+RID_GPU rid=719 phase=x0_forward seq=1 pos=8 gpu_start=2037092.110442625 gpu_end=2037092.123990500 observed=2037092.124095041 status=4
+RID_GPU rid=720 phase=x0_forward seq=1 pos=8 gpu_start=2037092.158048167 gpu_end=2037092.173262500 observed=2037092.173328958 status=4
+RID_GPU rid=721 phase=x0_forward seq=1 pos=8 gpu_start=2037092.207055875 gpu_end=2037092.218779167 observed=2037092.218888791 status=4
+RID_GPU rid=722 phase=x0_forward seq=1 pos=8 gpu_start=2037092.252793917 gpu_end=2037092.266265000 observed=2037092.266354583 status=4
+RID_GPU rid=723 phase=x0_forward seq=1 pos=8 gpu_start=2037092.300089250 gpu_end=2037092.315315125 observed=2037092.315413583 status=4
+RID_GPU rid=724 phase=x0_forward seq=1 pos=8 gpu_start=2037092.349251042 gpu_end=2037092.366147542 observed=2037092.366237875 status=4
+RID_GPU rid=725 phase=x0_forward seq=1 pos=8 gpu_start=2037092.400365667 gpu_end=2037092.413859875 observed=2037092.413953541 status=4
+RID_GPU rid=726 phase=x0_forward seq=1 pos=8 gpu_start=2037092.448236500 gpu_end=2037092.463484250 observed=2037092.463575541 status=4
+RID_GPU rid=727 phase=x0_forward seq=1 pos=8 gpu_start=2037092.497430750 gpu_end=2037092.514359375 observed=2037092.514460000 status=4
+RID_GPU rid=728 phase=x0_forward seq=1 pos=8 gpu_start=2037092.548552875 gpu_end=2037092.560244542 observed=2037092.560333416 status=4
+RID_GPU rid=729 phase=x0_forward seq=1 pos=8 gpu_start=2037092.594366000 gpu_end=2037092.609589875 observed=2037092.609672708 status=4
+RID_GPU rid=730 phase=x0_forward seq=1 pos=8 gpu_start=2037092.643497000 gpu_end=2037092.660449000 observed=2037092.660549541 status=4
+RID_GPU rid=731 phase=x0_forward seq=1 pos=8 gpu_start=2037092.694298625 gpu_end=2037092.706024667 observed=2037092.706108166 status=4
+RID_GPU rid=732 phase=x0_forward seq=1 pos=8 gpu_start=2037092.740017792 gpu_end=2037092.753433792 observed=2037092.753528416 status=4
+RID_GPU rid=733 phase=x0_forward seq=1 pos=8 gpu_start=2037092.788124875 gpu_end=2037092.805022625 observed=2037092.805098833 status=4
+RID_GPU rid=734 phase=x0_forward seq=1 pos=8 gpu_start=2037092.839012375 gpu_end=2037092.850655250 observed=2037092.850741375 status=4
+RID_GPU rid=735 phase=x0_forward seq=1 pos=8 gpu_start=2037092.885098625 gpu_end=2037092.898574625 observed=2037092.898665250 status=4
+RID_GPU rid=736 phase=x0_forward seq=1 pos=8 gpu_start=2037092.932802625 gpu_end=2037092.948042667 observed=2037092.948150375 status=4
+RID_GPU rid=737 phase=x0_forward seq=1 pos=8 gpu_start=2037092.982255375 gpu_end=2037092.994004667 observed=2037092.994106375 status=4
+RID_GPU rid=738 phase=x0_forward seq=1 pos=8 gpu_start=2037093.028198375 gpu_end=2037093.041693625 observed=2037093.041781208 status=4
+RID_GPU rid=739 phase=x0_forward seq=1 pos=8 gpu_start=2037093.075650250 gpu_end=2037093.090870250 observed=2037093.090953916 status=4
+RID_GPU rid=740 phase=x0_forward seq=1 pos=8 gpu_start=2037093.124680750 gpu_end=2037093.142004417 observed=2037093.142114458 status=4
+RID_GPU rid=741 phase=x0_forward seq=1 pos=8 gpu_start=2037093.176164250 gpu_end=2037093.189628375 observed=2037093.189700583 status=4
+RID_GPU rid=742 phase=x0_forward seq=1 pos=8 gpu_start=2037093.223494125 gpu_end=2037093.238690750 observed=2037093.238774375 status=4
+RID_GPU rid=743 phase=x0_forward seq=1 pos=8 gpu_start=2037093.272793000 gpu_end=2037093.289739750 observed=2037093.289831500 status=4
+RID_GPU rid=744 phase=x0_forward seq=1 pos=8 gpu_start=2037093.323619292 gpu_end=2037093.335245167 observed=2037093.335329750 status=4
+RID_GPU rid=745 phase=x0_forward seq=1 pos=8 gpu_start=2037093.369852750 gpu_end=2037093.385074875 observed=2037093.385160583 status=4
+RID_GPU rid=746 phase=x0_forward seq=1 pos=8 gpu_start=2037093.419327375 gpu_end=2037093.436211875 observed=2037093.436310958 status=4
+RID_GPU rid=747 phase=x0_forward seq=1 pos=8 gpu_start=2037093.470866375 gpu_end=2037093.482502750 observed=2037093.482591750 status=4
+RID_GPU rid=748 phase=x0_forward seq=1 pos=8 gpu_start=2037093.516821042 gpu_end=2037093.530324625 observed=2037093.530411375 status=4
+RID_GPU rid=749 phase=x0_forward seq=1 pos=8 gpu_start=2037093.564539667 gpu_end=2037093.581494875 observed=2037093.581589166 status=4
+RID_GPU rid=750 phase=x0_forward seq=1 pos=8 gpu_start=2037093.615778917 gpu_end=2037093.627492625 observed=2037093.627578833 status=4
+RID_GPU rid=751 phase=x0_forward seq=1 pos=8 gpu_start=2037093.661561750 gpu_end=2037093.675077625 observed=2037093.675157541 status=4
+RID_GPU rid=752 phase=x0_forward seq=1 pos=8 gpu_start=2037093.709068000 gpu_end=2037093.724257375 observed=2037093.724329333 status=4
+RID_GPU rid=753 phase=x0_forward seq=1 pos=8 gpu_start=2037093.758018167 gpu_end=2037093.769682042 observed=2037093.769791000 status=4
+RID_GPU rid=754 phase=x0_forward seq=1 pos=8 gpu_start=2037093.804191292 gpu_end=2037093.817612167 observed=2037093.817704708 status=4
+RID_GPU rid=755 phase=x0_forward seq=1 pos=8 gpu_start=2037093.851991000 gpu_end=2037093.867202875 observed=2037093.867299458 status=4
+RID_GPU rid=756 phase=x0_forward seq=1 pos=8 gpu_start=2037093.901420292 gpu_end=2037093.918304125 observed=2037093.918405625 status=4
+RID_GPU rid=757 phase=x0_forward seq=1 pos=8 gpu_start=2037093.952775875 gpu_end=2037093.966263750 observed=2037093.966355708 status=4
+RID_GPU rid=758 phase=x0_forward seq=1 pos=8 gpu_start=2037094.000677292 gpu_end=2037094.015981375 observed=2037094.016067333 status=4
+RID_GPU rid=759 phase=x0_forward seq=1 pos=8 gpu_start=2037094.049613375 gpu_end=2037094.066540292 observed=2037094.066619541 status=4
+RID_GPU rid=760 phase=x0_forward seq=1 pos=8 gpu_start=2037094.099967167 gpu_end=2037094.111617542 observed=2037094.111689541 status=4
+RID_GPU rid=761 phase=x0_forward seq=1 pos=8 gpu_start=2037094.145246250 gpu_end=2037094.160518750 observed=2037094.160618666 status=4
+=715 t=1 rep=174 host_total_ms=12.44991715 host_commit_wait_ms=11.97962509
+X0_SAMPLE rid=716 t=2 rep=174 host_total_ms=14.09316598 host_commit_wait_ms=13.69845914
+X0_SAMPLE rid=717 t=4 rep=175 host_total_ms=17.57749985 host_commit_wait_ms=17.19116606
+X0_SAMPLE rid=718 t=1 rep=175 host_total_ms=12.26008404 host_commit_wait_ms=11.93895913
+X0_SAMPLE rid=719 t=2 rep=175 host_total_ms=14.08254192 host_commit_wait_ms=13.79124983
+X0_SAMPLE rid=720 t=3 rep=175 host_total_ms=15.74208308 host_commit_wait_ms=15.44004213
+X0_SAMPLE rid=721 t=1 rep=176 host_total_ms=12.24162499 host_commit_wait_ms=11.98395807
+X0_SAMPLE rid=722 t=2 rep=176 host_total_ms=13.98704201 host_commit_wait_ms=13.73412507
+X0_SAMPLE rid=723 t=3 rep=176 host_total_ms=15.77604190 host_commit_wait_ms=15.51175001
+X0_SAMPLE rid=724 t=4 rep=176 host_total_ms=17.55145798 host_commit_wait_ms=17.16979197
+X0_SAMPLE rid=725 t=2 rep=177 host_total_ms=14.17641691 host_commit_wait_ms=13.78691616
+X0_SAMPLE rid=726 t=3 rep=177 host_total_ms=15.90350014 host_commit_wait_ms=15.52220806
+X0_SAMPLE rid=727 t=4 rep=177 host_total_ms=17.54412497 host_commit_wait_ms=17.22179214
+X0_SAMPLE rid=728 t=1 rep=177 host_total_ms=12.34250003 host_commit_wait_ms=11.96658309
+X0_SAMPLE rid=729 t=3 rep=178 host_total_ms=15.81995795 host_commit_wait_ms=15.50100022
+X0_SAMPLE rid=730 t=4 rep=178 host_total_ms=17.48674992 host_commit_wait_ms=17.22812490
+X0_SAMPLE rid=731 t=1 rep=178 host_total_ms=12.28679181 host_commit_wait_ms=11.99041703
+X0_SAMPLE rid=732 t=2 rep=178 host_total_ms=13.96875014 host_commit_wait_ms=13.68508418
+X0_SAMPLE rid=733 t=4 rep=179 host_total_ms=17.72425021 host_commit_wait_ms=17.15262490
+X0_SAMPLE rid=734 t=1 rep=179 host_total_ms=12.35825010 host_commit_wait_ms=11.91004086
+X0_SAMPLE rid=735 t=2 rep=179 host_total_ms=14.25929205 host_commit_wait_ms=13.78483302
+X0_SAMPLE rid=736 t=3 rep=179 host_total_ms=15.93474997 host_commit_wait_ms=15.55087510
+X0_SAMPLE rid=737 t=1 rep=180 host_total_ms=12.41291710 host_commit_wait_ms=12.03945815
+X0_SAMPLE rid=738 t=2 rep=180 host_total_ms=14.07449995 host_commit_wait_ms=13.77187506
+X0_SAMPLE rid=739 t=3 rep=180 host_total_ms=15.75329201 host_commit_wait_ms=15.46287490
+X0_SAMPLE rid=740 t=4 rep=180 host_total_ms=17.89254206 host_commit_wait_ms=17.61366706
+X0_SAMPLE rid=741 t=2 rep=181 host_total_ms=14.01341707 host_commit_wait_ms=13.72116688
+X0_SAMPLE rid=742 t=3 rep=181 host_total_ms=15.74454200 host_commit_wait_ms=15.45995800
+X0_SAMPLE rid=743 t=4 rep=181 host_total_ms=17.55595906 host_commit_wait_ms=17.24891691
+X0_SAMPLE rid=744 t=1 rep=181 host_total_ms=12.17366685 host_commit_wait_ms=11.88529213
+X0_SAMPLE rid=745 t=3 rep=182 host_total_ms=15.97795798 host_commit_wait_ms=15.49587492
+X0_SAMPLE rid=746 t=4 rep=182 host_total_ms=17.68033393 host_commit_wait_ms=17.21658302
+X0_SAMPLE rid=747 t=1 rep=182 host_total_ms=12.21312513 host_commit_wait_ms=11.89670898
+X0_SAMPLE rid=748 t=2 rep=182 host_total_ms=14.16983409 host_commit_wait_ms=13.78012495
+X0_SAMPLE rid=749 t=4 rep=183 host_total_ms=17.57420786 host_commit_wait_ms=17.26191700
+X0_SAMPLE rid=750 t=1 rep=183 host_total_ms=12.38479093 host_commit_wait_ms=12.00545789
+X0_SAMPLE rid=751 t=2 rep=183 host_total_ms=14.08533286 host_commit_wait_ms=13.78733292
+X0_SAMPLE rid=752 t=3 rep=183 host_total_ms=15.73016611 host_commit_wait_ms=15.43362509
+X0_SAMPLE rid=753 t=1 rep=184 host_total_ms=12.22599996 host_commit_wait_ms=11.94720902
+X0_SAMPLE rid=754 t=2 rep=184 host_total_ms=14.17779201 host_commit_wait_ms=13.68237520
+X0_SAMPLE rid=755 t=3 rep=184 host_total_ms=15.89124999 host_commit_wait_ms=15.50516696
+X0_SAMPLE rid=756 t=4 rep=184 host_total_ms=17.57545816 host_commit_wait_ms=17.18400000
+X0_SAMPLE rid=757 t=2 rep=185 host_total_ms=14.25291691 host_commit_wait_ms=13.78712500
+X0_SAMPLE rid=758 t=3 rep=185 host_total_ms=15.84716584 host_commit_wait_ms=15.55370796
+X0_SAMPLE rid=759 t=4 rep=185 host_total_ms=17.32058288 host_commit_wait_ms=17.17608306
+X0_SAMPLE rid=760 t=1 rep=185 host_total_ms=12.06570794 host_commit_wait_ms=11.87108294
+X0_SAMPLE rid=761 t=3 rep=186 host_total_ms=15.73087508 host_RID_GPU rid=762 phase=x0_forward seq=1 pos=8 gpu_start=2037094.194167500 gpu_end=2037094.211032000 observed=2037094.211129416 status=4
+RID_GPU rid=763 phase=x0_forward seq=1 pos=8 gpu_start=2037094.244776250 gpu_end=2037094.256485375 observed=2037094.256557166 status=4
+RID_GPU rid=764 phase=x0_forward seq=1 pos=8 gpu_start=2037094.290382375 gpu_end=2037094.303827125 observed=2037094.303906333 status=4
+RID_GPU rid=765 phase=x0_forward seq=1 pos=8 gpu_start=2037094.337824500 gpu_end=2037094.354693750 observed=2037094.354774166 status=4
+RID_GPU rid=766 phase=x0_forward seq=1 pos=8 gpu_start=2037094.388730375 gpu_end=2037094.400355750 observed=2037094.400453583 status=4
+RID_GPU rid=767 phase=x0_forward seq=1 pos=8 gpu_start=2037094.434994042 gpu_end=2037094.448447500 observed=2037094.448531750 status=4
+RID_GPU rid=768 phase=x0_forward seq=1 pos=8 gpu_start=2037094.482771417 gpu_end=2037094.497981000 observed=2037094.498074333 status=4
+RID_GPU rid=769 phase=x0_forward seq=1 pos=8 gpu_start=2037094.532200792 gpu_end=2037094.543891042 observed=2037094.543978833 status=4
+RID_GPU rid=770 phase=x0_forward seq=1 pos=8 gpu_start=2037094.578146375 gpu_end=2037094.591595625 observed=2037094.591685041 status=4
+RID_GPU rid=771 phase=x0_forward seq=1 pos=8 gpu_start=2037094.625398750 gpu_end=2037094.640603417 observed=2037094.640690833 status=4
+RID_GPU rid=772 phase=x0_forward seq=1 pos=8 gpu_start=2037094.674502875 gpu_end=2037094.691386667 observed=2037094.691471500 status=4
+RID_GPU rid=773 phase=x0_forward seq=1 pos=8 gpu_start=2037094.725167250 gpu_end=2037094.738610500 observed=2037094.738692666 status=4
+RID_GPU rid=774 phase=x0_forward seq=1 pos=8 gpu_start=2037094.772773000 gpu_end=2037094.787966167 observed=2037094.788047083 status=4
+RID_GPU rid=775 phase=x0_forward seq=1 pos=8 gpu_start=2037094.822421417 gpu_end=2037094.839369417 observed=2037094.839461625 status=4
+RID_GPU rid=776 phase=x0_forward seq=1 pos=8 gpu_start=2037094.873446250 gpu_end=2037094.885094667 observed=2037094.885189916 status=4
+RID_GPU rid=777 phase=x0_forward seq=1 pos=8 gpu_start=2037094.919941667 gpu_end=2037094.935098625 observed=2037094.935194000 status=4
+RID_GPU rid=778 phase=x0_forward seq=1 pos=8 gpu_start=2037094.969519875 gpu_end=2037094.986447875 observed=2037094.986542583 status=4
+RID_GPU rid=779 phase=x0_forward seq=1 pos=8 gpu_start=2037095.021123500 gpu_end=2037095.032778125 observed=2037095.032873333 status=4
+RID_GPU rid=780 phase=x0_forward seq=1 pos=8 gpu_start=2037095.067294125 gpu_end=2037095.080762042 observed=2037095.080854458 status=4
+RID_GPU rid=781 phase=x0_forward seq=1 pos=8 gpu_start=2037095.114844750 gpu_end=2037095.131694667 observed=2037095.131789083 status=4
+RID_GPU rid=782 phase=x0_forward seq=1 pos=8 gpu_start=2037095.165960417 gpu_end=2037095.178396250 observed=2037095.178505250 status=4
+RID_GPU rid=783 phase=x0_forward seq=1 pos=8 gpu_start=2037095.212663500 gpu_end=2037095.226146292 observed=2037095.226238541 status=4
+RID_GPU rid=784 phase=x0_forward seq=1 pos=8 gpu_start=2037095.260064875 gpu_end=2037095.275244250 observed=2037095.275328583 status=4
+RID_GPU rid=785 phase=x0_forward seq=1 pos=8 gpu_start=2037095.309090625 gpu_end=2037095.320746000 observed=2037095.320841000 status=4
+RID_GPU rid=786 phase=x0_forward seq=1 pos=8 gpu_start=2037095.355118125 gpu_end=2037095.368541042 observed=2037095.368628875 status=4
+RID_GPU rid=787 phase=x0_forward seq=1 pos=8 gpu_start=2037095.403337542 gpu_end=2037095.418592042 observed=2037095.418688625 status=4
+RID_GPU rid=788 phase=x0_forward seq=1 pos=8 gpu_start=2037095.453275500 gpu_end=2037095.470178750 observed=2037095.470266416 status=4
+RID_GPU rid=789 phase=x0_forward seq=1 pos=8 gpu_start=2037095.504848125 gpu_end=2037095.518296042 observed=2037095.518396625 status=4
+RID_GPU rid=790 phase=x0_forward seq=1 pos=8 gpu_start=2037095.552704625 gpu_end=2037095.567898875 observed=2037095.567978000 status=4
+RID_GPU rid=791 phase=x0_forward seq=1 pos=8 gpu_start=2037095.602169625 gpu_end=2037095.619069625 observed=2037095.619174833 status=4
+RID_GPU rid=792 phase=x0_forward seq=1 pos=8 gpu_start=2037095.653489500 gpu_end=2037095.665984250 observed=2037095.666075958 status=4
+RID_GPU rid=793 phase=x0_forward seq=1 pos=8 gpu_start=2037095.700186500 gpu_end=2037095.715436792 observed=2037095.715536833 status=4
+RID_GPU rid=794 phase=x0_forward seq=1 pos=8 gpu_start=2037095.749660375 gpu_end=2037095.766816875 observed=2037095.766898875 status=4
+RID_GPU rid=795 phase=x0_forward seq=1 pos=8 gpu_start=2037095.800839500 gpu_end=2037095.812545042 observed=2037095.812638083 status=4
+RID_GPU rid=796 phase=x0_forward seq=1 pos=8 gpu_start=2037095.846781125 gpu_end=2037095.860227875 observed=2037095.860317125 status=4
+RID_GPU rid=797 phase=x0_forward seq=1 pos=8 gpu_start=2037095.894366292 gpu_end=2037095.911298750 observed=2037095.911407291 status=4
+RID_GPU rid=798 phase=x0_forward seq=1 pos=8 gpu_start=2037095.945201000 gpu_end=2037095.956955125 observed=2037095.957016750 status=4
+RID_GPU rid=799 phase=x0_forward seq=1 pos=8 gpu_start=2037095.990972250 gpu_end=2037096.004453875 observed=2037096.004518250 status=4
+RID_GPU rid=800 phase=x0_forward seq=1 pos=8 gpu_start=2037096.038264750 gpu_end=2037096.053459875 observed=2037096.053548666 status=4
+RID_GPU rid=801 phase=x0_forward seq=1 pos=8 gpu_start=2037096.088162792 gpu_end=2037096.099824292 observed=2037096.099910333 status=4
+RID_GPU rid=802 phase=x0_forward seq=1 pos=8 gpu_start=2037096.133955250 gpu_end=2037096.147520000 observed=2037096.147625291 status=4
+RID_GPU rid=803 phase=x0_forward seq=1 pos=8 gpu_start=2037096.181974542 gpu_end=2037096.197140792 observed=2037096.197232000 status=4
+RID_GPU rid=804 phase=x0_forward seq=1 pos=8 gpu_start=2037096.231277750 gpu_end=2037096.248182125 observed=2037096.248266500 status=4
+RID_GPU rid=805 phase=x0_forward seq=1 pos=8 gpu_start=2037096.282015375 gpu_end=2037096.295477375 observed=2037096.295562750 status=4
+RID_GPU rid=806 phase=x0_forward seq=1 pos=8 gpu_start=2037096.329389417 gpu_end=2037096.344589750 observed=2037096.344689125 status=4
+RID_GPU rid=807 phase=x0_forward seq=1 pos=8 gpu_start=2037096.378437750 gpu_end=2037096.395365375 observed=2037096.395467083 status=4
+RID_GPU rid=808 phase=x0_forward seq=1 pos=8 gpu_start=2037096.429332750 gpu_end=2037096.441049375 observed=2037096.441120833 status=4
+commit_wait_ms=15.54504200
+X0_SAMPLE rid=762 t=4 rep=186 host_total_ms=17.37099979 host_commit_wait_ms=17.14358386
+X0_SAMPLE rid=763 t=1 rep=186 host_total_ms=12.14370783 host_commit_wait_ms=11.93416701
+X0_SAMPLE rid=764 t=2 rep=186 host_total_ms=13.90508399 host_commit_wait_ms=13.68145808
+X0_SAMPLE rid=765 t=4 rep=187 host_total_ms=17.54962490 host_commit_wait_ms=17.14462484
+X0_SAMPLE rid=766 t=1 rep=187 host_total_ms=12.19433313 host_commit_wait_ms=11.90645783
+X0_SAMPLE rid=767 t=2 rep=187 host_total_ms=14.10079119 host_commit_wait_ms=13.71466601
+X0_SAMPLE rid=768 t=3 rep=187 host_total_ms=15.98150004 host_commit_wait_ms=15.51820803
+X0_SAMPLE rid=769 t=1 rep=188 host_total_ms=12.33224990 host_commit_wait_ms=11.95525005
+X0_SAMPLE rid=770 t=2 rep=188 host_total_ms=14.03779211 host_commit_wait_ms=13.71854078
+X0_SAMPLE rid=771 t=3 rep=188 host_total_ms=15.73029184 host_commit_wait_ms=15.44633321
+X0_SAMPLE rid=772 t=4 rep=188 host_total_ms=17.42125000 host_commit_wait_ms=17.13795797
+X0_SAMPLE rid=773 t=2 rep=189 host_total_ms=13.99554103 host_commit_wait_ms=13.69933295
+X0_SAMPLE rid=774 t=3 rep=189 host_total_ms=15.77170799 host_commit_wait_ms=15.45533305
+X0_SAMPLE rid=775 t=4 rep=189 host_total_ms=17.72208395 host_commit_wait_ms=17.25041680
+X0_SAMPLE rid=776 t=1 rep=189 host_total_ms=12.22674991 host_commit_wait_ms=11.90125011
+X0_SAMPLE rid=777 t=3 rep=190 host_total_ms=16.02987503 host_commit_wait_ms=15.50416695
+X0_SAMPLE rid=778 t=4 rep=190 host_total_ms=17.61862496 host_commit_wait_ms=17.23158290
+X0_SAMPLE rid=779 t=1 rep=190 host_total_ms=12.53837510 host_commit_wait_ms=11.94487489
+X0_SAMPLE rid=780 t=2 rep=190 host_total_ms=14.14974988 host_commit_wait_ms=13.75791710
+X0_SAMPLE rid=781 t=4 rep=191 host_total_ms=17.53054187 host_commit_wait_ms=17.14325021
+X0_SAMPLE rid=782 t=1 rep=191 host_total_ms=13.12204101 host_commit_wait_ms=12.74545817
+X0_SAMPLE rid=783 t=2 rep=191 host_total_ms=14.05795803 host_commit_wait_ms=13.76079093
+X0_SAMPLE rid=784 t=3 rep=191 host_total_ms=15.76808305 host_commit_wait_ms=15.44783311
+X0_SAMPLE rid=785 t=1 rep=192 host_total_ms=12.24245806 host_commit_wait_ms=11.95383305
+X0_SAMPLE rid=786 t=2 rep=192 host_total_ms=13.97649990 host_commit_wait_ms=13.68545904
+X0_SAMPLE rid=787 t=3 rep=192 host_total_ms=16.05816698 host_commit_wait_ms=15.57375002
+X0_SAMPLE rid=788 t=4 rep=192 host_total_ms=17.70591619 host_commit_wait_ms=17.19120913
+X0_SAMPLE rid=789 t=2 rep=193 host_total_ms=14.30562511 host_commit_wait_ms=13.74049997
+X0_SAMPLE rid=790 t=3 rep=193 host_total_ms=15.79358405 host_commit_wait_ms=15.45554190
+X0_SAMPLE rid=791 t=4 rep=193 host_total_ms=17.71004102 host_commit_wait_ms=17.23008393
+X0_SAMPLE rid=792 t=1 rep=193 host_total_ms=13.17879208 host_commit_wait_ms=12.82349997
+X0_SAMPLE rid=793 t=3 rep=194 host_total_ms=15.89874993 host_commit_wait_ms=15.55445907
+X0_SAMPLE rid=794 t=4 rep=194 host_total_ms=17.86154113 host_commit_wait_ms=17.44399988
+X0_SAMPLE rid=795 t=1 rep=194 host_total_ms=12.33395794 host_commit_wait_ms=11.96933398
+X0_SAMPLE rid=796 t=2 rep=194 host_total_ms=14.06129193 host_commit_wait_ms=13.72974995
+X0_SAMPLE rid=797 t=4 rep=195 host_total_ms=17.54054101 host_commit_wait_ms=17.21629198
+X0_SAMPLE rid=798 t=1 rep=195 host_total_ms=12.29662495 host_commit_wait_ms=11.98816695
+X0_SAMPLE rid=799 t=2 rep=195 host_total_ms=13.97566614 host_commit_wait_ms=13.69616599
+X0_SAMPLE rid=800 t=3 rep=195 host_total_ms=15.75591695 host_commit_wait_ms=15.44787502
+X0_SAMPLE rid=801 t=1 rep=196 host_total_ms=12.50004210 host_commit_wait_ms=11.92912506
+X0_SAMPLE rid=802 t=2 rep=196 host_total_ms=14.19983315 host_commit_wait_ms=13.86516704
+X0_SAMPLE rid=803 t=3 rep=196 host_total_ms=15.78741590 host_commit_wait_ms=15.45387506
+X0_SAMPLE rid=804 t=4 rep=196 host_total_ms=17.46795792 host_commit_wait_ms=17.14495895
+X0_SAMPLE rid=805 t=2 rep=197 host_total_ms=13.97325005 host_commit_wait_ms=13.72704189
+X0_SAMPLE rid=806 t=3 rep=197 host_total_ms=15.76662506 host_commit_wait_ms=15.49899997
+X0_SAMPLE rid=807 t=4 rep=197 host_total_ms=17.53904112 host_commit_wait_ms=17.21350010
+X0_SAMPLE rid=808 t=1RID_GPU rid=809 phase=x0_forward seq=1 pos=8 gpu_start=2037096.474915375 gpu_end=2037096.490157750 observed=2037096.490236166 status=4
+RID_GPU rid=810 phase=x0_forward seq=1 pos=8 gpu_start=2037096.524067500 gpu_end=2037096.540950625 observed=2037096.541023083 status=4
+RID_GPU rid=811 phase=x0_forward seq=1 pos=8 gpu_start=2037096.574775500 gpu_end=2037096.586421542 observed=2037096.586509458 status=4
+RID_GPU rid=812 phase=x0_forward seq=1 pos=8 gpu_start=2037096.621077500 gpu_end=2037096.634533500 observed=2037096.634628250 status=4
+RID_GPU rid=813 phase=x0_forward seq=1 pos=8 gpu_start=2037096.668984542 gpu_end=2037096.685876500 observed=2037096.685993791 status=4
+RID_GPU rid=814 phase=x0_forward seq=1 pos=8 gpu_start=2037096.725552792 gpu_end=2037096.737174292 observed=2037096.737279500 status=4
+RID_GPU rid=815 phase=x0_forward seq=1 pos=8 gpu_start=2037096.772458250 gpu_end=2037096.785873125 observed=2037096.785958458 status=4
+RID_GPU rid=816 phase=x0_forward seq=1 pos=8 gpu_start=2037096.822616750 gpu_end=2037096.837903125 observed=2037096.838005958 status=4
+ rep=197 host_total_ms=12.27604202 host_commit_wait_ms=11.96054206
+X0_SAMPLE rid=809 t=3 rep=198 host_total_ms=15.75779100 host_commit_wait_ms=15.47999983
+X0_SAMPLE rid=810 t=4 rep=198 host_total_ms=17.39674993 host_commit_wait_ms=17.11120899
+X0_SAMPLE rid=811 t=1 rep=198 host_total_ms=12.17137510 host_commit_wait_ms=11.89970784
+X0_SAMPLE rid=812 t=2 rep=198 host_total_ms=14.07279214 host_commit_wait_ms=13.74575007
+X0_SAMPLE rid=813 t=4 rep=199 host_total_ms=17.51816599 host_commit_wait_ms=17.19579101
+X0_PARITY t=4 rep=199 repeat_equal=1 bit_diffs=940176 argmax_diffs=0 nonfinite=0 max_abs=5.24520874e-06
+X0_SAMPLE rid=814 t=1 rep=199 host_total_ms=12.22087489 host_commit_wait_ms=11.92166610
+X0_PARITY t=1 rep=199 repeat_equal=1 bit_diffs=0 argmax_diffs=0 nonfinite=0 max_abs=0
+X0_SAMPLE rid=815 t=2 rep=199 host_total_ms=13.99008301 host_commit_wait_ms=13.70158396
+X0_PARITY t=2 rep=199 repeat_equal=1 bit_diffs=452888 argmax_diffs=0 nonfinite=0 max_abs=5.24520874e-06
+X0_SAMPLE rid=816 t=3 rep=199 host_total_ms=16.13979205 host_commit_wait_ms=15.64925001
+X0_PARITY t=3 rep=199 repeat_equal=1 bit_diffs=688158 argmax_diffs=0 nonfinite=0 max_abs=5.24520874e-06
