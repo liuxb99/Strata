@@ -1,0 +1,115 @@
+{
+  "verdict": "HTTP_PARITY_PERF_ONLY",
+  "errors": [],
+  "per": [],
+  "cohortProof": "NOT_REQUIRED_FOR_LOAD0_OR_PERF",
+  "mixedVerifyGroups": 0,
+  "mixedDepthProof": "NOT_PROVEN",
+  "mixedDepthGroups": 0,
+  "actualHeadDispatches": 335,
+  "originalHeadDispatches": 613,
+  "wall_ms": [
+    8325.3685,
+    7922.685333
+  ],
+  "aggregateTok_s": [
+    122.997558606565,
+    129.24910645318442
+  ],
+  "fairness": [
+    {
+      "index": 0,
+      "ttftMs": [
+        693.751042,
+        683.124958
+      ],
+      "wallMs": [
+        8324.730375,
+        7921.832166
+      ],
+      "chunkGapP95Ms": [
+        59.881875000000036,
+        49.0593329999997
+      ],
+      "rate": [
+        30.751746719484593,
+        32.315756587060214
+      ],
+      "nativeGapP95Ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "index": 1,
+      "ttftMs": [
+        693.460917,
+        646.133125
+      ],
+      "wallMs": [
+        7963.741833,
+        7571.410417
+      ],
+      "chunkGapP95Ms": [
+        53.62316699999974,
+        50.581333000000086
+      ],
+      "rate": [
+        32.145692988086594,
+        33.811401826165195
+      ],
+      "nativeGapP95Ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "index": 2,
+      "ttftMs": [
+        693.358417,
+        653.204542
+      ],
+      "wallMs": [
+        7467.8225,
+        7301.596125
+      ],
+      "chunkGapP95Ms": [
+        52.446083000000044,
+        49.98649999999998
+      ],
+      "rate": [
+        34.280407709208404,
+        35.060827196875394
+      ],
+      "nativeGapP95Ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "index": 3,
+      "ttftMs": [
+        693.2190830000001,
+        682.492666
+      ],
+      "wallMs": [
+        8088.375958,
+        7794.3277499999995
+      ],
+      "chunkGapP95Ms": [
+        52.63774999999987,
+        49.65187500000047
+      ],
+      "rate": [
+        31.650358654112402,
+        32.844397645454414
+      ],
+      "nativeGapP95Ms": [
+        null,
+        null
+      ]
+    }
+  ],
+  "observedSpeedup": 1.050826601092274,
+  "scope": "text DMTP serving; not all native token IDs/KV/ring, no long-context or Vision stage B claim"
+}

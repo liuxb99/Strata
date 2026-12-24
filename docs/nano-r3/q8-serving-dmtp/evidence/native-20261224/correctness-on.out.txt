@@ -1,0 +1,48 @@
+{
+  "arm": "on",
+  "phase": "correctness",
+  "load": 3,
+  "safety": true,
+  "runError": null,
+  "wallMs": 3119.026792,
+  "aggregateTok_s": 83.35933524741586,
+  "nativeRids": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "mixedVerifyGroups": 52,
+  "headDispatches": 108,
+  "originalHeadDispatches": 160,
+  "requests": [
+    {
+      "index": 0,
+      "http": 200,
+      "finish": "length",
+      "tokens": 65,
+      "error": null
+    },
+    {
+      "index": 1,
+      "http": 200,
+      "finish": "length",
+      "tokens": 65,
+      "error": null
+    },
+    {
+      "index": 2,
+      "http": 200,
+      "finish": "length",
+      "tokens": 65,
+      "error": null
+    },
+    {
+      "index": 3,
+      "http": 200,
+      "finish": "length",
+      "tokens": 65,
+      "error": null
+    }
+  ]
+}

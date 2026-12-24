@@ -1,0 +1,4 @@
+1. **Algorithm**: A step-by-step procedure for solving a problem or completing a task.
+2. **Artificial Intelligence (AI)**: The simulation of human intelligence processes by machines, especially computer systems.
+3. **Bandwidth**: The maximum rate of data transfer across a communication path.
+4. **Binary**: A number system

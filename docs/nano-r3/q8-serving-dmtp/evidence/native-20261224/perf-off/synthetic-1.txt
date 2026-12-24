@@ -1,0 +1,29 @@
+1. Ancient Egyptian Vase, Blue
+2. Roman Marble Bust, White
+3. Greek Amphora, Terracotta
+4. Medieval Tapestry, Red
+5. Renaissance Painting, Gold
+6. Baroque Sculpture, Black
+7. Rococo Mirror, Silver
+8. Neoclassical Column, Beige
+9. Art Nouveau Lamp, Green
+10. Cubist Portrait, Multicolored
+11. Surrealist Canvas, Purple
+12. Abstract Sculpture, Gray
+13. Impressionist Landscape, Blue
+14. Post-Impressionist Still Life, Orange
+15. Fauvist Flower Arrangement, Yellow
+16. Expressionist Mask, Red
+17. Dadaist Collage, Black and White
+18. Constructivist Geometric Shape, Silver
+19. Minimalist Painting, White
+20. Conceptual Art Installation, Transparent
+21. Pop Art Screen Print, Bright Pink
+22. Op Art Optical Illusion, Black and White
+23. Kinetic Sculpture, Metallic
+24. Earth Art Rock Formation, Brown
+25. Performance Art Costume, Colorful
+26. Video Art Monitor, Black
+27. Digital Art Projection, Blue
+28. Interactive Art Piece, Multicolored
+29. Sound

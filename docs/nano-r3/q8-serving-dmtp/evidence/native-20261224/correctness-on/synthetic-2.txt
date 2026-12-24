@@ -1,0 +1,6 @@
+index,landscape,distance_km,difficulty
+1,Alpine Ridge,12.5,moderate
+2,Forest Path,8.2,easy
+3,Desert Trail,15.7,hard
+4,Coastal Walk,5.3,easy
+5,Mountain Pass,18.

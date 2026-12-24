@@ -1,0 +1,13 @@
+1. **Algorithm**: A step-by-step procedure for solving a problem or completing a task.
+2. **Artificial Intelligence (AI)**: The simulation of human intelligence processes by machines, especially computer systems.
+3. **Bandwidth**: The maximum rate of data transfer across a communication path.
+4. **Binary**: A number system using only two digits, 0 and 1, as the basis for computing.
+5. **Bit**: The smallest unit of data in a computer, representing a binary value of 0 or 1.
+6. **Byte**: A unit of digital information consisting of 8 bits.
+7. **Cache**: A hardware or software component that stores data to facilitate faster retrieval.
+8. **Central Processing Unit (CPU)**: The electronic circuitry within a computer that carries out the instructions of a computer program.
+9. **Cloud Computing**: The delivery of computing services over the internet, including servers, storage, databases, networking, and software.
+10. **Compiler**: A computer program that translates code written in a programming language into another language.
+11. **Data**: Information, especially when it is processed or stored in a computer.
+12. **Database**: An organized collection of data stored and accessed electronically from a computer system.
+13. **Debug

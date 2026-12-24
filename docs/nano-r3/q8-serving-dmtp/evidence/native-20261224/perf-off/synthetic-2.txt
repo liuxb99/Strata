@@ -1,0 +1,22 @@
+index,landscape,distance_km,difficulty
+1,Alpine Ridge,12.5,moderate
+2,Forest Path,8.2,easy
+3,Desert Trail,15.7,hard
+4,Coastal Walk,5.3,easy
+5,Mountain Pass,18.9,hard
+6,Valley Route,10.4,moderate
+7,Cliffside Trail,7.6,moderate
+8,Meadow Loop,4.1,easy
+9,Forest Ridge,13.2,moderate
+10,Desert Pass,16.8,hard
+11,Coastal Ridge,9.5,moderate
+12,Mountain Trail,20.3,hard
+13,Valley Walk,6.7,easy
+14,Cliffside Path,11.8,moderate
+15,Meadow Ridge,3.9,easy
+16,Forest Trail,14.6,moderate
+17,Desert Ridge,17.2,hard
+18,Coastal Path,8.9,moderate
+19,Mountain Ridge,19.5,hard
+20,Valley Trail,7.3,moderate
+21

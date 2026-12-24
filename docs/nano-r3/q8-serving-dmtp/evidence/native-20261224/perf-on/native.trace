@@ -1,0 +1,820 @@
+Q8_COHORT_MEMBER event=1 group=0 slot=0 rid=1 gen=1 pos=43 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=1 group=0 slot=0 rid=1 gen=1 pos=43 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.488208 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=2 group=0 slot=3 rid=4 gen=1 pos=47 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=2 group=0 slot=3 rid=4 gen=1 pos=47 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.501125 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=3 group=0 slot=2 rid=3 gen=1 pos=46 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=3 group=0 slot=2 rid=3 gen=1 pos=46 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.466708 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=4 group=0 slot=0 rid=1 gen=1 pos=45 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=4 group=0 slot=0 rid=1 gen=1 pos=45 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=4 group=0 slot=1 rid=2 gen=1 pos=41 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=4 group=0 slot=1 rid=2 gen=1 pos=41 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=4 group=1 slot=3 rid=4 gen=1 pos=49 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=4 group=1 slot=3 rid=4 gen=1 pos=49 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=3 rows=6 head_dispatches=2 original_dispatches=3 head_gpu_ms=4.351708 gather_gpu_ms=0.017750 scatter_gpu_ms=0.064292
+Q8_COHORT_MEMBER event=5 group=0 slot=2 rid=3 gen=1 pos=48 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=5 group=0 slot=2 rid=3 gen=1 pos=48 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.499417 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=6 group=0 slot=3 rid=4 gen=1 pos=50 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=6 group=0 slot=3 rid=4 gen=1 pos=50 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.584125 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=7 group=0 slot=0 rid=1 gen=1 pos=46 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=7 group=0 slot=0 rid=1 gen=1 pos=46 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.132000 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=8 group=0 slot=1 rid=2 gen=1 pos=43 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=8 group=0 slot=1 rid=2 gen=1 pos=43 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.607292 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=9 group=0 slot=2 rid=3 gen=1 pos=49 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=9 group=0 slot=2 rid=3 gen=1 pos=49 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=9 group=0 slot=3 rid=4 gen=1 pos=51 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=9 group=0 slot=3 rid=4 gen=1 pos=51 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.624542 gather_gpu_ms=0.002667 scatter_gpu_ms=0.012458
+Q8_COHORT_MEMBER event=10 group=0 slot=1 rid=2 gen=1 pos=44 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=10 group=0 slot=1 rid=2 gen=1 pos=44 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.719083 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=11 group=0 slot=0 rid=1 gen=1 pos=47 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=11 group=0 slot=0 rid=1 gen=1 pos=47 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=11 group=0 slot=2 rid=3 gen=1 pos=50 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=11 group=0 slot=2 rid=3 gen=1 pos=50 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.221917 gather_gpu_ms=0.004792 scatter_gpu_ms=0.009250
+Q8_COHORT_MEMBER event=12 group=0 slot=3 rid=4 gen=1 pos=53 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=12 group=0 slot=3 rid=4 gen=1 pos=53 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.115250 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=13 group=0 slot=1 rid=2 gen=1 pos=45 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=13 group=0 slot=1 rid=2 gen=1 pos=45 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=13 group=0 slot=2 rid=3 gen=1 pos=52 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=13 group=0 slot=2 rid=3 gen=1 pos=52 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.495125 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=14 group=0 slot=3 rid=4 gen=1 pos=54 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=14 group=0 slot=3 rid=4 gen=1 pos=54 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=14 group=0 slot=0 rid=1 gen=1 pos=49 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=14 group=0 slot=0 rid=1 gen=1 pos=49 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.124250 gather_gpu_ms=0.027750 scatter_gpu_ms=0.084875
+Q8_COHORT_MEMBER event=15 group=0 slot=2 rid=3 gen=1 pos=54 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=15 group=0 slot=2 rid=3 gen=1 pos=54 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=15 group=0 slot=1 rid=2 gen=1 pos=47 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=15 group=0 slot=1 rid=2 gen=1 pos=47 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.732792 gather_gpu_ms=0.003375 scatter_gpu_ms=0.006917
+Q8_COHORT_MEMBER event=16 group=0 slot=3 rid=4 gen=1 pos=55 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=16 group=0 slot=3 rid=4 gen=1 pos=55 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=16 group=0 slot=0 rid=1 gen=1 pos=50 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=16 group=0 slot=0 rid=1 gen=1 pos=50 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459958 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006917
+Q8_COHORT_MEMBER event=17 group=0 slot=2 rid=3 gen=1 pos=56 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=17 group=0 slot=2 rid=3 gen=1 pos=56 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=17 group=0 slot=1 rid=2 gen=1 pos=48 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=17 group=0 slot=1 rid=2 gen=1 pos=48 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.477917 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006750
+Q8_COHORT_MEMBER event=18 group=0 slot=0 rid=1 gen=1 pos=51 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=18 group=0 slot=0 rid=1 gen=1 pos=51 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=18 group=0 slot=3 rid=4 gen=1 pos=57 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=18 group=0 slot=3 rid=4 gen=1 pos=57 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.615375 gather_gpu_ms=0.002500 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=19 group=0 slot=2 rid=3 gen=1 pos=58 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=19 group=0 slot=2 rid=3 gen=1 pos=58 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=19 group=0 slot=1 rid=2 gen=1 pos=49 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=19 group=0 slot=1 rid=2 gen=1 pos=49 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.984500 gather_gpu_ms=0.014875 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=20 group=0 slot=0 rid=1 gen=1 pos=53 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=20 group=0 slot=0 rid=1 gen=1 pos=53 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=20 group=0 slot=3 rid=4 gen=1 pos=59 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=20 group=0 slot=3 rid=4 gen=1 pos=59 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.491250 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006875
+Q8_COHORT_MEMBER event=21 group=0 slot=1 rid=2 gen=1 pos=50 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=21 group=0 slot=1 rid=2 gen=1 pos=50 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=21 group=0 slot=2 rid=3 gen=1 pos=59 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=21 group=0 slot=2 rid=3 gen=1 pos=59 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.817667 gather_gpu_ms=0.044083 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=22 group=0 slot=0 rid=1 gen=1 pos=54 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=22 group=0 slot=0 rid=1 gen=1 pos=54 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=22 group=0 slot=3 rid=4 gen=1 pos=60 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=22 group=0 slot=3 rid=4 gen=1 pos=60 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.484125 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006833
+Q8_COHORT_MEMBER event=23 group=0 slot=2 rid=3 gen=1 pos=61 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=23 group=0 slot=2 rid=3 gen=1 pos=61 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=23 group=0 slot=1 rid=2 gen=1 pos=52 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=23 group=0 slot=1 rid=2 gen=1 pos=52 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.467042 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007042
+Q8_COHORT_MEMBER event=24 group=0 slot=3 rid=4 gen=1 pos=61 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=24 group=0 slot=3 rid=4 gen=1 pos=61 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=24 group=0 slot=0 rid=1 gen=1 pos=55 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=24 group=0 slot=0 rid=1 gen=1 pos=55 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.464083 gather_gpu_ms=0.002792 scatter_gpu_ms=0.006875
+Q8_COHORT_MEMBER event=25 group=0 slot=2 rid=3 gen=1 pos=62 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=25 group=0 slot=2 rid=3 gen=1 pos=62 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=25 group=0 slot=1 rid=2 gen=1 pos=54 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=25 group=0 slot=1 rid=2 gen=1 pos=54 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.116167 gather_gpu_ms=0.022875 scatter_gpu_ms=0.078458
+Q8_COHORT_MEMBER event=26 group=0 slot=3 rid=4 gen=1 pos=63 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=26 group=0 slot=3 rid=4 gen=1 pos=63 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=26 group=0 slot=0 rid=1 gen=1 pos=56 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=26 group=0 slot=0 rid=1 gen=1 pos=56 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460084 gather_gpu_ms=0.011792 scatter_gpu_ms=0.006917
+Q8_COHORT_MEMBER event=27 group=0 slot=2 rid=3 gen=1 pos=63 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=27 group=0 slot=2 rid=3 gen=1 pos=63 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=27 group=0 slot=1 rid=2 gen=1 pos=56 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=27 group=0 slot=1 rid=2 gen=1 pos=56 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.199958 gather_gpu_ms=0.002792 scatter_gpu_ms=0.041625
+Q8_COHORT_MEMBER event=28 group=0 slot=0 rid=1 gen=1 pos=58 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=28 group=0 slot=0 rid=1 gen=1 pos=58 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=28 group=0 slot=3 rid=4 gen=1 pos=65 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=28 group=0 slot=3 rid=4 gen=1 pos=65 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.907083 gather_gpu_ms=0.002917 scatter_gpu_ms=0.041833
+Q8_COHORT_MEMBER event=29 group=0 slot=1 rid=2 gen=1 pos=58 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=29 group=0 slot=1 rid=2 gen=1 pos=58 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=29 group=0 slot=2 rid=3 gen=1 pos=64 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=29 group=0 slot=2 rid=3 gen=1 pos=64 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.458292 gather_gpu_ms=0.034500 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=30 group=0 slot=0 rid=1 gen=1 pos=60 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=30 group=0 slot=0 rid=1 gen=1 pos=60 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=30 group=0 slot=3 rid=4 gen=1 pos=67 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=30 group=0 slot=3 rid=4 gen=1 pos=67 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.959333 gather_gpu_ms=0.016833 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=31 group=0 slot=2 rid=3 gen=1 pos=66 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=31 group=0 slot=2 rid=3 gen=1 pos=66 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=31 group=0 slot=1 rid=2 gen=1 pos=60 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=31 group=0 slot=1 rid=2 gen=1 pos=60 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.495750 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=32 group=0 slot=3 rid=4 gen=1 pos=69 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=32 group=0 slot=3 rid=4 gen=1 pos=69 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=32 group=0 slot=0 rid=1 gen=1 pos=62 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=32 group=0 slot=0 rid=1 gen=1 pos=62 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.389208 gather_gpu_ms=0.002792 scatter_gpu_ms=0.007167
+Q8_COHORT_MEMBER event=33 group=0 slot=1 rid=2 gen=1 pos=62 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=33 group=0 slot=1 rid=2 gen=1 pos=62 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=33 group=0 slot=2 rid=3 gen=1 pos=68 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=33 group=0 slot=2 rid=3 gen=1 pos=68 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.475042 gather_gpu_ms=0.002500 scatter_gpu_ms=0.006875
+Q8_COHORT_MEMBER event=34 group=0 slot=3 rid=4 gen=1 pos=71 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=34 group=0 slot=3 rid=4 gen=1 pos=71 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=34 group=0 slot=0 rid=1 gen=1 pos=63 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=34 group=0 slot=0 rid=1 gen=1 pos=63 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.672625 gather_gpu_ms=0.029708 scatter_gpu_ms=0.007708
+Q8_COHORT_MEMBER event=35 group=0 slot=2 rid=3 gen=1 pos=69 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=35 group=0 slot=2 rid=3 gen=1 pos=69 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=35 group=0 slot=1 rid=2 gen=1 pos=63 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=35 group=0 slot=1 rid=2 gen=1 pos=63 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.322833 gather_gpu_ms=0.002875 scatter_gpu_ms=0.007208
+Q8_COHORT_MEMBER event=36 group=0 slot=0 rid=1 gen=1 pos=65 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=36 group=0 slot=0 rid=1 gen=1 pos=65 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=36 group=0 slot=3 rid=4 gen=1 pos=72 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=36 group=0 slot=3 rid=4 gen=1 pos=72 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.520500 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006875
+Q8_COHORT_MEMBER event=37 group=0 slot=2 rid=3 gen=1 pos=71 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=37 group=0 slot=2 rid=3 gen=1 pos=71 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=37 group=0 slot=1 rid=2 gen=1 pos=64 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=37 group=0 slot=1 rid=2 gen=1 pos=64 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.974000 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007208
+Q8_COHORT_MEMBER event=38 group=0 slot=0 rid=1 gen=1 pos=66 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=38 group=0 slot=0 rid=1 gen=1 pos=66 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=38 group=0 slot=3 rid=4 gen=1 pos=73 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=38 group=0 slot=3 rid=4 gen=1 pos=73 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.798083 gather_gpu_ms=0.041000 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=39 group=0 slot=1 rid=2 gen=1 pos=65 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=39 group=0 slot=1 rid=2 gen=1 pos=65 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=39 group=0 slot=2 rid=3 gen=1 pos=73 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=39 group=0 slot=2 rid=3 gen=1 pos=73 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.023875 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=40 group=0 slot=3 rid=4 gen=1 pos=75 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=40 group=0 slot=3 rid=4 gen=1 pos=75 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=40 group=0 slot=0 rid=1 gen=1 pos=68 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=40 group=0 slot=0 rid=1 gen=1 pos=68 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.109500 gather_gpu_ms=0.002542 scatter_gpu_ms=0.007750
+Q8_COHORT_MEMBER event=41 group=0 slot=2 rid=3 gen=1 pos=74 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=41 group=0 slot=2 rid=3 gen=1 pos=74 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=41 group=0 slot=1 rid=2 gen=1 pos=66 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=41 group=0 slot=1 rid=2 gen=1 pos=66 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.707000 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007167
+Q8_COHORT_MEMBER event=42 group=0 slot=3 rid=4 gen=1 pos=77 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=42 group=0 slot=3 rid=4 gen=1 pos=77 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=42 group=0 slot=0 rid=1 gen=1 pos=70 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=42 group=0 slot=0 rid=1 gen=1 pos=70 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.924750 gather_gpu_ms=0.015958 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=43 group=0 slot=2 rid=3 gen=1 pos=75 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=43 group=0 slot=2 rid=3 gen=1 pos=75 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=43 group=0 slot=1 rid=2 gen=1 pos=67 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=43 group=0 slot=1 rid=2 gen=1 pos=67 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461167 gather_gpu_ms=0.002875 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=44 group=0 slot=0 rid=1 gen=1 pos=72 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=44 group=0 slot=0 rid=1 gen=1 pos=72 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=44 group=0 slot=3 rid=4 gen=1 pos=78 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=44 group=0 slot=3 rid=4 gen=1 pos=78 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.031542 gather_gpu_ms=0.028500 scatter_gpu_ms=0.006833
+Q8_COHORT_MEMBER event=45 group=0 slot=1 rid=2 gen=1 pos=68 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=45 group=0 slot=1 rid=2 gen=1 pos=68 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=45 group=0 slot=2 rid=3 gen=1 pos=76 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=45 group=0 slot=2 rid=3 gen=1 pos=76 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.533292 gather_gpu_ms=0.002708 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=46 group=0 slot=3 rid=4 gen=1 pos=80 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=46 group=0 slot=3 rid=4 gen=1 pos=80 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=46 group=0 slot=0 rid=1 gen=1 pos=73 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=46 group=0 slot=0 rid=1 gen=1 pos=73 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.152750 gather_gpu_ms=0.010500 scatter_gpu_ms=0.052958
+Q8_COHORT_MEMBER event=47 group=0 slot=2 rid=3 gen=1 pos=77 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=47 group=0 slot=2 rid=3 gen=1 pos=77 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=47 group=0 slot=1 rid=2 gen=1 pos=69 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=47 group=0 slot=1 rid=2 gen=1 pos=69 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.629583 gather_gpu_ms=0.002292 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=48 group=0 slot=0 rid=1 gen=1 pos=74 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=48 group=0 slot=0 rid=1 gen=1 pos=74 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=48 group=0 slot=3 rid=4 gen=1 pos=82 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=48 group=0 slot=3 rid=4 gen=1 pos=82 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.017667 gather_gpu_ms=0.017375 scatter_gpu_ms=0.007417
+Q8_COHORT_MEMBER event=49 group=0 slot=1 rid=2 gen=1 pos=71 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=49 group=0 slot=1 rid=2 gen=1 pos=71 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=49 group=0 slot=2 rid=3 gen=1 pos=79 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=49 group=0 slot=2 rid=3 gen=1 pos=79 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.458750 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=50 group=0 slot=0 rid=1 gen=1 pos=76 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=50 group=0 slot=0 rid=1 gen=1 pos=76 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=50 group=0 slot=3 rid=4 gen=1 pos=83 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=50 group=0 slot=3 rid=4 gen=1 pos=83 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.499250 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=51 group=0 slot=2 rid=3 gen=1 pos=81 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=51 group=0 slot=2 rid=3 gen=1 pos=81 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=51 group=0 slot=1 rid=2 gen=1 pos=72 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=51 group=0 slot=1 rid=2 gen=1 pos=72 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.089792 gather_gpu_ms=0.025250 scatter_gpu_ms=0.007375
+Q8_COHORT_MEMBER event=52 group=0 slot=0 rid=1 gen=1 pos=78 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=52 group=0 slot=0 rid=1 gen=1 pos=78 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=52 group=0 slot=3 rid=4 gen=1 pos=85 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=52 group=0 slot=3 rid=4 gen=1 pos=85 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.612875 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006625
+Q8_COHORT_MEMBER event=53 group=0 slot=1 rid=2 gen=1 pos=73 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=53 group=0 slot=1 rid=2 gen=1 pos=73 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=53 group=0 slot=2 rid=3 gen=1 pos=82 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=53 group=0 slot=2 rid=3 gen=1 pos=82 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459417 gather_gpu_ms=0.002917 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=54 group=0 slot=0 rid=1 gen=1 pos=80 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=54 group=0 slot=0 rid=1 gen=1 pos=80 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=54 group=0 slot=3 rid=4 gen=1 pos=87 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=54 group=0 slot=3 rid=4 gen=1 pos=87 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.263125 gather_gpu_ms=0.011625 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=55 group=0 slot=2 rid=3 gen=1 pos=84 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=55 group=0 slot=2 rid=3 gen=1 pos=84 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=55 group=0 slot=1 rid=2 gen=1 pos=75 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=55 group=0 slot=1 rid=2 gen=1 pos=75 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.566042 gather_gpu_ms=0.028042 scatter_gpu_ms=0.006750
+Q8_COHORT_MEMBER event=56 group=0 slot=3 rid=4 gen=1 pos=89 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=56 group=0 slot=3 rid=4 gen=1 pos=89 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=56 group=0 slot=0 rid=1 gen=1 pos=81 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=56 group=0 slot=0 rid=1 gen=1 pos=81 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.096500 gather_gpu_ms=0.025500 scatter_gpu_ms=0.006792
+Q8_COHORT_MEMBER event=57 group=0 slot=2 rid=3 gen=1 pos=86 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=57 group=0 slot=2 rid=3 gen=1 pos=86 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=57 group=0 slot=1 rid=2 gen=1 pos=77 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=57 group=0 slot=1 rid=2 gen=1 pos=77 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.479875 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007167
+Q8_COHORT_MEMBER event=58 group=0 slot=0 rid=1 gen=1 pos=83 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=58 group=0 slot=0 rid=1 gen=1 pos=83 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=58 group=0 slot=3 rid=4 gen=1 pos=91 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=58 group=0 slot=3 rid=4 gen=1 pos=91 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.503125 gather_gpu_ms=0.003625 scatter_gpu_ms=0.006875
+Q8_COHORT_MEMBER event=59 group=0 slot=1 rid=2 gen=1 pos=79 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=59 group=0 slot=1 rid=2 gen=1 pos=79 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=59 group=0 slot=2 rid=3 gen=1 pos=87 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=59 group=0 slot=2 rid=3 gen=1 pos=87 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.463875 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006958
+Q8_COHORT_MEMBER event=60 group=0 slot=0 rid=1 gen=1 pos=85 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=60 group=0 slot=0 rid=1 gen=1 pos=85 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=60 group=0 slot=3 rid=4 gen=1 pos=93 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=60 group=0 slot=3 rid=4 gen=1 pos=93 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.525000 gather_gpu_ms=0.002542 scatter_gpu_ms=0.007500
+Q8_COHORT_MEMBER event=61 group=0 slot=2 rid=3 gen=1 pos=89 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=61 group=0 slot=2 rid=3 gen=1 pos=89 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=61 group=0 slot=1 rid=2 gen=1 pos=81 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=61 group=0 slot=1 rid=2 gen=1 pos=81 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460042 gather_gpu_ms=0.010250 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=62 group=0 slot=3 rid=4 gen=1 pos=95 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=62 group=0 slot=3 rid=4 gen=1 pos=95 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=62 group=0 slot=0 rid=1 gen=1 pos=87 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=62 group=0 slot=0 rid=1 gen=1 pos=87 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461417 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007292
+Q8_COHORT_MEMBER event=63 group=0 slot=2 rid=3 gen=1 pos=91 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=63 group=0 slot=2 rid=3 gen=1 pos=91 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=63 group=0 slot=1 rid=2 gen=1 pos=83 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=63 group=0 slot=1 rid=2 gen=1 pos=83 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.550875 gather_gpu_ms=0.023500 scatter_gpu_ms=0.007333
+Q8_COHORT_MEMBER event=64 group=0 slot=0 rid=1 gen=1 pos=88 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=64 group=0 slot=0 rid=1 gen=1 pos=88 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=64 group=0 slot=3 rid=4 gen=1 pos=96 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=64 group=0 slot=3 rid=4 gen=1 pos=96 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.466625 gather_gpu_ms=0.002875 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=65 group=0 slot=1 rid=2 gen=1 pos=84 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=65 group=0 slot=1 rid=2 gen=1 pos=84 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=65 group=0 slot=2 rid=3 gen=1 pos=93 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=65 group=0 slot=2 rid=3 gen=1 pos=93 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.458708 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007042
+Q8_COHORT_MEMBER event=66 group=0 slot=3 rid=4 gen=1 pos=97 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=66 group=0 slot=3 rid=4 gen=1 pos=97 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=66 group=0 slot=0 rid=1 gen=1 pos=89 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=66 group=0 slot=0 rid=1 gen=1 pos=89 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.115542 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007833
+Q8_COHORT_MEMBER event=67 group=0 slot=2 rid=3 gen=1 pos=94 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=67 group=0 slot=2 rid=3 gen=1 pos=94 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=67 group=0 slot=1 rid=2 gen=1 pos=86 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=67 group=0 slot=1 rid=2 gen=1 pos=86 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.597125 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=68 group=0 slot=0 rid=1 gen=1 pos=90 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=68 group=0 slot=0 rid=1 gen=1 pos=90 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=68 group=0 slot=3 rid=4 gen=1 pos=99 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=68 group=0 slot=3 rid=4 gen=1 pos=99 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.484417 gather_gpu_ms=0.002542 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=69 group=0 slot=2 rid=3 gen=1 pos=95 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=69 group=0 slot=2 rid=3 gen=1 pos=95 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=69 group=0 slot=1 rid=2 gen=1 pos=87 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=69 group=0 slot=1 rid=2 gen=1 pos=87 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.518625 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006875
+Q8_COHORT_MEMBER event=70 group=0 slot=0 rid=1 gen=1 pos=92 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=70 group=0 slot=0 rid=1 gen=1 pos=92 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=70 group=0 slot=3 rid=4 gen=1 pos=101 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=70 group=0 slot=3 rid=4 gen=1 pos=101 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.054958 gather_gpu_ms=0.004000 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=71 group=0 slot=1 rid=2 gen=1 pos=89 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=71 group=0 slot=1 rid=2 gen=1 pos=89 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=71 group=0 slot=2 rid=3 gen=1 pos=97 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=71 group=0 slot=2 rid=3 gen=1 pos=97 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.014792 gather_gpu_ms=0.006208 scatter_gpu_ms=0.007417
+Q8_COHORT_MEMBER event=72 group=0 slot=3 rid=4 gen=1 pos=102 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=72 group=0 slot=3 rid=4 gen=1 pos=102 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=72 group=0 slot=0 rid=1 gen=1 pos=94 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=72 group=0 slot=0 rid=1 gen=1 pos=94 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.504542 gather_gpu_ms=0.004333 scatter_gpu_ms=0.007458
+Q8_COHORT_MEMBER event=73 group=0 slot=1 rid=2 gen=1 pos=91 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=73 group=0 slot=1 rid=2 gen=1 pos=91 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=73 group=0 slot=2 rid=3 gen=1 pos=99 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=73 group=0 slot=2 rid=3 gen=1 pos=99 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.896542 gather_gpu_ms=0.013625 scatter_gpu_ms=0.007375
+Q8_COHORT_MEMBER event=74 group=0 slot=3 rid=4 gen=1 pos=104 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=74 group=0 slot=3 rid=4 gen=1 pos=104 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=74 group=0 slot=0 rid=1 gen=1 pos=96 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=74 group=0 slot=0 rid=1 gen=1 pos=96 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.821917 gather_gpu_ms=0.041333 scatter_gpu_ms=0.006958
+Q8_COHORT_MEMBER event=75 group=0 slot=1 rid=2 gen=1 pos=93 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=75 group=0 slot=1 rid=2 gen=1 pos=93 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=75 group=0 slot=2 rid=3 gen=1 pos=100 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=75 group=0 slot=2 rid=3 gen=1 pos=100 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.463958 gather_gpu_ms=0.002875 scatter_gpu_ms=0.007041
+Q8_COHORT_MEMBER event=76 group=0 slot=0 rid=1 gen=1 pos=98 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=76 group=0 slot=0 rid=1 gen=1 pos=98 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=76 group=0 slot=3 rid=4 gen=1 pos=106 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=76 group=0 slot=3 rid=4 gen=1 pos=106 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.026833 gather_gpu_ms=0.002792 scatter_gpu_ms=0.007375
+Q8_COHORT_MEMBER event=77 group=0 slot=2 rid=3 gen=1 pos=102 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=77 group=0 slot=2 rid=3 gen=1 pos=102 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=77 group=0 slot=1 rid=2 gen=1 pos=95 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=77 group=0 slot=1 rid=2 gen=1 pos=95 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.496875 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007042
+Q8_COHORT_MEMBER event=78 group=0 slot=3 rid=4 gen=1 pos=107 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=78 group=0 slot=3 rid=4 gen=1 pos=107 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=78 group=0 slot=0 rid=1 gen=1 pos=100 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=78 group=0 slot=0 rid=1 gen=1 pos=100 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.595125 gather_gpu_ms=0.002958 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=79 group=0 slot=1 rid=2 gen=1 pos=96 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=79 group=0 slot=1 rid=2 gen=1 pos=96 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=79 group=0 slot=2 rid=3 gen=1 pos=104 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=79 group=0 slot=2 rid=3 gen=1 pos=104 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.153542 gather_gpu_ms=0.011375 scatter_gpu_ms=0.061708
+Q8_COHORT_MEMBER event=80 group=0 slot=0 rid=1 gen=1 pos=102 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=80 group=0 slot=0 rid=1 gen=1 pos=102 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=80 group=0 slot=3 rid=4 gen=1 pos=109 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=80 group=0 slot=3 rid=4 gen=1 pos=109 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.865667 gather_gpu_ms=0.005833 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=81 group=0 slot=2 rid=3 gen=1 pos=105 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=81 group=0 slot=2 rid=3 gen=1 pos=105 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=81 group=0 slot=1 rid=2 gen=1 pos=98 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=81 group=0 slot=1 rid=2 gen=1 pos=98 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.581292 gather_gpu_ms=0.002833 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=82 group=0 slot=0 rid=1 gen=1 pos=104 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=82 group=0 slot=0 rid=1 gen=1 pos=104 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=82 group=0 slot=3 rid=4 gen=1 pos=110 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=82 group=0 slot=3 rid=4 gen=1 pos=110 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.013375 gather_gpu_ms=0.002958 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=83 group=0 slot=1 rid=2 gen=1 pos=100 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=83 group=0 slot=1 rid=2 gen=1 pos=100 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=83 group=0 slot=2 rid=3 gen=1 pos=106 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=83 group=0 slot=2 rid=3 gen=1 pos=106 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.462417 gather_gpu_ms=0.015500 scatter_gpu_ms=0.007167
+Q8_COHORT_MEMBER event=84 group=0 slot=3 rid=4 gen=1 pos=112 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=84 group=0 slot=3 rid=4 gen=1 pos=112 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=84 group=0 slot=0 rid=1 gen=1 pos=106 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=84 group=0 slot=0 rid=1 gen=1 pos=106 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.036250 gather_gpu_ms=0.002708 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=85 group=0 slot=2 rid=3 gen=1 pos=108 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=85 group=0 slot=2 rid=3 gen=1 pos=108 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=85 group=0 slot=1 rid=2 gen=1 pos=101 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=85 group=0 slot=1 rid=2 gen=1 pos=101 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.248458 gather_gpu_ms=0.002500 scatter_gpu_ms=0.006833
+Q8_COHORT_MEMBER event=86 group=0 slot=3 rid=4 gen=1 pos=114 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=86 group=0 slot=3 rid=4 gen=1 pos=114 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=86 group=0 slot=0 rid=1 gen=1 pos=108 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=86 group=0 slot=0 rid=1 gen=1 pos=108 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.479000 gather_gpu_ms=0.002583 scatter_gpu_ms=0.007208
+Q8_COHORT_MEMBER event=87 group=0 slot=1 rid=2 gen=1 pos=103 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=87 group=0 slot=1 rid=2 gen=1 pos=103 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=87 group=0 slot=2 rid=3 gen=1 pos=110 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=87 group=0 slot=2 rid=3 gen=1 pos=110 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.483500 gather_gpu_ms=0.002542 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=88 group=0 slot=3 rid=4 gen=1 pos=116 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=88 group=0 slot=3 rid=4 gen=1 pos=116 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=88 group=0 slot=0 rid=1 gen=1 pos=110 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=88 group=0 slot=0 rid=1 gen=1 pos=110 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.475333 gather_gpu_ms=0.002583 scatter_gpu_ms=0.006875
+Q8_COHORT_MEMBER event=89 group=0 slot=1 rid=2 gen=1 pos=104 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=89 group=0 slot=1 rid=2 gen=1 pos=104 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=89 group=0 slot=2 rid=3 gen=1 pos=111 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=89 group=0 slot=2 rid=3 gen=1 pos=111 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.037250 gather_gpu_ms=0.003875 scatter_gpu_ms=0.006958
+Q8_COHORT_MEMBER event=90 group=0 slot=0 rid=1 gen=1 pos=112 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=90 group=0 slot=0 rid=1 gen=1 pos=112 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=90 group=0 slot=3 rid=4 gen=1 pos=117 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=90 group=0 slot=3 rid=4 gen=1 pos=117 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.469583 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007083
+Q8_COHORT_MEMBER event=91 group=0 slot=2 rid=3 gen=1 pos=112 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=91 group=0 slot=2 rid=3 gen=1 pos=112 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=91 group=0 slot=1 rid=2 gen=1 pos=106 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=91 group=0 slot=1 rid=2 gen=1 pos=106 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.150792 gather_gpu_ms=0.010250 scatter_gpu_ms=0.011417
+Q8_COHORT_MEMBER event=92 group=0 slot=3 rid=4 gen=1 pos=119 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=92 group=0 slot=3 rid=4 gen=1 pos=119 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=92 group=0 slot=0 rid=1 gen=1 pos=114 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=92 group=0 slot=0 rid=1 gen=1 pos=114 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.245375 gather_gpu_ms=0.046000 scatter_gpu_ms=0.015000
+Q8_COHORT_MEMBER event=93 group=0 slot=2 rid=3 gen=1 pos=113 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=93 group=0 slot=2 rid=3 gen=1 pos=113 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=93 group=0 slot=1 rid=2 gen=1 pos=108 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=93 group=0 slot=1 rid=2 gen=1 pos=108 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460291 gather_gpu_ms=0.002250 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=94 group=0 slot=3 rid=4 gen=1 pos=120 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=94 group=0 slot=3 rid=4 gen=1 pos=120 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=94 group=0 slot=0 rid=1 gen=1 pos=115 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=94 group=0 slot=0 rid=1 gen=1 pos=115 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.493792 gather_gpu_ms=0.046417 scatter_gpu_ms=0.007375
+Q8_COHORT_MEMBER event=95 group=0 slot=1 rid=2 gen=1 pos=109 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=95 group=0 slot=1 rid=2 gen=1 pos=109 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=95 group=0 slot=2 rid=3 gen=1 pos=114 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=95 group=0 slot=2 rid=3 gen=1 pos=114 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.337250 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=96 group=0 slot=3 rid=4 gen=1 pos=122 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=96 group=0 slot=3 rid=4 gen=1 pos=122 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=96 group=0 slot=0 rid=1 gen=1 pos=116 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=96 group=0 slot=0 rid=1 gen=1 pos=116 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.462917 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=97 group=0 slot=2 rid=3 gen=1 pos=116 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=97 group=0 slot=2 rid=3 gen=1 pos=116 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=97 group=0 slot=1 rid=2 gen=1 pos=111 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=97 group=0 slot=1 rid=2 gen=1 pos=111 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.496958 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=98 group=0 slot=0 rid=1 gen=1 pos=118 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=98 group=0 slot=0 rid=1 gen=1 pos=118 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=98 group=0 slot=3 rid=4 gen=1 pos=124 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=98 group=0 slot=3 rid=4 gen=1 pos=124 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.463792 gather_gpu_ms=0.002709 scatter_gpu_ms=0.007000
+Q8_COHORT_MEMBER event=99 group=0 slot=1 rid=2 gen=1 pos=113 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=99 group=0 slot=1 rid=2 gen=1 pos=113 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=99 group=0 slot=2 rid=3 gen=1 pos=117 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=99 group=0 slot=2 rid=3 gen=1 pos=117 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.032333 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007042
+Q8_COHORT_MEMBER event=100 group=0 slot=3 rid=4 gen=1 pos=125 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=100 group=0 slot=3 rid=4 gen=1 pos=125 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=100 group=0 slot=0 rid=1 gen=1 pos=120 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=100 group=0 slot=0 rid=1 gen=1 pos=120 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.996916 gather_gpu_ms=0.010500 scatter_gpu_ms=0.007167
+Q8_COHORT_MEMBER event=101 group=0 slot=2 rid=3 gen=1 pos=118 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=101 group=0 slot=2 rid=3 gen=1 pos=118 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=101 group=0 slot=1 rid=2 gen=1 pos=115 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=101 group=0 slot=1 rid=2 gen=1 pos=115 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461333 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=102 group=0 slot=0 rid=1 gen=1 pos=122 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=102 group=0 slot=0 rid=1 gen=1 pos=122 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=102 group=0 slot=3 rid=4 gen=1 pos=127 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=102 group=0 slot=3 rid=4 gen=1 pos=127 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.482958 gather_gpu_ms=0.002708 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=103 group=0 slot=1 rid=2 gen=1 pos=117 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=103 group=0 slot=1 rid=2 gen=1 pos=117 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=103 group=0 slot=2 rid=3 gen=1 pos=120 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=103 group=0 slot=2 rid=3 gen=1 pos=120 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.462458 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006833
+Q8_COHORT_MEMBER event=104 group=0 slot=3 rid=4 gen=1 pos=129 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=104 group=0 slot=3 rid=4 gen=1 pos=129 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=104 group=0 slot=0 rid=1 gen=1 pos=123 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=104 group=0 slot=0 rid=1 gen=1 pos=123 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459917 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006958
+Q8_COHORT_MEMBER event=105 group=0 slot=2 rid=3 gen=1 pos=122 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=105 group=0 slot=2 rid=3 gen=1 pos=122 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=105 group=0 slot=1 rid=2 gen=1 pos=119 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=105 group=0 slot=1 rid=2 gen=1 pos=119 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.891000 gather_gpu_ms=0.011250 scatter_gpu_ms=0.007208
+Q8_COHORT_MEMBER event=106 group=0 slot=3 rid=4 gen=1 pos=131 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=106 group=0 slot=3 rid=4 gen=1 pos=131 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=106 group=0 slot=0 rid=1 gen=1 pos=124 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=106 group=0 slot=0 rid=1 gen=1 pos=124 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.456875 gather_gpu_ms=0.002917 scatter_gpu_ms=0.006917
+Q8_COHORT_MEMBER event=107 group=0 slot=1 rid=2 gen=1 pos=121 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=107 group=0 slot=1 rid=2 gen=1 pos=121 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=107 group=0 slot=2 rid=3 gen=1 pos=123 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=107 group=0 slot=2 rid=3 gen=1 pos=123 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.851125 gather_gpu_ms=0.008375 scatter_gpu_ms=0.009000
+Q8_COHORT_MEMBER event=108 group=0 slot=0 rid=1 gen=1 pos=126 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=108 group=0 slot=0 rid=1 gen=1 pos=126 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=108 group=0 slot=3 rid=4 gen=1 pos=133 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=108 group=0 slot=3 rid=4 gen=1 pos=133 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.042542 gather_gpu_ms=0.002542 scatter_gpu_ms=0.007542
+Q8_COHORT_MEMBER event=109 group=0 slot=2 rid=3 gen=1 pos=124 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=109 group=0 slot=2 rid=3 gen=1 pos=124 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=109 group=0 slot=1 rid=2 gen=1 pos=123 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=109 group=0 slot=1 rid=2 gen=1 pos=123 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.463875 gather_gpu_ms=0.003000 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=110 group=0 slot=0 rid=1 gen=1 pos=127 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=110 group=0 slot=0 rid=1 gen=1 pos=127 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=110 group=0 slot=3 rid=4 gen=1 pos=134 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=110 group=0 slot=3 rid=4 gen=1 pos=134 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.493292 gather_gpu_ms=0.002500 scatter_gpu_ms=0.007292
+Q8_COHORT_MEMBER event=111 group=0 slot=2 rid=3 gen=1 pos=126 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=111 group=0 slot=2 rid=3 gen=1 pos=126 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=111 group=0 slot=1 rid=2 gen=1 pos=125 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=111 group=0 slot=1 rid=2 gen=1 pos=125 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.556542 gather_gpu_ms=0.028500 scatter_gpu_ms=0.006958
+Q8_COHORT_MEMBER event=112 group=0 slot=3 rid=4 gen=1 pos=136 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=112 group=0 slot=3 rid=4 gen=1 pos=136 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=112 group=0 slot=0 rid=1 gen=1 pos=129 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=112 group=0 slot=0 rid=1 gen=1 pos=129 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459250 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=113 group=0 slot=1 rid=2 gen=1 pos=126 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=113 group=0 slot=1 rid=2 gen=1 pos=126 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=113 group=0 slot=2 rid=3 gen=1 pos=128 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=113 group=0 slot=2 rid=3 gen=1 pos=128 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.470250 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006750
+Q8_COHORT_MEMBER event=114 group=0 slot=0 rid=1 gen=1 pos=131 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=114 group=0 slot=0 rid=1 gen=1 pos=131 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=114 group=0 slot=3 rid=4 gen=1 pos=138 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=114 group=0 slot=3 rid=4 gen=1 pos=138 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.465583 gather_gpu_ms=0.002792 scatter_gpu_ms=0.007083
+Q8_COHORT_MEMBER event=115 group=0 slot=1 rid=2 gen=1 pos=127 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=115 group=0 slot=1 rid=2 gen=1 pos=127 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=115 group=0 slot=2 rid=3 gen=1 pos=130 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=115 group=0 slot=2 rid=3 gen=1 pos=130 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.566125 gather_gpu_ms=0.026958 scatter_gpu_ms=0.006875
+Q8_COHORT_MEMBER event=116 group=0 slot=3 rid=4 gen=1 pos=140 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=116 group=0 slot=3 rid=4 gen=1 pos=140 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=116 group=0 slot=0 rid=1 gen=1 pos=132 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=116 group=0 slot=0 rid=1 gen=1 pos=132 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.468000 gather_gpu_ms=0.002667 scatter_gpu_ms=0.006667
+Q8_COHORT_MEMBER event=117 group=0 slot=1 rid=2 gen=1 pos=128 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=117 group=0 slot=1 rid=2 gen=1 pos=128 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=117 group=0 slot=2 rid=3 gen=1 pos=131 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=117 group=0 slot=2 rid=3 gen=1 pos=131 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.775667 gather_gpu_ms=0.026542 scatter_gpu_ms=0.007292
+Q8_COHORT_MEMBER event=118 group=0 slot=3 rid=4 gen=1 pos=142 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=118 group=0 slot=3 rid=4 gen=1 pos=142 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=118 group=0 slot=0 rid=1 gen=1 pos=133 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=118 group=0 slot=0 rid=1 gen=1 pos=133 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.764167 gather_gpu_ms=0.011958 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=119 group=0 slot=1 rid=2 gen=1 pos=129 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=119 group=0 slot=1 rid=2 gen=1 pos=129 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=119 group=0 slot=2 rid=3 gen=1 pos=132 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=119 group=0 slot=2 rid=3 gen=1 pos=132 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461875 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007125
+Q8_COHORT_MEMBER event=120 group=0 slot=3 rid=4 gen=1 pos=144 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=120 group=0 slot=3 rid=4 gen=1 pos=144 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=120 group=0 slot=0 rid=1 gen=1 pos=135 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=120 group=0 slot=0 rid=1 gen=1 pos=135 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.621042 gather_gpu_ms=0.002625 scatter_gpu_ms=0.009208
+Q8_COHORT_MEMBER event=121 group=0 slot=1 rid=2 gen=1 pos=131 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=121 group=0 slot=1 rid=2 gen=1 pos=131 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=121 group=0 slot=2 rid=3 gen=1 pos=134 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=121 group=0 slot=2 rid=3 gen=1 pos=134 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.285250 gather_gpu_ms=0.012000 scatter_gpu_ms=0.007250
+Q8_COHORT_MEMBER event=122 group=0 slot=3 rid=4 gen=1 pos=145 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=122 group=0 slot=3 rid=4 gen=1 pos=145 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=122 group=0 slot=0 rid=1 gen=1 pos=137 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=122 group=0 slot=0 rid=1 gen=1 pos=137 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.599917 gather_gpu_ms=0.010833 scatter_gpu_ms=0.008500
+Q8_COHORT_MEMBER event=123 group=0 slot=1 rid=2 gen=1 pos=132 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=123 group=0 slot=1 rid=2 gen=1 pos=132 local_row=1 verify_rows=2
+Q8_COHORT_MEMBER event=123 group=0 slot=2 rid=3 gen=1 pos=135 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=123 group=0 slot=2 rid=3 gen=1 pos=135 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.823083 gather_gpu_ms=0.002792 scatter_gpu_ms=0.008500
+Q8_COHORT_MEMBER event=124 group=0 slot=3 rid=4 gen=1 pos=147 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=124 group=0 slot=3 rid=4 gen=1 pos=147 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.110750 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=125 group=0 slot=0 rid=1 gen=1 pos=139 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=125 group=0 slot=0 rid=1 gen=1 pos=139 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.056833 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=126 group=0 slot=2 rid=3 gen=1 pos=136 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=126 group=0 slot=2 rid=3 gen=1 pos=136 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.041042 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=127 group=0 slot=1 rid=2 gen=1 pos=134 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=127 group=0 slot=1 rid=2 gen=1 pos=134 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.231292 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_COHORT_MEMBER event=128 group=0 slot=3 rid=4 gen=1 pos=149 local_row=0 verify_rows=2
+Q8_COHORT_MEMBER event=128 group=0 slot=3 rid=4 gen=1 pos=149 local_row=1 verify_rows=2
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.046792 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.123125 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.048542 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.044375 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.099792 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.190542 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.142583 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.742750 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.212750 gather_gpu_ms=0.010250 scatter_gpu_ms=0.007042
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.157750 gather_gpu_ms=0.039333 scatter_gpu_ms=0.020250
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460875 gather_gpu_ms=0.002292 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.533542 gather_gpu_ms=0.040250 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.458375 gather_gpu_ms=0.002875 scatter_gpu_ms=0.006958
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.609250 gather_gpu_ms=0.002917 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460667 gather_gpu_ms=0.011500 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.676458 gather_gpu_ms=0.043208 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461792 gather_gpu_ms=0.003250 scatter_gpu_ms=0.006750
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.325875 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007375
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.473625 gather_gpu_ms=0.002667 scatter_gpu_ms=0.006750
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.948625 gather_gpu_ms=0.034375 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.466125 gather_gpu_ms=0.002667 scatter_gpu_ms=0.006750
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.482542 gather_gpu_ms=0.002833 scatter_gpu_ms=0.007167
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.467375 gather_gpu_ms=0.003625 scatter_gpu_ms=0.006833
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.470083 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007042
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461625 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460083 gather_gpu_ms=0.002833 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.465625 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006917
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.586500 gather_gpu_ms=0.002958 scatter_gpu_ms=0.006833
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.014500 gather_gpu_ms=0.002542 scatter_gpu_ms=0.109458
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460500 gather_gpu_ms=0.002833 scatter_gpu_ms=0.007250
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.458167 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006958
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.825292 gather_gpu_ms=0.039458 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461083 gather_gpu_ms=0.002542 scatter_gpu_ms=0.006916
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.502792 gather_gpu_ms=0.054500 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461958 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006917
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459250 gather_gpu_ms=0.002875 scatter_gpu_ms=0.007375
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.573250 gather_gpu_ms=0.024125 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.474833 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007041
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.487042 gather_gpu_ms=0.049667 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.486875 gather_gpu_ms=0.003292 scatter_gpu_ms=0.007042
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.462958 gather_gpu_ms=0.002708 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.465333 gather_gpu_ms=0.009916 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.744958 gather_gpu_ms=0.041917 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.491167 gather_gpu_ms=0.045250 scatter_gpu_ms=0.006833
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.464125 gather_gpu_ms=0.040458 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.765625 gather_gpu_ms=0.003875 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.522875 gather_gpu_ms=0.026958 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.736250 gather_gpu_ms=0.002708 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.730375 gather_gpu_ms=0.002792 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.598792 gather_gpu_ms=0.003250 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.763750 gather_gpu_ms=0.003375 scatter_gpu_ms=0.006917
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.134542 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007083
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.457458 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.486458 gather_gpu_ms=0.002708 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.464000 gather_gpu_ms=0.002875 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.456625 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.518125 gather_gpu_ms=0.003042 scatter_gpu_ms=0.007250
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460209 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007083
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.482125 gather_gpu_ms=0.002500 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.486583 gather_gpu_ms=0.003250 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459250 gather_gpu_ms=0.002583 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.956083 gather_gpu_ms=0.016833 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.670125 gather_gpu_ms=0.021042 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.522208 gather_gpu_ms=0.028708 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.553875 gather_gpu_ms=0.041917 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.045542 gather_gpu_ms=0.006375 scatter_gpu_ms=0.007083
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.457583 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006958
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.611125 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006750
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.022625 gather_gpu_ms=0.006667 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461500 gather_gpu_ms=0.003500 scatter_gpu_ms=0.006708
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.464417 gather_gpu_ms=0.002542 scatter_gpu_ms=0.007167
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459708 gather_gpu_ms=0.002667 scatter_gpu_ms=0.006958
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.544750 gather_gpu_ms=0.025250 scatter_gpu_ms=0.007167
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.469542 gather_gpu_ms=0.003125 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.468125 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007042
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.483125 gather_gpu_ms=0.002708 scatter_gpu_ms=0.014833
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459750 gather_gpu_ms=0.003500 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.458750 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006625
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.464958 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.870083 gather_gpu_ms=0.008000 scatter_gpu_ms=0.007083
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.457958 gather_gpu_ms=0.003583 scatter_gpu_ms=0.006750
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.722542 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.721375 gather_gpu_ms=0.022500 scatter_gpu_ms=0.008000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.478458 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.958875 gather_gpu_ms=0.020083 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.581958 gather_gpu_ms=0.044958 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.552750 gather_gpu_ms=0.029250 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.089625 gather_gpu_ms=0.026250 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.603000 gather_gpu_ms=0.003000 scatter_gpu_ms=0.007292
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.468375 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006958
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.547458 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007333
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.000125 gather_gpu_ms=0.002542 scatter_gpu_ms=0.007083
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.490875 gather_gpu_ms=0.002583 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.473000 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006917
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.535292 gather_gpu_ms=0.023208 scatter_gpu_ms=0.007041
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.529250 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.469708 gather_gpu_ms=0.002750 scatter_gpu_ms=0.006833
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.060125 gather_gpu_ms=0.006125 scatter_gpu_ms=0.006917
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459875 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460125 gather_gpu_ms=0.002708 scatter_gpu_ms=0.007167
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460167 gather_gpu_ms=0.002875 scatter_gpu_ms=0.006750
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.491208 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460292 gather_gpu_ms=0.002875 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.478750 gather_gpu_ms=0.002875 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.474542 gather_gpu_ms=0.003917 scatter_gpu_ms=0.007250
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.469125 gather_gpu_ms=0.002792 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.147083 gather_gpu_ms=0.040583 scatter_gpu_ms=0.007042
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.838750 gather_gpu_ms=0.039583 scatter_gpu_ms=0.007583
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.751000 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007042
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.835292 gather_gpu_ms=0.046292 scatter_gpu_ms=0.006917
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460792 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007167
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.098125 gather_gpu_ms=0.002875 scatter_gpu_ms=0.009542
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.468125 gather_gpu_ms=0.002709 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.460917 gather_gpu_ms=0.002833 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.489708 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.493042 gather_gpu_ms=0.002708 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.464083 gather_gpu_ms=0.002500 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.469750 gather_gpu_ms=0.006708 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.547125 gather_gpu_ms=0.002833 scatter_gpu_ms=0.007542
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.731708 gather_gpu_ms=0.065000 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.531375 gather_gpu_ms=0.002500 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.470750 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007042
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.268250 gather_gpu_ms=0.028000 scatter_gpu_ms=0.051125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.647417 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.721083 gather_gpu_ms=0.003917 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.222458 gather_gpu_ms=0.003042 scatter_gpu_ms=0.008875
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.767542 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.854667 gather_gpu_ms=0.002500 scatter_gpu_ms=0.089750
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.915000 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.704417 gather_gpu_ms=0.024292 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.249000 gather_gpu_ms=0.002667 scatter_gpu_ms=0.035750
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.013625 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.198792 gather_gpu_ms=0.042667 scatter_gpu_ms=0.011125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.483292 gather_gpu_ms=0.002875 scatter_gpu_ms=0.007167
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.542500 gather_gpu_ms=0.026750 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.466792 gather_gpu_ms=0.002875 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.547250 gather_gpu_ms=0.002833 scatter_gpu_ms=0.008000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.033792 gather_gpu_ms=0.002625 scatter_gpu_ms=0.006958
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.462375 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007167
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.858500 gather_gpu_ms=0.042208 scatter_gpu_ms=0.007625
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.472875 gather_gpu_ms=0.003375 scatter_gpu_ms=0.007041
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.465000 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007250
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.477125 gather_gpu_ms=0.003208 scatter_gpu_ms=0.007250
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.499917 gather_gpu_ms=0.002583 scatter_gpu_ms=0.007458
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.505167 gather_gpu_ms=0.003000 scatter_gpu_ms=0.007208
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.462875 gather_gpu_ms=0.003042 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461958 gather_gpu_ms=0.003125 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.587834 gather_gpu_ms=0.025000 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.360916 gather_gpu_ms=0.002542 scatter_gpu_ms=0.007500
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.272125 gather_gpu_ms=0.011375 scatter_gpu_ms=0.006917
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.595000 gather_gpu_ms=0.047250 scatter_gpu_ms=0.007250
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.462875 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007083
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.619875 gather_gpu_ms=0.002709 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.492583 gather_gpu_ms=0.003208 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461625 gather_gpu_ms=0.002625 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.513833 gather_gpu_ms=0.031500 scatter_gpu_ms=0.006792
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.014708 gather_gpu_ms=0.018750 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.536708 gather_gpu_ms=0.028917 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459583 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007292
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.498250 gather_gpu_ms=0.003083 scatter_gpu_ms=0.007167
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461667 gather_gpu_ms=0.002875 scatter_gpu_ms=0.006875
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.487833 gather_gpu_ms=0.002875 scatter_gpu_ms=0.007000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461833 gather_gpu_ms=0.002792 scatter_gpu_ms=0.007333
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.459750 gather_gpu_ms=0.002792 scatter_gpu_ms=0.007250
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.481708 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.524333 gather_gpu_ms=0.002750 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.779000 gather_gpu_ms=0.028875 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.499083 gather_gpu_ms=0.004000 scatter_gpu_ms=0.007250
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.681125 gather_gpu_ms=0.002667 scatter_gpu_ms=0.007125
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=1.461333 gather_gpu_ms=0.009875 scatter_gpu_ms=0.006917
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.176500 gather_gpu_ms=0.023917 scatter_gpu_ms=0.044083
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.193125 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.184125 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.079375 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.453125 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.202958 gather_gpu_ms=0.013875 scatter_gpu_ms=0.008000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.840292 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.187500 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.288625 gather_gpu_ms=0.006625 scatter_gpu_ms=0.043917
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.995750 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.474250 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.207333 gather_gpu_ms=0.014083 scatter_gpu_ms=0.033500
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.166750 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.460583 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=2 rows=4 head_dispatches=1 original_dispatches=2 head_gpu_ms=2.231125 gather_gpu_ms=0.012542 scatter_gpu_ms=0.021292
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.057000 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.221833 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.024625 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.061500 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.038375 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.085958 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.109750 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.136542 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.095000 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.139375 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.067208 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.053750 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.111125 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.084000 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.077083 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.108875 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.019375 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.054583 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.161458 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.129792 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=2.059000 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000
+Q8_SERVICE_COHORT requests=1 rows=2 head_dispatches=1 original_dispatches=1 head_gpu_ms=1.511875 gather_gpu_ms=0.000000 scatter_gpu_ms=0.000000

@@ -1,0 +1,604 @@
+{
+  "arm": "off",
+  "phase": "perf",
+  "load": 3,
+  "cohortEnabled": false,
+  "configSHA": "dac015685aa5bccb786f2b26d1e89f581f3d4470581bd07521e9024466069427",
+  "binarySHA": "9be92c90cdeefd8ebcf643513e2be0a4bb38e9846366fc340a13ebf75ef60f10",
+  "metallibSHA": "3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba",
+  "safety": true,
+  "monitorError": null,
+  "runError": null,
+  "requests": [
+    {
+      "index": 0,
+      "promptSHA": "0b4c836612ffedb9cc18aad57ab76534eb7c8919bd40361e87642ac477d4a111",
+      "rawSHA": "2fb11c1f02a5bc7e7a37ad8b8e2ff11bcd227fb365134e8816908215b1a58480",
+      "rawPath": "synthetic-0.txt",
+      "http": 200,
+      "finish": "length",
+      "usage": {
+        "prompt_tokens": 46,
+        "completion_tokens": 256,
+        "total_tokens": 302,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "wallMs": 8324.730375,
+      "ttftMs": 693.751042,
+      "chunkGapP95Ms": 59.881875000000036,
+      "chunkGapMaxMs": 90.24112500000001
+    },
+    {
+      "index": 1,
+      "promptSHA": "22b84269683623d455374dd721ec47dff71ce5266b22d4e57c278265f830dca9",
+      "rawSHA": "5faea8668db55ff0b4935ace8523580ed18561243c429fc378adc04a353330d9",
+      "rawPath": "synthetic-1.txt",
+      "http": 200,
+      "finish": "length",
+      "usage": {
+        "prompt_tokens": 43,
+        "completion_tokens": 256,
+        "total_tokens": 299,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "wallMs": 7963.741833,
+      "ttftMs": 693.460917,
+      "chunkGapP95Ms": 53.62316699999974,
+      "chunkGapMaxMs": 98.08112499999982
+    },
+    {
+      "index": 2,
+      "promptSHA": "502ee62bc5cb892c9e66ac6399de6ea956df48c776429b7a311da1487cb8a44b",
+      "rawSHA": "fb41dd7ab542bd43e3253b03257a7c554183bdc6d9a2f0541699f5a57eef8a80",
+      "rawPath": "synthetic-2.txt",
+      "http": 200,
+      "finish": "length",
+      "usage": {
+        "prompt_tokens": 47,
+        "completion_tokens": 256,
+        "total_tokens": 303,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "wallMs": 7467.8225,
+      "ttftMs": 693.358417,
+      "chunkGapP95Ms": 52.446083000000044,
+      "chunkGapMaxMs": 60.429666
+    },
+    {
+      "index": 3,
+      "promptSHA": "de1e493b1aca9024d38c41248b67fbac3ccd8377eefc2a84cc5cbf895b1932a3",
+      "rawSHA": "49a817e477f72178cf9463da653a90ed160b7dd0c786312f4411d474db72435f",
+      "rawPath": "synthetic-3.txt",
+      "http": 200,
+      "finish": "length",
+      "usage": {
+        "prompt_tokens": 41,
+        "completion_tokens": 256,
+        "total_tokens": 297,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "wallMs": 8088.375958,
+      "ttftMs": 693.2190830000001,
+      "chunkGapP95Ms": 52.63774999999987,
+      "chunkGapMaxMs": 77.86045800000011
+    }
+  ],
+  "native": {
+    "rids": [],
+    "members": [],
+    "memberUnique": true,
+    "groups": [],
+    "mixedVerifyGroups": 0,
+    "mixedDepthGroups": 0,
+    "actualHeadDispatches": 0,
+    "originalHeadDispatches": 0
+  },
+  "samples": [
+    {
+      "running": 0,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 0,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading"
+        },
+        {
+          "slot": 1,
+          "state": "reading"
+        },
+        {
+          "slot": 2,
+          "state": "reading"
+        },
+        {
+          "slot": 3,
+          "state": "reading"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 4,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "decoding"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 3,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "decoding"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 2,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "decoding"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "decoding"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    },
+    {
+      "running": 0,
+      "queued": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "pressure": 1,
+      "swapout": 135268382,
+      "free": 25854115840
+    }
+  ],
+  "wallMs": 8325.3685,
+  "aggregateTok_s": 122.997558606565,
+  "traceSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
