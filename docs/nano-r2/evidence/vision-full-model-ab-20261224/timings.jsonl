@@ -1,0 +1,105 @@
+{
+  "case": "official-big1024",
+  "source_image_sha256": "e8b69d084e7b22fb46c5803d5f5d75668ce156bd3fd2a7ba1a8224182c9cf246",
+  "prompt_sha256": "4fd49905b3b605110aea35eaf2e999c1642563fa8d86f20974c05d80388630fc",
+  "actual_width": 1036,
+  "actual_height": 1036,
+  "patch_count": 5476,
+  "embedding_count": 1405,
+  "cpu_vision_ms": 45575.54308414459,
+  "gpu_vision_ms": 13564.305166006088,
+  "cpu_output_sha256": "b30548056d28eb988c83a6c4d284f28b99d55f83aa32f041aed15c8b151135a4",
+  "gpu_output_sha256": "b30548056d28eb988c83a6c4d284f28b99d55f83aa32f041aed15c8b151135a4",
+  "cpu_timing_evidence_sha256": "4dc4ca1b8031db1e07262a13816f0dd74c53e6a934d53c4f8aee21da1dd3d74b",
+  "gpu_timing_evidence_sha256": "f6f228f1871607ba612f004514a86eb119d72236ae72451dd9d62ca562e1fcac"
+}
+{
+  "case": "official-code4217",
+  "source_image_sha256": "6fb6841e9dd801cc61f463df579f5ab9c962e3e3020c4d1886c4cdc19cbb35d3",
+  "prompt_sha256": "32cd5470b023a9571e59e7dd4aca3751c79bf357cc0e9c90e1c44eb775b5934e",
+  "actual_width": 812,
+  "actual_height": 476,
+  "patch_count": 1972,
+  "embedding_count": 509,
+  "cpu_vision_ms": 9595.18633389473,
+  "gpu_vision_ms": 5424.213624954224,
+  "cpu_output_sha256": "a5ce56e6df58bc920eeaa427ace06d90797c33f594d778f54191fe7326ba8da5",
+  "gpu_output_sha256": "a5ce56e6df58bc920eeaa427ace06d90797c33f594d778f54191fe7326ba8da5",
+  "cpu_timing_evidence_sha256": "915b03109cf0c58ed8a61811cd32ede469500135f271df7f6e79d93eb4eaa635",
+  "gpu_timing_evidence_sha256": "e6d0798532e4ff3f3a59f73dc4deb50a5a441b12a99397dafa7684c66817c92b"
+}
+{
+  "case": "official-shapes",
+  "source_image_sha256": "8ce5152cfb9377dcbfa0591c4c9da4c5c18f02f4b6350fd5081b8b54291bfc6d",
+  "prompt_sha256": "d6fa90dc4714ee22300d847c19003b7b98d6130c0e2daec303afe28a851f87ba",
+  "actual_width": 644,
+  "actual_height": 420,
+  "patch_count": 1380,
+  "embedding_count": 359,
+  "cpu_vision_ms": 6297.417958021164,
+  "gpu_vision_ms": 3993.326208114624,
+  "cpu_output_sha256": "778d74e6de6d8ac177aad9e297bf6028332ab7ffed9cdc7a3d4cdb20736adc76",
+  "gpu_output_sha256": "778d74e6de6d8ac177aad9e297bf6028332ab7ffed9cdc7a3d4cdb20736adc76",
+  "cpu_timing_evidence_sha256": "c659b18263f9b247cf185f60cc6efb8814becf5cae20ce908f5863da262331d9",
+  "gpu_timing_evidence_sha256": "51617f185108877a1b99b44e880e434d28c8eec7fc10c94d467eb3870cf44057"
+}
+{
+  "case": "synthetic-en-numbers-size",
+  "source_image_sha256": "568bbeacae8cfcec9c2ff245467eb2ea43be189d9a34bb02ed74f48b6b440d08",
+  "prompt_sha256": "eecf73efdae32361c22f46fbf9a9193097eb3df9e1089d02cffd3d057a6d2b89",
+  "actual_width": 1540,
+  "actual_height": 980,
+  "patch_count": 7700,
+  "embedding_count": 1959,
+  "cpu_vision_ms": 78304.77604198456,
+  "gpu_vision_ms": 18654.581958055496,
+  "cpu_output_sha256": "c61ec9c938b521e6518122bf69a4c4bc003983b7de6d33385c09d3493cb60adf",
+  "gpu_output_sha256": "c61ec9c938b521e6518122bf69a4c4bc003983b7de6d33385c09d3493cb60adf",
+  "cpu_timing_evidence_sha256": "fdbb87731cda87b538e47a988732031e95e1bbed4a3183df5414e2d74954ebe2",
+  "gpu_timing_evidence_sha256": "02cf0e479f00c696be7b324ea9cdb55a08a3f01d3c78345fad36d05b02b568c4"
+}
+{
+  "case": "synthetic-engineering",
+  "source_image_sha256": "b75524479aa85a367c5cc24b6fabdf66f19274fb488811bde4a618fc6b4fc0e0",
+  "prompt_sha256": "8bbf58cea90b7f43acd77e49285072ee58a2e611a3cf3bff59d90e0653cdd338",
+  "actual_width": 1540,
+  "actual_height": 1036,
+  "patch_count": 8140,
+  "embedding_count": 2071,
+  "cpu_vision_ms": 86022.6332089901,
+  "gpu_vision_ms": 19662.24016714096,
+  "cpu_output_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+  "gpu_output_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+  "cpu_timing_evidence_sha256": "94fece621cb71ddd70836960c7e8b1515621d461917db90966a59caf346d9151",
+  "gpu_timing_evidence_sha256": "230def605b6f1e03359b2a69fe379adf1032086779dacede1db1b744de221d71"
+}
+{
+  "case": "synthetic-table",
+  "source_image_sha256": "6b6b001b541075c5928a0fa959213b17968e3d53a6044c4732bf4536824749c6",
+  "prompt_sha256": "acbedcef207ed0a70e89354a94e455ff640420fbde7fc56df64aaec60760c522",
+  "actual_width": 1400,
+  "actual_height": 1008,
+  "patch_count": 7200,
+  "embedding_count": 1835,
+  "cpu_vision_ms": 69225.68170881271,
+  "gpu_vision_ms": 17246.994833946228,
+  "cpu_output_sha256": "107a5a42b00db2e7c38e275e01cb2c68beb67356ca3f1a920fb5b9f36165d61f",
+  "gpu_output_sha256": "107a5a42b00db2e7c38e275e01cb2c68beb67356ca3f1a920fb5b9f36165d61f",
+  "cpu_timing_evidence_sha256": "cad3205d0b12f4197c0f978758dc0e931eda5a65c15fdcc11001e0666b3d1528",
+  "gpu_timing_evidence_sha256": "e21b4643807988003bc621f89ec203f396a00ad9f48bb92fd8cc21257465fc26"
+}
+{
+  "case": "synthetic-zh-mixed",
+  "source_image_sha256": "7736c8bde17f450d320c98ad14681584763a50104cf5cceeb3be92e2925a3a87",
+  "prompt_sha256": "a768e41822ff7377f9b9569472416600ba1941a32e3dbef48bd945307a81de54",
+  "actual_width": 1456,
+  "actual_height": 1036,
+  "patch_count": 7696,
+  "embedding_count": 1960,
+  "cpu_vision_ms": 77065.03816604614,
+  "gpu_vision_ms": 18625.277125120163,
+  "cpu_output_sha256": "0f3c231708b73edb15d371a29f7e29e4b52eeb8f0cb6187dce69347fcf39841c",
+  "gpu_output_sha256": "0f3c231708b73edb15d371a29f7e29e4b52eeb8f0cb6187dce69347fcf39841c",
+  "cpu_timing_evidence_sha256": "9be8a4d283db8a086b7525ddf9420f894eeca0211064220d693cf64b22a4181f",
+  "gpu_timing_evidence_sha256": "9a9a2fa09500a54e7b67d5a1baf1eb6e5159fb96a88d88a0b39a62e5de317fc3"
+}

@@ -1,0 +1,2 @@
+{"case":"synthetic-scan-like","status":400,"error":"Pixtral forward staging exceeds explicit budget","mode":"0","before":{"running":0,"pressure":1,"swapout":135268382},"after":{"running":0,"pressure":1,"swapout":135268382}}
+{"case":"synthetic-scan-like","status":400,"error":"Pixtral forward staging exceeds explicit budget","mode":"1","before":{"running":0,"pressure":1,"swapout":135268382},"after":{"running":0,"pressure":1,"swapout":135268382}}
