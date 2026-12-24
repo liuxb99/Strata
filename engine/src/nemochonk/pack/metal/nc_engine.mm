@@ -43,6 +43,7 @@
 #include "nc_slot_lifecycle.hpp"
 #include "nc_vision_retained.hpp"
 #include "nc_slot_row_abi.hpp"
+#include "nc_q8_service_cohort.hpp"
 #include <memory>
 
 namespace iqtab {
@@ -2626,23 +2627,26 @@ struct Engine {
         if (skip_h) return;
         gemv(t_lm_head, t_lm_head.fwht ? XH : X, size_t(lrow0) * 3072 * 4, 3072, LOGITS, 0, 262144, nlog, false, true);
         if (spec_rows) {
-            copy_rows(X, 0, HROWS, 0, nlog * 3072 / 4);
-            for (uint32_t r = 0; r < nlog; ++r) {
-                PSO_SET("nc_argmax1");
-                [E setBuffer:LOGITS offset:size_t(r) * 262144 * 4 atIndex:0];
-                [E setBuffer:PV offset:0 atIndex:1];
-                [E setBuffer:PI offset:0 atIndex:2];
-                set_u32(262144, 3);
-                [E dispatchThreadgroups:MTLSizeMake(256, 1, 1) threadsPerThreadgroup:MTLSizeMake(1024, 1, 1)];
-                PSO_SET("nc_argmax2");
-                [E setBuffer:PV offset:0 atIndex:0];
-                [E setBuffer:PI offset:0 atIndex:1];
-                [E setBuffer:OUTTOK offset:size_t(r) * 4 atIndex:2];
-                set_u32(256, 3);
-                [E dispatchThreadgroups:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1024, 1, 1)];
-            }
+            encode_verify_epilog(nlog);
         } else if (want_argmax) {
             encode_plain_argmax();
+        }
+    }
+    void encode_verify_epilog(uint32_t nlog) {
+        copy_rows(X, 0, HROWS, 0, nlog * 3072 / 4);
+        for (uint32_t r = 0; r < nlog; ++r) {
+            PSO_SET("nc_argmax1");
+            [E setBuffer:LOGITS offset:size_t(r) * 262144 * 4 atIndex:0];
+            [E setBuffer:PV offset:0 atIndex:1];
+            [E setBuffer:PI offset:0 atIndex:2];
+            set_u32(262144, 3);
+            [E dispatchThreadgroups:MTLSizeMake(256, 1, 1) threadsPerThreadgroup:MTLSizeMake(1024, 1, 1)];
+            PSO_SET("nc_argmax2");
+            [E setBuffer:PV offset:0 atIndex:0];
+            [E setBuffer:PI offset:0 atIndex:1];
+            [E setBuffer:OUTTOK offset:size_t(r) * 4 atIndex:2];
+            set_u32(256, 3);
+            [E dispatchThreadgroups:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1024, 1, 1)];
         }
     }
     void encode_plain_argmax() {
@@ -3356,11 +3360,31 @@ struct Engine {
         hist_on = false;
     }
 
+    void encode_verify_prefix(uint32_t k_actual,uint32_t pos) {
+        spec_rows=true;hist_on=true;
+        encode_forward_fast(k_actual+1u,pos,0,0,false);
+        spec_rows=false;hist_on=false;
+    }
+    id<MTLCommandBuffer> submit_cohort_verify_epilog(uint32_t nlog) {
+        @autoreleasepool {
+            chain_ids=false;cur_cb=[q commandBuffer];if(!cur_cb)return nil;
+            E=new_encoder();if(!E)return nil;
+            encode_verify_epilog(nlog);
+            [E endEncoding];E=nil;id<MTLCommandBuffer> cb=cur_cb;[cb commit];return cb;
+        }
+    }
     // One speculative round (returns actual draft depth k_actual in 1..max_k).
     // Uses D-Cut calibrated confidence gating when max_k >= 2 && mtp_dcut > 0 && mtp_use_proxy;
     // otherwise fuses catch-up + drafts + verify into a single zero-sync command buffer!
-    uint32_t run_spec_round(uint32_t Tc, uint32_t Lm, uint32_t pos, uint32_t max_k, int eos_id = 2) {
+    uint32_t run_spec_round(uint32_t Tc, uint32_t Lm, uint32_t pos, uint32_t max_k, int eos_id = 2,
+                            std::function<bool(uint32_t,uint32_t)> shared_verify={}) {
         max_k = std::max(1u, std::min(max_k, 3u));
+        auto verify_encode=[&](uint32_t depth){if(shared_verify&&depth<3)encode_verify_prefix(depth,pos);else encode_verify_batch(depth,pos);};
+        auto verify_done=[&](uint32_t depth)->uint32_t{
+            if(!shared_verify||depth==3)return depth;  // NT4 already fully used; no shared-head gain.
+            if(!cur_cb||[cur_cb status]!=MTLCommandBufferStatusCompleted){fprintf(stderr,"DMTP verify prefix fence unknown; no reuse\n");exit(5);}
+            return shared_verify(depth,pos)?depth:0u;
+        };
         const bool adaptive = (max_k >= 2u && mtp_dcut > 0.0f && mtp_use_proxy && PROXY_CODES != nil);
         if (!adaptive) {
             run_cb([&]() {
@@ -3373,9 +3397,9 @@ struct Engine {
                     encode_mtp(1u, pos + (j - 2u), HM, hrow * 3072u * 4u, false);
                     encode_draft_head(HM, 0u, IDS, j, IDSM, 0u);
                 }
-                encode_verify_batch(max_k, pos);
+                verify_encode(max_k);
             });
-            return max_k;
+            return verify_done(max_k);
         }
         // Adaptive D-Cut depth 1..3: sync after draft 1 (and draft 2 if max_k==3); fuse final draft into verify CB!
         run_cb([&]() {
@@ -3386,16 +3410,16 @@ struct Engine {
         });
         const MtpProxyResultH pr1 = *(const MtpProxyResultH*)[PROXY_OUT contents];
         if (pr1.tok == eos_id || pr1.prob < mtp_dcut) {
-            run_cb([&]() { encode_verify_batch(1u, pos); });
-            return 1u;
+            run_cb([&]() { verify_encode(1u); });
+            return verify_done(1u);
         }
         if (max_k == 2u) {
             run_cb([&]() {
                 encode_mtp(1u, pos, HM, size_t(Tc - 1u) * 3072u * 4u, false);
                 encode_draft_head(HM, 0u, IDS, 2u, IDSM, 0u);
-                encode_verify_batch(2u, pos);
+                verify_encode(2u);
             });
-            return 2u;
+            return verify_done(2u);
         }
         // max_k == 3
         run_cb([&]() {
@@ -3404,15 +3428,15 @@ struct Engine {
         });
         const MtpProxyResultH pr2 = *(const MtpProxyResultH*)[PROXY_OUT contents];
         if (pr2.tok == eos_id || pr2.prob < mtp_dcut) {
-            run_cb([&]() { encode_verify_batch(2u, pos); });
-            return 2u;
+            run_cb([&]() { verify_encode(2u); });
+            return verify_done(2u);
         }
         run_cb([&]() {
             encode_mtp(1u, pos + 1u, HM, 0u, false);
             encode_draft_head(HM, 0u, IDS, 3u, IDSM, 0u);
-            encode_verify_batch(3u, pos);
+            verify_encode(3u);
         });
-        return 3u;
+        return verify_done(3u);
     }
 
     // tracing (debug): dump the stream state after every block, one command buffer per block
@@ -4066,8 +4090,11 @@ struct LineQueue {
 // IDSM; the last one is patched with the real next prompt token on resume), so a conversation that continues the cache
 // can go on drafting. Any request that does not keep the drafter in step (sampled, back-off) invalidates it.
 
+static ncslot::FenceStatus cohort_wait(id<MTLCommandBuffer> cb,bool submit);
 static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1, const NcPixtralSource* vision=nullptr,uint64_t vision_budget=0, ncslot::VisionBackendConfig vision_backend={}, LineQueue* inbox = nullptr,
-                              std::function<void(const std::string&)> sink = {}, std::function<void()> ready = {}, std::mutex* vision_lease=nullptr,uint64_t multi_cap=0,std::function<uint64_t()> get_rid={},uint32_t slot_id=0,ncslot::VisionRetained* vision_retained=nullptr) {
+                              std::function<void(const std::string&)> sink = {}, std::function<void()> ready = {}, std::mutex* vision_lease=nullptr,uint64_t multi_cap=0,std::function<uint64_t()> get_rid={},uint32_t slot_id=0,ncslot::VisionRetained* vision_retained=nullptr, ncslot::Q8Cohort* head_cohort=nullptr,
+                              std::function<bool(const ncslot::CohortLease&,const std::optional<ncslot::CohortRow>&,int)> cohort_publish={},
+                              std::function<bool(const ncslot::CohortRow&,bool,const int*,uint32_t)> cohort_publish_round={}) {
     LineQueue& lq = inbox ? *inbox : *new LineQueue;  // outlives the detached reader thread (no destructor race at exit)
     auto output = [&](const char* fmt, auto... args) {
         if constexpr(sizeof...(args)==0) { if(sink)sink(fmt);else {fputs(fmt,stdout);fflush(stdout);}return; } else { if (!sink) { printf(fmt,args...);fflush(stdout);return; }
@@ -4320,6 +4347,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                               uint64_t(n) + uint64_t(max_new) + spec_k + 2 < uint64_t(ctx) &&
                               (reused == 0 || (ss_.valid && ss_.next == reused));
         if (!use_spec) ss_.valid = false;
+        if(head_cohort&&get_rid)if(auto l=head_cohort->current(slot_id,get_rid()))
+            head_cohort->eligible(*l,greedy&&!image_request&&!prefill_only&&max_new>0);
         if (reused > 0 && !inbox) { printf("RESUME %u\n", reused); fflush(stdout); }
         eng.tok_slot = 0;
         const double t0 = image_request ? vision_t0 : now_s();
@@ -4466,9 +4495,66 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 for (int i = 0; i < g; ++i) cached.push_back(E[i]);  // the inputs of the steps that ran
                 eng.tok_slot = 0;
             };
+            auto run_cohort_plain=[&](int& cur,uint32_t& pos,const ncslot::CohortLease& lease,bool initial_already_emitted){
+                eng.rid_phase="decode_plain";
+                    auto abort_known=[&](const char* why){
+                        head_cohort->cancel(slot_id,lease.rid);cached.clear();ss_.valid=false;eng.reset();finish=why;
+                    };
+                    auto stopped_now=[&](){return lq.take_stop()||!head_cohort->active(lease);};
+                    auto fence_or_fail=[&](id<MTLCommandBuffer> cb){
+                        auto f=cohort_wait(cb,false);
+                        if(f==ncslot::FenceStatus::Unknown){fprintf(stderr,"service cohort unknown fence; no reuse\n");exit(5);}
+                        return f==ncslot::FenceStatus::Completed;
+                    };
+                    // The dispatcher callback serializes STOP and exact-once token publication.
+                    bool done=false;
+                    if(initial_already_emitted){}
+                    else if(stopped_now()||!cohort_publish(lease,std::nullopt,cur)){abort_known("stopped");done=true;}
+                    else {
+                        ++made;if(cur==eos_id){finish="stop";done=true;}
+                        else if(made>=max_new){finish="length";done=true;}
+                    }
+                    while(!done) {
+                        if(stopped_now()){abort_known("stopped");break;}
+                        ncslot::CohortRow row{lease,pos,uint32_t(cur)};
+                        ((int*)[eng.IDS contents])[0]=cur;
+                        if(!head_cohort->multiple_eligible()){
+                            // No peers: original full T1 forward, not a repeated prefix.
+                            if(!fence_or_fail(eng.submit_decode(pos,0))){abort_known("error");break;}
+                            const int t=((const int*)[eng.OUTTOK contents])[0];
+                            if(t<0||t>=262144){abort_known("error");break;}
+                            if(!cohort_publish_round(row,true,&t,1)){abort_known("stopped");break;}
+                            cached.push_back(cur);++pos;++made;cur=t;
+                            if(t==eos_id){finish="stop";done=true;}
+                            else if(made>=max_new){finish="length";done=true;}
+                            continue;
+                        }
+                        if(!fence_or_fail(eng.submit_cohort_prefix(pos))){abort_known("error");break;}
+                        auto projection=head_cohort->submit(row);
+                        if(projection==ncslot::CohortStatus::Poisoned){fprintf(stderr,"service cohort poisoned; no reuse\n");exit(5);}
+                        if(projection!=ncslot::CohortStatus::Projected){
+                            abort_known(projection==ncslot::CohortStatus::Cancelled?"stopped":"error");break;
+                        }
+                        if(stopped_now()){abort_known("stopped");break;}
+                        if(!fence_or_fail(eng.submit_cohort_argmax(0))){abort_known("error");break;}
+                        const int t=((const int*)[eng.OUTTOK contents])[0];
+                        if(t<0||t>=262144){abort_known("error");break;}
+                        if(!cohort_publish(lease,row,t)){abort_known("stopped");break;}
+                        cached.push_back(cur);++pos;++made;cur=t;
+                        if(t==eos_id){finish="stop";done=true;}
+                        else if(made>=max_new){finish="length";done=true;}
+                    }
+                    eng.tok_slot=0;
+            };
             int cur = ((const int*)[eng.OUTTOK contents])[0];
             if (!use_spec) {
-                if (!emit(cur)) run_plain(cur, pos);
+                const auto lease=(head_cohort&&!image_request&&cohort_publish&&cohort_publish_round&&get_rid)?
+                    head_cohort->current(slot_id,get_rid()):std::optional<ncslot::CohortLease>{};
+                if(!lease) {
+                    if (!emit(cur)) run_plain(cur,pos);
+                } else {
+                    run_cohort_plain(cur,pos,*lease,false);
+                }
             } else {
                 const uint32_t k = spec_k;
                 if (reused == 0) eng.mtp_begin_request(ids.data(), n);
@@ -4476,7 +4562,18 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 uint32_t Lm = n - 1, ppos = n, Tc = 1;
                 ((int*)[eng.IDSM contents])[0] = cur;
                 eng.mtp_note_tokens(&cur, 1u);
-                bool fin = emit(cur);
+                const auto spec_lease=(head_cohort&&cohort_publish&&cohort_publish_round&&get_rid)?head_cohort->current(slot_id,get_rid()):std::optional<ncslot::CohortLease>{};
+                auto emit_spec=[&](int t,bool& delivered){
+                    delivered=true;if(!spec_lease)return emit(t);
+                    if(!cohort_publish(*spec_lease,std::nullopt,t)){delivered=false;finish="stopped";return true;}
+                    ++made;if(t==eos_id){finish="stop";return true;}
+                    if(made>=max_new){finish="length";return true;}
+                    if(lq.take_stop()){finish="stopped";return true;}
+                    return false;
+                };
+                bool initial_delivered=false;
+                bool fin = emit_spec(cur,initial_delivered);
+                bool cohort_abort=!initial_delivered;
                 int win_r = 0, win_a = 0;
                 const bool stats = getenv("NC_SERVE_STATS") != nullptr;
                 double tr_sum = 0.0;
@@ -4487,10 +4584,29 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 };
                 bool backoff = false;
                 while (!fin) {
+                    if(spec_lease&&(!head_cohort->active(*spec_lease)||lq.take_stop())){
+                        cohort_abort=true;finish="stopped";break;
+                    }
                     ((int*)[eng.IDS contents])[0] = cur;
                     const double tr0 = now_s();
-                    const uint32_t ak = eng.run_spec_round(Tc, Lm, ppos, k, eos_id);
+                    std::optional<ncslot::CohortRow> verify_row;
+                    ncslot::CohortStatus verify_status=ncslot::CohortStatus::Rejected;
+                    std::function<bool(uint32_t,uint32_t)> verify_cb;
+                    if(spec_lease&&head_cohort->multiple_eligible())verify_cb=[&](uint32_t depth,uint32_t position){
+                        ncslot::CohortRow row{*spec_lease,position,uint32_t(cur),depth+1};
+                        verify_status=head_cohort->submit(row);
+                        if(verify_status==ncslot::CohortStatus::Poisoned){fprintf(stderr,"DMTP cohort poison; no reuse\n");exit(5);}
+                        if(verify_status!=ncslot::CohortStatus::Projected)return false;
+                        verify_row=row;
+                        if(!head_cohort->active(*spec_lease)){verify_status=ncslot::CohortStatus::Cancelled;return false;}
+                        auto f=cohort_wait(eng.submit_cohort_verify_epilog(depth+1),false);
+                        if(f==ncslot::FenceStatus::Unknown){fprintf(stderr,"DMTP cohort epilog unknown fence; no reuse\n");exit(5);}
+                        if(f!=ncslot::FenceStatus::Completed){verify_status=ncslot::CohortStatus::ErrorFenced;return false;}
+                        return true;
+                    };
+                    const uint32_t ak = eng.run_spec_round(Tc, Lm, ppos, k, eos_id,verify_cb);
                     tr_sum += now_s() - tr0;
+                    if(!ak){cohort_abort=true;finish=verify_status==ncslot::CohortStatus::Cancelled?"stopped":"error";break;}
                     const int* g = (const int*)[eng.OUTTOK contents];
                     const int* d = (const int*)[eng.IDS contents];
                     uint32_t m = 0;
@@ -4504,10 +4620,38 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                     win_r++;
                     win_a += int(m);
                     uint32_t e = 0;
-                    while (e <= m) {
-                        fin = emit(E[e]);
-                        ++e;
-                        if (fin) break;
+                    if(spec_lease){
+                        // Atomic accepted-row publication: determine actual e by the
+                        // original EOS/length rule; dispatcher serializes with STOP.
+                        // Validate/preclaim and commit e BEFORE exposing any tokens.
+                        const bool local=!verify_row.has_value();
+                        if(local)verify_row=ncslot::CohortRow{*spec_lease,ppos,uint32_t(cur),ak+1};
+                        while(e<=m&&made+int(e)<max_new){
+                            ++e;if(E[e-1]==eos_id)break;
+                        }
+                        if(!e||lq.take_stop()||!cohort_publish_round(*verify_row,local,E,e)){
+                            cohort_abort=true;finish=head_cohort->active(*spec_lease)?"error":"stopped";break;
+                        }
+                        made+=int(e);
+                        if(E[e-1]==eos_id){fin=true;finish="stop";}
+                        else if(made>=max_new){fin=true;finish="length";}
+                    }else{
+                        while(e<=m){fin=emit(E[e]);++e;if(fin)break;}
+                    }
+                    if(!e){cohort_abort=true;finish="stopped";break;}
+                    // Explicit isolated diagnostic, on either baseline or cohort.
+                    // Hashes only; no token IDs or logits dumped. Default off.
+                    if(getenv("NC_Q8_DTMP_TRACE")&&get_rid&&rounds<=64){
+                        auto hash=[](const void* p,size_t n){
+                            unsigned char d[CC_SHA256_DIGEST_LENGTH];CC_SHA256(p,CC_LONG(n),d);
+                            const char*h="0123456789abcdef";std::string out;for(auto x:d){out.push_back(h[x>>4]);out.push_back(h[x&15]);}return out;
+                        };
+                        const size_t nr=size_t(ak)+1;
+                        fprintf(stderr,"Q8_DMTP_RECEIPT rid=%llu slot=%u round=%d pos=%u Tc=%u Lm=%u depth=%u accepted=%u emitted=%u logits_sha256=%s hrows_sha256=%s drafted_sha256=%s verified_sha256=%s accepted_sha256=%s gdp_r_sha256=%s gdp_c_sha256=%s\n",
+                          (unsigned long long)get_rid(),slot_id,rounds,ppos,Tc,Lm,ak,m,e,
+                          hash([eng.LOGITS contents],nr*262144*4).c_str(),hash([eng.HROWS contents],nr*3072*4).c_str(),
+                          hash([eng.IDS contents],nr*4).c_str(),hash([eng.OUTTOK contents],nr*4).c_str(),hash(E,e*4).c_str(),
+                          hash([eng.RECALL contents],[eng.RECALL length]).c_str(),hash([eng.CONVALL contents],[eng.CONVALL length]).c_str());
                     }
                     eng.mtp_note_tokens(E, e);
                     // tokens whose effect is in the state: cur, E[0..e-2]; the pairs of those positions are the new pending set
@@ -4524,17 +4668,19 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                         win_r = win_a = 0;
                     }
                 }
-                restore_now();
-                pos = ppos;
-                ss_.valid = true;
-                ss_.Lm = Lm;
-                ss_.Tc = Tc;
-                ss_.next = ppos;
+                if(cohort_abort){
+                    if(spec_lease)head_cohort->cancel(slot_id,spec_lease->rid);
+                    cached.clear();ss_.valid=false;eng.reset();backoff=false;
+                }else{
+                    restore_now();
+                    pos=ppos;ss_.valid=true;ss_.Lm=Lm;ss_.Tc=Tc;ss_.next=ppos;
+                }
                 if (stats) fprintf(stderr, "[serve spec] rounds %d, accepted %d/%d (%.2f tok/round), %.2f ms/round, backoff %d\n", rounds,
                                    acc_total, drafted, rounds ? 1.0 + double(acc_total) / rounds : 0.0, rounds ? tr_sum / rounds * 1e3 : 0.0, backoff ? 1 : 0);
                 if (backoff) {
                     ss_.valid = false;  // plain steps do not feed the drafter
-                    run_plain(cur, pos);
+                    if(spec_lease)run_cohort_plain(cur,pos,*spec_lease,true);
+                    else run_plain(cur,pos);
                 }
             }
             decode_ms = (now_s() - td0) * 1e3;
@@ -4576,7 +4722,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
 // Experimental RID-tagged native multiple contexts, one process and weight
 // owner. This is independent native queues, never a fused per-layer row batch.
 static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,int eos_id,
-                         const std::string& name,bool spec,uint32_t k,const NcPixtralSource* vision,uint64_t vision_budget,ncslot::VisionBackendConfig vision_backend) {
+                         const std::string& name,bool spec,uint32_t k,const NcPixtralSource* vision,uint64_t vision_budget,ncslot::VisionBackendConfig vision_backend,bool service_cohort=false) {
     if(owner.maxctx!=ctx || owner.prof || owner.trace_f) return 1;
     spec=spec && !getenv("NC_SPEC_OFF");
     uint64_t bytes=0,lazy=0;
@@ -4584,6 +4730,13 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
     if(!owner.execution_slot_bytes(bytes,lazy,err)) {fprintf(stderr,"%s\n",err.c_str());return 1;}
     const uint64_t initial=[owner.dev currentAllocatedSize];
     uint64_t reserve=8*ncslot::GIB;if((vision&&vision_budget)&&!ncslot::add(reserve,vision_budget,reserve))return 1;
+    constexpr uint64_t head_in=4ull*3072*4,head_out=4ull*262144*4;
+    if(service_cohort){
+        const auto&w=owner.t_lm_head;uint64_t q=0;
+        if(count!=4||!owner.is_gguf||!w.ok||w.code!=MC_Q8_0||w.rows!=262144||w.cols!=3072||
+           w.off>[owner.sec1 length]||855638016ull>[owner.sec1 length]-w.off||
+           !ncslot::page_bytes(head_in,16384,q)||!ncslot::add(q,head_out,q)||!ncslot::add(lazy,q,lazy))return 1;
+    }
     const ncslot::Admission plan{initial,bytes,lazy,cap,[owner.dev recommendedMaxWorkingSetSize],reserve,count};
     if(!ncslot::admitted_total(plan)) {fprintf(stderr,"multi slot admission denied\n");return 1;}
     std::vector<std::unique_ptr<Engine>> owned;
@@ -4599,6 +4752,77 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         slots.push_back(p.get());owned.push_back(std::move(p));
     }
     fprintf(stderr,"native_multi_admitted slots=%u device_before=%llu device_after=%llu cap=%llu model_loads=1 device_row_batch=0\n",count,(unsigned long long)initial,(unsigned long long)[owner.dev currentAllocatedSize],(unsigned long long)cap);
+    // Dedicated coordinator never mutates an Engine's encoder/PSO cache.
+    id<MTLCommandQueue> head_q=nil;id<MTLBuffer> head_x=nil,head_y=nil;
+    std::array<id<MTLComputePipelineState>,4> head_pso{};
+    // Strong immutable main-pack handles captured before owner worker can swap_pack().
+    id<MTLBuffer> const head_weight=owner.sec1;
+    const Tensor head_tensor=owner.t_lm_head;
+    unsigned head_trace_count=0;
+    std::unique_ptr<ncslot::Q8Cohort> head_cohort;
+    if(service_cohort){
+        head_q=[owner.dev newCommandQueue];head_x=[owner.dev newBufferWithLength:head_in options:MTLResourceStorageModePrivate];
+        head_y=[owner.dev newBufferWithLength:head_out options:MTLResourceStorageModePrivate];
+        const char* names[]={"nc_gemv_q8_0_1","nc_gemv_q8_0_2","nc_gemv_q8_0_3","nc_gemv_q8_0_4"};
+        for(unsigned i=0;i<4;i++){head_pso[i]=owner.P(names[i]);if(!head_pso[i]||[head_pso[i] threadExecutionWidth]!=32||[head_pso[i] maxTotalThreadsPerThreadgroup]<128)return 1;}
+        if(!head_q||!head_x||!head_y)return 1;
+        head_cohort=std::make_unique<ncslot::Q8Cohort>(count,std::chrono::microseconds(200),
+          [&](const std::vector<ncslot::CohortRow>& rows)->ncslot::CohortFence{
+            @autoreleasepool {
+                using F=ncslot::CohortFence;
+                auto wait=[&](id<MTLCommandBuffer> cb){auto f=cohort_wait(cb,true);
+                    return f==ncslot::FenceStatus::Completed?F::Complete:f==ncslot::FenceStatus::ErrorFenced?F::Error:F::Unknown;};
+                const auto n=rows.size();if(!n||n>4)return F::Error;
+                unsigned seen=0;
+                for(auto&r:rows){const unsigned i=r.lease.slot;if(i>=count||(seen&(1u<<i))||!r.rows||r.rows>4)return F::Error;seen|=1u<<i;
+                  auto& s=*slots[i];if(s.sec1!=head_weight||(i&&s.weight_owner!=&owner)||s.t_lm_head.off!=head_tensor.off||
+                    s.t_lm_head.code!=head_tensor.code||s.t_lm_head.rows!=head_tensor.rows||s.t_lm_head.cols!=head_tensor.cols||s.t_lm_head.fwht!=head_tensor.fwht||
+                    [s.LOGITS length]<uint64_t(r.rows)*262144*4||[(s.t_lm_head.fwht?s.XH:s.X) length]<uint64_t(r.rows)*3072*4)return F::Error;}
+                const auto groups=ncslot::pack_cohort_heads(rows);if(groups.empty())return F::Error;
+                unsigned total_rows=0;double head_ms=0,gather_ms=0,scatter_ms=0;
+                const bool reuse=groups.size()<n;
+                if(head_trace_count<128){
+                    const unsigned event=++head_trace_count;
+                    for(size_t gi=0;gi<groups.size();gi++)for(const auto& x:groups[gi]){
+                        const auto&r=rows[x.request];fprintf(stderr,"Q8_COHORT_MEMBER event=%u group=%zu slot=%u rid=%llu gen=%llu pos=%u local_row=%u verify_rows=%u\n",
+                          event,gi,r.lease.slot,(unsigned long long)r.lease.rid,(unsigned long long)r.lease.generation,r.position,x.local_row,r.rows);
+                    }
+                }
+                for(const auto& group:groups){
+                    const size_t m=group.size();if(!m||m>4)return F::Error;total_rows+=unsigned(m);
+                    if(!reuse){
+                        // No reduction in head reads: preserve native local group, no blits.
+                        const auto req=group.front().request;auto& sl=*slots[rows[req].lease.slot];
+                        for(size_t i=0;i<m;i++)if(group[i].request!=req||group[i].local_row!=i)return F::Error;
+                        auto h=[head_q commandBuffer];auto he=[h computeCommandEncoder];if(!h||!he)return F::Error;
+                        GemvP gp{262144,3072,3072,262144,uint32_t(m),0,MC_Q8_0,0};
+                        [he setComputePipelineState:head_pso[m-1]];[he setBuffer:head_weight offset:head_tensor.off atIndex:0];
+                        [he setBuffer:(sl.t_lm_head.fwht?sl.XH:sl.X) offset:0 atIndex:1];[he setBuffer:sl.LOGITS offset:0 atIndex:2];[he setBytes:&gp length:sizeof(gp) atIndex:3];
+                        [he dispatchThreadgroups:MTLSizeMake((262144+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
+                        [he endEncoding];auto f=wait(h);if(f!=F::Complete)return f;
+                        head_ms+=([h GPUEndTime]-[h GPUStartTime])*1e3;continue;
+                    }
+                    auto g=[head_q commandBuffer];auto ge=[g blitCommandEncoder];if(!g||!ge)return F::Error;
+                    for(size_t i=0;i<m;i++){const auto& x=group[i];auto&s=*slots[rows[x.request].lease.slot];
+                      [ge copyFromBuffer:(s.t_lm_head.fwht?s.XH:s.X) sourceOffset:size_t(x.local_row)*3072*4 toBuffer:head_x destinationOffset:i*3072*4 size:3072*4];}
+                    [ge endEncoding];auto f=wait(g);if(f!=F::Complete)return f;
+                    auto h=[head_q commandBuffer];auto he=[h computeCommandEncoder];if(!h||!he)return F::Error;
+                    GemvP gp{262144,3072,3072,262144,uint32_t(m),0,MC_Q8_0,0};
+                    [he setComputePipelineState:head_pso[m-1]];[he setBuffer:head_weight offset:head_tensor.off atIndex:0];
+                    [he setBuffer:head_x offset:0 atIndex:1];[he setBuffer:head_y offset:0 atIndex:2];[he setBytes:&gp length:sizeof(gp) atIndex:3];
+                    [he dispatchThreadgroups:MTLSizeMake((262144+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
+                    [he endEncoding];f=wait(h);if(f!=F::Complete)return f;
+                    auto s=[head_q commandBuffer];auto se=[s blitCommandEncoder];if(!s||!se)return F::Error;
+                    for(size_t i=0;i<m;i++){const auto&x=group[i];[se copyFromBuffer:head_y sourceOffset:i*262144*4 toBuffer:slots[rows[x.request].lease.slot]->LOGITS destinationOffset:size_t(x.local_row)*262144*4 size:262144*4];}
+                    [se endEncoding];f=wait(s);if(f!=F::Complete)return f;
+                    head_ms+=([h GPUEndTime]-[h GPUStartTime])*1e3;gather_ms+=([g GPUEndTime]-[g GPUStartTime])*1e3;scatter_ms+=([s GPUEndTime]-[s GPUStartTime])*1e3;
+                }
+                fprintf(stderr,"Q8_SERVICE_COHORT requests=%zu rows=%u head_dispatches=%zu original_dispatches=%zu head_gpu_ms=%.6f gather_gpu_ms=%.6f scatter_gpu_ms=%.6f\n",n,total_rows,groups.size(),n,head_ms,gather_ms,scatter_ms);
+                return F::Complete;
+            }
+          });
+        fprintf(stderr,"Q8_SERVICE_COHORT_ENABLED plain_and_greedy_verify=1 stateful_batch=0 dmtp_algorithm_unchanged=1 scratch_bytes=%llu\n",(unsigned long long)(head_in+head_out));
+    }
     std::mutex m,vision_lease;std::condition_variable cv;ncslot::VisionRetained vision_retained;
     ncslot::RidTable leases(count);
     std::vector<std::unique_ptr<LineQueue>> inbox;
@@ -4628,12 +4852,27 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
                         // before the slot becomes available or DONE is visible.
                         {std::lock_guard<std::mutex> l(inbox[i]->m);
                          auto& q=inbox[i]->q;q.erase(std::remove(q.begin(),q.end(),"STOP"),q.end());}
+                        if(head_cohort&&!head_cohort->finish(i,rid))exit(5);
                         if(!leases.finish(i,rid)) exit(5);
                         if(kind=="ERR") reject_locked(rid,body);
                         else print_locked(kind,rid,body);
                     } else if(kind=="T"||kind=="PP"||kind=="VSTAGE") print_locked(kind,rid,body);
                     else {fprintf(stderr,"unknown slot output\n");exit(5);}
-                },[&]{std::lock_guard<std::mutex> lock(m);++ready_count;cv.notify_all();},&vision_lease,cap,[&]{std::lock_guard<std::mutex> lock(m);return leases.current(i);},i,&vision_retained);
+                },[&]{std::lock_guard<std::mutex> lock(m);++ready_count;cv.notify_all();},&vision_lease,cap,[&]{std::lock_guard<std::mutex> lock(m);return leases.current(i);},i,&vision_retained,head_cohort.get(),
+                [&](const ncslot::CohortLease& lease,const std::optional<ncslot::CohortRow>& row,int token){
+                    std::lock_guard<std::mutex> lock(m);
+                    if(!head_cohort||lease.slot!=i||leases.current(i)!=lease.rid)return false;
+                    if(row?!head_cohort->commit(*row):!head_cohort->active(lease))return false;
+                    print_locked("T",lease.rid,std::to_string(token));return true;
+                },[&](const ncslot::CohortRow& row,bool local,const int* tokens,uint32_t consumed){
+                    std::lock_guard<std::mutex> lock(m);
+                    if(!head_cohort||row.lease.slot!=i||leases.current(i)!=row.lease.rid||!tokens||!consumed||consumed>row.rows)return false;
+                    for(uint32_t j=0;j<consumed;++j)if(tokens[j]<0||tokens[j]>=262144)return false;
+                    if(!head_cohort->preclaim_verify(row,local)||!head_cohort->commit(row,consumed))return false;
+                    // STOP cannot interleave this already-committed accepted round.
+                    for(uint32_t j=0;j<consumed;++j)print_locked("T",row.lease.rid,std::to_string(tokens[j]));
+                    return true;
+                });
         }
     });
     bool ready_safe=false;
@@ -4660,11 +4899,11 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         input>>command;
         if(command=="STOP") {
             if(!(input>>token)) { // managed close's unscoped STOP intentionally stops all active requests
-                for(unsigned i=0;i<count;++i) if(leases.current(i)) inbox[i]->push("STOP");
+                for(unsigned i=0;i<count;++i) if(leases.current(i)) {if(head_cohort)head_cohort->cancel(i,leases.current(i));inbox[i]->push("STOP");}
                 continue;
             }
             const auto rid=ncslot::parse_rid(token);
-            if(rid) if(auto s=leases.lookup(*rid)) inbox[*s]->push("STOP");
+            if(rid) if(auto s=leases.lookup(*rid)) {if(head_cohort)head_cohort->cancel(*s,*rid);inbox[*s]->push("STOP");}
             continue;
         }
         uint64_t rid=0;unsigned rid_count=0;std::string normalized=command;
@@ -4679,12 +4918,13 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         if(!ncslot::valid_text_gen(normalized,ctx,vision&&vision_budget)) {reject_locked(rid,"native multislot invalid GEN (unsupported key, shape, or no image capability)");continue;}
         auto s=leases.claim(rid);
         if(!s) {reject_locked(rid,"no free or fresh slot lease");continue;}
+        if(head_cohort&&!head_cohort->begin(*s,rid)){leases.finish(*s,rid);reject_locked(rid,"cohort lease rejected");continue;}
         inbox[*s]->push(std::move(normalized));
     }
     {
         std::lock_guard<std::mutex> lock(m);
         for(unsigned i=0;i<count;++i) {
-            if(leases.current(i))inbox[i]->push("STOP");
+            if(leases.current(i)){if(head_cohort)head_cohort->cancel(i,leases.current(i));inbox[i]->push("STOP");}
             inbox[i]->push("QUIT");
         }
     }
@@ -4986,7 +5226,7 @@ int main(int argc, char** argv) {
     uint64_t vision_budget=0;
     int gen = 16;
     unsigned slot_probe = 0, serve_slots = 0;
-    bool slot_cohort_head=false, slot_cohort_receipts=false;
+    bool slot_cohort_head=false, slot_cohort_receipts=false, serve_q8_head_cohort=false;
     uint64_t slot_cap = 0;
     uint32_t ctx = 32768;
     bool all_logits = false;
@@ -4999,6 +5239,7 @@ int main(int argc, char** argv) {
         else if (a == "--slot-probe") { if (i+1>=argc) return 1; const auto n=nx(); if(n!="1"&&n!="2"&&n!="4") return 1; slot_probe=unsigned(atoi(n.c_str())); }
         else if (a == "--slot-cohort-q8-head") slot_cohort_head=true;
         else if (a == "--slot-cohort-receipts") slot_cohort_receipts=true;
+        else if (a == "--serve-q8-head-cohort") serve_q8_head_cohort=true;
         else if (a == "--serve-slots") { if(i+1>=argc) return 1;const auto n=nx();if(n!="2"&&n!="4")return 1;serve_slots=unsigned(atoi(n.c_str())); }
         else if (a == "--slot-cap-gib") { if(i+1>=argc) return 1; const auto n=nx(); char* end=nullptr; const auto g=strtoull(n.c_str(),&end,10); if(!g||g>1024||!end||*end) return 1; slot_cap=g*ncslot::GIB; }
         else if (a == "--kv") { if(i+1>=argc){fprintf(stderr,"--kv requires fp16 or q4_0\n");return 1;} const auto fmt=nx(); if(fmt=="fp16")dsa_kv_q4=false; else if(fmt=="q4_0"||fmt=="q4")dsa_kv_q4=true;else{fprintf(stderr,"unsupported Metal KV format: %s (expected fp16 or q4_0)\n",fmt.c_str());return 1;} }
@@ -5069,6 +5310,9 @@ int main(int argc, char** argv) {
          getenv("NC_PROF")||getenv("NC_SKIP")||getenv("NC_SKIPM")||fuse_max<1)) {
         fprintf(stderr,"slot cohort options require isolated --slot-probe 4 --no-spec and no debug/serve\n");return 1;
     }
+    if (serve_q8_head_cohort && (!serve || serve_slots!=4 || slot_probe || slot_cohort_head || slot_cohort_receipts || fuse_max<1)) {
+        fprintf(stderr,"service Q8 cohort requires --serve --serve-slots 4, experimental plain subset only\n");return 1;
+    }
     if (serve_slots && (!serve || slot_probe || !slot_cap || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000 || getenv("NC_PROF") || getenv("NC_SKIP") || getenv("NC_SKIPM"))) { fprintf(stderr,"explicit multislot requires clean --serve, explicit cap and no debug modes\n");return 1; }
     Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;
     std::string err;
@@ -5098,7 +5342,7 @@ int main(int argc, char** argv) {
     if (!golden_in.empty()) { run_golden(eng, golden_in, golden_out); return 0; }
     if (!spec_pack.empty() && !eng.load_mtp(spec_pack, err)) { fprintf(stderr, "drafter load failed: %s\n", err.c_str()); return 1; }
     if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen, slot_cohort_head, slot_cohort_receipts);
-    if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u),vision.ready()?&vision:nullptr,vision_budget,vision_backend);
+    if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u),vision.ready()?&vision:nullptr,vision_budget,vision_backend,serve_q8_head_cohort);
     if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u), vision.ready()?&vision:nullptr, vision_budget,vision_backend);
     std::ifstream pf_file;
     if (!serve) pf_file.open(prompts);
