@@ -61,6 +61,9 @@ public:
         if (uncertain_) return false; // explicit supervised recovery later; never reuse unknown work.
         leased_ = false; return true;
     }
+    bool active(uint64_t generation) const {
+        std::lock_guard<std::mutex> lock(mutex_); return leased_ && !uncertain_ && generation==generation_;
+    }
     bool available() const {
         std::lock_guard<std::mutex> lock(mutex_); return !leased_ && !uncertain_;
     }

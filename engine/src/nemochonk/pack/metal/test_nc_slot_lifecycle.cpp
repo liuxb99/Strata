@@ -22,12 +22,12 @@ int main() {
     std::atomic<unsigned> wins{0}; std::vector<std::thread> ts;
     for (int i=0; i<24; ++i) ts.emplace_back([&]{ if (first.acquire()) ++wins; });
     for (auto& t : ts) t.join();
-    assert(wins==1 && !first.available());
+    assert(wins==1 && !first.available() && first.active(1) && !first.active(2));
     auto s = second.acquire(); assert(s && !second.available());
     assert(!first.finish(2,true)); assert(first.finish(1,true));
     auto s2 = first.acquire(); assert(s2 && *s2==2);
     assert(!first.finish(1,true)); assert(!first.finish(*s2,false)); assert(!first.finish(*s2,true));
-    assert(!first.available() && !first.acquire());
+    assert(!first.available() && !first.acquire() && !first.active(*s2));
     assert(second.finish(*s,true) && second.available());
     std::cout << "PASS slot admission overflow/cap, independent request state, race-free leases, stale fence rejection, unknown GPU completion sticky\n";
 }

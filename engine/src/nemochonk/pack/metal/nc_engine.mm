@@ -36,6 +36,7 @@
 #include "strata/nemochonk/nemochonk_file.hpp"
 #include "nc_gguf_hc.hpp"
 #include "nc_slot_lifecycle.hpp"
+#include "nc_slot_row_abi.hpp"
 #include <memory>
 
 namespace iqtab {
@@ -3577,7 +3578,31 @@ struct Engine {
         s.reset();
         return child;
     }
-        // Verify actual pointer separation before any request. For every non-nil
+        static uintptr_t handle_id(id<MTLBuffer> b) {
+        return reinterpret_cast<uintptr_t>((__bridge const void*)b);
+    }
+    std::vector<uintptr_t> shared_handle_inventory() const {
+        std::vector<uintptr_t> r{handle_id(sec1),handle_id(sec2),handle_id(sec3),handle_id(E8F),
+            handle_id(ONES768),handle_id(mtp.sec1),handle_id(mtp.sec3),handle_id(MTP_RES_MASK)};
+        for(auto b:sec4_chunks) r.push_back(handle_id(b));
+        for(auto b:mtp.sec4_chunks) r.push_back(handle_id(b));
+        return r;
+    }
+    std::vector<uintptr_t> writable_handle_inventory() const {
+        std::vector<uintptr_t> r;
+#define NC_HANDLE(B) r.push_back(handle_id(B));
+        NC_SLOT_MAIN(NC_HANDLE)
+        NC_SLOT_MTP(NC_HANDLE)
+        NC_SLOT_PROXY(NC_HANDLE)
+        NC_HANDLE(XHH) NC_HANDLE(WHH) NC_HANDLE(WHF)
+#undef NC_HANDLE
+        for(const auto& [lid,b]:kc) {
+            r.push_back(handle_id(b)); r.push_back(handle_id(vc.at(lid))); r.push_back(handle_id(ikc.at(lid)));
+        }
+        for(auto b:on_boundary) r.push_back(handle_id(b));
+        return r;
+    }
+    // Verify actual pointer separation before any request. For every non-nil
         // writable resource, distinct queues/contexts must own disjoint storage.
         // Used by the native slot probe; not a software-only correctness claim.
         bool audit_execution_slot(const Engine& other, std::string& err) const {
@@ -3588,7 +3613,11 @@ struct Engine {
                 MTP_RES_MASK!=other.MTP_RES_MASK || maxctx!=other.maxctx) {
                 err="execution slot weight/queue/context identity mismatch"; return false;
             }
-            const auto disjoint = [&](id<MTLBuffer> a,id<MTLBuffer> b,const char* name) {
+            const auto weights=shared_handle_inventory(), a=writable_handle_inventory(), b=other.writable_handle_inventory();
+        if(weights!=other.shared_handle_inventory() || !ncslot::disjoint_writable(weights,a,b)) {
+            err="cross-field writable/immutable resource alias";return false;
+        }
+        const auto disjoint = [&](id<MTLBuffer> a,id<MTLBuffer> b,const char* name) {
                 if (a && a==b) {err=std::string("shared writable slot buffer: ")+name;return false;}
                 return true;
             };
@@ -4332,6 +4361,7 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
     std::vector<uint64_t> tickets;
     std::vector<uint32_t> pos;
     std::vector<std::vector<int>> outputs(count);
+    std::vector<double> prefill_ms(count);
     for(unsigned s=0;s<count;++s) {
         Engine& e=*slots[s];
         auto ticket=e.lifecycle.acquire();
@@ -4340,38 +4370,90 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
         e.reset();
         e.request_state.invalidate();
         uint32_t p=0;
+        const double prefill_start=now_s();
+        double prefill_run_wall=0;
         while(p<ids[s].size()) {
             const uint32_t t=std::min<uint32_t>(e.TMAX,uint32_t(ids[s].size())-p);
             memcpy([e.IDS contents],ids[s].data()+p,t*4u);
             const bool last=p+t==ids[s].size();
-            e.run(t,p,last?t-1:0,last?1:0,last);
+            prefill_run_wall+=e.run(t,p,last?t-1:0,last?1:0,last);
             p+=t;
         }
+        prefill_ms[s]=(now_s()-prefill_start)*1e3;
         pos.push_back(p);
         e.request_state.cached=ids[s];
         const int tok=((const int*)[e.OUTTOK contents])[0];
         if(tok<0||tok>=262144) {fprintf(stderr,"slot probe invalid first token\n");return 1;}
+        printf("SLOT_PREFILL slot=%u prompt_tokens=%u host_ms=%.3f native_wait_ms=%.3f first_token_ready=1 sequential_prefill=1\n",s,p,prefill_ms[s],prefill_run_wall*1e3);
         outputs[s].push_back(tok);
         ((int*)[e.IDS contents])[0]=tok;
     }
     // First validate plain greedy independent state; concurrent DMTP is not
     // exercised here even if the optional drafter buffers have been allocated.
+    // Row ABI validates host ticket/position relationships only. The current
+    // implementation deliberately DOES NOT pass logical arena offsets to the
+    // old sequence kernels; those still consume one context per queue.
     uint64_t overlapping_pairs=0, readable_pairs=0;
+    double decode_start=now_s();
+    const ncslot::Geometry geometry{count,owner.maxctx,uint32_t(owner.gdp_idx.size())};
+    const uint64_t weight_owner_id=uint64_t(reinterpret_cast<uintptr_t>(&owner));
+    std::vector<double> last_seen(count,decode_start), gap_max(count,0.0);
     for(int g=1;g<steps;++g) {
-        std::vector<id<MTLCommandBuffer>> cbs;
+        std::vector<ncslot::SlotView> views;
+        std::vector<ncslot::RowRequest> requests;
         for(unsigned s=0;s<count;++s) {
-            cbs.push_back(slots[s]->submit_decode(pos[s]++,g&7));
+            if(slots[s]->request_state.cached.size()!=pos[s]) {fprintf(stderr,"slot probe: cached position mismatch\n");return 1;}
+            views.push_back({s,weight_owner_id,tickets[s],pos[s],slots[s]->maxctx,ncslot::Phase::PlainDecode,slots[s]->lifecycle.active(tickets[s]),true});
         }
-        for(auto cb:cbs) {
-            [cb waitUntilCompleted];
-            if([cb status]!=MTLCommandBufferStatusCompleted || [cb error]) {
-                for(unsigned i=0;i<count;++i) slots[i]->lifecycle.finish(tickets[i],false);
-                fprintf(stderr,"slot probe: command completion not proven\n");return 1;
+        // Rotate the first submitter each round; fixed order biases the last
+        // slot's latency. This is probe ordering, not a production scheduler.
+        for(unsigned i=0;i<count;++i) {
+            const unsigned s=(unsigned(g-1)+i)%count;
+            requests.push_back({s,uint32_t(outputs[s].back()),pos[s],tickets[s]});
+        }
+        const auto rows=ncslot::make_decode_rows(geometry,views,requests);
+        if(!rows) {fprintf(stderr,"slot probe: host row contract rejected\n");return 1;}
+        std::vector<id<MTLCommandBuffer>> cbs(count);
+        std::vector<double> host_submit(count), host_observed(count);
+        for(const auto& row:*rows) {
+            const unsigned s=row.slot;
+            cbs[s]=slots[s]->submit_decode(row.position,g&7);
+            host_submit[s]=now_s();
+        }
+        // Always wait all submissions, even if the first queue errors. Never
+        // release/reuse another context while its own fence is still unknown.
+        auto fence=ncslot::FenceStatus::Completed;
+        for(const auto& row:*rows) {
+            const unsigned s=row.slot;
+            [cbs[s] waitUntilCompleted];
+            host_observed[s]=now_s();
+            if(!cbs[s] || ([cbs[s] status]!=MTLCommandBufferStatusCompleted && [cbs[s] status]!=MTLCommandBufferStatusError))
+                fence=ncslot::FenceStatus::Unknown;
+            else if (([cbs[s] error] || [cbs[s] status]==MTLCommandBufferStatusError) && fence!=ncslot::FenceStatus::Unknown)
+                fence=ncslot::FenceStatus::ErrorFenced;
+        }
+        std::vector<ncslot::RowReceipt> receipts;
+        if(fence==ncslot::FenceStatus::Completed) for(const auto& row:*rows) {
+            const unsigned s=row.slot;
+            const int tok=((const int*)[slots[s]->OUTTOK contents])[g&7];
+            receipts.push_back({s,row.position,uint32_t(tok),row.lease_generation,tok>=0&&tok<262144});
+        }
+        const auto disposition=ncslot::classify_completion(*rows,fence,receipts);
+        if(disposition!=ncslot::BatchDisposition::CommitRows) {
+            for(unsigned i=0;i<count;++i) {
+                slots[i]->request_state.invalidate();
+                slots[i]->lifecycle.finish(tickets[i],disposition!=ncslot::BatchDisposition::PoisonRows);
             }
+            fprintf(stderr,"slot probe: round not committed, disposition=%u; invalidate/restart required\n",unsigned(disposition));return 1;
         }
-        for(unsigned s=0;s<count;++s) {
+        for(const auto& receipt:receipts) {
+            const unsigned s=receipt.slot;
             const double begin=[cbs[s] GPUStartTime], end=[cbs[s] GPUEndTime];
-            printf("SLOT_TIMELINE step=%d slot=%u gpu_begin=%.9f gpu_end=%.9f\n",g,s,begin,end);
+            const double submit_ms=(host_submit[s]-decode_start)*1e3, observed_ms=(host_observed[s]-decode_start)*1e3;
+            gap_max[s]=std::max(gap_max[s],(host_observed[s]-last_seen[s])*1e3);
+            last_seen[s]=host_observed[s];
+            printf("SLOT_TIMELINE step=%d slot=%u pos=%u gpu_begin=%.9f gpu_end=%.9f host_submitted_ms=%.3f host_completion_observed_ms=%.3f\n",
+                g,s,pos[s],begin,end,submit_ms,observed_ms);
             for(unsigned j=0;j<s;++j) {
                 const double b2=[cbs[j] GPUStartTime], e2=[cbs[j] GPUEndTime];
                 if(begin>0 && end>begin && b2>0 && e2>b2) {
@@ -4379,19 +4461,19 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
                     if(std::min(end,e2)>std::max(begin,b2)) ++overlapping_pairs;
                 }
             }
-            const int tok=((const int*)[slots[s]->OUTTOK contents])[g&7];
-            if(tok<0||tok>=262144) {fprintf(stderr,"slot probe invalid decode token\n");return 1;}
-            outputs[s].push_back(tok);
+            outputs[s].push_back(int(receipt.sampled_token));
             slots[s]->request_state.cached.push_back(outputs[s][size_t(g-1)]);
+            ++pos[s];
         }
     }
     for(unsigned s=0;s<count;++s) {
         if(!slots[s]->lifecycle.finish(tickets[s],true)) return 1;
+        printf("SLOT_LATENCY slot=%u prefill_ms=%.3f decode_window_ms=%.3f observed_max_gap_ms=%.3f generated=%u dmtp_exercised=0\n",s,prefill_ms[s],(last_seen[s]-decode_start)*1e3,gap_max[s],unsigned(outputs[s].size()));
         printf("SLOT_TOKENS slot=%u prompt=%u name=%s:",s,(unsigned)ids[s].size(),names[s].c_str());
         for(int x:outputs[s]) printf(" %d",x);
         printf("\n");
     }
-    printf("SLOT_PROBE slots=%u plain_greedy=1 gpu_overlapping_pairs=%llu timestamp_pairs=%llu no_parallel_claim=1\n",
+    printf("SLOT_PROBE slots=%u plain_greedy=1 gpu_overlapping_pairs=%llu timestamp_pairs=%llu host_row_contract=1 device_row_batch=0 no_parallel_claim=1\n",
            count,(unsigned long long)overlapping_pairs,(unsigned long long)readable_pairs);
     return 0;
 }
