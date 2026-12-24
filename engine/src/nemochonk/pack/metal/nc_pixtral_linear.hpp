@@ -3,6 +3,7 @@
 // no new metallib/precision reduction. This header is also the host-only ABI oracle.
 #pragma once
 #include "nc_pixtral_source.hpp"
+#include "nc_vision_schedule_trace.hpp"
 #include <cstring>
 #include <span>
 #include <functional>
@@ -14,6 +15,7 @@ namespace strata::nemochonk {
 struct NcPixtralTiming {
     double read_ms=0, expand_ms=0, copy_ms=0, wait_ms=0, gpu_ms=0, softmax_ms=0;
     uint64_t commands=0,gpu_timestamps=0,gpu_softmax_tiles=0;
+    VisionScheduleTrace* schedule=nullptr;
 };
 inline double pixtral_ms() {
     return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();

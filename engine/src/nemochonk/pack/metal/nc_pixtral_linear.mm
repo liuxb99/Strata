@@ -58,6 +58,8 @@ bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name
                         if(!source.header().read_slice(name,uint64_t(n0)*p.k*4,w.contents,elems*4,err))return false;
                         if(timing)timing->read_ms+=pixtral_ms()-read0;
                     }
+                    auto* schedule=timing?timing->schedule:nullptr;
+                    const double encode0=schedule?pixtral_ms()*0.001:0.0;
                     MPSMatrixDescriptor* wd=[MPSMatrixDescriptor matrixDescriptorWithRows:n columns:p.k
                         rowBytes:size_t(p.k)*4 dataType:MPSDataTypeFloat32];
                     MPSMatrixDescriptor* yd=[MPSMatrixDescriptor matrixDescriptorWithRows:p.m columns:n
@@ -70,9 +72,17 @@ bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name
                     if(!cb||!mul||!am||!wm||!ym){err="Pixtral linear MPS dispatch setup failed";return false;}
                     [mul encodeToCommandBuffer:cb leftMatrix:am rightMatrix:wm resultMatrix:ym];
                     const double wait0=pixtral_ms();
-                    [cb commit];[cb waitUntilCompleted];
-                    if(timing){++timing->commands;timing->wait_ms+=pixtral_ms()-wait0;
+                    [cb commit];
+                    const double committed=schedule?pixtral_ms()*0.001:0.0;
+                    [cb waitUntilCompleted];
+                    if(timing&&!schedule){++timing->commands;timing->wait_ms+=pixtral_ms()-wait0;
                         if(cb.GPUStartTime>0&&cb.GPUEndTime>=cb.GPUStartTime){++timing->gpu_timestamps;timing->gpu_ms+=(cb.GPUEndTime-cb.GPUStartTime)*1000;}}
+                    else if(timing){
+                        const double wait1=pixtral_ms(),gb=cb.GPUStartTime,ge=cb.GPUEndTime;
+                        ++timing->commands;timing->wait_ms+=wait1-wait0;
+                        if(gb>0&&ge>=gb){++timing->gpu_timestamps;timing->gpu_ms+=(ge-gb)*1000;}
+                        if(schedule)schedule->add({0,VisionCBStage::Linear,encode0,wait0*0.001,committed,wait1*0.001,gb,ge,unsigned(cb.status)});
+                    }
                     if(cb.status!=MTLCommandBufferStatusCompleted){err="Pixtral linear Metal command failed";return false;}
                     if(stopped&&stopped()){err="stopped";return false;}
                     const double result0=pixtral_ms();

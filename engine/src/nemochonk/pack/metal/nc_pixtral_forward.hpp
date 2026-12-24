@@ -33,6 +33,6 @@ namespace strata::nemochonk {
 bool nc_pixtral_probe_file(const std::string& image,int& w,int& h,NcPixtralGeometry& g,std::string& err);
 bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string& image,
     id<MTLDevice> dev,id<MTLCommandQueue> queue,uint64_t budget,std::vector<uint16_t>& embeds,
-    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped={},const std::function<void(const char*,double)>& progress={});
+    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped={},const std::function<void(const char*,double)>& progress={},VisionScheduleTrace* schedule=nullptr);
 }
 #endif

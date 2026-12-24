@@ -37,17 +37,27 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
             [mul encodeToCommandBuffer:cb leftMatrix:a rightMatrix:b resultMatrix:c];
             return true;
         };
-        auto fence=[&](id<MTLCommandBuffer> cb) {
+        auto* schedule=timing?timing->schedule:nullptr;
+        auto fence=[&](id<MTLCommandBuffer> cb,VisionCBStage stage,double encode0) {
             const double wait0=pixtral_ms();
-            [cb commit];[cb waitUntilCompleted];
-            if(timing){++timing->commands;timing->wait_ms+=pixtral_ms()-wait0;
+            [cb commit];
+            const double committed=schedule?pixtral_ms()*0.001:0.0;
+            [cb waitUntilCompleted];
+            if(timing&&!schedule){++timing->commands;timing->wait_ms+=pixtral_ms()-wait0;
                 if(cb.GPUStartTime>0&&cb.GPUEndTime>=cb.GPUStartTime){++timing->gpu_timestamps;timing->gpu_ms+=(cb.GPUEndTime-cb.GPUStartTime)*1000;}}
+            else if(timing){
+                const double wait1=pixtral_ms(),gb=cb.GPUStartTime,ge=cb.GPUEndTime;
+                ++timing->commands;timing->wait_ms+=wait1-wait0;
+                if(gb>0&&ge>=gb){++timing->gpu_timestamps;timing->gpu_ms+=(ge-gb)*1000;}
+                if(schedule)schedule->add({0,stage,encode0,wait0*0.001,committed,wait1*0.001,gb,ge,unsigned(cb.status)});
+            }
             if(cb.status!=MTLCommandBufferStatusCompleted){err="Pixtral attention Metal command failed";return false;}
             return true;
         };
-        auto dispatch=[&](MPSMatrix* a,MPSMatrix* b,MPSMatrix* c,bool tr,uint32_t m,uint32_t n,uint32_t inner,float scale) {
+        auto dispatch=[&](MPSMatrix* a,MPSMatrix* b,MPSMatrix* c,bool tr,uint32_t m,uint32_t n,uint32_t inner,float scale,VisionCBStage stage) {
+            const double encode0=schedule?pixtral_ms()*0.001:0.0;
             auto cb=[queue commandBuffer];
-            return encode_mul(cb,a,b,c,tr,m,n,inner,scale)&&fence(cb);
+            return encode_mul(cb,a,b,c,tr,m,n,inner,scale)&&fence(cb,stage,encode0);
         };
         for(uint32_t h=0;h<heads;++h) {
             for(uint32_t i=0;i<N;++i) {
@@ -67,6 +77,7 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                     auto om=[[MPSMatrix alloc] initWithBuffer:ob descriptor:desc(m,hd)];
                     if(gpu_softmax) {
                         *static_cast<uint32_t*>(fault.contents)=0;
+                        const double encode0=schedule?pixtral_ms()*0.001:0.0;
                         auto cb=[queue commandBuffer];
                         if(!encode_mul(cb,qm,km,sm,true,m,N,hd,1/std::sqrt(float(hd))))return false;
                         auto encoder=[cb computeCommandEncoder];
@@ -77,11 +88,11 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                         [encoder setBytes:&N length:sizeof(N) atIndex:2];
                         [encoder dispatchThreadgroups:MTLSizeMake(m,1,1) threadsPerThreadgroup:MTLSizeMake(256,1,1)];
                         [encoder endEncoding];
-                        if(!encode_mul(cb,sm,vm,om,false,m,hd,N,1.0f)||!fence(cb))return false;
+                        if(!encode_mul(cb,sm,vm,om,false,m,hd,N,1.0f)||!fence(cb,VisionCBStage::AttentionFused,encode0))return false;
                         if(*static_cast<const uint32_t*>(fault.contents)!=0){err="Pixtral invalid GPU softmax";return false;}
                         if(timing)++timing->gpu_softmax_tiles;
                     } else {
-                        if(!dispatch(qm,km,sm,true,m,N,hd,1/std::sqrt(float(hd))))return false;
+                        if(!dispatch(qm,km,sm,true,m,N,hd,1/std::sqrt(float(hd)),VisionCBStage::AttentionQK))return false;
                         if(stopped&&stopped()){err="stopped";return false;}
                         const double softmax0=pixtral_ms();
                         auto* sc=static_cast<float*>(scores.contents);
@@ -93,7 +104,7 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                             for(uint32_t c=0;c<N;++c)row[c]/=float(total);
                         }
                         if(timing)timing->softmax_ms+=pixtral_ms()-softmax0;
-                        if(!dispatch(sm,vm,om,false,m,hd,N,1.0f))return false;
+                        if(!dispatch(sm,vm,om,false,m,hd,N,1.0f,VisionCBStage::AttentionPV))return false;
                     }
                     if(stopped&&stopped()){err="stopped";return false;}
                     auto* result=static_cast<const float*>(ob.contents);
@@ -117,11 +128,11 @@ bool nc_pixtral_probe_file(const std::string& image,int& w,int& h,NcPixtralGeome
 
 bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string& image,
     id<MTLDevice> dev,id<MTLCommandQueue> queue,uint64_t budget,std::vector<uint16_t>& embeds,
-    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped,const std::function<void(const char*,double)>& progress) {
+    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped,const std::function<void(const char*,double)>& progress,VisionScheduleTrace* schedule) {
     if(!source.ready()||!dev||!queue||queue.device!=dev){err="Pixtral needs validated source and matching Metal queue";return false;}
     const double begin=pixtral_ms();
     double last_progress=begin;
-    NcPixtralTiming timing;
+    NcPixtralTiming timing;timing.schedule=schedule;
     int w=0,h=0,ch=0;
     NcPixtralGeometry g;NcPixtralForwardPlan plan;
     if(!nc_pixtral_probe_file(image,w,h,g,err)||!nc_pixtral_forward_plan(g,w,h,budget,plan,err))return false;

@@ -42,6 +42,7 @@
 #include "nc_vision_retained.hpp"
 #include "nc_slot_row_abi.hpp"
 #include <memory>
+#include <new>
 
 namespace iqtab {
 #define GGML_COMMON_IMPL_CPP
@@ -3426,13 +3427,22 @@ struct Engine {
         E = new_encoder();
     }
 
-    uint64_t rid_trace=0; unsigned rid_trace_count=0,rid_trace_limit=256;
+    uint64_t rid_trace=0,rid_trace_omitted=0; unsigned rid_trace_count=0,rid_trace_limit=256;
+    TextScheduleTrace text_schedule;
     const char* rid_phase="prefill";
     void trace_rid_fence(id<MTLCommandBuffer> cb,uint32_t pos=UINT32_MAX) {
-        if(!rid_trace||rid_trace_count>=rid_trace_limit)return;
-        ++rid_trace_count;
-        fprintf(stderr,"RID_GPU rid=%llu phase=%s seq=%u pos=%u gpu_start=%.9f gpu_end=%.9f observed=%.9f status=%lu\n",
-            (unsigned long long)rid_trace,rid_phase,rid_trace_count,pos,[cb GPUStartTime],[cb GPUEndTime],now_s(),(unsigned long)[cb status]);
+        const bool fair=text_schedule.rid&&rid_phase[0]=='d';
+        const bool emit=rid_trace&&rid_trace_count<rid_trace_limit;
+        if(rid_trace&&!emit)++rid_trace_omitted;
+        if(!fair&&!emit)return;
+        const double gb=[cb GPUStartTime],ge=[cb GPUEndTime],obs=now_s();
+        const unsigned status=unsigned([cb status]);
+        if(fair)text_schedule.add(gb,ge,obs,status);
+        if(emit){
+            ++rid_trace_count;
+            fprintf(stderr,"RID_GPU rid=%llu phase=%s seq=%u pos=%u gpu_start=%.9f gpu_end=%.9f observed=%.9f status=%lu\n",
+                (unsigned long long)rid_trace,rid_phase,rid_trace_count,pos,gb,ge,obs,(unsigned long)status);
+        }
     }
     // run an arbitrary encode function in one command buffer, synchronously
     double run_cb(const std::function<void()>& f) {
@@ -4121,7 +4131,12 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         if (line == "QUIT" || line == "EXIT") break;
         if (line == "STOP" || line.empty()) continue;
         if (line.rfind("GEN", 0) != 0) { output("ERR unknown command\n"); fflush(stdout); continue; }
-        eng.rid_trace=(get_rid&&getenv("NC_RID_GPU_TRACE"))?get_rid():0;eng.rid_trace_count=0;eng.rid_phase="prefill";eng.rid_trace_limit=256;
+        const char* schedule_env=getenv("NC_VISION_SCHEDULE_TRACE");
+        const bool want_schedule=schedule_env&&strcmp(schedule_env,"1")==0;
+        const bool want_old_trace=getenv("NC_RID_GPU_TRACE")!=nullptr;
+        const uint64_t schedule_rid=(get_rid&&(want_schedule||want_old_trace))?get_rid():0;
+        eng.text_schedule.reset(0);
+        eng.rid_trace=want_old_trace?schedule_rid:0;eng.rid_trace_count=0;eng.rid_trace_omitted=0;eng.rid_phase="prefill";eng.rid_trace_limit=256;
         if(eng.rid_trace)if(const char* trace_limit=getenv("NC_RID_GPU_TRACE_LIMIT")){
             char* end=nullptr;const unsigned long limit=strtoul(trace_limit,&end,10);
             if(end!=trace_limit&&!*end&&limit>=256&&limit<=16384)eng.rid_trace_limit=unsigned(limit);
@@ -4168,6 +4183,10 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             }
         }
         const bool image_request=!image_paths.empty();
+        if(want_schedule&&!image_request)eng.text_schedule.reset(schedule_rid);
+        std::unique_ptr<VisionScheduleTrace> vision_schedule;
+        if(want_schedule&&image_request&&schedule_rid)vision_schedule.reset(new(std::nothrow) VisionScheduleTrace);
+        if(want_schedule&&image_request&&schedule_rid&&!vision_schedule)fprintf(stderr,"VISION_SCHEDULE_UNAVAILABLE pid=%d rid=%llu reason=host_allocation\n",getpid(),(unsigned long long)schedule_rid);
         std::unique_lock<std::mutex> image_lock;
         const double vision_t0=now_s();
         bool vision_cancelled=false,vision_pressure_denied=false;
@@ -4200,11 +4219,12 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         auto image_fail=[&](const std::string& reason) {
             drop_image_rows();release_staging(vision_cancelled?"cancel":"error");
             vision_event("done",vision_cancelled?"cancel":"error");
+            if(vision_schedule)vision_schedule->report(stderr,getpid(),vision_rid,slot_id,vision_cancelled?"cancel":"error");
             if(vision_cancelled)output("DONE 0 0 %.1f 0 stopped 0 0 0\n",(now_s()-vision_t0)*1e3);
             else output("ERR %s\n",reason.c_str());
         };
         if(image_request) {
-            if(vision_lease){image_lock=std::unique_lock<std::mutex>(*vision_lease,std::try_to_lock);if(!image_lock.owns_lock()){vision_event("lease_rejected","busy");vision_event("done","error");output("ERR shared vision staging is busy; retry later\n");continue;}}
+            if(vision_lease){image_lock=std::unique_lock<std::mutex>(*vision_lease,std::try_to_lock);if(!image_lock.owns_lock()){vision_event("lease_rejected","busy");vision_event("done","error");if(vision_schedule)vision_schedule->report(stderr,getpid(),vision_rid,slot_id,"busy");output("ERR shared vision staging is busy; retry later\n");continue;}}
             if(image_lock.owns_lock()){vision_lease_id=vision_rid;vision_event("lease_acquired");}
             vision_event("encoder_begin");
             vision_progress("encoding",0);
@@ -4245,7 +4265,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                     if(lq.take_stop()){vision_cancelled=true;return true;}
                     vision_pressure_denied=!vision_safe(false);
                     return vision_pressure_denied;
-                },[&](const char* stage,double){vision_progress(stage,(now_s()-vision_t0)*1e3);})) {
+                },[&](const char* stage,double){vision_progress(stage,(now_s()-vision_t0)*1e3);},vision_schedule.get())) {
                     failed=true;break;
                 }
                 if(span.rows.size()!=size_t(g.image_embeddings)*3072||g.prompt_positions>=ctx||
@@ -4529,6 +4549,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             decode_ms = (now_s() - td0) * 1e3;
         }
         if(image_request){cached.clear();ss_.valid=false;eng.reset();vision_event("done",finish.c_str());}
+        if(vision_schedule)vision_schedule->report(stderr,getpid(),vision_rid,slot_id,finish.c_str());
+        eng.text_schedule.report(stderr,getpid(),slot_id,made,decode_ms,mtp_acc,mtp_drafted,finish.c_str(),eng.rid_trace_count,eng.rid_trace_limit,eng.rid_trace_omitted);
         output("DONE %d %u %.1f %.1f %s %d %d %u\n", made, n, prompt_ms, decode_ms, finish.c_str(), mtp_acc, mtp_drafted, reused);
         fflush(stdout);
     }
