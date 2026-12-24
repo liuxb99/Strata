@@ -45,6 +45,9 @@ Vision 慢的主因已在原始碼中確定：**注意力的 softmax 在 CPU 上
 | `11_R3_MULTISLOT_BATCH.zh-TW.md` | R3：四槽共用主幹讀取的跨槽合批、逐 kernel 可行性、指標表、排程、DMTP 整合、新發現 R3-F1/F2 |
 | `tools/nano_multislot_model.py` | R3 合批頻寬／算力模型（理論）；輸出 `multislot_model_output.txt` |
 | `proto/nc_xslot_batch.hpp`、`proto/test_nc_xslot_batch.cpp` | R3 隔離原型：每槽指標表、整窗輪轉規劃器、專家分組溢位檢查；輸出 `proto_test_output.txt` |
+| `12_R4_DMTP_SAMPLING.zh-TW.md` | R4：溫度取樣下的 TDSM 推測解碼、拒絕取樣、逐位元相同的 GPU 候選取樣、CPU/GPU 管線、新發現 R4-F1/F2 |
+| `tools/nano_sampling_model.py` | R4 取樣解碼時間模型（理論）；輸出 `sampling_model_output.txt` |
+| `proto/nc_sample_exact.hpp`、`proto/test_nc_sample_exact.cpp` | R4 隔離原型：GPU 篩選＋主機精確取樣、TDSM 與拒絕取樣驗證；輸出 `proto_sample_test_output.txt` |
 | `tools/nano_perf_ledger.py` | 靜態帳本計算器（`--check` 對實測錨點）；輸出存於 `ledger_output.txt` |
 
 ## 分類規則

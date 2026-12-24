@@ -1,0 +1,14 @@
+# R4 sampled decode model (MODEL; E=0.50 W=0.15 S_full=1.00 S_cand=0.05 ms assumed)
+plain greedy (measured anchor)            :   81.1 tok/s
+plain sampled today (sync, full scan)     :   71.5 tok/s
+plain sampled, GPU filter, still sync     :   76.6 tok/s
+plain sampled, GPU filter + event pipeline:   79.6 tok/s
+
+# TDSM DMTP5 k1: alpha_T = E[p_T(draft)] (to measure, R4-X1); greedy alpha 0.577
+alpha_T 0.300:   88.0 tok/s   (round -0.8 ms pipelined:   93.0)
+alpha_T 0.400:   94.7 tok/s   (round -0.8 ms pipelined:  100.1)
+alpha_T 0.500:  101.5 tok/s   (round -0.8 ms pipelined:  107.3)
+alpha_T 0.577:  106.7 tok/s   (round -0.8 ms pipelined:  112.8)
+
+break-even alpha_T vs pipelined plain sampled: 0.181
+model check: PASS
