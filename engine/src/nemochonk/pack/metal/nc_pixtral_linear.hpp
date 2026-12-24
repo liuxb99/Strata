@@ -5,9 +5,19 @@
 #include "nc_pixtral_source.hpp"
 #include <cstring>
 #include <span>
+#include <functional>
+#include <chrono>
 
 namespace strata::nemochonk {
 
+// Per-image wall / GPU fence counters. GPU durations are counted only when timestamps exist.
+struct NcPixtralTiming {
+    double read_ms=0, expand_ms=0, copy_ms=0, wait_ms=0, gpu_ms=0, softmax_ms=0;
+    uint64_t commands=0,gpu_timestamps=0;
+};
+inline double pixtral_ms() {
+    return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 struct NcPixtralLinearPlan {
     uint32_t m=0,k=0,n=0,tile_n=0;
     uint64_t input_bytes=0,output_bytes=0,weight_tile_bytes=0,raw_tile_bytes=0,result_tile_bytes=0;
@@ -54,6 +64,7 @@ namespace strata::nemochonk {
 bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name,
                           id<MTLDevice> dev,id<MTLCommandQueue> queue,
                           std::span<const float> input,uint32_t rows,uint32_t tile_rows,
-                          uint64_t staging_budget,std::vector<float>& output,std::string& err);
+                          uint64_t staging_budget,std::vector<float>& output,std::string& err,
+                          const std::function<bool()>& stopped={},NcPixtralTiming* timings=nullptr);
 }
 #endif

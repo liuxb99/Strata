@@ -4165,14 +4165,26 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         const bool image_request=!image_paths.empty();
         std::unique_lock<std::mutex> image_lock;
         const double vision_t0=now_s();
+        bool vision_cancelled=false,vision_pressure_denied=false;
+        auto vision_progress=[&](const char* stage,double ms){if(vision_lease)output("VSTAGE %s %.1f\n",stage,ms);};
         struct ImageSpan {uint32_t start,count;std::vector<uint16_t> rows;};
         std::vector<ImageSpan> image_spans;
+        auto image_release=[&]() {
+            image_spans.clear(); // all native image row commands are synchronous
+            if(image_lock.owns_lock()){image_lock.unlock();vision_progress("released",(now_s()-vision_t0)*1e3);}
+        };
+        auto image_fail=[&](const std::string& reason) {
+            image_release();
+            if(vision_cancelled)output("DONE 0 0 %.1f 0 stopped 0 0 0\n",(now_s()-vision_t0)*1e3);
+            else output("ERR %s\n",reason.c_str());
+        };
         if(image_request) {
             if(vision_lease){image_lock=std::unique_lock<std::mutex>(*vision_lease,std::try_to_lock);if(!image_lock.owns_lock()){output("ERR shared vision staging is busy; retry later\n");continue;}}
+            vision_progress("encoding",0);
             std::string vision_err;
-            if(!vision||!vision_budget){output("ERR Metal vision is not enabled\n");fflush(stdout);continue;}
-            if(size_t(std::count(ids.begin(),ids.end(),10))!=image_paths.size()){output("ERR image placeholder count mismatch\n");fflush(stdout);continue;}
-            if(ids.size()>=ctx){output("ERR prompt exceeds context\n");fflush(stdout);continue;}
+            if(!vision||!vision_budget){image_fail("Metal vision is not enabled");continue;}
+            if(size_t(std::count(ids.begin(),ids.end(),10))!=image_paths.size()){image_fail("image placeholder count mismatch");continue;}
+            if(ids.size()>=ctx){image_fail("prompt exceeds context");continue;}
             const uint64_t ws=eng.effective_ws_bytes(), allocated=uint64_t(eng.dev.currentAllocatedSize);
             const uint64_t reserve=8*ncslot::GIB;
             auto vision_safe=[&](bool before){
@@ -4183,8 +4195,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 const uint64_t now=uint64_t(eng.dev.currentAllocatedSize);
                 return lim>reserve && now<=lim-reserve && (!before||vision_budget<=lim-reserve-now);
             };
-            if(!vision_safe(true)){output("ERR shared vision staging admission denied (pressure/cap)\n");continue;}
-            if(!ws||allocated>=ws||vision_budget>ws-allocated){output("ERR vision staging budget exceeds Metal working set\n");fflush(stdout);continue;}
+            if(!vision_safe(true)){image_fail("shared vision staging admission denied (pressure/cap)");continue;}
+            if(!ws||allocated>=ws||vision_budget>ws-allocated){image_fail("vision staging budget exceeds Metal working set");continue;}
             uint64_t expected=ids.size()-image_paths.size(), held_plan=0;
             bool plan_failed=false;
             for(const auto& path:image_paths) {
@@ -4194,14 +4206,18 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 expected+=g.prompt_positions;held_plan+=uint64_t(g.image_embeddings)*3072*2;
                 if(expected+1>=ctx){vision_err="image embeddings exceed context";plan_failed=true;break;}
             }
-            if(plan_failed){output("ERR %s\n",vision_err.empty()?"vision request exceeds budget":vision_err.c_str());fflush(stdout);continue;}
+            if(plan_failed){image_fail(vision_err.empty()?"vision request exceeds budget":vision_err);continue;}
             std::vector<int> expanded;
             uint64_t held=0;size_t ip=0;bool failed=false;
             for(int id:ids) {
                 if(id!=10){expanded.push_back(id);continue;}
                 if(held>=vision_budget){vision_err="vision request exceeds aggregate budget";failed=true;break;}
                 ImageSpan span{};NcPixtralGeometry g;
-                if(!nc_pixtral_mps_encode_file(*vision,image_paths[ip++],eng.dev,eng.q,vision_budget-held,span.rows,g,vision_err,[&](){return lq.take_stop() || !vision_safe(false);})) {
+                if(!nc_pixtral_mps_encode_file(*vision,image_paths[ip++],eng.dev,eng.q,vision_budget-held,span.rows,g,vision_err,[&](){
+                    if(lq.take_stop()){vision_cancelled=true;return true;}
+                    vision_pressure_denied=!vision_safe(false);
+                    return vision_pressure_denied;
+                },[&](const char* stage,double){vision_progress(stage,(now_s()-vision_t0)*1e3);})) {
                     failed=true;break;
                 }
                 if(span.rows.size()!=size_t(g.image_embeddings)*3072||g.prompt_positions>=ctx||
@@ -4211,14 +4227,15 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 expanded.insert(expanded.end(),span.count,10);expanded.push_back(13);
                 image_spans.push_back(std::move(span));
             }
-            if(failed){output("ERR %s\n",vision_err.c_str());fflush(stdout);continue;}
-            if(expanded.size()!=expected){output("ERR image geometry changed after preflight\n");fflush(stdout);continue;}
+            if(failed){image_fail(vision_pressure_denied?"vision staging stopped by pressure/cap":vision_err);continue;}
+            if(expanded.size()!=expected){image_fail("image geometry changed after preflight");continue;}
             ids.swap(expanded);
+            vision_progress("prefill",(now_s()-vision_t0)*1e3);
             fprintf(stderr,"[metal pixtral] %zu images encoded in %.3fs, %u prompt positions, %llu embedding bytes\n", image_spans.size(),now_s()-vision_t0,uint32_t(ids.size()),(unsigned long long)held);
         }
         const uint32_t n = uint32_t(ids.size());
-        if (n == 0) { output("ERR empty prompt\n"); fflush(stdout); continue; }
-        if (n + 1 >= ctx) { output("ERR prompt of %u tokens does not fit the %u-token context\n", n, ctx); fflush(stdout); continue; }
+        if (n == 0) { if(image_request)image_fail("empty prompt");else output("ERR empty prompt\n"); continue; }
+        if (n + 1 >= ctx) { if(image_request)image_fail("image prompt exceeds context");else output("ERR prompt of %u tokens does not fit the %u-token context\n", n, ctx); continue; }
         max_new = std::min<int>(max_new, int(ctx) - int(n) - 1);
         // conversation cache: the state of the last request is valid when the new prompt continues it
         uint32_t reused = 0;
@@ -4241,6 +4258,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         uint32_t pos = reused;
         bool stopped = false;
         bool image_prefill_failed=false;
+        std::string image_prefill_error;
         const uint32_t saved_fuse = eng.fuse_max_t;
         const uint32_t first_cell = (use_spec && reused == 0 && n > 1u + eng.mtp_W) ? (n - 1u - eng.mtp_W) : 0u;
         if (use_spec && reused == 0) eng.mtp_reset_ring(first_cell);
@@ -4252,6 +4270,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         }
         if (use_spec) { eng.fuse_max_t = 0; }
         while (pos < n) {
+            if(image_request&&lq.take_stop()){stopped=true;break;}
             uint32_t T = std::min<uint32_t>(n - pos, eng.TMAX);
             const ImageSpan* img=nullptr;
             for(const auto& span:image_spans) {
@@ -4265,7 +4284,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             if(img){
                 std::string image_err;
                 if(!eng.run_image_rows(img->rows.data()+size_t(pos-img->start)*3072,T,pos,image_err)){
-                    output("ERR %s\n",image_err.c_str());fflush(stdout);image_prefill_failed=true;break;
+                    image_prefill_error=image_err;image_prefill_failed=true;break;
                 }
             }else eng.run(T, pos, last ? T - 1 : 0, last ? 1 : 0, last);
             if (use_spec) {
@@ -4284,7 +4303,9 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             const double el = now_s() - t0;
             output("PP %u %u %.1f %.1f\n", pos - reused, n - reused, el * 1e3, (pos - reused) / std::max(el, 1e-9));
             fflush(stdout);
-            if (!last && lq.take_stop()) { stopped = true; break; }
+            if (image_request && !image_spans.empty() &&
+                pos >= image_spans.back().start + image_spans.back().count) image_release();
+            if ((image_request || !last) && lq.take_stop()) { stopped = true; break; }
         }
         if (use_spec) {
             eng.save_h = false;
@@ -4292,8 +4313,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             if (stopped) { ss_.valid = true; ss_.Lm = pos; ss_.Tc = 0; ss_.next = pos; }  // whole chunks only: every pair is in
             else { ss_.valid = true; ss_.Lm = n - 1; ss_.Tc = 1; ss_.next = n; }          // last pair waits for its next token
         }
-        if(image_prefill_failed){cached.clear();ss_.valid=false;eng.reset();continue;}
-        if(image_request){image_spans.clear();if(image_lock.owns_lock())image_lock.unlock();}
+        if(image_prefill_failed){cached.clear();ss_.valid=false;eng.reset();image_fail(image_prefill_error);continue;}
+        if(image_request)image_release();
         const double prompt_ms = (now_s() - t0) * 1e3;
         cached.assign(ids.begin(), ids.begin() + pos);
         std::string finish = "length";
@@ -4517,7 +4538,7 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
                         if(!leases.finish(i,rid)) exit(5);
                         if(kind=="ERR") reject_locked(rid,body);
                         else print_locked(kind,rid,body);
-                    } else if(kind=="T"||kind=="PP") print_locked(kind,rid,body);
+                    } else if(kind=="T"||kind=="PP"||kind=="VSTAGE") print_locked(kind,rid,body);
                     else {fprintf(stderr,"unknown slot output\n");exit(5);}
                 },[&]{std::lock_guard<std::mutex> lock(m);++ready_count;cv.notify_all();},&vision_lease,cap,[&]{std::lock_guard<std::mutex> lock(m);return leases.current(i);});
         }
@@ -4531,7 +4552,7 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         fprintf(stderr,"native_multi_ready_gate actual=%llu reserve_including_vision=%llu limit=%llu allowed=%d\n",
             (unsigned long long)actual,(unsigned long long)reserve,(unsigned long long)limit,int(ready_safe));
         if(ready_safe) {
-            printf("INFO engine=strata-nemochonk-rid-1 arch=nemochonk backend=metal gpus=1 blocks=%zu vocab=262144 chunk=%u vram_experts=14336/14336 model_loads=1 device_row_batch=0 slots=%u mtp=%d spec=%s pack=%s images=%d vision_leases=1 kv=%s indexer=fp16\n",
+            printf("INFO engine=strata-nemochonk-rid-1 arch=nemochonk backend=metal gpus=1 blocks=%zu vocab=262144 chunk=%u vram_experts=14336/14336 model_loads=1 device_row_batch=0 slots=%u mtp=%d spec=%s pack=%s images=%d vision_leases=1 vision_progress=1 kv=%s indexer=fp16\n",
                 owner.lids.size(),owner.TMAX,count,spec?1:0,spec?"dmtp5-independent-unverified":"off",name.c_str(),vision&&vision_budget?1:0,owner.dsa_kv_format());
             printf("READY %u stop multi=%u\n",ctx,count);fflush(stdout);
         }

@@ -13,7 +13,7 @@ namespace {
 // the stable softmax is shared-memory host math (same formula as upstream fallback).
 bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                const std::vector<float>& q,const std::vector<float>& k,const std::vector<float>& v,
-               std::vector<float>& out,std::string& err,const std::function<bool()>& stopped) {
+               std::vector<float>& out,std::string& err,const std::function<bool()>& stopped,NcPixtralTiming* timing) {
     constexpr uint32_t heads=16,hd=128,H=heads*hd,tile=128;
     if(q.size()!=size_t(N)*H||k.size()!=q.size()||v.size()!=q.size()) {err="Pixtral attention size mismatch";return false;}
     out.resize(q.size());
@@ -32,7 +32,10 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
             auto cb=[queue commandBuffer];
             if(!mul||!cb||!a||!b||!c){err="Pixtral attention command setup failed";return false;}
             [mul encodeToCommandBuffer:cb leftMatrix:a rightMatrix:b resultMatrix:c];
+            const double wait0=pixtral_ms();
             [cb commit];[cb waitUntilCompleted];
+            if(timing){++timing->commands;timing->wait_ms+=pixtral_ms()-wait0;
+                if(cb.GPUStartTime>0&&cb.GPUEndTime>=cb.GPUStartTime){++timing->gpu_timestamps;timing->gpu_ms+=(cb.GPUEndTime-cb.GPUStartTime)*1000;}}
             if(cb.status!=MTLCommandBufferStatusCompleted){err="Pixtral attention Metal command failed";return false;}
             return true;
         };
@@ -53,6 +56,8 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                     auto sm=[[MPSMatrix alloc] initWithBuffer:scores descriptor:desc(m,N)];
                     auto om=[[MPSMatrix alloc] initWithBuffer:ob descriptor:desc(m,hd)];
                     if(!dispatch(qm,km,sm,true,m,N,hd,1/std::sqrt(float(hd))))return false;
+                    if(stopped&&stopped()){err="stopped";return false;}
+                    const double softmax0=pixtral_ms();
                     auto* sc=static_cast<float*>(scores.contents);
                     for(uint32_t r=0;r<m;++r) {
                         auto* row=sc+size_t(r)*N;
@@ -61,7 +66,9 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                         if(!(total>0)||!std::isfinite(total)){err="Pixtral invalid softmax";return false;}
                         for(uint32_t c=0;c<N;++c)row[c]/=float(total);
                     }
+                    if(timing)timing->softmax_ms+=pixtral_ms()-softmax0;
                     if(!dispatch(sm,vm,om,false,m,hd,N,1.0f))return false;
+                    if(stopped&&stopped()){err="stopped";return false;}
                     auto* result=static_cast<const float*>(ob.contents);
                     for(uint32_t r=0;r<m;++r)
                         std::memcpy(out.data()+size_t(p+r)*H+h*hd,result+size_t(r)*hd,hd*4);
@@ -83,8 +90,11 @@ bool nc_pixtral_probe_file(const std::string& image,int& w,int& h,NcPixtralGeome
 
 bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string& image,
     id<MTLDevice> dev,id<MTLCommandQueue> queue,uint64_t budget,std::vector<uint16_t>& embeds,
-    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped) {
+    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped,const std::function<void(const char*,double)>& progress) {
     if(!source.ready()||!dev||!queue||queue.device!=dev){err="Pixtral needs validated source and matching Metal queue";return false;}
+    const double begin=pixtral_ms();
+    double last_progress=begin;
+    NcPixtralTiming timing;
     int w=0,h=0,ch=0;
     NcPixtralGeometry g;NcPixtralForwardPlan plan;
     if(!nc_pixtral_probe_file(image,w,h,g,err)||!nc_pixtral_forward_plan(g,w,h,budget,plan,err))return false;
@@ -102,9 +112,14 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                 rgb.reset();
                 const uint32_t N=g.patch_count,M=g.merged_count,H=2048,F=6144,P=3072,hd=128;
                 const auto cfg=source.config();
-                auto cancel=[&](){if(stopped&&stopped()){err="stopped";return true;}return false;};
+                auto milestone=[&](const char* stage){if(progress)progress(stage,pixtral_ms()-begin);last_progress=pixtral_ms();};
+                auto cancel=[&](){
+                    if(stopped&&stopped()){err="stopped";return true;}
+                    if(progress&&pixtral_ms()-last_progress>=1000)milestone("encoding");
+                    return false;
+                };
                 auto linear=[&](const std::string& name,const std::vector<float>& in,uint32_t rows,std::vector<float>& out) {
-                    return !cancel()&&nc_pixtral_mps_linear(source,name,dev,queue,in,rows,128,plan.linear_stage,out,err);
+                    return !cancel()&&nc_pixtral_mps_linear(source,name,dev,queue,in,rows,128,plan.linear_stage,out,err,cancel,&timing);
                 };
                 std::vector<float> patches(size_t(N)*588),x;
                 for(int py=0;py<g.patch_rows;++py)for(int px=0;px<g.patch_cols;++px) {
@@ -113,7 +128,11 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                         std::memcpy(dst+c*196+ky*14,chw.data()+size_t(c)*g.width*g.height+
                             size_t(py*14+ky)*g.width+px*14,14*4);
                 }
+                const double patch0=pixtral_ms();
+                std::fprintf(stderr,"[metal pixtral timing] preprocess_patchify_ms=%.3f shape=%dx%d N=%u\n",patch0-begin,g.width,g.height,N);
                 if(!linear("v.patch_embd.weight",patches,N,x))return false;
+                std::fprintf(stderr,"[metal pixtral timing] patch_embedding_ms=%.3f\n",pixtral_ms()-patch0);
+                milestone("patch_complete");
                 std::vector<float> norm;
                 if(!source.header().read_tensor_f32("v.pre_ln.weight",norm,err))return false;
                 nc_mmproj_rmsnorm_inplace(x.data(),norm.data(),N,H,cfg.norm_eps);
@@ -122,13 +141,16 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                 std::vector<float> z,q,k,v,a,p,gate,up,ff;
                 for(int b=0;b<30;++b) {
                     if(cancel())return false;
+                    const double layer0=pixtral_ms();
                     const auto bp="v.blk."+std::to_string(b);
                     if(!source.header().read_tensor_f32(bp+".ln1.weight",norm,err))return false;
                     z=x;nc_mmproj_rmsnorm_inplace(z.data(),norm.data(),N,H,cfg.norm_eps);
                     if(!linear(bp+".attn_q.weight",z,N,q)||!linear(bp+".attn_k.weight",z,N,k)||!linear(bp+".attn_v.weight",z,N,v))return false;
                     nc_mmproj_apply_2d_rope(q.data(),N,16,hd,cos.data(),sin.data());
                     nc_mmproj_apply_2d_rope(k.data(),N,16,hd,cos.data(),sin.data());
-                    if(!attention(dev,queue,N,q,k,v,a,err,stopped)||!linear(bp+".attn_out.weight",a,N,p))return false;
+                    const double attn0=pixtral_ms();
+                    if(!attention(dev,queue,N,q,k,v,a,err,cancel,&timing)||!linear(bp+".attn_out.weight",a,N,p))return false;
+                    const double attn_ms=pixtral_ms()-attn0;
                     for(size_t i=0;i<x.size();++i)x[i]+=p[i];
                     if(!source.header().read_tensor_f32(bp+".ln2.weight",norm,err))return false;
                     z=x;nc_mmproj_rmsnorm_inplace(z.data(),norm.data(),N,H,cfg.norm_eps);
@@ -137,7 +159,10 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                     for(size_t i=0;i<ff.size();++i){const float t=gate[i];ff[i]=(t/(1+std::exp(-t)))*up[i];}
                     if(!linear(bp+".ffn_down.weight",ff,N,p))return false;
                     for(size_t i=0;i<x.size();++i)x[i]+=p[i];
+                    std::fprintf(stderr,"[metal pixtral timing] layer=%d attention_out_ms=%.3f wall_ms=%.3f\n",b,attn_ms,pixtral_ms()-layer0);
+                    milestone("layer_complete");
                 }
+                const double projector0=pixtral_ms();
                 if(!source.header().read_tensor_f32("mm.input_norm.weight",norm,err))return false;
                 nc_mmproj_rmsnorm_inplace(x.data(),norm.data(),N,H,cfg.norm_eps);
                 std::vector<float> cat(size_t(M)*8192);
@@ -170,6 +195,11 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                     for(uint32_t d=0;d<P;++d){if(!std::isfinite(t[d])){err="Pixtral nonfinite embedding";return false;}candidate[pos++]=nc_dq::f32_to_bf16_rn(t[d]);}
                 }
                 if(pos!=candidate.size()){err="Pixtral embedding count mismatch";return false;}
+                if(cancel())return false;
+                std::fprintf(stderr,"[metal pixtral timing] projector_ms=%.3f wall_ms=%.3f read_ms=%.3f expand_ms=%.3f copy_ms=%.3f wait_ms=%.3f gpu_ms=%.3f gpu_timestamps=%llu commands=%llu softmax_ms=%.3f\n",
+                    pixtral_ms()-projector0,pixtral_ms()-begin,timing.read_ms,timing.expand_ms,timing.copy_ms,timing.wait_ms,timing.gpu_ms,
+                    (unsigned long long)timing.gpu_timestamps,(unsigned long long)timing.commands,timing.softmax_ms);
+                milestone("encoder_complete");
                 embeds.swap(candidate);geometry=g;return true;
             }catch(const std::bad_alloc&){err="Pixtral host allocation failed";return false;}
         }@catch(NSException* e) {const char* reason=[[e reason] UTF8String];err=std::string("Pixtral MPS error: ")+(reason?reason:"unknown");return false;}

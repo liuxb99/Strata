@@ -32,6 +32,11 @@ class EngineDied(RuntimeError):
     restarts = True        # the engine is gone, so the next request starts it again; False for an error raised while the engine is left running (#3961)
 
 
+class VisionProgressTimeout(EngineDied):
+    """Per-request Vision progress deadline; STOP/drain precedes shared recovery."""
+    restarts = False
+
+
 class EngineClosing(EngineDied):
     """#6055: the server stopped (or unloaded) the engine under a request it had already accepted, and the engine ended
     that request on the close's STOP before it finished.  The request failed; it did not end by itself: never a
