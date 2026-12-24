@@ -1042,6 +1042,7 @@ class StrataEngine:
         self.nemochonk_engine = nemochonk_kind.is_nemochonk_exe(exe)   # NemoChonk-Nano-95B-A7B (serve/nemochonk_kind.py): one request at a time, a memory tier, no logprobs, no logit bias, no penalties; min_p is taken
         self.muse_engine = muse or muse_kind.is_muse_exe(exe)   # Muse Glimmer 30B (serve/muse_kind.py): the arch or program name says it
         self.dsv41_engine = dsv41_kind.is_dsv41_exe(exe)        # DeepSeek-V4.1-Flash-1214 (serve/dsv41_kind.py): direct GGUF + Engram + DSpark-3 + Vision
+        self.nano_rid_requested = int(args[args.index("--serve-slots") + 1]) if self.nemochonk_engine and "--serve-slots" in args else 0
         self.dsv41_multi = 0                                     # READY ... multi=N: the engine's concurrent conversations (GEN needs rid=<id>)
         self._shape_muse = muse                               # restart() and the retries below build again from this instance
         self.stat = {}                   # the last request's STAT line (Ling / NemoChonk: lookahead hit rate, bytes per token, tok/s), see ling32_kind.parse_stat
@@ -1152,9 +1153,19 @@ class StrataEngine:
                             n = int(tok[6:])
                         except ValueError:
                             n = 0
-                        if self.dsv41_engine and n > 1:
+                        if (self.dsv41_engine and n > 1) or (self.nano_rid_requested in (2, 4) and n == self.nano_rid_requested and self.info.get("engine") == "strata-nemochonk-rid-1" and self.info.get("model_loads") == 1 and self.info.get("device_row_batch") == 0):
                             self.dsv41_multi = n
                 break
+        if self.nano_rid_requested and self.dsv41_multi != self.nano_rid_requested and self.max_context > 0:
+            self.max_context = 0  # explicit multi request never falls back to single
+            loading.set()
+            try:
+                proc.stdin.write("QUIT\n")
+                proc.stdin.flush()
+                proc.wait(timeout=10)
+            except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                raise RuntimeError("Nano RID capability mismatch; supervised candidate shutdown required") from exc
+            raise RuntimeError("Nano RID capability mismatch; candidate exited")
         loading.set()
         if self.max_context <= 0:
             if timed_out:                               # still loading, or hung: end it, so the turn is not held for good
@@ -1625,27 +1636,29 @@ class StrataEngine:
 
     def _parse_done(self, line):
         f = line.split()
-        self.last = {"generated": int(f[1]), "prompt_tokens": int(f[2]), "prompt_ms": float(f[3]),
+        last = {"generated": int(f[1]), "prompt_tokens": int(f[2]), "prompt_ms": float(f[3]),
                      "decode_ms": float(f[4]), "finish": "cancel" if f[5] == "stopped" else f[5]}     # (strata-nemochonk says `stopped` for a STOP)
         if len(f) >= 9:                                   # the conversation cache's fields (engine 0.1.3+)
-            self.last.update(drafts_accepted=int(f[6]), drafts_offered=int(f[7]), reused=int(f[8]))
+            last.update(drafts_accepted=int(f[6]), drafts_offered=int(f[7]), reused=int(f[8]))
         if len(f) >= 11:                                  # decode hit rate fields
-            self.last.update(hits=int(f[9]), lookups=int(f[10]))
+            last.update(hits=int(f[9]), lookups=int(f[10]))
         if len(f) >= 14:                                  # the expert tiers (engine 0.1.31+): RAM / file blobs, file MB
-            self.last.update(ram_blobs=int(f[11]), file_blobs=int(f[12]), file_mb=float(f[13]))
+            last.update(ram_blobs=int(f[11]), file_blobs=int(f[12]), file_mb=float(f[13]))
         if len(f) >= 15:                                  # #471 (engine 0.1.36+): the prompt tokens actually read
-            self.last.update(prompt_read=int(f[14]))
+            last.update(prompt_read=int(f[14]))
         if len(f) >= 16:                                  # #588 (engine 0.1.39+): routed experts read over PCIe
-            self.last.update(offloaded=int(f[15]))
+            last.update(offloaded=int(f[15]))
         if getattr(self, "nemochonk_engine", False) and len(f) >= 13:     # strata-nemochonk (nc/fastmtp): `... reused hits lookups pred_drafted pred_accepted`
-            self.last.update(pred_drafted=int(f[11]), pred_accepted=int(f[12]))
+            last.update(pred_drafted=int(f[11]), pred_accepted=int(f[12]))
         for tok in f[16:]:                                # key=value fields after the positional ones (the prompt's
             key, eq, value = tok.partition("=")           # first chunk and its streamed expert blobs)
             if eq and key in ("chunk", "experts_streamed"):
                 try:
-                    self.last[key] = int(value)
+                    last[key] = int(value)
                 except ValueError:
                     pass
+        self.last = last
+        return last
 
     @contextlib.contextmanager
     def _exclusive_control(self):
@@ -3270,7 +3283,7 @@ class StrataEngine:
                          "tok_s": round(r["generated"] / max(1e-6, now - ft), 1) if ft else None})
         return view
 
-    def generate_dsv41_multi(self, ids, max_new, sampling, cancel, embeddings=None):
+    def generate_dsv41_multi(self, ids, max_new, sampling, cancel, embeddings=None, prefill_only=False):
         """DeepSeek-V4.1-Flash-1214 `--parallel N` (READY ... multi=N): N conversations run at once in the engine.
         Every request has an `rid` in its GEN/GENI line; the engine tags its lines with it (T/PP/DONE/ERR <rid> ...),
         `_pump` routes them to the slot queue that owns the rid, and `STOP <rid>` ends only this request.  The server's
@@ -3283,7 +3296,7 @@ class StrataEngine:
         slot = rid = q = rid_map = None
         busy = claims = live_slots = used = held_slots = None
         done = sent = False
-        self.last = {}
+        cancel._strata_rid_last = None
         self.progress, self.progress_ms, self.reused, self.prefill_tok_s_mean = None, 0, 0, None
         self.stat = {}
         deadline = getattr(cancel, "_strata_queue_deadline", None)
@@ -3325,6 +3338,8 @@ class StrataEngine:
             rid_map = self._dsv41_rids
             rid_map[rid] = slot
             line = f"{int(max_new)}{self.sampling_keys(sampling or {}, hy4=getattr(self, 'hy4_engine', False), inkling=getattr(self, 'inkling_engine', False), ling32=getattr(self, 'ling32_engine', False), nemochonk=getattr(self, 'nemochonk_engine', False), muse=getattr(self, 'muse_engine', False), split=getattr(self, 'split_engine', False))} rid={rid}"
+            if prefill_only and getattr(self, "nano_rid_requested", 0):
+                line += " prefill=1"
             if embeddings:
                 head = f"GENI {line} {embeddings}"
             else:
@@ -3423,8 +3438,8 @@ class StrataEngine:
                     f = line.split()
                     if len(f) >= 8 and f[1] == str(rid):
                         done = True
-                        self._parse_done("DONE " + " ".join(f[2:]))
-                        finish = self.last.get("finish")
+                        cancel._strata_rid_last = self._parse_done("DONE " + " ".join(f[2:]))
+                        finish = cancel._strata_rid_last.get("finish")
                         if err_text is not None:
                             raise ValueError(err_text)
                         if finish == "nonfinite":
@@ -3468,7 +3483,7 @@ class StrataEngine:
                                 f = line.split()
                                 if len(f) >= 8 and f[1] == str(rid):
                                     try:
-                                        self._parse_done("DONE " + " ".join(f[2:]))
+                                        cancel._strata_rid_last = self._parse_done("DONE " + " ".join(f[2:]))
                                     except (IndexError, ValueError):
                                         pass
                                     confirmed = True
@@ -3499,7 +3514,7 @@ class StrataEngine:
         bias_api.validate_request(sampling or {}, self, None)
         refuse_for_split(self, sampling or {})
         if getattr(self, "dsv41_multi", 0) > 1:
-            yield from self.generate_dsv41_multi(ids, max_new, sampling, cancel, embeddings)
+            yield from self.generate_dsv41_multi(ids, max_new, sampling, cancel, embeddings, prefill_only)
             return
         if getattr(self, "batch", 0):
             yield from self.generate_batched(ids, max_new, sampling, cancel, embeddings)
@@ -8052,7 +8067,7 @@ class Service:
                         yield "event", ev
                     pass_n = 0      # (the passes of this request sent so far)
                     while True:
-                        segment_before = getattr(self.engine, "last", None)
+                        segment_before = getattr(cancel, "_strata_rid_last", None) if getattr(self.engine, "dsv41_multi", 0) > 1 else getattr(self.engine, "last", None)
                         segments_before = len(segments)     # (#879: a pass sent again leaves no segment)
                         was_banned_step = ban_next_one
                         ban_next_one = False
@@ -8227,7 +8242,7 @@ class Service:
                                 self._say_died(e)
                                 if not leaving and not cancel.is_set():
                                     raise
-                            segment_done = getattr(self.engine, "last", None)
+                            segment_done = getattr(cancel, "_strata_rid_last", None) if getattr(self.engine, "dsv41_multi", 0) > 1 else getattr(self.engine, "last", None)
                             if segment_done is not None and segment_done is not segment_before:
                                 segments.append(dict(segment_done, pass_n=pass_n))   # #7430: which pass of this request it is
                         if nonfinite and not cancel.is_set():
@@ -8586,7 +8601,7 @@ class Service:
                                 ft0 = st.get("first_token")             # this request's own (#465: one per request)
                                 self.latencies.observe(ft0 - started if ft0 else None, n,
                                                        (last.get("decode_ms") or 0.0) / 1000, time.time() - started)
-                                fresh = getattr(self.engine, "last", None)
+                                fresh = getattr(cancel, "_strata_rid_last", None) if getattr(self.engine, "dsv41_multi", 0) > 1 else getattr(self.engine, "last", None)
                                 if fresh is not None and fresh is not before:      # the engine's clock for THIS request
                                     timings = request_timings(seen, n, last)
                                     self.last_timings = dict(timings, at=int(time.time())) if timings else None
