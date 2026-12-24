@@ -1,0 +1,15 @@
+{
+  "mode": "real",
+  "code": 0,
+  "stopped": null,
+  "elapsedSeconds": 0.5591957920696586,
+  "binarySHA": "5565c4d1371d5837d27cf606132926668a80e352aa3a149cef8a0160e5935bb7",
+  "sourceSHA": "5d323da526eddfb43f47c20a4f4085da313a7e3c40e89450ec69540768afbd9d",
+  "parserSHA": "61167260f05db6e5654197cf74be544e607929e43303e7f8f4dfbc001144c57c",
+  "wrapperVerifierSHA": "b3e90f920913563473af34940c64671a4e5032b538838618db654c5a23a69e7a",
+  "librarySHA": "ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8",
+  "stdoutSHA": "cbf7d5ffeaf3e34d8df977cb481ee257f446d65231e31837195adf3be0dca541",
+  "stderrSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "samplesSHA": "0f553d7ca4c8428777b9cf1186793a9a95fb7801a46e70324ae1fdd87b06f9e1",
+  "scope": "selected real GDP six Q8 matrices only, 60475392 bytes; synthetic input; no full model or serve; parser separate"
+}

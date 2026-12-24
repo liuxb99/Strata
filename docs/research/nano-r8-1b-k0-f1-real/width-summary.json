@@ -1,0 +1,13 @@
+{
+  "mode": "width",
+  "receipt_verified": true,
+  "resource_samples": 5,
+  "min_free_bytes": 23851778048,
+  "swapout_delta": 0,
+  "result": {
+    "scope": "synthetic native exact-width only",
+    "cases": 32,
+    "words": 33792,
+    "timing": "NOT_MEASURED"
+  }
+}

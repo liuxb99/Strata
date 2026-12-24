@@ -1,0 +1,21 @@
+{
+  "mode": "width",
+  "binarySHA": "9308021e150765970fedbea838706841238ae9b4ef038fe301d9f9e20884d1e0",
+  "sourceSHA": "2aff2585fc8bc662e5c8f6518341acfe2f809d3d52b54c12f80774dd18785b5d",
+  "parserSHA": null,
+  "wrapperVerifierSHA": "b3e90f920913563473af34940c64671a4e5032b538838618db654c5a23a69e7a",
+  "librarySHA": "ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8",
+  "existingModelBytes": 0,
+  "modelPayloadScope": "synthetic exact-width Q8 fixture only, no model",
+  "minAdmissionFreeBytes": 19327352832,
+  "minRuntimeFreeBytes": 17179869184,
+  "deadlineSeconds": 30,
+  "baseline": {
+    "utc": "2026-12-24T16:47:37.235964+00:00",
+    "pressure": 1,
+    "freeBytes": 24339873792,
+    "swapout": 135268382,
+    "running": 0,
+    "queued": 0
+  }
+}

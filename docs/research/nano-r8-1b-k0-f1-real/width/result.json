@@ -1,0 +1,15 @@
+{
+  "mode": "width",
+  "code": 0,
+  "stopped": null,
+  "elapsedSeconds": 3.1377883749082685,
+  "binarySHA": "9308021e150765970fedbea838706841238ae9b4ef038fe301d9f9e20884d1e0",
+  "sourceSHA": "2aff2585fc8bc662e5c8f6518341acfe2f809d3d52b54c12f80774dd18785b5d",
+  "parserSHA": null,
+  "wrapperVerifierSHA": "b3e90f920913563473af34940c64671a4e5032b538838618db654c5a23a69e7a",
+  "librarySHA": "ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8",
+  "stdoutSHA": "a31cd21565704ffe7e7616e098c5082187c82cf584fc7781f36f34ab1e842f06",
+  "stderrSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "samplesSHA": "ada63ba38068b1103a4d2a6649e90a61f848d65583ebc74c454274f027c9b162",
+  "scope": "synthetic exact-width Q8 fixture only, no model; no full model or serve; parser separate"
+}

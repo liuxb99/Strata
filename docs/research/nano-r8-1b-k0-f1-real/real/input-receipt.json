@@ -1,0 +1,21 @@
+{
+  "mode": "real",
+  "binarySHA": "5565c4d1371d5837d27cf606132926668a80e352aa3a149cef8a0160e5935bb7",
+  "sourceSHA": "5d323da526eddfb43f47c20a4f4085da313a7e3c40e89450ec69540768afbd9d",
+  "parserSHA": "61167260f05db6e5654197cf74be544e607929e43303e7f8f4dfbc001144c57c",
+  "wrapperVerifierSHA": "b3e90f920913563473af34940c64671a4e5032b538838618db654c5a23a69e7a",
+  "librarySHA": "ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8",
+  "existingModelBytes": 40598237632,
+  "modelPayloadScope": "selected real GDP six Q8 matrices only, 60475392 bytes; synthetic input",
+  "minAdmissionFreeBytes": 19327352832,
+  "minRuntimeFreeBytes": 17179869184,
+  "deadlineSeconds": 30,
+  "baseline": {
+    "utc": "2026-12-24T16:47:40.458069+00:00",
+    "pressure": 1,
+    "freeBytes": 24332943360,
+    "swapout": 135268382,
+    "running": 0,
+    "queued": 0
+  }
+}

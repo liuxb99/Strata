@@ -1,0 +1,767 @@
+diff --git a/docs/research/nano-r81-k0-f1/check_source.py b/docs/research/nano-r81-k0-f1/check_source.py
+new file mode 100644
+index 000000000..973bbc8c0
+--- /dev/null
++++ b/docs/research/nano-r81-k0-f1/check_source.py
+@@ -0,0 +1,27 @@
++#!/usr/bin/env python3
++"""Pure static proof of source lineage and K0 width-preserving binding."""
++import re,subprocess,hashlib
++from pathlib import Path
++if not __debug__:raise RuntimeError("no -O")
++p=Path("engine/src/nemochonk/pack/metal/nc_kernels.metal")
++raw=p.read_bytes()
++base=subprocess.check_output(["git","show","ed524f6:"+str(p)])
++a=raw.index(b"// R81-F1: same K0 exact-width")
++z=raw.index(b"template <int NT>\r\nkernel void nc_multi_gemv6_iq",a)
++assert raw[:a]+raw[z:]==base, "original K0 shader changed"
++s=raw.decode().replace("\r\n","\n")
++generic=s.split("template <int NT, bool XSV=false>\nkernel void nc_multi_gemv6_gguf(",1)[1].split('template [[host_name("nc_multi_gemv6_gguf_1")]]',1)[0]
++dedicated=s.split("template <int NT>\nkernel void nc_multi_gemv6_q8_k0(",1)[1].split('template [[host_name("nc_multi_gemv6_q8_k0_1")]]',1)[0]
++dedicated=dedicated.replace("    if(p.njobs<1u||p.njobs>6u||p.M!=uint(NT)||tg.y!=0u)return;\n","").replace("    if(jb.code!=NC_Q8_0)return;\n","")
++generic=generic.replace("NC_FOR_GGUF_FAST_CODE(jb.code, nc_row_dot2_t<NCC, NT, XSV>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc0, acc1);)","nc_row_dot2_t<NC_Q8_0, NT, true>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc0, acc1);")
++generic=generic.replace("NC_FOR_GGUF_FAST_CODE(jb.code, nc_row_dot_t<NCC, NT>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc);)","nc_row_dot_t<NC_Q8_0, NT>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc);")
++assert re.sub(r"\s+","",generic)==re.sub(r"\s+","",dedicated),"Q8 helper/epilog changed"
++for m in range(1,9):
++    assert f'host_name("nc_multi_gemv6_q8_k0_{m}")]] kernel void nc_multi_gemv6_q8_k0<{m}>' in s
++host=Path("engine/src/nemochonk/pack/metal/nc_engine.mm").read_text()
++assert 'nm=k0_f1_multi_name(M)' in host and 'if(r81_f1_probe&&xsv_nt8&&k0_mask==7u)' in host
++assert 'const uint32_t nt = xsv_nt8 ? ((k0_mask&2u)?M:8u)' in host
++assert 'strcmp(km,"7")' in host and 'const std::string_view expected=f1?combined:' in host
++assert hashlib.sha256(raw).hexdigest() in host
++assert 'return (k0==7u&&!k0_exact)?2:0;' in host
++print("PASS source: K0 shader original bytes preserved, 8 exact-width symbols, same Q8 helpers/epilog, host mask7/fallback/strict gate")
+diff --git a/docs/research/nano-r81-k0-f1/parse_real_gdp.py b/docs/research/nano-r81-k0-f1/parse_real_gdp.py
+new file mode 100644
+index 000000000..8ef5bec28
+--- /dev/null
++++ b/docs/research/nano-r81-k0-f1/parse_real_gdp.py
+@@ -0,0 +1,72 @@
++#!/usr/bin/env python3
++"""Strict offline parser for forthcoming F1 actual selected-GDP receipt, never run GPU."""
++import json,sys,math,re,statistics
++from pathlib import Path
++if not __debug__:raise RuntimeError("Do not use -O")
++EXPECTED_WEIGHTS={
++"blk.0.attn_q.weight":(10027008,0,"0f955fb47c46b518bab9af85f47e4c096d24ca999751742726abbdd6a79fa55a"),
++"blk.0.attn_k.weight":(30081024,128,"ea436150c57e74ac323fad57f387874c1e49db8080f271538689478207780853"),
++"blk.0.attn_v.weight":(15040512,64,"08575af7da318a03f1e09bea2510f36a6d2740661925836593e40767d55382e6"),
++"blk.0.attn_gate.weight":(5013504,0,"8352353c1e2f538e1b561c67a4b33f536ec172faa0cc244a6c360144a0f162de"),
++"blk.0.ssm_alpha.weight":(78336,0,"72d3e35a0e59326b64830142e9931e617d3be9a6fa5788d2f94d75ab0081e3e4"),
++"blk.0.ssm_beta.weight":(235008,1,"847096cbe31958107a8ad3e0f96258a9ad8732974ce77165371fc1934594eb70")}
++# Historical E1 actual generic XSV8 sampled FP64 oracle, first/last exact.
++HIST_ORACLES={1: (1.0617077350616455e-07, 1.174059039030073e-07, 1.1045409012585878, 1.1045409440994263), 2: (1.5459954738616943e-07, 1.0189939215071552e-07, 1.9924347046762705, 1.9924348592758179), 3: (1.5832483768463135e-07, 9.448689454012586e-08, 1.9924347046762705, 1.9924348592758179), 4: (2.1979212760925293e-07, 9.776566415713649e-08, 1.9924347046762705, 1.9924348592758179), 5: (2.1979212760925293e-07, 9.476542320309054e-08, 1.9924347046762705, 1.9924348592758179), 6: (2.1979212760925293e-07, 9.351229253598454e-08, 1.9924347046762705, 1.9924348592758179), 7: (2.1979212760925293e-07, 9.120769249155438e-08, 1.9924347046762705, 1.9924348592758179), 8: (2.1979212760925293e-07, 9.127699448185375e-08, 1.9924347046762705, 1.9924348592758179)}
++# Extract the exact historical pins from the same immutable fixture source;
++# caller validates its source SHA separately. No value learned from new result.
++def refrows():
++    s=Path(__file__).with_name("real_gdp_bench.mm").read_text()
++    chunk=s.split("historicalRows[8][8]={",1)[1].split("};",1)[0]
++    h=re.findall(r'"([0-9a-f]{64})"',chunk);assert len(h)==36
++    return {(m,r):h[m*(m-1)//2+r]for m in range(1,9)for r in range(m)}
++def kv(l):
++    fields=l.split()[1:];d=dict(x.split("=",1)for x in fields);assert len(fields)==len(d);return d
++def p95(v):
++    v=sorted(v);return v[math.ceil(.95*len(v))-1]
++def parse(path,rc):
++    assert rc=="0"
++    lines=[l for l in Path(path).read_text().splitlines()if l.startswith("F1_")]
++    assert lines[0].startswith("F1_META ") and lines[-1].startswith("F1_COMPLETE ")
++    m=kv(lines[0]);assert m==dict(library_sha256="ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8",symbols="243",actual_weight="1",synthetic_input="1",full_precision_accum="1",scope="selected_GDP_only",exact_width="1",warmup="2",iters="16")
++    comp=kv(lines[-1]);assert comp==dict(selected_GDP_only="1",full_model="NOT_RUN",routed_experts="NOT_RUN",exact_same_M="1",weight_unchanged="1",logical_bandwidth_only="1")
++    w={};samples={};oracles={};rows={};scope=None;hist=refrows()
++    for l in lines[1:-1]:
++        d=kv(l)
++        if l.startswith("F1_WEIGHT "):
++            name=d["name"];assert name not in w;w[name]=(int(d["bytes"]),int(d["permD"]),d["sha256"])
++        elif l.startswith("F1_SCOPE "):
++            assert scope is None;scope=d
++        elif l.startswith("F1_SAMPLE "):
++            key=tuple(int(d[x])for x in ("M","on","rep"));assert key not in samples and d["status"]=="4" and d["exact"]=="1"
++            lo,hi,g,h,e,c,bw=(float(d[x])for x in ("gpu_start","gpu_end","gpu_ms","host_ms","encode_ms","commit_ms","logical_GBps"))
++            assert all(math.isfinite(v) and v>0 for v in (lo,hi,g,h,e,c,bw)) and hi>lo
++            assert abs(g-(hi-lo)*1000)<1e-5 and abs(h-e-c)<1e-5 and int(d["logical_bytes"])==60475392 and abs(bw-60.475392/g)<1e-6
++            samples[key]=(g,h,e,c,bw)
++        elif l.startswith("F1_CPU_ORACLE "):
++            key=tuple(int(d[x])for x in ("M","on","rep"));assert key not in oracles and int(d["sample_count"])==key[0]*32 and d["oracle_scope"]=="sampled_rows_only"
++            vals=tuple(float(d[x])for x in ("max_abs","relative_l2","max_ref_abs","max_output_abs"));assert all(math.isfinite(v)and v>=0 for v in vals);oracles[key]=vals
++        elif l.startswith("F1_ROW "):
++            key=tuple(int(d[x])for x in ("M","on","rep","row"));assert key not in rows and d["historical_exact"]=="1" and d["logits_sha256"]==hist[key[0],key[3]]
++            rows[key]=d["logits_sha256"]
++        else:raise AssertionError(l)
++    assert w==EXPECTED_WEIGHTS and scope
++    assert scope["case"]=="gdp_layer0_split" and int(scope["weight_bytes"])==int(scope["actual_weight_buffer"])==60475392 and int(scope["x_bytes"])==98304 and int(scope["y_bytes"])==592960
++    assert 0<=int(scope["device_after_buffers"])-int(scope["device_before"])<=96*1024*1024 and scope["input_sha256"]=="0508b5804091f7c24bd9f716e414e964aeef2ccda158bdbfd9280009462987ab"
++    assert set(samples)=={(m,a,r)for m in range(1,9)for a in (0,1)for r in range(16)}
++    assert set(oracles)=={(m,a,r)for m in range(1,9)for a in (0,1)for r in (0,15)}
++    assert set(rows)=={(m,a,r,t)for m in range(1,9)for a in (0,1)for r in (0,15)for t in range(m)}
++    out=[]
++    for m in range(1,9):
++        # Same input/weights/FP32 bits and same E1 FP64 sampled algorithm:
++        # all first/last generic/dedicated oracle tuples must be EXACT, not
++        # merely tolerable. Any changed compiler CPU oracle is diagnostic FAIL.
++        assert all(oracles[m,a,r]==HIST_ORACLES[m]for a in (0,1)for r in (0,15))
++        arms=[]
++        for a in (0,1):
++            vs=[samples[m,a,r]for r in range(16)]
++            arms.append({k:{"p50":statistics.median(v[i]for v in vs),"p95":p95([v[i]for v in vs])}for i,k in enumerate(("gpu_ms","host_ms","encode_ms","commit_wait_ms","logical_GBps"))})
++        out.append({"M":m,"generic":arms[0],"dedicated":arms[1],"gpu_ratio":arms[0]["gpu_ms"]["p50"]/arms[1]["gpu_ms"]["p50"]})
++    return {"scope":"actual selected GDP only, K0 exact width","samples":len(samples),"row_hashes":len(rows),"sampled_oracles":len(oracles),"exact_same_M":True,"sampled_oracle_historical_exact":True,"commit_wait_ms_definition":"commit + waitUntilCompleted host wall, not commit return","cells":out,"bandwidth":"logical packed bytes/time only","full_model":"NOT_RUN"}
++if __name__=="__main__":
++    assert len(sys.argv)==3
++    print(json.dumps(parse(sys.argv[1],sys.argv[2]),indent=2))
+diff --git a/docs/research/nano-r81-k0-f1/real_gdp_bench.mm b/docs/research/nano-r81-k0-f1/real_gdp_bench.mm
+new file mode 100644
+index 000000000..6c59ce96e
+--- /dev/null
++++ b/docs/research/nano-r81-k0-f1/real_gdp_bench.mm
+@@ -0,0 +1,183 @@
++// R81 K0+F1 exact-width selected real GDP microbench. SOURCE-ONLY pending independent review.
++// Derived from vetted E1 real-matrix source, no engine/service/full-model execution.
++#import <Foundation/Foundation.h>
++#import <Metal/Metal.h>
++#include <dispatch/dispatch.h>
++#include <CommonCrypto/CommonDigest.h>
++#include "nc_gguf.hpp"
++#include <array>
++#include <vector>
++#include <map>
++#include <string>
++#include <fstream>
++#include <iostream>
++#include <iomanip>
++#include <cmath>
++#include <chrono>
++#include <limits>
++#include <stdexcept>
++#include <algorithm>
++#include <sys/stat.h>
++using namespace strata::nemochonk;
++namespace iqtab {
++#define GGML_COMMON_IMPL_CPP
++#include "strata/quant/strata-quant-common.h"
++}
++namespace {
++constexpr uint32_t K=3072,Krow=3264,Mmax=8;constexpr uint64_t maxWeight=64ull<<20;
++constexpr uint32_t CodeQ8=40;
++struct GemvP{uint32_t rows,K,ldx,ldy,M,acc,code,pad;};
++struct Job{uint32_t w_lo,w_hi,rows,K,code,xsel,y_off,ldy,tile0,pad0,pad1,pad2;};
++struct MultiP6{uint32_t njobs,M,ldx0,ldx1;Job jobs[6];};
++struct FusedP{uint32_t stage,moe_slot,nrouted,T,sh_rows,sh_K,sh_code,R;};
++static_assert(sizeof(GemvP)==32&&sizeof(Job)==48&&sizeof(MultiP6)==304&&sizeof(FusedP)==32);
++struct HostDeviceIqTables {
++ uint64_t iq1s_grid[2048],iq2s_grid[1024],iq2xs_grid[512],iq2xxs_grid[256];
++ uint32_t iq3s_grid[512],iq3xxs_grid[256];
++ uint8_t ksigns_iq2xs[128];int8_t kvalues_iq4nl[16];uint8_t kmask_iq2xs[8],pad[8];
++};static_assert(sizeof(HostDeviceIqTables)==33952);
++struct Part{const char* name;uint32_t rows,permD;uint64_t bytes;};
++constexpr Part gdp[]={{"blk.0.attn_q.weight",3072,0,10027008},{"blk.0.attn_k.weight",9216,128,30081024},
++ {"blk.0.attn_v.weight",4608,64,15040512},{"blk.0.attn_gate.weight",1536,0,5013504},
++ {"blk.0.ssm_alpha.weight",24,0,78336},{"blk.0.ssm_beta.weight",72,1,235008}};
++struct Case{const char* name;const Part* p;unsigned num;uint32_t rows;unsigned type;};
++constexpr Case c={"gdp_layer0_split",gdp,6,18528,0};
++constexpr const char* weightPins[]={
++ "0f955fb47c46b518bab9af85f47e4c096d24ca999751742726abbdd6a79fa55a",
++ "ea436150c57e74ac323fad57f387874c1e49db8080f271538689478207780853",
++ "08575af7da318a03f1e09bea2510f36a6d2740661925836593e40767d55382e6",
++ "8352353c1e2f538e1b561c67a4b33f536ec172faa0cc244a6c360144a0f162de",
++ "72d3e35a0e59326b64830142e9931e617d3be9a6fa5788d2f94d75ab0081e3e4",
++ "847096cbe31958107a8ad3e0f96258a9ad8732974ce77165371fc1934594eb70"
++};
++constexpr const char* historicalRows[8][8]={
++ {"785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f"},
++ {"785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f","0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694"},
++ {"785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f","0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694","cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6"},
++ {"785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f","0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694","cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6","9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4"},
++ {"785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f","0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694","cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6","9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4","e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8"},
++ {"785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f","0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694","cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6","9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4","e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8","e43e01e8512f52d0899e270199f018c39ca16c8d954548a0cd314c9df5d05d36"},
++ {"785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f","0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694","cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6","9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4","e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8","e43e01e8512f52d0899e270199f018c39ca16c8d954548a0cd314c9df5d05d36","ba5385d52b5d88f610ac5dea4fef0cc2d7763d7611a79eae011a525d727a0d6e"},
++ {"785b4bb31a2ade140a4c625447631a9adf9f266c8463de4b7c9226eb2737fa6f","0bf3490758cb0a65d2f216fc29aedcbeea040e7c02917b16e68c9b9121307694","cd92184545d139356c2f1ae3d667e1fb334e70ea2636f4c7275313e58161bbf6","9aef983ca8f8b3aef15ba7579664d592fb26ed063e4c1b4d7af3fc20ad4e1ac4","e9ac22be3a0dd938709c98f7a5801b6a104f37ba2fb320d2bdb0a95158739ba8","e43e01e8512f52d0899e270199f018c39ca16c8d954548a0cd314c9df5d05d36","ba5385d52b5d88f610ac5dea4fef0cc2d7763d7611a79eae011a525d727a0d6e","f57ce32e80fa0b85c208cdb4b6977e92bc371992a3797939176b1b885af92807"},
++};
++void require(bool x,const char* msg){if(!x)throw std::runtime_error(msg);}
++std::string sha(const void* p,size_t size){require(size<=UINT32_MAX,"hash bound");unsigned char d[32];CC_SHA256(p,CC_LONG(size),d);const char* hx="0123456789abcdef";std::string r;for(auto b:d){r+=hx[b>>4];r+=hx[b&15];}return r;}
++std::vector<uint8_t> fileBound(const std::string& path,size_t cap){std::ifstream f(path,std::ios::binary|std::ios::ate);auto n=f.tellg();require(n>0&&uint64_t(n)<=cap,"library size");std::vector<uint8_t>b(size_t(n),0);f.seekg(0);require(bool(f.read((char*)b.data(),n)),"source read");return b;}
++void validate(NcGgufDir& dir){
++ require(dir.shard_paths().size()==1&&dir.tensors().size()==1048,"wrong GGUF directory");auto a=dir.get_meta("general.architecture");require(a&&a->str=="nemochonk","architecture");
++ for(unsigned i=0;i<c.num;i++){auto& p=c.p[i];auto t=dir.find(p.name);require(t&&t->shard_idx==0&&t->dims==std::vector<int64_t>{K,p.rows,1,1}&&t->gguf_type==8&&t->nbytes==p.bytes&&p.bytes==uint64_t(p.rows)*Krow&&p.rows%2==0,"matrix schema");
++  require(!p.permD||p.rows==72*p.permD,"permutation shape");}
++
++}
++id<MTLBuffer> buffer(id<MTLDevice>d,size_t n){require(n>0&&n<=maxWeight&&n<=[d maxBufferLength],"buffer bound");id<MTLBuffer>b=[d newBufferWithLength:n options:MTLResourceStorageModeShared|MTLResourceHazardTrackingModeTracked];require(b&&[b contents]&&[b length]>=n,"buffer allocation");return b;}
++id<MTLBuffer> e8f(id<MTLDevice>d){auto b=buffer(d,2048+sizeof(HostDeviceIqTables));memset([b contents],0,[b length]);HostDeviceIqTables h{};
++#define CPY(v) memcpy(h.v,iqtab::v,sizeof(h.v))
++ CPY(iq1s_grid);CPY(iq2s_grid);CPY(iq2xs_grid);CPY(iq2xxs_grid);CPY(iq3s_grid);CPY(iq3xxs_grid);CPY(ksigns_iq2xs);CPY(kvalues_iq4nl);CPY(kmask_iq2xs);
++#undef CPY
++ memcpy((uint8_t*)[b contents]+2048,&h,sizeof(h));return b;
++}
++struct Packed{__strong id<MTLBuffer> w=nil;std::array<uint64_t,6> offsets{};uint64_t logical=0;};
++Packed loadCase(id<MTLDevice>d,NcGgufDir& dir,const Case& c){Packed p{};uint64_t total=0;
++ for(unsigned j=0;j<c.num;j++){total=(total+63)&~63ull;p.offsets[j]=total;total+=c.p[j].bytes;p.logical+=c.p[j].bytes;}require(total<=maxWeight,"weight cap");
++ p.w=buffer(d,size_t(total));auto base=(uint8_t*)[p.w contents];std::string err;
++ for(unsigned j=0;j<c.num;j++){const auto& a=c.p[j];auto dst=base+p.offsets[j];
++  if(!a.permD)require(dir.read_tensor(a.name,dst,size_t(a.bytes),err),"selected read");
++  else for(unsigned h=0;h<24;h++)for(unsigned hh=0;hh<3;hh++){
++   size_t drow=(h*3+hh)*a.permD,srow=(hh*24+h)*a.permD,bytes=a.permD*Krow;
++   require(dir.read_slice(a.name,srow*Krow,dst+drow*Krow,bytes,err),"permuted selected read");
++  }
++  auto digest=sha(dst,a.bytes);require(digest==weightPins[j],"historical actual selected weight SHA mismatch");
++  std::cout<<"F1_WEIGHT name="<<a.name<<" bytes="<<a.bytes<<" permD="<<a.permD<<" sha256="<<digest<<"\n";
++ }return p;
++}
++struct Context{
++ __strong id<MTLDevice> d;__strong id<MTLCommandQueue> q;__strong id<MTLLibrary> lib;__strong id<MTLBuffer> tables,dummy;
++ std::map<std::string,id<MTLComputePipelineState>> pso;
++ id<MTLComputePipelineState> get(const std::string& n){auto it=pso.find(n);if(it!=pso.end())return it->second;NSError* err=nil;auto fn=[lib newFunctionWithName:[NSString stringWithUTF8String:n.c_str()]];require(fn,"missing exact production kernel");auto p=[d newComputePipelineStateWithFunction:fn error:&err];require(p&&[p threadExecutionWidth]==32&&[p maxTotalThreadsPerThreadgroup]>=128,"PSO/thread gate");pso.emplace(n,p);return p;}
++};
++void set(id<MTLComputeCommandEncoder>e,id<MTLBuffer>b,size_t off,NSUInteger i){require(b&&off<[b length],"binding bounds");[e setBuffer:b offset:off atIndex:i];}
++void enc(Context& z,id<MTLComputeCommandEncoder> e,const Case& c,const Packed& w,id<MTLBuffer>x,id<MTLBuffer>y,uint32_t M,bool on){
++ require(M>=1&&M<=8&&[x length]>=Mmax*K*4&&[y length]>=(size_t(Mmax)*c.rows+16)*4,"io shape bounds");
++ MultiP6 p{6,M,K,K,{}};uint32_t tiles=0,rowoff=0;
++ for(unsigned j=0;j<6;j++){const auto&a=c.p[j];p.jobs[j]={uint32_t(w.offsets[j]),uint32_t(w.offsets[j]>>32),a.rows,K,CodeQ8,0,rowoff,c.rows,tiles,0,0,0};tiles+=(a.rows+7)/8;rowoff+=a.rows;}
++ require(rowoff==c.rows&&tiles==2316,"GDP row partition");
++  const auto width=std::to_string(M);
++ const auto symbol=on?"nc_multi_gemv6_q8_k0_"+width:M==8?"nc_multi_gemv6_gguf_xsv8":"nc_multi_gemv6_gguf_k0_"+width;
++ [e setComputePipelineState:z.get(symbol)];
++ set(e,w.w,0,0);set(e,x,0,1);set(e,x,0,2);set(e,y,0,3);[e setBytes:&p length:sizeof(p) atIndex:4];set(e,z.tables,0,5);
++ [e dispatchThreadgroups:MTLSizeMake(tiles,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
++}
++double oracleRow(const Case& c,const Packed& w,uint32_t row,const float* x){
++ uint32_t off=0;unsigned p=0;for(;p<c.num&&row>=off+c.p[p].rows;p++)off+=c.p[p].rows;
++ require(p<c.num,"oracle row bounds");const auto* q=(const uint8_t*)[w.w contents]+w.offsets[p]+size_t(row-off)*Krow;
++ double acc=0;for(unsigned i=0;i<K/32;i++){uint16_t h=0;memcpy(&h,q+34*i,2);double scale=nc_dq::fp16_to_f32(h);require(std::isfinite(scale),"Q8 nonfinite scale");for(unsigned j=0;j<32;j++){int8_t v;memcpy(&v,q+34*i+2+j,1);acc+=scale*double(v)*double(x[i*32+j]);}}
++ require(std::isfinite(acc),"FP64 oracle accumulation nonfinite");return acc;
++}
++void runCase(Context& z,NcGgufDir& dir,const Case& c){
++ @autoreleasepool {
++ const auto deviceBefore=[z.d currentAllocatedSize];const auto w=loadCase(z.d,dir,c);auto x=buffer(z.d,Mmax*K*4);auto y=buffer(z.d,(size_t(Mmax)*c.rows+16)*4);
++ const auto in=(float*)[x contents];for(unsigned r=0;r<Mmax;r++)for(unsigned i=0;i<K;i++)in[size_t(r)*K+i]=float(int((i*17+r*29)%251)-125)/128.0f;
++ require(sha(in,[x length])=="0508b5804091f7c24bd9f716e414e964aeef2ccda158bdbfd9280009462987ab","E1 input identity");
++ require(w.logical==60475392&&[w.w length]==60475392,"selected GDP bytes");
++ const auto deviceAfter=[z.d currentAllocatedSize];require(deviceAfter>=deviceBefore&&deviceAfter-deviceBefore<=96ull*1024*1024,"selected buffer allocation cap");
++ std::cout<<"F1_SCOPE case="<<c.name<<" weight_bytes="<<w.logical<<" actual_weight_buffer="<<[w.w length]<<" x_bytes="<<[x length]<<" y_bytes="<<[y length]<<" device_before="<<deviceBefore<<" device_after_buffers="<<[z.d currentAllocatedSize]<<" input_sha256="<<sha(in,[x length])<<"\n";
++ constexpr unsigned warm=2,iters=16;
++ std::array<std::vector<float>,8> exact;
++ for(unsigned rep=0;rep<warm+iters;rep++)for(unsigned cell=0;cell<16;cell++){
++  unsigned ix=(cell+rep)%16;bool on=ix%2;uint32_t M=ix/2+1;size_t N=size_t(M)*c.rows;
++  uint32_t* bits=(uint32_t*)[y contents];std::fill(bits,bits+[y length]/4,0x7fc00000u);
++  const auto host0=std::chrono::steady_clock::now();auto cb=[z.q commandBuffer];require(cb,"CB");auto e=[cb computeCommandEncoder];require(e,"encoder");enc(z,e,c,w,x,y,M,on);[e endEncoding];
++  const auto commit0=std::chrono::steady_clock::now();[cb commit];[cb waitUntilCompleted];
++  const auto end=std::chrono::steady_clock::now();
++  // commit_ms includes submission + waitUntilCompleted; not commit-return latency.
++  const double host_ms=std::chrono::duration<double,std::milli>(end-host0).count(),encode_ms=std::chrono::duration<double,std::milli>(commit0-host0).count(),commit_ms=std::chrono::duration<double,std::milli>(end-commit0).count();
++  double lo=[cb GPUStartTime],hi=[cb GPUEndTime];require([cb status]==MTLCommandBufferStatusCompleted&&![cb error]&&std::isfinite(lo)&&std::isfinite(hi)&&lo>0&&hi>lo,"unknown/error GPU fence");
++  const float* out=(float*)[y contents];require(std::all_of(out,out+N,[](float x0){return std::isfinite(x0);}),"nonfinite output");
++  require(std::all_of(bits+N,bits+[y length]/4,[](uint32_t u){return u==0x7fc00000u;}),"inactive tail changed");
++  // Exact full output equality across both arms, same M, all repetitions;
++  // use historical actual E1 generic ON hashes on each first/last timed CB.
++  auto& old=exact[M-1];if(old.empty())old.assign(out,out+N);
++  else require(old.size()==N&&!memcmp(old.data(),out,N*4),"same-M generic/dedicated output mismatch");
++  if(rep<warm)continue;
++  const double gpu_ms=(hi-lo)*1000;
++  std::cout<<"F1_SAMPLE M="<<M<<" on="<<on<<" rep="<<rep-warm<<" status=4 gpu_start="<<std::setprecision(17)<<lo<<" gpu_end="<<hi<<" gpu_ms="<<gpu_ms<<" host_ms="<<host_ms<<" encode_ms="<<encode_ms<<" commit_ms="<<commit_ms<<" logical_bytes="<<w.logical<<" logical_GBps="<<(double(w.logical)/1e6/gpu_ms)<<" exact=1\n";
++  if(rep==warm||rep==warm+iters-1){
++   double maxAbs=0,delta2=0,ref2=0,maxRefAbs=0,maxOutputAbs=0;unsigned samples=0;
++   for(unsigned r=0;r<M;r++)for(unsigned j=0;j<32;j++){unsigned row=unsigned(uint64_t(j)*(c.rows-1)/31);double ref=oracleRow(c,w,row,in+size_t(r)*K),v=out[size_t(r)*c.rows+row];double diff=std::abs(ref-v);maxAbs=std::max(maxAbs,diff);delta2+=(v-ref)*(v-ref);ref2+=ref*ref;maxRefAbs=std::max(maxRefAbs,std::abs(ref));maxOutputAbs=std::max(maxOutputAbs,std::abs(v));++samples;}
++   std::cout<<"F1_CPU_ORACLE M="<<M<<" on="<<on<<" rep="<<rep-warm<<" sample_count="<<samples<<" max_abs="<<maxAbs<<" relative_l2="<<(ref2>0?std::sqrt(delta2/ref2):std::sqrt(delta2))<<" max_ref_abs="<<maxRefAbs<<" max_output_abs="<<maxOutputAbs<<" oracle_scope=sampled_rows_only\n";
++   for(unsigned r=0;r<M;r++){
++      auto h=sha(out+size_t(r)*c.rows,c.rows*4);require(h==historicalRows[M-1][r],"historical generic XSV8 row SHA changed");
++      std::cout<<"F1_ROW M="<<M<<" on="<<on<<" rep="<<rep-warm<<" row="<<r<<" logits_sha256="<<h<<" historical_exact=1\n";
++   }
++  }
++ }
++ for(unsigned j=0;j<c.num;j++)require(sha((const uint8_t*)w.w.contents+w.offsets[j],c.p[j].bytes)==weightPins[j],"weight bytes changed");
++ std::cout<<"F1_COMPLETE selected_GDP_only=1 full_model=NOT_RUN routed_experts=NOT_RUN exact_same_M=1 weight_unchanged=1 logical_bandwidth_only=1\n";
++ }
++}
++int bench(const char* model,const char* libpath){
++ struct stat st{};require(!stat(model,&st)&&S_ISREG(st.st_mode)&&st.st_size==40598237632LL,"model size");
++ NcGgufDir dir;std::string err;require(dir.open(model,err),"GGUF directory read");validate(dir);
++ auto bytes=fileBound(libpath,1<<20);
++ require(sha(bytes.data(),bytes.size())=="ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8","library exact SHA");
++ @autoreleasepool{Context z{};z.d=MTLCreateSystemDefaultDevice();require(z.d,"GPU");z.q=[z.d newCommandQueue];require(z.q,"queue");NSError* e=nil;
++ auto opts=[MTLCompileOptions new];opts.languageVersion=MTLLanguageVersion4_0;opts.fastMathEnabled=NO;opts.preprocessorMacros=@{};NSString* src=[[NSString alloc] initWithBytes:bytes.data() length:bytes.size() encoding:NSUTF8StringEncoding];require(src,"source encoding");z.lib=[z.d newLibraryWithSource:src options:opts error:&e];require(z.lib,"library load");require([[z.lib functionNames]count]==243,"runtime symbol count");
++ z.tables=e8f(z.d);
++ for(unsigned m=1;m<=8;m++){
++  z.get(m==8?"nc_multi_gemv6_gguf_xsv8":"nc_multi_gemv6_gguf_k0_"+std::to_string(m));
++  z.get("nc_multi_gemv6_q8_k0_"+std::to_string(m));
++ }
++ std::cout<<"F1_META library_sha256="<<sha(bytes.data(),bytes.size())<<" symbols="<<[[z.lib functionNames]count]<<" actual_weight=1 synthetic_input=1 full_precision_accum=1 scope=selected_GDP_only exact_width=1 warmup=2 iters=16\n";
++ runCase(z,dir,c);
++ }return 0;
++}
++}
++int main(int argc,char**argv){
++#ifndef K0_F1_REAL_EXECUTION_REVIEWED
++ (void)argc;(void)argv;(void)&bench;
++ std::cerr<<"BLOCKED source-only; root must authorize selected model payload/GPU\n";return 2;
++#else
++ if(argc!=4||std::string(argv[1])!="--root-exclusive-k0-f1-reviewed")return 2;
++ try{return bench(argv[2],argv[3]);}catch(const std::exception&e){std::cerr<<"F1_FAIL "<<e.what()<<"\n";return 2;}
++#endif
++}
+diff --git a/docs/research/nano-r81-k0-f1/test_multi_plan.cpp b/docs/research/nano-r81-k0-f1/test_multi_plan.cpp
+new file mode 100644
+index 000000000..f7ab6db0d
+--- /dev/null
++++ b/docs/research/nano-r81-k0-f1/test_multi_plan.cpp
+@@ -0,0 +1,42 @@
++#include "nc_r81_f1_multi_plan.hpp"
++#include <cassert>
++#include <cstdio>
++#include <vector>
++using namespace r81f1;
++using U=uint32_t;
++std::vector<Job> jobs(const std::vector<U>& rows,const std::vector<U>& cols,U M,bool same_lds){
++    std::vector<Job> a;uint64_t wo=0;U y=0,total=0;
++    for(U r:rows)total+=r;
++    for(U i=0;i<rows.size();i++){
++        U ld=same_lds?total:rows[i]+i+1;
++        a.push_back({wo,rows[i],cols[i],40,i%2,y,ld,0});
++        wo+=uint64_t(rows[i])*cols[i]/32*34;
++        y+=same_lds?rows[i]:M*ld;
++    }
++    return a;
++}
++int main(){
++    unsigned cases=0;
++    for(U M=1;M<=8;M++)for(bool packed:{false,true})for(auto rows:{std::vector<U>{3072,9216,4608,1536,24,72},std::vector<U>{4096,256,256,128},std::vector<U>{512,768},std::vector<U>{3,9,1,17,7,2}}){
++        std::vector<U> cols(rows.size(),3072);auto js=jobs(rows,cols,M,packed);
++        Buffers b{1ull<<32,1ull<<24,1ull<<24,1ull<<27,32,64,3072,3072,false};
++        auto p=plan(js,M,b);assert(p);
++        U expected_tiles=0;std::vector<std::vector<U>> seen;
++        for(U i=0;i<js.size();i++){assert(p->tile0[i]==expected_tiles);expected_tiles+=(rows[i]+7)/8;seen.emplace_back(rows[i],0);}
++        assert(p->tiles==expected_tiles);
++        for(U tg=0;tg<p->tiles;tg++)for(U sg=0;sg<4;sg++){
++            U j=0;for(U i=1;i<js.size();i++)if(tg>=p->tile0[i])j=i;
++            U r=((tg-p->tile0[j])*4+sg)*2;
++            if(r<rows[j])assert(seen[j][r]++==0);
++            if(r+1<rows[j])assert(seen[j][r+1]++==0);
++        }
++        for(auto&v:seen)for(U x:v)assert(x==1);
++        auto bad=js;bad[0].code=37;assert(!plan(bad,M,b));bad=js;bad[0].act=1;assert(!plan(bad,M,b));
++        bad=js;bad[0].weight_offset=b.weight-2;assert(!plan(bad,M,b));
++        bad=js;bad[0].K=3071;assert(!plan(bad,M,b));bad=js;bad[0].xsel=2;assert(!plan(bad,M,b));
++        bad=js;bad[1].yoff=0;assert(!plan(bad,M,b));
++        auto bb=b;bb.y_alias=true;assert(!plan(js,M,bb));bb=b;bb.ldx1=256;assert(!plan(js,M,bb));bb=b;bb.x0off=4;assert(!plan(js,M,bb));bb=b;bb.ldx0=3073;assert(!plan(js,M,bb));
++        ++cases;
++    }
++    printf("PASS %u Q8 multi binding/row bijections GDP/DSA/MoE + odd tails all M1..8, mixed/act/alias/bounds rejects; CPU only\n",cases);
++}
+diff --git a/docs/research/nano-r81-k0-f1/test_parse_real_gdp.py b/docs/research/nano-r81-k0-f1/test_parse_real_gdp.py
+new file mode 100644
+index 000000000..d243c7b76
+--- /dev/null
++++ b/docs/research/nano-r81-k0-f1/test_parse_real_gdp.py
+@@ -0,0 +1,52 @@
++#!/usr/bin/env python3
++"""Synthetic parser fixtures only, not a native timing or actual weight read."""
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from parse_real_gdp import parse,EXPECTED_WEIGHTS,HIST_ORACLES,refrows
++def synth():
++    z=["F1_META library_sha256=ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8 symbols=243 actual_weight=1 synthetic_input=1 full_precision_accum=1 scope=selected_GDP_only exact_width=1 warmup=2 iters=16"]
++    for k,(b,p,h) in EXPECTED_WEIGHTS.items():z.append(f"F1_WEIGHT name={k} bytes={b} permD={p} sha256={h}")
++    z.append("F1_SCOPE case=gdp_layer0_split weight_bytes=60475392 actual_weight_buffer=60475392 x_bytes=98304 y_bytes=592960 device_before=507904 device_after_buffers=61702144 input_sha256=0508b5804091f7c24bd9f716e414e964aeef2ccda158bdbfd9280009462987ab")
++    hashes=refrows()
++    for m in range(1,9):
++        for a in (0,1):
++            for r in range(16):
++                lo=1+((m*2+a)*16+r)*.01; g=.30 if a==0 else .25; hi=lo+g/1000
++                enc=.02;commit=g+.08;host=enc+commit
++                z.append(f"F1_SAMPLE M={m} on={a} rep={r} status=4 gpu_start={lo:.17g} gpu_end={hi:.17g} gpu_ms={g:.17g} host_ms={host:.17g} encode_ms={enc:.17g} commit_ms={commit:.17g} logical_bytes=60475392 logical_GBps={60.475392/g:.17g} exact=1")
++                if r in (0,15):
++                    u=HIST_ORACLES[m]
++                    z.append(f"F1_CPU_ORACLE M={m} on={a} rep={r} sample_count={m*32} "+" ".join(f"{k}={v:.17g}"for k,v in zip(("max_abs","relative_l2","max_ref_abs","max_output_abs"),u))+" oracle_scope=sampled_rows_only")
++                    for t in range(m):z.append(f"F1_ROW M={m} on={a} rep={r} row={t} logits_sha256={hashes[m,t]} historical_exact=1")
++    z.append("F1_COMPLETE selected_GDP_only=1 full_model=NOT_RUN routed_experts=NOT_RUN exact_same_M=1 weight_unchanged=1 logical_bandwidth_only=1")
++    return z
++def changed(lines,prefix,field,value):
++    z=list(lines)
++    i=next(i for i,l in enumerate(z)if l.startswith(prefix))
++    parts=z[i].split();j=next(j for j,s in enumerate(parts)if s.startswith(field+"="));parts[j]=field+"="+value;z[i]=" ".join(parts);return z
++with TemporaryDirectory() as td:
++    p=Path(td)/"SYNTHETIC_NOT_ACTUAL.log"
++    z=synth();p.write_text("\n".join(z)+"\n")
++    report=parse(p,"0");assert report["samples"]==256 and report["row_hashes"]==144 and report["sampled_oracles"]==32 and report["sampled_oracle_historical_exact"]
++    negative=[
++      ("missing_complete",z[:-1],"0"),("bad_exit",z,"2"),
++      ("wrong_weight",changed(z,"F1_WEIGHT","sha256","0"*64),"0"),
++      ("wrong_shader",changed(z,"F1_META","library_sha256","0"*64),"0"),
++      ("bad_gpu_fence",changed(z,"F1_SAMPLE","status","5"),"0"),
++      ("bad_gpu_time",changed(z,"F1_SAMPLE","gpu_ms","0.1"),"0"),
++      ("bad_host_split",changed(z,"F1_SAMPLE","commit_ms","0.1"),"0"),
++      ("bad_logical_bw",changed(z,"F1_SAMPLE","logical_GBps","0.1"),"0"),
++      ("missing_sample",[l for i,l in enumerate(z)if i!=next(j for j,v in enumerate(z)if v.startswith("F1_SAMPLE"))],"0"),
++      ("duplicate_sample",z[:-1]+[next(l for l in z if l.startswith("F1_SAMPLE"))]+z[-1:],"0"),
++      ("row_hash_mismatch",changed(z,"F1_ROW","logits_sha256","0"*64),"0"),
++      ("fp64_mismatch",changed(z,"F1_CPU_ORACLE","max_abs","0.000000001"),"0"),
++      ("fp64_nan",changed(z,"F1_CPU_ORACLE","relative_l2","nan"),"0"),
++      ("alloc_over",changed(z,"F1_SCOPE","device_after_buffers",str(1<<30)),"0"),
++      ("weight_mutated",changed(z,"F1_COMPLETE","weight_unchanged","0"),"0"),
++      ("model_claim",changed(z,"F1_COMPLETE","full_model","PASS"),"0")]
++    for name,case,rc in negative:
++        p.write_text("\n".join(case)+"\n")
++        try:parse(p,rc)
++        except (AssertionError,KeyError,ValueError):continue
++        raise AssertionError("accepted negative "+name)
++    print(f"PASS SYNTHETIC F1 parser 1 positive/{len(negative)} negatives; exact historical FP64, no actual performance evidence")
+diff --git a/docs/research/nano-r81-k0-f1/verify_guarded.py b/docs/research/nano-r81-k0-f1/verify_guarded.py
+new file mode 100644
+index 000000000..761f7dcf4
+--- /dev/null
++++ b/docs/research/nano-r81-k0-f1/verify_guarded.py
+@@ -0,0 +1,39 @@
++#!/usr/bin/env python3
++"""Offline strict validation of root guarded run, no GPU or model read."""
++from pathlib import Path
++import sys,json,hashlib,re,math
++from parse_real_gdp import parse
++if not __debug__:raise RuntimeError("no -O")
++def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
++def verify(p):
++    p=Path(p);r=json.loads((p/'result.json').read_text());i=json.loads((p/'input-receipt.json').read_text())
++    mode=r['mode'];assert mode in ('width','real') and mode==i['mode'] and r['code']==0 and r['stopped'] is None
++    assert r['wrapperVerifierSHA']==i['wrapperVerifierSHA']==sha(Path(__file__))
++    assert r['librarySHA']==i['librarySHA']=='ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8'
++    pins={'width':('9308021e150765970fedbea838706841238ae9b4ef038fe301d9f9e20884d1e0','2aff2585fc8bc662e5c8f6518341acfe2f809d3d52b54c12f80774dd18785b5d',None),
++          'real':('5565c4d1371d5837d27cf606132926668a80e352aa3a149cef8a0160e5935bb7','5d323da526eddfb43f47c20a4f4085da313a7e3c40e89450ec69540768afbd9d','61167260f05db6e5654197cf74be544e607929e43303e7f8f4dfbc001144c57c')}
++    assert tuple(r[k]for k in ('binarySHA','sourceSHA','parserSHA'))==tuple(i[k]for k in ('binarySHA','sourceSHA','parserSHA'))==pins[mode]
++    assert i['deadlineSeconds']==30 and i['minAdmissionFreeBytes']==18*1024**3 and i['minRuntimeFreeBytes']==16*1024**3
++    assert i['existingModelBytes']==(0 if mode=='width' else 40598237632)
++    assert r['stdoutSHA']==sha(p/'stdout.log') and r['stderrSHA']==sha(p/'stderr.log') and r['samplesSHA']==sha(p/'samples.jsonl') and not(p/'stderr.log').read_bytes()
++    baseline=i['baseline'];samples=[json.loads(l)for l in(p/'samples.jsonl').read_text().splitlines()]
++    assert len(samples)>=2 and baseline['freeBytes']>=18*1024**3 and samples[0]['freeBytes']>=18*1024**3
++    assert all(s['pressure']==1 and s['freeBytes']>=16*1024**3 and s['swapout']==baseline['swapout'] and s['running']==s['queued']==0 for s in [baseline]+samples)
++    assert math.isfinite(r['elapsedSeconds']) and 0<r['elapsedSeconds']<=35
++    if mode=='real':
++        assert sha(Path(__file__).with_name('parse_real_gdp.py'))==pins[mode][2]
++        v=parse(p/'stdout.log','0')
++    else:
++        lines=(p/'stdout.log').read_text().splitlines();assert len(lines)==33
++        cases=set()
++        for l in lines[:-1]:
++            m=re.fullmatch(r'K0_F1_CASE jobs=(\d+) M=(\d+) tiles=(\d+) exact=1 guards=1 weights_unchanged=1',l);assert m,l
++            jobs,width,tiles=map(int,m.groups());assert tiles=={1:2,2:3,4:7,6:9}[jobs] and (jobs,width) not in cases
++            cases.add((jobs,width))
++        assert cases=={(j,m)for j in (1,2,4,6)for m in range(1,9)}
++        assert lines[-1]=='PASS K0 F1 exact-width native synthetic cases=32 words=33792 no_model=1 timing=NOT_MEASURED'
++        v={'scope':'synthetic native exact-width only','cases':32,'words':33792,'timing':'NOT_MEASURED'}
++    return {'mode':mode,'receipt_verified':True,'resource_samples':len(samples),'min_free_bytes':min(s['freeBytes']for s in samples),'swapout_delta':0,'result':v}
++if __name__=='__main__':
++    assert len(sys.argv)==2
++    print(json.dumps(verify(sys.argv[1]),indent=2))
+diff --git a/docs/research/nano-r81-k0-f1/width_fixture.mm b/docs/research/nano-r81-k0-f1/width_fixture.mm
+new file mode 100644
+index 000000000..74700e6e1
+--- /dev/null
++++ b/docs/research/nano-r81-k0-f1/width_fixture.mm
+@@ -0,0 +1,95 @@
++#import <Foundation/Foundation.h>
++#import <Metal/Metal.h>
++#include <CommonCrypto/CommonDigest.h>
++#include <algorithm>
++#include <array>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <cmath>
++#include <string>
++#include <vector>
++#include "nc_r81_f1_multi_plan.hpp"
++using U=uint32_t;
++struct Job{U lo,hi,rows,K,code,xsel,yoff,ldy,tile0,pad0,pad1,pad2;};
++struct Params{U njobs,M,ldx0,ldx1;Job jobs[6];};
++static_assert(sizeof(Job)==48&&sizeof(Params)==304);
++void req(bool ok,const char* why){if(!ok){fprintf(stderr,"FAIL %s\n",why);std::exit(1);}}
++std::string sha(NSData* d){unsigned char dig[32];CC_SHA256(d.bytes,(CC_LONG)d.length,dig);std::string a;for(auto c:dig){a+="0123456789abcdef"[c>>4];a+="0123456789abcdef"[c&15];}return a;}
++int main(int argc,char**argv){@autoreleasepool{
++    constexpr const char* pin="ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8";
++    if(argc!=4||strcmp(argv[1],"--run-k0-f1-width-only")||strcmp(argv[3],pin))return 2;
++    NSError*err=nil;auto url=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[2]]];
++    auto attrs=[[NSFileManager defaultManager]attributesOfItemAtPath:url.path error:&err];
++    req(attrs&&[attrs[NSFileType]isEqual:NSFileTypeRegular]&&[attrs[NSFileSize]unsignedLongLongValue]<=(1u<<20),"source type/size");
++    auto data=[NSData dataWithContentsOfURL:url options:0 error:&err];req(data&&data.length<=(1u<<20)&&sha(data)==pin,"source SHA");
++    auto src=[[NSString alloc]initWithData:data encoding:NSUTF8StringEncoding];req(src!=nil,"source UTF8");
++    auto dev=MTLCreateSystemDefaultDevice();req(dev!=nil,"device");
++    auto opt=[MTLCompileOptions new];opt.languageVersion=MTLLanguageVersion4_0;opt.fastMathEnabled=NO;opt.preprocessorMacros=@{};
++    auto lib=[dev newLibraryWithSource:src options:opt error:&err];if(!lib){fprintf(stderr,"BLOCKED MSL %s\n",err.localizedDescription.UTF8String);return 3;}
++    auto pso=[&](NSString*n){auto f=[lib newFunctionWithName:n];req(f!=nil,"function");auto p=[dev newComputePipelineStateWithFunction:f error:&err];req(p!=nil&&p.threadExecutionWidth==32&&p.maxTotalThreadsPerThreadgroup>=128,"pipeline");return p;};
++    std::array<id<MTLComputePipelineState>,8> generic{},dedicated{};
++    for(U m=1;m<=8;m++){
++        generic[m-1]=pso(m==8?@"nc_multi_gemv6_gguf_xsv8":[NSString stringWithFormat:@"nc_multi_gemv6_gguf_k0_%u",m]);
++        dedicated[m-1]=pso([NSString stringWithFormat:@"nc_multi_gemv6_q8_k0_%u",m]);
++    }
++    auto q=[dev newCommandQueue];req(q!=nil,"queue");
++    auto alloc=[&](size_t n){req(n&&n<4u*1024*1024,"buffer cap");auto b=[dev newBufferWithLength:n options:MTLResourceStorageModeShared|MTLResourceHazardTrackingModeTracked];req(b!=nil&&b.length==n,"buffer");return b;};
++    constexpr U guard=64,T=8,ld0=512,ld1=768,yst=128;
++    auto x0=alloc(guard+T*ld0*4+guard),x1=alloc(guard+T*ld1*4+guard);
++    auto w=alloc(128*1024),e8=alloc(64*1024),a=alloc(guard+T*yst*4+guard),b=alloc(guard+T*yst*4+guard);
++    memset(e8.contents,0,e8.length); // Q8 path never uses tables.
++    // Synthetic signed quant values, non-dyadic activations and varied binary16 scales.
++    const uint16_t scales[]={0x1bcd,0x1f37,0x23ad,0x9dfa};
++    for(auto x:{x0,x1})memset(x.contents,0xA7,x.length);
++    for(U t=0;t<T;t++)for(U i=0;i<ld0;i++)((float*)((uint8_t*)x0.contents+guard))[t*ld0+i]=float(int((t*19+i*37)%103)-51)*.0137f;
++    for(U t=0;t<T;t++)for(U i=0;i<ld1;i++)((float*)((uint8_t*)x1.contents+guard))[t*ld1+i]=float(int((t*29+i*17)%89)-44)*.0191f;
++    // 1/2/4/6 jobs, both buffers, odd output tails, noncontiguous y.
++    unsigned cases=0;uint64_t words=0;
++    const U rows[6]={9,8,3,17,1,7};
++    for(U nj:{1u,2u,4u,6u})for(U M=1;M<=T;M++){
++        Params p{};p.njobs=nj;p.M=M;p.ldx0=ld0;p.ldx1=ld1;
++        std::array<r81f1::Job,6> desc{};
++        uint64_t wo=64;U yo=0,tiles=0;
++        memset(w.contents,0xA7,w.length);
++        for(U j=0;j<nj;j++){
++            U K=j%2?768:512,r=rows[j],rb=K/32*34;
++            desc[j]={wo,r,K,40,j%2,yo,yst,0};
++            p.jobs[j]={U(wo),U(wo>>32),r,K,40,j%2,yo,yst,tiles,0,0,0};
++            req(wo+uint64_t(r)*rb<=w.length,"weight extent");
++            for(U row=0;row<r;row++)for(U blk=0;blk<K/32;blk++){
++                uint8_t*raw=(uint8_t*)w.contents+wo+uint64_t(row)*rb+blk*34;
++                auto d=scales[(j+row+blk)%4];memcpy(raw,&d,2);
++                for(U k=0;k<32;k++){int8_t v=int8_t(int((j*13+row*31+blk*17+k*19)%251)-125);memcpy(raw+2+k,&v,1);}
++            }
++            wo+=uint64_t(r)*rb+64;yo+=r+3;tiles+=(r+7)/8;
++        }
++        const r81f1::Buffers bu{w.length,x0.length,x1.length-guard,a.length,guard,guard,ld0,ld1,false};
++        auto plan=r81f1::plan(std::span<const r81f1::Job>(desc.data(),nj),M,bu);req(plan&&plan->tiles==tiles,"host plan");
++        memset(a.contents,0xA7,a.length);memset(b.contents,0xA7,b.length);
++        const auto w_pin=sha([NSData dataWithBytes:w.contents length:w.length]);
++        for(U arm=0;arm<2;arm++){
++            auto cb=[q commandBuffer];req(cb!=nil,"CB");auto e=[cb computeCommandEncoder];req(e!=nil,"encoder");
++            [e setComputePipelineState:(arm?dedicated[M-1]:generic[M-1])];
++            [e setBuffer:w offset:0 atIndex:0];[e setBuffer:x0 offset:guard atIndex:1];[e setBuffer:x1 offset:guard atIndex:2];
++            [e setBuffer:(arm?b:a) offset:guard atIndex:3];[e setBytes:&p length:sizeof(p) atIndex:4];[e setBuffer:e8 offset:0 atIndex:5];
++            [e dispatchThreadgroups:MTLSizeMake(tiles,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];[e endEncoding];[cb commit];[cb waitUntilCompleted];
++            req(cb.status==MTLCommandBufferStatusCompleted&&!cb.error,"known completed fence");
++        }
++        req(!memcmp(a.contents,b.contents,a.length),"generic vs dedicated bitwise");
++        req(sha([NSData dataWithBytes:w.contents length:w.length])==w_pin,"weight unchanged");
++        auto out=(const uint8_t*)a.contents;
++        for(U i=0;i<a.length/4;i++){
++            bool written=false;U value=0;memcpy(&value,out+i*4,4);
++            if(i>=guard/4&&i<guard/4+T*yst){U pos=i-guard/4,t=pos/yst,row=pos%yst;
++                for(U j=0;j<nj;j++)if(t<M&&row>=p.jobs[j].yoff&&row<p.jobs[j].yoff+p.jobs[j].rows)written=true;}
++            if(written){float v;memcpy(&v,&value,4);req(std::isfinite(v)&&value!=0xA7A7A7A7u,"finite active");}
++            else req(value==0xA7A7A7A7u,"unchanged inactive/guard");
++            ++words;
++        }
++        printf("K0_F1_CASE jobs=%u M=%u tiles=%u exact=1 guards=1 weights_unchanged=1\n",nj,M,tiles);++cases;
++    }
++    printf("PASS K0 F1 exact-width native synthetic cases=%u words=%llu no_model=1 timing=NOT_MEASURED\n",cases,(unsigned long long)words);
++    return 0;
++}}
+diff --git a/engine/src/nemochonk/pack/metal/nc_engine.mm b/engine/src/nemochonk/pack/metal/nc_engine.mm
+index 1248ae297..07b7d3920 100644
+--- a/engine/src/nemochonk/pack/metal/nc_engine.mm
++++ b/engine/src/nemochonk/pack/metal/nc_engine.mm
+@@ -44,6 +44,7 @@
+ #include "nc_slot_lifecycle.hpp"
+ #include "nc_vision_retained.hpp"
+ #include "nc_slot_row_abi.hpp"
++#include "nc_r81_f1_multi_plan.hpp"
+ #include "nc_q8_service_cohort.hpp"
+ #include <memory>
+ 
+@@ -1449,6 +1450,10 @@ struct Engine {
+         static constexpr const char* syms[]={"nc_multi_gemv6_gguf_k0_1","nc_multi_gemv6_gguf_k0_2","nc_multi_gemv6_gguf_k0_3","nc_multi_gemv6_gguf_k0_4","nc_multi_gemv6_gguf_k0_5","nc_multi_gemv6_gguf_k0_6","nc_multi_gemv6_gguf_k0_7","nc_multi_gemv6_gguf_xsv8"};
+         if(m<1||m>8){fprintf(stderr,"K0 width invalid\n");exit(2);}return syms[m-1];
+     }
++    static const char* k0_f1_multi_name(uint32_t m){
++        static constexpr const char* syms[]={"nc_multi_gemv6_q8_k0_1","nc_multi_gemv6_q8_k0_2","nc_multi_gemv6_q8_k0_3","nc_multi_gemv6_q8_k0_4","nc_multi_gemv6_q8_k0_5","nc_multi_gemv6_q8_k0_6","nc_multi_gemv6_q8_k0_7","nc_multi_gemv6_q8_k0_8"};
++        if(m<1||m>8){fprintf(stderr,"K0 F1 width invalid\n");exit(2);}return syms[m-1];
++    }
+     static const char* k0_moe_name(uint32_t m,bool c,bool iq3s){
+         static constexpr const char* syms[2][2][8]={
+           {{"nc_moe_fused_dedup_k0_1_iq3xxs","nc_moe_fused_dedup_k0_2_iq3xxs","nc_moe_fused_dedup_k0_3_iq3xxs","nc_moe_fused_dedup_k0_4_iq3xxs","nc_moe_fused_dedup_k0_5_iq3xxs","nc_moe_fused_dedup_k0_6_iq3xxs","nc_moe_fused_dedup_k0_7_iq3xxs","nc_moe_fused_dedup_k0_8_iq3xxs"},{"nc_moe_fused_dedup_k0_1_canonical_iq3xxs","nc_moe_fused_dedup_k0_2_canonical_iq3xxs","nc_moe_fused_dedup_k0_3_canonical_iq3xxs","nc_moe_fused_dedup_k0_4_canonical_iq3xxs","nc_moe_fused_dedup_k0_5_canonical_iq3xxs","nc_moe_fused_dedup_k0_6_canonical_iq3xxs","nc_moe_fused_dedup_k0_7_canonical_iq3xxs","nc_moe_fused_dedup_k0_8_canonical_iq3xxs"},},
+@@ -1996,6 +2001,8 @@ struct Engine {
+     uint32_t fuse_max_t = 8;
+     bool xsv_nt8 = false; // R8 isolated target-only; never enabled by serve.
+     unsigned k0_mask = 0; // 1=canonical W2,2=exact width,4=canonical split; target only.
++    bool r81_f1_q8_multi=false,r81_f1_probe=false;
++    uint64_t r81_f1_eligible=0,r81_f1_take=0,r81_f1_mixed=0,r81_f1_guard_fallback=0;
+     std::string r8_runtime_msl_sha;
+     std::string r8_runtime_msl_text; // Exact pinned source, only populated by benchmark CLI guard.
+     id<MTLBuffer> QKV = nil, MOEF = nil, QIW = nil, PACC = nil, PML = nil, SMGRP = nil, SMMETA = nil;
+@@ -2252,6 +2259,23 @@ struct Engine {
+             const char* nm = xsv_nt8 ? ((k0_mask&2u)?k0_multi_name(M):"nc_multi_gemv6_gguf_xsv8") : fast
+                 ? ((nt == 1) ? "nc_multi_gemv6_gguf_1" : (nt == 2) ? "nc_multi_gemv6_gguf_2" : (nt == 3) ? "nc_multi_gemv6_gguf_3" : (nt == 4) ? "nc_multi_gemv6_gguf_4" : "nc_multi_gemv6_gguf_8")
+                 : ((nt == 1) ? "nc_multi_gemv6_iq_1" : (nt == 2) ? "nc_multi_gemv6_iq_2" : (nt == 3) ? "nc_multi_gemv6_iq_3" : (nt == 4) ? "nc_multi_gemv6_iq_4" : "nc_multi_gemv6_iq_8");
++            if(r81_f1_probe&&xsv_nt8&&k0_mask==7u){
++                bool q8=true;std::array<r81f1::Job,6> desc{};
++                for(uint32_t i=0;i<njobs;i++){
++                    const auto&j=p.jobs[i];q8=q8&&j.code==MC_Q8_0;
++                    desc[i]={uint64_t(j.w_hi)<<32|j.w_lo,j.rows,j.K,j.code,j.xsel,j.y_off,j.ldy,j.pad0};
++                }
++                if(!q8)++r81_f1_mixed;
++                else{
++                    const r81f1::Buffers bu{sec1.length,x0.length,x1.length,y.length,x0off,yoff,ldx0,ldx1,
++                        y==x0||y==x1||y==sec1};
++                    auto plan=r81f1::plan(std::span<const r81f1::Job>(desc.data(),njobs),M,bu);
++                    bool exact=plan&&plan->tiles==tiles;
++                    if(plan)for(uint32_t i=0;i<njobs;i++)exact=exact&&plan->tile0[i]==p.jobs[i].tile0;
++                    if(!exact)++r81_f1_guard_fallback; // original generic path, before submit
++                    else{++r81_f1_eligible;if(r81_f1_q8_multi){nm=k0_f1_multi_name(M);++r81_f1_take;}}
++                }
++            }
+             PSO_SET(nm);
+             [E setBuffer:sec1 offset:0 atIndex:0];
+             [E setBuffer:x0 offset:x0off atIndex:1];
+@@ -3889,6 +3913,16 @@ static int bench_x0_forward_r8(Engine& eng) {
+                 if((k0&1u)&&!eng.P(eng.k0_moe_name(t,true,iq3s)))return 2;}
+         }
+     }
++    const char* f1=getenv("NC_R81_F1_Q8_MULTI");
++    if(f1){
++        if(k0!=7u||!candidate||eng.r8_runtime_msl_text.empty())return 2;
++        for(unsigned m=1;m<=8;m++)if(!eng.P(eng.k0_f1_multi_name(m))){
++            fprintf(stderr,"K0 F1 dedicated width pipeline unavailable\n");return 2;
++        }
++        eng.r81_f1_probe=true;eng.r81_f1_q8_multi=!strcmp(f1,"1");
++        eng.r81_f1_eligible=eng.r81_f1_take=eng.r81_f1_mixed=eng.r81_f1_guard_fallback=0;
++        printf("R81_F1_META arm=%s k0_mask=7 exact_width=1 q8_only=1 no_math_change=1\n",f1);
++    }
+     const Tensor& head = eng.t_lm_head;
+     if (head.code != MC_Q8_0 || head.rows != 262144 || head.cols != 3072) {
+         fprintf(stderr, "X0: expected genuine Nano Q8_0 head 262144x3072\n"); return 2;
+@@ -4003,6 +4037,12 @@ static int bench_x0_forward_r8(Engine& eng) {
+         }
+     }
+     fprintf(stderr,"R8_X0_TARGET_FORWARD_COMPLETE timing_only_for_T5_8=1 same_slot_only=1 batch_invariance=NOT_VERIFIED\n");
++    if(f1){
++        printf("R81_F1_COUNTS arm=%s eligible=%llu dedicated=%llu mixed=%llu guard_fallback=%llu\n",f1,
++            (unsigned long long)eng.r81_f1_eligible,(unsigned long long)eng.r81_f1_take,(unsigned long long)eng.r81_f1_mixed,
++            (unsigned long long)eng.r81_f1_guard_fallback);
++        if(eng.r81_f1_q8_multi&&!eng.r81_f1_take){fprintf(stderr,"R81 F1 unused; no comparison\n");return 2;}
++    }
+     if(km)fprintf(stderr,"R8_K0_COMPLETE mask=%u exact_sampled_rows=%u full_state=NOT_VERIFIED\n",k0,unsigned(k0_exact));
+     return (k0==7u&&!k0_exact)?2:0;
+ }
+@@ -5730,12 +5770,18 @@ int main(int argc, char** argv) {
+     }
+     const char* km=getenv("NC_R8_K0_MASK");
+     if(km && (strlen(km)!=1 || km[0]<'0' || km[0]>'7' || bench_name!="x0-forward-r8" || !xsv_mode || strcmp(xsv_mode,"1") || r8_runtime_path.empty() || getenv("NC_FR1") || getenv("NC_FR2"))){fprintf(stderr,"K0 mask isolated runtime ON only, R4/R2 defaults\n");return 2;}
++    const char* f1=getenv("NC_R81_F1_Q8_MULTI");
++    if(f1&&((strcmp(f1,"0")&&strcmp(f1,"1"))||!km||strcmp(km,"7")||
++        bench_name!="x0-forward-r8"||!xsv_mode||strcmp(xsv_mode,"1")||r8_runtime_path.empty())){
++        fprintf(stderr,"K0 F1 requires exact runtime ON K0 mask7 and explicit 0/1 arm\n");return 2;
++    }
+     const char* runtime_pin=getenv("NC_R8_XSV_MSL_SHA256");
+     if(!r8_runtime_path.empty() || runtime_pin){
+         constexpr std::string_view old="d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372";
+         constexpr std::string_view next="14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d";
+-        const std::string_view expected=runtime_pin&&std::string_view(runtime_pin)==next?next:old;
+-        if(km&&km[0]!='0'&&expected!=next){fprintf(stderr,"K0 requires new exact source SHA\n");return 2;}
++        constexpr std::string_view combined="ff1663fb5a861134fd4235944c3b8cb0b4b0b5b35dcd7f6a517fd6f5b33290e8";
++        const std::string_view expected=f1?combined:(runtime_pin&&std::string_view(runtime_pin)==next?next:old);
++        if(km&&km[0]!='0'&&expected!=next&&expected!=combined){fprintf(stderr,"K0 requires new exact source SHA\n");return 2;}
+         if(r8_runtime_path.empty()||!runtime_pin||std::string_view(runtime_pin)!=expected||bench_name!="x0-forward-r8"||
+            !xsv_mode||metallib_explicit||getenv("NC_R8_XSV_METALLIB_SHA256")){
+             fprintf(stderr,"R8 runtime MSL requires exact tested SHA pin, explicit x0 benchmark mode, no --metallib/offline pin\n");return 2;
+diff --git a/engine/src/nemochonk/pack/metal/nc_kernels.metal b/engine/src/nemochonk/pack/metal/nc_kernels.metal
+index 43d06d15d..65996417f 100644
+--- a/engine/src/nemochonk/pack/metal/nc_kernels.metal
++++ b/engine/src/nemochonk/pack/metal/nc_kernels.metal
+@@ -4858,6 +4858,58 @@ template [[host_name("nc_multi_gemv6_gguf_k0_5")]] kernel void nc_multi_gemv6_gg
+ template [[host_name("nc_multi_gemv6_gguf_k0_6")]] kernel void nc_multi_gemv6_gguf<6, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+ template [[host_name("nc_multi_gemv6_gguf_k0_7")]] kernel void nc_multi_gemv6_gguf<7, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+ 
++// R81-F1: same K0 exact-width Q8 helpers/row geometry/epilog; only runtime codec switch removed.
++template <int NT>
++kernel void nc_multi_gemv6_q8_k0(device const uchar* W [[buffer(0)]], device const float* x0 [[buffer(1)]],
++                                device const float* x1 [[buffer(2)]], device float* y [[buffer(3)]],
++                                constant MultiP6& p [[buffer(4)]], device const uchar* e8p [[buffer(5)]],
++                                uint2 tg [[threadgroup_position_in_grid]], uint sg [[simdgroup_index_in_threadgroup]],
++                                uint lane [[thread_index_in_simdgroup]]) {
++    if(p.njobs<1u||p.njobs>6u||p.M!=uint(NT)||tg.y!=0u)return;
++    uint j = 0u;
++    for (uint i = 1u; i < p.njobs; ++i)
++        if (tg.x >= p.jobs[i].tile0) j = i;
++    const MJob jb = p.jobs[j];
++    if(jb.code!=NC_Q8_0)return;
++    const uint row0 = ((tg.x - jb.tile0) * 4u + sg) * 2u;
++    if (row0 >= jb.rows) return;
++    device const float* x = jb.xsel ? x1 : x0;
++    const uint ldx = jb.xsel ? p.ldx1 : p.ldx0;
++    device const uchar* base = W + (ulong(jb.w_hi) << 32 | ulong(jb.w_lo));
++    const uint t0 = tg.y * NT;
++    if (row0 + 1u < jb.rows) {
++        float acc0[NT], acc1[NT];
++        for (int t = 0; t < NT; ++t) { acc0[t] = 0.0f; acc1[t] = 0.0f; }
++        nc_row_dot2_t<NC_Q8_0, NT, true>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc0, acc1);
++        for (int t = 0; t < NT; ++t) { acc0[t] = simd_sum(acc0[t]); acc1[t] = simd_sum(acc1[t]); }
++        if (lane == 0u) {
++            for (int t = 0; t < NT; ++t) {
++                if (t0 + uint(t) < p.M) {
++                    const ulong o = ulong(t0 + t) * jb.ldy + jb.y_off + row0;
++                    y[o] = acc0[t];
++                    y[o + 1u] = acc1[t];
++                }
++            }
++        }
++    } else {
++        float acc[NT];
++        for (int t = 0; t < NT; ++t) acc[t] = 0.0f;
++        nc_row_dot_t<NC_Q8_0, NT>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc);
++        for (int t = 0; t < NT; ++t) acc[t] = simd_sum(acc[t]);
++        if (lane == 0u)
++            for (int t = 0; t < NT; ++t)
++                if (t0 + uint(t) < p.M) y[ulong(t0 + t) * jb.ldy + jb.y_off + row0] = acc[t];
++    }
++}
++
++template [[host_name("nc_multi_gemv6_q8_k0_1")]] kernel void nc_multi_gemv6_q8_k0<1>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_q8_k0_2")]] kernel void nc_multi_gemv6_q8_k0<2>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_q8_k0_3")]] kernel void nc_multi_gemv6_q8_k0<3>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_q8_k0_4")]] kernel void nc_multi_gemv6_q8_k0<4>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_q8_k0_5")]] kernel void nc_multi_gemv6_q8_k0<5>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_q8_k0_6")]] kernel void nc_multi_gemv6_q8_k0<6>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_q8_k0_7")]] kernel void nc_multi_gemv6_q8_k0<7>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_q8_k0_8")]] kernel void nc_multi_gemv6_q8_k0<8>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+ template <int NT>
+ kernel void nc_multi_gemv6_iq(device const uchar* W [[buffer(0)]], device const float* x0 [[buffer(1)]],
+                               device const float* x1 [[buffer(2)]], device float* y [[buffer(3)]],
+diff --git a/engine/src/nemochonk/pack/metal/nc_r81_f1_multi_plan.hpp b/engine/src/nemochonk/pack/metal/nc_r81_f1_multi_plan.hpp
+new file mode 100644
+index 000000000..0d780fb2d
+--- /dev/null
++++ b/engine/src/nemochonk/pack/metal/nc_r81_f1_multi_plan.hpp
+@@ -0,0 +1,39 @@
++// R81-F1 dedicated Q8 multi GEMV selection contract, no arithmetic changes.
++#pragma once
++#include <array>
++#include <cstdint>
++#include <optional>
++#include <span>
++namespace r81f1 {
++struct Job {uint64_t weight_offset;uint32_t rows,K,code,xsel,yoff,ldy,act;};
++struct Buffers {uint64_t weight,x0,x1,y,x0off,yoff;uint32_t ldx0,ldx1;bool y_alias;};
++struct Plan {uint32_t tiles;std::array<uint32_t,6> tile0;};
++inline std::optional<Plan> plan(std::span<const Job> jobs,uint32_t M,const Buffers& b){
++    if(jobs.empty()||jobs.size()>6||M<1||M>8||b.y_alias||b.x0off>b.x0||b.yoff>b.y||b.x0off%16||b.yoff%4)return {};
++    Plan p{};
++    // Bound dimensions to actual family sizes, retain all valid row tails.
++    // The native ABI uses 32-bit tile indices. All arithmetic here is checked
++    // in 64-bit under bounded rows/K/stride before converting to uint32.
++    for(unsigned i=0;i<jobs.size();i++){
++        auto j=jobs[i];
++        if(j.code!=40||j.act||j.xsel>1||!j.rows||j.rows>262144||!j.K||j.K>65536||j.K%256||j.ldy<j.rows)return {};
++        uint64_t rb=uint64_t(j.K)/32*34,wb=rb*j.rows;
++        if(j.weight_offset>b.weight||wb>b.weight-j.weight_offset||j.weight_offset%2)return {};
++        uint64_t ld=j.xsel?b.ldx1:b.ldx0,xcap=j.xsel?b.x1:b.x0-b.x0off;
++        if(ld<j.K||ld%4||4*(uint64_t(M-1)*ld+j.K)>xcap||
++           4*(uint64_t(j.yoff)+uint64_t(M-1)*j.ldy+j.rows)>b.y-b.yoff)return {};
++        p.tile0[i]=p.tiles;p.tiles+=j.rows/8+uint32_t(j.rows%8!=0);
++        // Reject all output overlaps across token/job rows, even stale
++        // aliases hidden by a different yoff/ldy. No added scratch.
++        for(unsigned t=0;t<M;t++)for(unsigned k=0;k<=i;k++){
++            auto q=jobs[k];
++            for(unsigned u=0;u<M;u++){
++                if(i==k&&t==u)continue;
++                uint64_t a=uint64_t(j.yoff)+uint64_t(t)*j.ldy,c=uint64_t(q.yoff)+uint64_t(u)*q.ldy;
++                if(a<c+q.rows&&c<a+j.rows)return {};
++            }
++        }
++    }
++    return p;
++}
++} // namespace r81f1
