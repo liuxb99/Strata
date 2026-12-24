@@ -6,12 +6,16 @@
 namespace strata::nemochonk {
 struct NcPixtralForwardPlan {
     uint64_t decoded_rgb=0, live_host_upper=0, linear_stage=0, attention_stage=0, required=0;
+    uint64_t linear_group_extra_bytes=0, linear_group_workspace_reserve=0;
 };
 inline bool nc_pixtral_forward_plan(const NcPixtralGeometry& g,int w,int h,uint64_t budget,
-                                   NcPixtralForwardPlan& p,std::string& err) {
+                                   NcPixtralForwardPlan& p,std::string& err,uint32_t linear_group=1) {
     if(!g.patch_count||g.patch_count>12100||!g.merged_count||g.merged_count>3025||w<=0||h<=0||
        uint64_t(w)*uint64_t(h)>64000000){err="Pixtral invalid forward geometry";return false;}
     const uint64_t N=g.patch_count,M=g.merged_count;
+    auto gp=nc_pixtral_linear_group_plan(g.patch_count,8192,8192,128,linear_group);
+    if(!gp){err="Pixtral invalid linear group";return false;}
+    p={};
     p.decoded_rgb=uint64_t(w)*h*3;
     // Conservative simultaneous live host buffers: CHW, flattened patches, residual/normalized/
     // QKV/attention/projection, MLP gate/up/product/output, RoPE, merger, projected image rows.
@@ -21,7 +25,11 @@ inline bool nc_pixtral_forward_plan(const NcPixtralGeometry& g,int w,int h,uint6
     p.linear_stage=4*(2*N*6144+N*6144+128*8192+N*128)+2*128*8192;
     // one head's q/k/v and 128-query score/output tile; shared host/Metal staging.
     p.attention_stage=4*(3*N*128+2*128*N+4*128*128);
-    p.required=p.live_host_upper+std::max(p.linear_stage,p.attention_stage)+(64ull<<20);
+    p.linear_group_extra_bytes=gp->extra_bytes;
+    p.linear_group_workspace_reserve=gp->workspace_reserve;
+    p.required=p.live_host_upper+std::max(p.linear_stage,p.attention_stage)+(64ull<<20)
+        +p.linear_group_extra_bytes+p.linear_group_workspace_reserve;
+    p.linear_stage+=p.linear_group_extra_bytes;
     // 64 MiB extra is not measured MPS workspace; caller separately reserves actual device/OS safety.
     if(!budget||p.required>budget){err="Pixtral forward staging exceeds explicit budget";return false;}
     return true;

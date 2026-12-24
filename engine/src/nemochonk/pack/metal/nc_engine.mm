@@ -4225,12 +4225,14 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             };
             if(!vision_safe(true)){image_fail("shared vision staging admission denied (pressure/cap)");continue;}
             if(!ws||allocated>=ws||vision_budget>ws-allocated){image_fail("vision staging budget exceeds Metal working set");continue;}
+            uint32_t vision_linear_group=1;
+            if(!nc_pixtral_linear_group_from_env(vision_linear_group,vision_err)){image_fail(vision_err);continue;}
             uint64_t expected=ids.size()-image_paths.size(), held_plan=0;
             bool plan_failed=false;
             for(const auto& path:image_paths) {
                 NcPixtralGeometry g;NcPixtralForwardPlan plan;int w=0,h=0;
                 if(held_plan>=available||!nc_pixtral_probe_file(path,w,h,g,vision_err)||
-                   !nc_pixtral_forward_plan(g,w,h,available-held_plan,plan,vision_err)){plan_failed=true;break;}
+                   !nc_pixtral_forward_plan(g,w,h,available-held_plan,plan,vision_err,vision_linear_group)){plan_failed=true;break;}
                 expected+=g.prompt_positions;held_plan+=uint64_t(g.image_embeddings)*3072*2;
                 if(expected+1>=ctx){vision_err="image embeddings exceed context";plan_failed=true;break;}
             }

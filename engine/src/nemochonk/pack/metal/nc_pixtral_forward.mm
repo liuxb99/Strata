@@ -124,7 +124,10 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
     NcPixtralTiming timing;
     int w=0,h=0,ch=0;
     NcPixtralGeometry g;NcPixtralForwardPlan plan;
-    if(!nc_pixtral_probe_file(image,w,h,g,err)||!nc_pixtral_forward_plan(g,w,h,budget,plan,err))return false;
+    uint32_t linear_group=1;
+    if(!nc_pixtral_linear_group_from_env(linear_group,err))return false;
+    if(!nc_pixtral_probe_file(image,w,h,g,err)||!nc_pixtral_forward_plan(g,w,h,budget,plan,err,linear_group))return false;
+    if(linear_group>1)std::fprintf(stderr,"[metal pixtral linear group plan] group=%u extra_staging=%llu extra_workspace_reserve=%llu required=%llu\n",linear_group,(unsigned long long)plan.linear_group_extra_bytes,(unsigned long long)plan.linear_group_workspace_reserve,(unsigned long long)plan.required);
     if(stopped&&stopped()){err="stopped";return false;}
     @autoreleasepool {
         @try {
@@ -166,7 +169,7 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                     return false;
                 };
                 auto linear=[&](const std::string& name,const std::vector<float>& in,uint32_t rows,std::vector<float>& out) {
-                    return !cancel()&&nc_pixtral_mps_linear(source,name,dev,queue,in,rows,128,plan.linear_stage,out,err,cancel,&timing);
+                    return !cancel()&&nc_pixtral_mps_linear(source,name,dev,queue,in,rows,128,plan.linear_stage,out,err,cancel,&timing,linear_group);
                 };
                 std::vector<float> patches(size_t(N)*588),x;
                 for(int py=0;py<g.patch_rows;++py)for(int px=0;px<g.patch_cols;++px) {
@@ -243,9 +246,9 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                 }
                 if(pos!=candidate.size()){err="Pixtral embedding count mismatch";return false;}
                 if(cancel())return false;
-                std::fprintf(stderr,"[metal pixtral timing] projector_ms=%.3f wall_ms=%.3f read_ms=%.3f expand_ms=%.3f copy_ms=%.3f wait_ms=%.3f gpu_ms=%.3f gpu_timestamps=%llu commands=%llu softmax_ms=%.3f gpu_softmax_tiles=%llu\n",
+                std::fprintf(stderr,"[metal pixtral timing] projector_ms=%.3f wall_ms=%.3f read_ms=%.3f expand_ms=%.3f copy_ms=%.3f wait_ms=%.3f gpu_ms=%.3f gpu_timestamps=%llu commands=%llu softmax_ms=%.3f gpu_softmax_tiles=%llu linear_tiles=%llu linear_groups=%llu linear_group=%u\n",
                     pixtral_ms()-projector0,pixtral_ms()-begin,timing.read_ms,timing.expand_ms,timing.copy_ms,timing.wait_ms,timing.gpu_ms,
-                    (unsigned long long)timing.gpu_timestamps,(unsigned long long)timing.commands,timing.softmax_ms,(unsigned long long)timing.gpu_softmax_tiles);
+                    (unsigned long long)timing.gpu_timestamps,(unsigned long long)timing.commands,timing.softmax_ms,(unsigned long long)timing.gpu_softmax_tiles,(unsigned long long)timing.linear_tiles,(unsigned long long)timing.linear_groups,linear_group);
                 milestone("encoder_complete");
                 embeds.swap(candidate);geometry=g;return true;
             }catch(const std::bad_alloc&){err="Pixtral host allocation failed";return false;}
