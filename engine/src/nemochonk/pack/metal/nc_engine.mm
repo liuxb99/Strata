@@ -41,6 +41,7 @@
 #include "nc_slot_lifecycle.hpp"
 #include "nc_vision_retained.hpp"
 #include "nc_slot_row_abi.hpp"
+#include "nc_spec_x1_capture.hpp"
 #include <memory>
 
 namespace iqtab {
@@ -3826,7 +3827,7 @@ static void run_golden(Engine& eng, const std::string& indir, const std::string&
 
 // speculative (Fast Partial-MTP / DMTP-5) greedy generation: MTP drafter chain + k+1 token verification per round
 static void run_spec(Engine& eng, const std::string& name, const std::vector<int>& ids, int gen, uint32_t k, FILE* fo,
-                     bool quiet = false, double* round_ms = nullptr) {
+                     bool quiet = false, double* round_ms = nullptr, ncx1::Capture* capture=nullptr, uint32_t prompt_index=0) {
     eng.reset();
     const uint32_t saved_fuse = eng.fuse_max_t;
     eng.fuse_max_t = 0;
@@ -3877,6 +3878,10 @@ static void run_spec(Engine& eng, const std::string& name, const std::vector<int
         const uint32_t ak = eng.run_spec_round(Tc, Lm, ppos, max_k, 2);
         const int* g = (const int*)[eng.OUTTOK contents];
         const int* d = (const int*)[eng.IDS contents];
+        if(capture&&(ak!=1||g[0]<0||d[1]<0||eng.LOGITS.length<size_t(ncx1::vocab)*4||
+            !capture->record({prompt_index,uint32_t(rounds),ppos,uint32_t(d[1]),uint32_t(g[0])},static_cast<const float*>(eng.LOGITS.contents)))) {
+            fprintf(stderr,"R4 X1 capture failed; offline diagnostic aborted\n"); exit(6);
+        }
         uint32_t m = 0;
         while (m < ak && d[m + 1] == g[m]) ++m;
         if (getenv("NC_SPEC_DEBUG")) {
@@ -4810,7 +4815,7 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
 }
 
 int main(int argc, char** argv) {
-    std::string model, metallib, prompts, outf, mmproj;
+    std::string model, metallib, prompts, outf, mmproj, x1_path;
     bool dsa_kv_q4 = false;
     uint64_t vision_budget=0;
     int gen = 16;
@@ -4828,6 +4833,7 @@ int main(int argc, char** argv) {
         else if (a == "--serve-slots") { if(i+1>=argc) return 1;const auto n=nx();if(n!="2"&&n!="4")return 1;serve_slots=unsigned(atoi(n.c_str())); }
         else if (a == "--slot-cap-gib") { if(i+1>=argc) return 1; const auto n=nx(); char* end=nullptr; const auto g=strtoull(n.c_str(),&end,10); if(!g||g>1024||!end||*end) return 1; slot_cap=g*ncslot::GIB; }
         else if (a == "--kv") { if(i+1>=argc){fprintf(stderr,"--kv requires fp16 or q4_0\n");return 1;} const auto fmt=nx(); if(fmt=="fp16")dsa_kv_q4=false; else if(fmt=="q4_0"||fmt=="q4")dsa_kv_q4=true;else{fprintf(stderr,"unsupported Metal KV format: %s (expected fp16 or q4_0)\n",fmt.c_str());return 1;} }
+        else if (a == "--x1-capture") { if(i+1>=argc||!x1_path.empty()){fprintf(stderr,"--x1-capture requires one new file\n");return 1;} x1_path=nx();if(x1_path.empty())return 1; }
         else if (a == "--model") model = nx();
         else if (a == "--metallib") metallib = nx();
         else if (a == "--mmproj") {if(i+1>=argc)return 2;mmproj=nx();}
@@ -4891,6 +4897,12 @@ int main(int argc, char** argv) {
         fprintf(stderr,"slot probe requires --prompts, explicit --slot-cap-gib, 2..64 generated tokens, and no serve/debug/benchmark mode\n"); return 1;
     }
     if (serve_slots && (!serve || slot_probe || !slot_cap || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000 || getenv("NC_PROF") || getenv("NC_SKIP") || getenv("NC_SKIPM"))) { fprintf(stderr,"explicit multislot requires clean --serve, explicit cap and no debug modes\n");return 1; }
+    if(!x1_path.empty()&&(serve||serve_slots||slot_probe||prompts.empty()||spec_pack.empty()||draft_k!=1||gen<2||gen>64||
+        no_spec||getenv("NC_SPEC_OFF")||getenv("NC_PROF")||getenv("NC_SKIP")||getenv("NC_SKIPM")||
+        !trace_path.empty()||!bench_name.empty()||!golden_in.empty()||!golden_out.empty()||max_blocks!=1000||
+        all_logits||!outf.empty()||!mmproj.empty()||eos_id!=2)){
+        fprintf(stderr,"R4 X1 requires clean offline --prompts, explicit --spec-pack, --draft-k 1 and 2..64 tokens\n");return 1;
+    }
     Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;
     std::string err;
     NcPixtralSource vision;
@@ -4915,6 +4927,13 @@ int main(int argc, char** argv) {
     if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen);
     if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u),vision.ready()?&vision:nullptr,vision_budget);
     if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u), vision.ready()?&vision:nullptr, vision_budget);
+    std::unique_ptr<ncx1::Capture> x1;
+    uint32_t x1_prompt=0;
+    if(!x1_path.empty()){
+        if(!eng.mtp_ok){fprintf(stderr,"R4 X1 drafter unavailable\n");return 1;}
+        x1=std::make_unique<ncx1::Capture>();
+        if(!x1->open_new(x1_path.c_str())){fprintf(stderr,"R4 X1 cannot create exclusive capture\n");return 1;}
+    }
     std::ifstream pf_file;
     if (!serve) pf_file.open(prompts);
     std::istream& pf = serve ? std::cin : static_cast<std::istream&>(pf_file);
@@ -4928,7 +4947,12 @@ int main(int argc, char** argv) {
         std::vector<int> ids;
         int v;
         while (ss >> v) ids.push_back(v);
-        if (eng.mtp_ok) { run_spec(eng, name, ids, gen, draft_k, fo); continue; }
+        if(x1){
+            if(!ss.eof()||ids.empty()||ids.size()+size_t(gen)+1u>=eng.maxctx||x1_prompt==UINT32_MAX||
+               std::any_of(ids.begin(),ids.end(),[](int id){return id<0||id>=int(ncx1::vocab);})) {fprintf(stderr,"R4 X1 invalid prompt\n");return 1;}
+            ++x1_prompt;
+        }
+        if (eng.mtp_ok) { run_spec(eng, name, ids, gen, draft_k, fo, false, nullptr, x1.get(), x1_prompt); continue; }
         eng.reset();
         const uint32_t n = uint32_t(ids.size());
         std::vector<PosOut> outs;
@@ -5038,5 +5062,6 @@ int main(int argc, char** argv) {
         }
     }
     if (fo) fclose(fo);
+    if(x1&&!x1->finish()){fprintf(stderr,"R4 X1 capture incomplete\n");return 1;}
     return 0;
 }
