@@ -117,7 +117,7 @@ bool nc_pixtral_probe_file(const std::string& image,int& w,int& h,NcPixtralGeome
 
 bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string& image,
     id<MTLDevice> dev,id<MTLCommandQueue> queue,uint64_t budget,std::vector<uint16_t>& embeds,
-    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped,const std::function<void(const char*,double)>& progress) {
+    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped,const std::function<void(const char*,double)>& progress,ncvcausal::Trace* causal_trace) {
     if(!source.ready()||!dev||!queue||queue.device!=dev){err="Pixtral needs validated source and matching Metal queue";return false;}
     const double begin=pixtral_ms();
     double last_progress=begin;
@@ -180,6 +180,14 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                 if(!linear("v.patch_embd.weight",patches,N,x))return false;
                 std::fprintf(stderr,"[metal pixtral timing] patch_embedding_ms=%.3f\n",pixtral_ms()-patch0);
                 milestone("patch_complete");
+                auto trace_rows=[&](uint32_t section,uint32_t layer,const std::vector<float>& data,uint32_t width){
+                    if(!causal_trace||!width||data.empty()||data.size()%width)return;
+                    const uint32_t size=uint32_t(data.size()/width);
+                    causal_trace->add(section,layer,0,0,width,0,data.data());
+                    if(size/2)causal_trace->add(section,layer,0,size/2,width,0,data.data()+size_t(size/2)*width);
+                    if(size-1>size/2)causal_trace->add(section,layer,0,size-1,width,0,data.data()+size_t(size-1)*width);
+                };
+                trace_rows(1,0,x,H);
                 std::vector<float> norm;
                 if(!source.header().read_tensor_f32("v.pre_ln.weight",norm,err))return false;
                 nc_mmproj_rmsnorm_inplace(x.data(),norm.data(),N,H,cfg.norm_eps);
@@ -198,6 +206,28 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                     const double attn0=pixtral_ms();
                     if(!attention(dev,queue,N,q,k,v,a,err,cancel,&timing,gpu_softmax)||!linear(bp+".attn_out.weight",a,N,p))return false;
                     const double attn_ms=pixtral_ms()-attn0;
+                    if(causal_trace&&ncvcausal::vision_cut(b)){
+                        trace_rows(2,b,q,H);trace_rows(3,b,k,H);trace_rows(4,b,v,H);trace_rows(5,b,a,H);trace_rows(6,b,p,H);// One complete head/query at block 0 from existing CPU
+// arrays. FP64 oracle uses real Q/K/V, not extrapolated samples.
+if(b==0){
+    causal_trace->add(10,b,N,0,128,0,q.data());
+    causal_trace->add(13,b,N,0,128,0,a.data());
+    std::vector<float> tile;
+    for(uint32_t row=0;row<N;row+=128){
+        const uint32_t n=std::min(128u,N-row);
+        // Trace records cap width at 12288; 64 rows per tile.
+        for(uint32_t sub=0;sub<n;sub+=64){
+            const uint32_t krows=std::min(64u,n-sub),start=row+sub;
+            tile.resize(size_t(krows)*128);
+            for(uint32_t r=0;r<krows;++r)std::copy_n(k.data()+size_t(start+r)*H,128,tile.data()+size_t(r)*128);
+            causal_trace->add(11,b,N,start,uint32_t(tile.size()),0,tile.data());
+            for(uint32_t r=0;r<krows;++r)std::copy_n(v.data()+size_t(start+r)*H,128,tile.data()+size_t(r)*128);
+            causal_trace->add(12,b,N,start,uint32_t(tile.size()),0,tile.data());
+        }
+    }
+}
+
+                    }
                     for(size_t i=0;i<x.size();++i)x[i]+=p[i];
                     if(!source.header().read_tensor_f32(bp+".ln2.weight",norm,err))return false;
                     z=x;nc_mmproj_rmsnorm_inplace(z.data(),norm.data(),N,H,cfg.norm_eps);
@@ -207,6 +237,7 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                     if(!linear(bp+".ffn_down.weight",ff,N,p))return false;
                     for(size_t i=0;i<x.size();++i)x[i]+=p[i];
                     std::fprintf(stderr,"[metal pixtral timing] layer=%d attention_out_ms=%.3f wall_ms=%.3f\n",b,attn_ms,pixtral_ms()-layer0);
+                    if(causal_trace&&ncvcausal::vision_cut(b))trace_rows(7,b,x,H);
                     milestone("layer_complete");
                 }
                 const double projector0=pixtral_ms();
@@ -222,6 +253,7 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                 if(!linear("mm.patch_merger.weight",cat,M,merged)||!linear("mm.1.weight",merged,M,p1))return false;
                 for(auto& t:p1)t=0.5f*t*(1+std::erff(t*0.7071067811865475f));
                 if(!linear("mm.2.weight",p1,M,p2)||!source.header().read_tensor_f32("v.token_embd.img_break",brk,err))return false;
+                trace_rows(8,30,p2,P);
                 double projected_ss=0;uint64_t nonzero=0;
                 for(float val:p2) {
                     const auto bf=nc_dq::f32_to_bf16_rn(val);

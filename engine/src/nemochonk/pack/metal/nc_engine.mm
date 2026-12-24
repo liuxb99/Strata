@@ -40,6 +40,7 @@
 #include "nc_pixtral_forward.hpp"
 #include "nc_slot_lifecycle.hpp"
 #include "nc_vision_retained.hpp"
+#include "nc_vision_causal.hpp"
 #include "nc_slot_row_abi.hpp"
 #include <memory>
 
@@ -1636,6 +1637,7 @@ struct Engine {
                 std::swap(a, b);
             }
             ++nblk;
+            causal_block(a,T,pos0,lid,has_ffn&&!has(pf+"ffn.ffn.w1.weight"));
             trace_flush(a, T);
             if (nblk >= max_blocks) return;
         }
@@ -2617,6 +2619,7 @@ struct Engine {
                 std::swap(a, b);
             }
             ++nblk;
+            causal_block(a,T,pos0,fl.lid,fl.has_ffn&&!fl.is_dense_ffn&&!skip_m);
             trace_flush(a, T);
             if (nblk >= max_blocks) return;
         }
@@ -3411,6 +3414,20 @@ struct Engine {
 
     // tracing (debug): dump the stream state after every block, one command buffer per block
     FILE* trace_f = nullptr;
+    ncvcausal::Trace* causal_lm_trace=nullptr;
+    void causal_block(id<MTLBuffer> state,uint32_t T,uint32_t pos,int layer,bool routed){
+        if(!causal_lm_trace||!ncvcausal::lm_cut(layer))return;
+        // Diagnostic-only fence. Do not use timing or assume trace is nonperturbing.
+        [E endEncoding];[cur_cb commit];[cur_cb waitUntilCompleted];
+        if([cur_cb status]!=MTLCommandBufferStatusCompleted){causal_lm_trace->ok=false;exit(5);}
+        const uint32_t r=T-1;
+        causal_lm_trace->add(20,layer,pos+r,r,9216,0,static_cast<const float*>(state.contents)+size_t(r)*9216);
+        if(routed){
+            causal_lm_trace->add(21,layer,pos+r,r,10,1,static_cast<const uint32_t*>(IDX.contents)+size_t(r)*10);
+            causal_lm_trace->add(22,layer,pos+r,r,10,0,static_cast<const float*>(WGT.contents)+size_t(r)*10);
+        }
+        cur_cb=[q commandBuffer];E=new_encoder();
+    }
     int max_blocks = 1000;
     void trace_flush(id<MTLBuffer> st, uint32_t T) {
         if (!trace_f) return;
@@ -4185,6 +4202,11 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         struct ImageSpan {uint32_t start,count;std::vector<uint16_t> rows;};
         ncslot::VisionRowsLease rows_lease(vision_retained);
         std::vector<ImageSpan> image_spans;
+        ncvcausal::Dir causal_dir, causal_replay;
+        ncvcausal::ImageIdentity causal_identity;
+        ncvcausal::Trace causal_trace;
+        const bool causal=image_request && vision_rid && vision_rid==ncvcausal::requested_rid() &&
+            getenv("NC_VISION_CAUSAL_DIR");
         auto drop_image_rows=[&]() {
             image_spans.clear(); // run_image_rows synchronized before this
             if(rows_lease.bytes()){const auto n=rows_lease.bytes();rows_lease.release();vision_event("rows_released","ok",n);}
@@ -4204,6 +4226,17 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             else output("ERR %s\n",reason.c_str());
         };
         if(image_request) {
+            if(causal){
+                causal_dir.fd=ncvcausal::directory(getenv("NC_VISION_CAUSAL_DIR"));
+                if(getenv("NC_VISION_CAUSAL_REPLAY_DIR"))
+                    causal_replay.fd=ncvcausal::directory(getenv("NC_VISION_CAUSAL_REPLAY_DIR"));
+                if(causal_dir.fd<0||(getenv("NC_VISION_CAUSAL_TRACE")&&(!strcmp(getenv("NC_VISION_CAUSAL_TRACE"),"1")?!causal_trace.start(causal_dir.fd):true))||(getenv("NC_VISION_CAUSAL_REPLAY_DIR")&&causal_replay.fd<0)||
+                   image_paths.size()!=1||max_new<=0||max_new>1024||sc.temperature!=0||prefill_only||
+                   !ncvcausal::image_sha(image_paths[0],causal_identity.sha)||!getenv("NC_VISION_CAUSAL_IMAGE_SHA")||
+                   ncvcausal::hex(causal_identity.sha)!=getenv("NC_VISION_CAUSAL_IMAGE_SHA")){
+                    image_fail("causal fixture invalid operator directory/image/request");continue;
+                }
+            }
             if(vision_lease){image_lock=std::unique_lock<std::mutex>(*vision_lease,std::try_to_lock);if(!image_lock.owns_lock()){vision_event("lease_rejected","busy");vision_event("done","error");output("ERR shared vision staging is busy; retry later\n");continue;}}
             if(image_lock.owns_lock()){vision_lease_id=vision_rid;vision_event("lease_acquired");}
             vision_event("encoder_begin");
@@ -4245,7 +4278,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                     if(lq.take_stop()){vision_cancelled=true;return true;}
                     vision_pressure_denied=!vision_safe(false);
                     return vision_pressure_denied;
-                },[&](const char* stage,double){vision_progress(stage,(now_s()-vision_t0)*1e3);})) {
+                },[&](const char* stage,double){vision_progress(stage,(now_s()-vision_t0)*1e3);},causal_trace.fd>=0?&causal_trace:nullptr)) {
                     failed=true;break;
                 }
                 if(span.rows.size()!=size_t(g.image_embeddings)*3072||g.prompt_positions>=ctx||
@@ -4253,6 +4286,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 held+=span.rows.size()*2;
                 span.start=uint32_t(expanded.size());span.count=g.image_embeddings;
                 expanded.insert(expanded.end(),span.count,10);expanded.push_back(13);
+                if(causal){causal_identity.width=g.width;causal_identity.height=g.height;causal_identity.start=span.start;causal_identity.count=span.count;}
                 image_spans.push_back(std::move(span));
             }
             if(failed){if(vision_cancelled)vision_event("encoder_cancel_fenced","cancel");else if(vision_pressure_denied)vision_event("encoder_pressure_fenced","error");image_fail(vision_pressure_denied?"vision staging stopped by pressure/cap":vision_err);continue;}
@@ -4264,6 +4298,28 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             if(!rows_lease.hold(held,vision_budget)){image_fail("aggregate retained image rows exceeded budget");continue;}
             vision_event("rows_retained","ok",held);
             ids.swap(expanded);
+            if(causal){
+                auto& rows=image_spans.front().rows;
+                ncvcausal::Sha post_sha;
+                const bool stable=ncvcausal::image_sha(image_paths[0],post_sha)&&post_sha==causal_identity.sha;
+                if(!stable||!ncvcausal::save(causal_dir.fd,"input.bin",slot_id,causal_identity,ids,rows)){
+                    image_fail("causal fixture input capture failed (image changed/geometry/IO)");continue;
+                }
+                const auto actual=ncvcausal::payload_sha(ids,rows);
+                ncslot::VisionRowsLease replay_scratch(vision_retained);
+                if(causal_replay.fd>=0&&(!replay_scratch.hold(rows.size()*2+ids.size()*4,vision_retained?vision_budget:vision_budget-held)||!ncvcausal::replay(causal_replay.fd,slot_id,causal_identity,ids,rows))){
+                    image_fail("causal fixture replay identity/geometry/tokens/slot/payload mismatch");continue;
+                }
+                replay_scratch.release();
+                const auto used=ncvcausal::payload_sha(ids,rows);
+                if(!ncvcausal::save(causal_dir.fd,"used.bin",slot_id,causal_identity,ids,rows)){
+                    image_fail("causal fixture used-input receipt failed");continue;
+                }
+                fprintf(stderr,"VISION_CAUSAL rid=%llu slot=%u start=%u count=%u tokens=%zu source=%s encoded=%s used=%s replay=%d\n",
+                    (unsigned long long)vision_rid,slot_id,causal_identity.start,causal_identity.count,ids.size(),
+                    ncvcausal::hex(causal_identity.sha).c_str(),ncvcausal::hex(actual).c_str(),
+                    ncvcausal::hex(used).c_str(),int(causal_replay.fd>=0));
+            }
             release_staging();
             vision_event("prefill_begin");
             vision_progress("prefill",(now_s()-vision_t0)*1e3);
@@ -4305,6 +4361,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             eng.run_cb([&]() { eng.encode_mtp(ss_.Tc, ss_.Lm, eng.HROWS, 0, true); });
         }
         if (use_spec) { eng.fuse_max_t = 0; }
+        eng.causal_lm_trace=causal_trace.fd>=0?&causal_trace:nullptr;
         while (pos < n) {
             if(image_request&&lq.take_stop()){stopped=true;break;}
             uint32_t T = std::min<uint32_t>(n - pos, eng.TMAX);
@@ -4343,6 +4400,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 pos >= image_spans.back().start + image_spans.back().count) drop_image_rows();
             if ((image_request || !last) && lq.take_stop()) { stopped = true; break; }
         }
+        eng.causal_lm_trace=nullptr;
+        if(causal_trace.fd>=0&&!causal_trace.finish()){cached.clear();ss_.valid=false;eng.reset();image_fail("causal diagnostic trace incomplete");continue;}
         if (use_spec) {
             eng.save_h = false;
             eng.fuse_max_t = saved_fuse;
