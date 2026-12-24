@@ -1,0 +1,27 @@
+{
+  "syntheticImageSHA": "1e385c308d3a21bc922916c252da88f547fc8f1b73cb4e49a7a3804a03d75d95",
+  "imageWidth": 560,
+  "imageHeight": 700,
+  "requestedTextMaxTokens": 16384,
+  "expectedText": 3,
+  "observedBefore": true,
+  "fencePollMs": null,
+  "openAtFencePoll": null,
+  "safetyFailed": false,
+  "error": "encoder fence not observed in bounded trial",
+  "first": {
+    "pressure": 1,
+    "swapout": 135268382
+  },
+  "after": {
+    "pressure": 1,
+    "swapout": 135268382
+  },
+  "sample_pressure": [
+    1
+  ],
+  "sample_swapout": [
+    135268382
+  ],
+  "min_free": 26441777152
+}

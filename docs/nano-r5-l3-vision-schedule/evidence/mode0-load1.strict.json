@@ -1,0 +1,220 @@
+{
+  "verdict": "PASS_COMPLETE_L3_WINDOW",
+  "errors": [],
+  "base": {
+    "expected": 1,
+    "visionRID": "3",
+    "visionSeconds": 11.883872458944097,
+    "coverageVerdict": "FULL_NATIVE_SPAN",
+    "textRIDs": 1,
+    "badNativeFrames": 0,
+    "metaPass": true,
+    "nativeTextGpuSpanUnion_s": 11.822978973388672,
+    "nativeTextGpuIntervalsSum_s": 11.822978973388672,
+    "peakConcurrentTextRIDs": 1,
+    "windowByConcurrentTextCB_s": {
+      "0": 0.060893485555425286,
+      "1": 11.822978973388672
+    },
+    "pixtral": {
+      "projector_ms": 43.979,
+      "wall_ms": 11883.779,
+      "read_ms": 214.774,
+      "expand_ms": 145.357,
+      "copy_ms": 932.064,
+      "wait_ms": 5059.724,
+      "gpu_ms": 2155.733,
+      "gpu_timestamps": 20720,
+      "commands": 20720,
+      "softmax_ms": 3794.966,
+      "gpu_softmax_tiles": 0,
+      "notGpuWaitMs": 2903.991
+    },
+    "by": [
+      {
+        "rid": "2",
+        "decodeCB": 909,
+        "inWindowCB": 896,
+        "seqMax": 912,
+        "sequenceOK": true,
+        "startBeforeVision_s": 0.08350312407128513,
+        "endAfterVision_s": 0.17860112502239645,
+        "windowSpanned": true,
+        "activeUnion_s": 11.822978973388672,
+        "gapP50_s": 5.00120222568512e-7,
+        "gapP95_s": 0.00032904185354709625,
+        "gapMax_s": 0.0011626249179244041
+      }
+    ]
+  },
+  "stageSummary": [
+    {
+      "stage": "linear",
+      "count": 5360,
+      "partition_delta_us": 2.3283064365386963e-10,
+      "metrics": {
+        "encode": {
+          "sum_us": 173638.941,
+          "p95_upper_us": 64,
+          "max_us": 152.459
+        },
+        "commit": {
+          "sum_us": 18636.768,
+          "p95_upper_us": 8,
+          "max_us": 14.333
+        },
+        "post_commit_wait": {
+          "sum_us": 1914491.421,
+          "p95_upper_us": 1024,
+          "max_us": 13467.667
+        },
+        "gpu": {
+          "sum_us": 1042108.487,
+          "p95_upper_us": 512,
+          "max_us": 11789.25
+        },
+        "queue_lower": {
+          "sum_us": 572371.018,
+          "p95_upper_us": 128,
+          "max_us": 13258.126
+        },
+        "observed_lag": {
+          "sum_us": 300011.916,
+          "p95_upper_us": 128,
+          "max_us": 560.583
+        },
+        "wake_after_commit": {
+          "sum_us": 300011.916,
+          "p95_upper_us": 128,
+          "max_us": 560.583
+        },
+        "gpu_remaining": {
+          "sum_us": 1042108.487,
+          "p95_upper_us": 512,
+          "max_us": 11789.25
+        },
+        "commit_gpu_overlap": {
+          "sum_us": 0,
+          "p95_upper_us": 1,
+          "max_us": 0
+        }
+      }
+    },
+    {
+      "stage": "attention_qk",
+      "count": 7680,
+      "partition_delta_us": 0.0010000001639127731,
+      "metrics": {
+        "encode": {
+          "sum_us": 215389.286,
+          "p95_upper_us": 64,
+          "max_us": 148.417
+        },
+        "commit": {
+          "sum_us": 15227.491,
+          "p95_upper_us": 4,
+          "max_us": 168
+        },
+        "post_commit_wait": {
+          "sum_us": 1096931.466,
+          "p95_upper_us": 256,
+          "max_us": 13488.459
+        },
+        "gpu": {
+          "sum_us": 287634.54,
+          "p95_upper_us": 64,
+          "max_us": 13420.5
+        },
+        "queue_lower": {
+          "sum_us": 420291.499,
+          "p95_upper_us": 32,
+          "max_us": 12211.917
+        },
+        "observed_lag": {
+          "sum_us": 389005.426,
+          "p95_upper_us": 64,
+          "max_us": 311.458
+        },
+        "wake_after_commit": {
+          "sum_us": 389005.426,
+          "p95_upper_us": 64,
+          "max_us": 311.458
+        },
+        "gpu_remaining": {
+          "sum_us": 287634.54,
+          "p95_upper_us": 64,
+          "max_us": 13420.5
+        },
+        "commit_gpu_overlap": {
+          "sum_us": 0,
+          "p95_upper_us": 1,
+          "max_us": 0
+        }
+      }
+    },
+    {
+      "stage": "attention_pv",
+      "count": 7680,
+      "partition_delta_us": -0.0009999999310821295,
+      "metrics": {
+        "encode": {
+          "sum_us": 184780.744,
+          "p95_upper_us": 32,
+          "max_us": 121.125
+        },
+        "commit": {
+          "sum_us": 15031.851,
+          "p95_upper_us": 4,
+          "max_us": 17.792
+        },
+        "post_commit_wait": {
+          "sum_us": 1999405.448,
+          "p95_upper_us": 256,
+          "max_us": 17265.125
+        },
+        "gpu": {
+          "sum_us": 825989.507,
+          "p95_upper_us": 128,
+          "max_us": 10436.25
+        },
+        "queue_lower": {
+          "sum_us": 771138.201,
+          "p95_upper_us": 32,
+          "max_us": 17090.5
+        },
+        "observed_lag": {
+          "sum_us": 402277.741,
+          "p95_upper_us": 64,
+          "max_us": 449.375
+        },
+        "wake_after_commit": {
+          "sum_us": 402277.741,
+          "p95_upper_us": 64,
+          "max_us": 449.375
+        },
+        "gpu_remaining": {
+          "sum_us": 825989.507,
+          "p95_upper_us": 128,
+          "max_us": 10436.25
+        },
+        "commit_gpu_overlap": {
+          "sum_us": 0,
+          "p95_upper_us": 1,
+          "max_us": 0
+        }
+      }
+    }
+  ],
+  "textSummary": [
+    {
+      "rid": "2",
+      "slot": 1,
+      "emitted_tokens": 1010,
+      "decode_ms": 12146.408,
+      "mtp_accepted": 103,
+      "mtp_drafted": 192,
+      "finish": "stopped",
+      "cb_count": 909
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "verdict": "FAIL_BOUNDED_TIMEOUT_NO_FENCE",
+  "error": "encoder fence not observed in bounded trial",
+  "expectedText": 3,
+  "observedBefore": true,
+  "fencePollMs": null,
+  "openAtFencePoll": null,
+  "safetyFailed": false,
+  "after": {
+    "ms": 241536.659458,
+    "pressure": 1,
+    "swapout": 135268382,
+    "free": 27463499776
+  },
+  "sample_pressure": [
+    1
+  ],
+  "sample_swapout": [
+    135268382
+  ],
+  "min_free": 26441777152
+}
