@@ -396,3 +396,66 @@ ABSENT fbr/fbr_h3_measure.py
 12ec1bbf37c2303a694311ca8f90b125ce8e1237fca6fe8d3b7551b49ccd5932 web/app.js
 07714a0f7ec117e698b91093d11aa1616ce30bdddc5203f58474ee297e74f703 server.py
 ```
+
+---
+
+# 第九次：R5 修正，main `3066cd0`（2026-12-24）
+
+**結果：部署成功，驗收 A 通過。H3 結束後的 Reclaim 逐檔釋放 25.69 GiB 並有回執，strict free 13.06 → 38.75 GiB。上一節「Reclaim 釋放 0」的原因（家目錄走訪清掉快取）已排除。**
+
+## 換檔前
+- 4 個測試檔全過（20＋5＋14 項，另 `fbr_h3_measure` OK；以服務自帶 Python 的 unittest 執行）；4 個工具編譯 0 警告。
+- `plan()`（全新的暫存 fbr home，沒有 `protect.json`，走程式預設值）；tccd 紀錄中未見權限詢問：
+
+| 環境 | 秒 | walkEntries | examinedFiles | namedFiles | candidateBytes | open／dir timeouts | admission |
+|---|---|---|---|---|---|---|---|
+| shell | 9.7 | 2 | 1012 | 99 | 2719891456 | 0／0 | READY_KERNEL_DROPS_CACHE |
+| 模擬服務 | 9.0 | 2 | 1012 | 99 | 2719891456 | 0／0 | READY_KERNEL_DROPS_CACHE |
+
+- 控制實驗：2 GiB 控制檔讀進快取，census 沒有打開過它。`plan()` 前 100%，shell 那次後 100%，模擬服務那次後 100%（131072/131072 頁）。
+
+## 換檔
+- 12:27:51 SIGTERM，約 2 s 全部退出；12:27:58 `/health` 200、四槽 idle；pid 22492 → 95820，只重啟一次，未用 SIGKILL，未回滾。
+- 與前一版相比只有 `fbr/fbr_census.c`、`server_parts/mac_filebacked_reclaim.py` 改變。
+- `POST /mac-memory/admission` 200（0.09 s，READY_NOW）；`POST /mac-memory/reclaim/plan` 200（8.9 s，walkEntries 2）。
+- 設定檔、引擎、LaunchAgent SHA 不變；engine 欄位無差異；換檔前後受保護程序相同；swapouts +0。
+- 現役機的 `protect.json` 仍有 `discover_roots: []`（與新預設相同）。
+
+## 驗收 A（GiB，中位數）
+全程只有本次的 H3 在跑，沒有重疊。
+
+| 階段 | free | speculative | file-backed | wired | 壓縮器 | Strata footprint／wired | /health p50／p95 ms |
+|---|---|---|---|---|---|---|---|
+| pre | 42.53 | 0.13 | 19.54 | 38.66 | 1.79 | 24.68／15.69 | 2.2／3.0 |
+| pre_reclaim | 42.55 | 0.13 | 19.54 | 38.63 | 1.79 | 24.75／15.69 | 1.7／1.8 |
+| during（free 最低 11.06） | 40.69 | 0.13 | 19.89 | 39.38 | 1.79 | 24.75／15.69 | 1.3／1.8 |
+| post | 14.01 | 24.59 | 44.41 | 41.80 | 1.79 | 28.38／18.83 | 1.6／2.5 |
+| post_reclaim | 38.75 | 0.14 | 18.73 | 41.63 | 1.79 | 29.31／18.83 | 1.6／2.5 |
+
+全程 swapouts +0、pressure 最大 1。
+
+| 項目 | 結果 |
+|---|---|
+| H3 | exit 0，20.2 s，峰值 footprint 6.69 GiB，自身閘門每次都通過，無記憶體錯誤訊息 |
+| Reclaim（前） | 釋放 0，`NOT_NEEDED_FOR_GOAL`（strict free 已足夠）。帳面 18.51 → 42.64 是配置探測的 24 GiB 正在歸還，不是釋放量 |
+| Reclaim（後） | 釋放 25.69 GiB（6 個檔），`BUDGET_REACHED`，清檔 3.5 s、含掃描共 17.6 s |
+| post 的 admission | 候選 28392955052 B（26.4 GiB），預算 27004059648 B，READY_NOW |
+| admission | 四次皆 READY_NOW |
+| Metal 配置 24 GiB | 三次皆 100%，每 GiB 中位 47.9／47.1／47.8 ms |
+| 8-token 推理探測 | 0.149／0.062（H3 執行中）／0.157／0.113 s |
+
+## 補充：同日 `5bedd05` 只改設定的重跑（未重啟，無重疊）
+`protect.json` 設 `discover_roots: []` 後，H3 前釋放 39.9 GiB（strict free 1.93 → 42.31）、H3 後釋放 24.8 GiB（13.50 → 38.39），H3 exit 0，22.2 s。配置探測在回收前 0%（為保留 8 GiB 而停止），回收後兩次皆 100%。
+
+## 尚待處理
+- H3 後 strict free 只有 13–14 GiB，admission 仍為 READY_NOW，因為把 speculative 計入可用；H3 自身閘門要 36.22 GiB strict free。依此推論直接再跑會被擋（未實測），應先執行 Reclaim。
+- H3 後回收到 38.75 GiB，只比 H3 閘門多約 2.5 GiB。
+- 後段 Reclaim 也丟掉 8080 視覺模型檔的磁碟快取（0.84 GiB）：視覺引擎沒有開著該檔，模型已在它自己的記憶體內，執行中的服務不受影響；下次啟動要重新讀檔。
+- 驗收 B（連續兩次 H3）未在這版重跑。
+
+## 部署後 SHA-256（有變動的檔案；其餘 8 個與第八次相同）
+
+```
+cea7024c28d53dd1bc5d6b454f44124e998ea78844812e34a6b8b6fd152d532c server_parts/mac_filebacked_reclaim.py
+b2bc2a89a5a8d2f6e33b467497efc7307d295efbabddfa30bffb2251ce4b57e1 fbr/fbr_census.c
+```
