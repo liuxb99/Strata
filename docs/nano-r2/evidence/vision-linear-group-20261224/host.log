@@ -1,0 +1,25 @@
+type=0 group=1 FP64 assembly exactly correct 1799 values; budget=47132
+type=0 group=2 FP64 assembly exactly correct 1799 values; budget=83484
+type=0 group=4 FP64 assembly exactly correct 1799 values; budget=119836
+type=0 group=8 FP64 assembly exactly correct 1799 values; budget=119836
+type=30 group=1 FP64 assembly exactly correct 1799 values; budget=63516
+type=30 group=2 FP64 assembly exactly correct 1799 values; budget=99868
+type=30 group=4 FP64 assembly exactly correct 1799 values; budget=136220
+type=30 group=8 FP64 assembly exactly correct 1799 values; budget=136220
+IMAGE=448x448 group=1 GPU-softmax static CB=9200 linear_CB=5360 extra_staging=0 reserve=0 budget=328798208
+IMAGE=448x448 group=2 GPU-softmax static CB=6520 linear_CB=2680 extra_staging=4718592 reserve=67108864 budget=400625664
+IMAGE=448x448 group=4 GPU-softmax static CB=5180 linear_CB=1340 extra_staging=14155776 reserve=201326592 budget=544280576
+IMAGE=448x448 group=8 GPU-softmax static CB=4510 linear_CB=670 extra_staging=33030144 reserve=469762048 budget=831590400
+IMAGE=560x700 group=1 GPU-softmax static CB=13040 linear_CB=5360 extra_staging=0 reserve=0 budget=572159232
+IMAGE=560x700 group=2 GPU-softmax static CB=10360 linear_CB=2680 extra_staging=5218304 reserve=67108864 budget=644486400
+IMAGE=560x700 group=4 GPU-softmax static CB=9020 linear_CB=1340 extra_staging=15654912 reserve=201326592 budget=789140736
+IMAGE=560x700 group=8 GPU-softmax static CB=8350 linear_CB=670 extra_staging=36528128 reserve=469762048 budget=1078449408
+IMAGE=1024x1024 group=1 GPU-softmax static CB=26000 linear_CB=5360 extra_staging=0 reserve=0 budget=1438340480
+IMAGE=1024x1024 group=2 GPU-softmax static CB=23320 linear_CB=2680 extra_staging=6998016 reserve=67108864 budget=1512447360
+IMAGE=1024x1024 group=4 GPU-softmax static CB=21980 linear_CB=1340 extra_staging=20994048 reserve=201326592 budget=1660661120
+IMAGE=1024x1024 group=8 GPU-softmax static CB=21310 linear_CB=670 extra_staging=48986112 reserve=469762048 budget=1957088640
+IMAGE=1540x1540 group=1 GPU-softmax static CB=50960 linear_CB=5360 extra_staging=0 reserve=0 budget=3089771072
+IMAGE=1540x1540 group=2 GPU-softmax static CB=48280 linear_CB=2680 extra_staging=10389504 reserve=67108864 budget=3167269440
+IMAGE=1540x1540 group=4 GPU-softmax static CB=46940 linear_CB=1340 extra_staging=31168512 reserve=201326592 budget=3322266176
+IMAGE=1540x1540 group=8 GPU-softmax static CB=46270 linear_CB=670 extra_staging=72726528 reserve=469762048 budget=3632259648
+PASS CPU linear bounds, group offsets, BF16 and F32 exact FP64 assembly, cancellation/fence classification and staging budgets; GPU NOT_VERIFIED

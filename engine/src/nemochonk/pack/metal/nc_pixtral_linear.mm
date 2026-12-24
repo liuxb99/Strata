@@ -7,20 +7,14 @@
 #include <new>
 
 namespace strata::nemochonk {
-bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name,
-                          id<MTLDevice> dev,id<MTLCommandQueue> queue,
-                          std::span<const float> input,uint32_t rows,uint32_t tile_rows,
-                          uint64_t staging_budget,std::vector<float>& output,std::string& err,
-                          const std::function<bool()>& stopped,NcPixtralTiming* timing,uint32_t group) {
-    if(!source.ready()||!dev||!queue||queue.device!=dev){err="Pixtral linear needs validated source and matching device/queue";return false;}
-    const auto* t=source.header().find(name);
-    GgufTensorInfo flat;
-    if(t && name=="v.patch_embd.weight") {flat=*t;flat.dims={588,2048};t=&flat;}
-    NcPixtralLinearPlan p;
-    if(!t||!nc_pixtral_linear_plan(*t,rows,tile_rows,staging_budget,p,err,group)){
-        if(!t)err="missing Pixtral tensor "+name;
-        return false;
-    }
+namespace {
+// Private validated tile core. Reader is supplied solely by the checked GGUF wrapper
+// or an isolated synthetic fixture in this translation unit; no public reader API.
+template<class Read>
+bool nc_pixtral_mps_linear_tiles(const NcPixtralLinearPlan& p,uint32_t gguf_type,Read&& read,
+                          id<MTLDevice> dev,id<MTLCommandQueue> queue,std::span<const float> input,
+                          std::vector<float>& output,std::string& err,const std::function<bool()>& stopped,
+                          NcPixtralTiming* timing,uint32_t group) {
     const auto gp=nc_pixtral_linear_group_plan(p.m,p.k,p.n,p.tile_n,group);
     if(!gp){err="Pixtral invalid linear group";return false;}
     if(input.size_bytes()!=p.input_bytes){err="Pixtral linear input size mismatch";return false;}
@@ -68,15 +62,15 @@ bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name
                             const size_t elems=size_t(n)*p.k;
                             auto wj=ws[j];auto yj=ys[j];
                             const double read0=pixtral_ms();
-                            if(t->gguf_type==30){
+                            if(gguf_type==30){
                                 const size_t bytes=elems*2;
-                                if(!source.header().read_slice(name,uint64_t(begin)*p.k*2,raw.data(),bytes,err))return false;
+                                if(!read(uint64_t(begin)*p.k*2,raw.data(),bytes,err))return false;
                                 if(timing)timing->read_ms+=pixtral_ms()-read0;
                                 const double expand0=pixtral_ms();
                                 if(!nc_pixtral_expand_bf16_tile(std::span<const uint8_t>(raw.data(),bytes),std::span<float>(static_cast<float*>(wj.contents),elems))){err="Pixtral linear group BF16 expansion failed";return false;}
                                 if(timing)timing->expand_ms+=pixtral_ms()-expand0;
                             } else {
-                                if(!source.header().read_slice(name,uint64_t(begin)*p.k*4,wj.contents,elems*4,err))return false;
+                                if(!read(uint64_t(begin)*p.k*4,wj.contents,elems*4,err))return false;
                                 if(timing)timing->read_ms+=pixtral_ms()-read0;
                             }
                             auto wd=[MPSMatrixDescriptor matrixDescriptorWithRows:n columns:p.k rowBytes:size_t(p.k)*4 dataType:MPSDataTypeFloat32];
@@ -122,10 +116,10 @@ bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name
                     if(stopped&&stopped()){err="stopped";return false;}
                     const uint32_t n=std::min(p.tile_n,p.n-n0);
                     const size_t elems=size_t(n)*p.k;
-                    if(t->gguf_type==30) {
+                    if(gguf_type==30) {
                         const size_t bytes=elems*2;
                         const double read0=pixtral_ms();
-                        if(!source.header().read_slice(name,uint64_t(n0)*p.k*2,raw.data(),bytes,err))return false;
+                        if(!read(uint64_t(n0)*p.k*2,raw.data(),bytes,err))return false;
                         if(timing)timing->read_ms+=pixtral_ms()-read0;
                         const double expand0=pixtral_ms();
                         if(!nc_pixtral_expand_bf16_tile(std::span<const uint8_t>(raw.data(),bytes),
@@ -133,7 +127,7 @@ bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name
                         if(timing)timing->expand_ms+=pixtral_ms()-expand0;
                     }else {
                         const double read0=pixtral_ms();
-                        if(!source.header().read_slice(name,uint64_t(n0)*p.k*4,w.contents,elems*4,err))return false;
+                        if(!read(uint64_t(n0)*p.k*4,w.contents,elems*4,err))return false;
                         if(timing)timing->read_ms+=pixtral_ms()-read0;
                     }
                     MPSMatrixDescriptor* wd=[MPSMatrixDescriptor matrixDescriptorWithRows:n columns:p.k
@@ -168,5 +162,23 @@ bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name
             return true;
         }catch(const std::bad_alloc&){err="Pixtral linear host allocation failed";return false;}
     }
+}
+} // namespace
+
+bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name,
+                          id<MTLDevice> dev,id<MTLCommandQueue> queue,
+                          std::span<const float> input,uint32_t rows,uint32_t tile_rows,
+                          uint64_t staging_budget,std::vector<float>& output,std::string& err,
+                          const std::function<bool()>& stopped,NcPixtralTiming* timing,uint32_t group) {
+    if(!source.ready()||!dev||!queue||queue.device!=dev){err="Pixtral linear needs validated source and matching device/queue";return false;}
+    const auto* t=source.header().find(name);
+    GgufTensorInfo flat;
+    if(t && name=="v.patch_embd.weight") {flat=*t;flat.dims={588,2048};t=&flat;}
+    NcPixtralLinearPlan p;
+    if(!t||!nc_pixtral_linear_plan(*t,rows,tile_rows,staging_budget,p,err,group)){
+        if(!t)err="missing Pixtral tensor "+name;return false;
+    }
+    auto read=[&](uint64_t off,void* dst,size_t bytes,std::string& read_err){return source.header().read_slice(name,off,dst,bytes,read_err);};
+    return nc_pixtral_mps_linear_tiles(p,t->gguf_type,read,dev,queue,input,output,err,stopped,timing,group);
 }
 } // namespace strata::nemochonk

@@ -30,3 +30,18 @@ patch16，30 layers × 176，末端merger16 + projector24+24 = 5360 linear CB。
 1. 純 linear projection GPU 中間保留：已有 MPS 可用 `MPSMatrix` rowBytes=`full_output_columns*4` 與每tile output offset 把多個tile直接寫完整 GPU activation（先用值域、stride、offset、alias 独立試），避免host gather。既有CPU consumer `nc_mmproj_rmsnorm`, RoPE, SwiGLU, residual/merge 需要 host vector，故不能直接刪除 readback。在同一GPU workspace內後續逐步替換 consumer，而不是一次改整張圖。保持FP32和BF16 weight staging，對結果 row-by-row/FP64不退化；需量測 full activation buffer 及 page accounting。
 2. 下一個無loss operator候選：保留現在 RoPE cos/sin CPU F32 表，以原公式GPU FP32 적용；數值參考先用實際cos/sin固定 byte，逐token/head與FP64 dot、近零/ULP判定。RMSNorm現CPU雙精度sum若改GPU FP32 reduction可能有差異，使用補償FP32及高精度逐row對照，不把 float末位相同當必須但不放寬實際模型品質；不要盲移activation。
 3. 先完成真圖每層Q/K/V/FFN/embedding trace、原FP64 independent oracle、logits relative L2、OCR與圖像理解品質，再測各group perf及Strata 4槽安全。既有softmax曾7/7 greedy相同卻首token logits相對L2最高27.39%，這是未關閉精度風險。此L2不能冒稱無損，未經總整合批准不正式合併、不部署。
+
+## 2026-12-24 20:20 後：原R1恢復後 CPU Oracle 實測／host syntax
+
+在總整合通知原R1恢復後，執行既有純CPU oracle：
+
+```
+clang++ -std=c++20 -fno-fast-math -O2 -Wall -Wextra -Werror test_nc_pixtral_linear_group.cpp -o /tmp/test_nc_pixtral_linear_group
+/tmp/test_nc_pixtral_linear_group
+clang++ -std=c++20 -fobjc-arc -fsyntax-only -Werror=format -Wno-deprecated-declarations nc_pixtral_linear.mm nc_pixtral_forward.mm
+# nc_engine.mm 同樣 host syntax，包含既有 engine/include 和 third_party/zstd-dec。
+```
+
+全部 exit0：28 shape×group 覆蓋；8 BF16/F32×group（每組1799值）對獨立CPU FP64 assembly 精確一致；原budget不變，短1B/錯列/取消/故障分類反例通過。Host log SHA `ac42323c0040ccf3f1dd58f78c7e72ffe0204369968c2149291e80d6b26770d9`，host test binary `e97225dc88cd826d29efc403c8ed21649b2011118ab07a7ffb4acd09613763ca`；logs及SHA留 `evidence/vision-linear-group-20261224/`。實測是 **CPU oracle，不是GPU**。按 `nc_pixtral_forward_plan` 560×700 base572159232B、group2 644486400B、group4 789140736B、group8 1078449408B；1024→1036 group8 1957088640B；全部 plan estimates，不是實體峰值。
+
+同時將既有 validated linear GPU 實作抽為 translation-unit-private template `nc_pixtral_mps_linear_tiles`，正式入口仍強制驗證source/header/size/shape/budget，再把原GGUF `read_slice` 綁到私有 reader；沒有公開任意 reader 或可由網頁/IPC調用路徑。Grouped and legacy tile math/staging不重寫。此抽取後 linear ObjC++ syntax 再次 PASS。新 `test_nc_pixtral_linear_group_metal.mm` 直接包含這個 production core、synthetic F32/BF16 bytes，不開任何 GGUF 或權重檔。測相同input+tile size group1/2/4/8 vs FP64 truth、slice邊界及read bytes、group/CB counts、6取消點、read fault、NaN nonfinite fault、原 public output sentinel不可更動；預設顯式 `--run-metal` N257、`--run-metal-long` N1025。新fixture source 已準備，總整合正在L1因果實機維護，**暫不編譯或執行此fixture**，GPU/真模型/效能/實體資源仍 NOT_VERIFIED。等原R1恢復後只做受控 native compile，另由總整合決定何時安全GPU驗收。
