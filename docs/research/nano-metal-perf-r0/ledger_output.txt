@@ -1,0 +1,51 @@
+# A. weight ledger
+trunk params 4.996 B; Q8_0 + F32 router -> 5.064 GiB (measured 5.07 GiB)
+expert bits per weight 3.116 (IQ3_XXS 3.0625)
+
+# B. decode bytes per forward (GB), ctx 4K unless stated
+T=1: trunk 4.581 experts 0.686 gdp 0.050 total 5.332  ratio 1.000
+T=2: trunk 4.581 experts 1.372 gdp 0.050 total 6.032  ratio 1.131
+T=3: trunk 4.581 experts 2.059 gdp 0.050 total 6.732  ratio 1.263
+T=4: trunk 4.581 experts 2.745 gdp 0.050 total 7.433  ratio 1.394
+ctx   4096: indexer 0.009 GB  total 5.332 GB  (+0.0% vs 4K)
+ctx  32768: indexer 0.074 GB  total 5.397 GB  (+1.2% vs 4K)
+ctx 131072: indexer 0.298 GB  total 5.621 GB  (+5.4% vs 4K)
+ctx 262144: indexer 0.596 GB  total 5.918 GB  (+11.0% vs 4K)
+
+plain 81.12 tok/s -> 12.33 ms/token -> effective 433 GB/s (model bytes / measured time)
+LM head share of T=1 bytes: 16.0%; trunk share 85.9%
+
+# C. DMTP5 round model (bandwidth-proportional verify, calibrated on plain)
+k1 measured round 14.64 ms; model verify T=2 13.95 ms -> draft+fixed 0.70 ms
+k  alpha_chain        tokens/round  round_ms  tok/s (model)
+1  [0.5770750988142292] 1.577         14.64    107.7
+2  [0.5770750988142292, 0.5] 1.866         16.71    111.6
+2  [0.5770750988142292, 0.45] 1.837         16.71    109.9
+3  [0.5770750988142292, 0.5, 0.45] 1.995         18.78    106.2
+k1 alpha 0.577: 107.7 tok/s; round -0.8 ms: 113.9 tok/s
+k1 alpha 0.650: 112.7 tok/s; round -0.8 ms: 119.2 tok/s
+k1 alpha 0.700: 116.1 tok/s; round -0.8 ms: 122.8 tok/s
+k1 alpha 0.750: 119.5 tok/s; round -0.8 ms: 126.4 tok/s
+
+# D. dispatches per forward (source count, encode_forward_fast)
+T=1 ctx=4096 spec=False: 396 dispatches
+T=1 ctx=262144 spec=False: 396 dispatches
+T=2 ctx=4096 spec=True: 425 dispatches
+
+# E. prefill (measured) and indexer quadratic traffic (model)
+n= 32606:   16.89 s   1931 tok/s; linear part   16.9 s; excess   0.0 s; indexer score traffic 0.12 TB
+n= 65366:   34.35 s   1903 tok/s; linear part   33.9 s; excess   0.5 s; indexer score traffic 0.48 TB
+n=130916:   75.97 s   1723 tok/s; linear part   67.8 s; excess   8.2 s; indexer score traffic 1.92 TB
+n=261986:  180.22 s   1454 tok/s; linear part  135.7 s; excess  44.5 s; indexer score traffic 7.69 TB
+
+# F. Vision as written (per image)
+image        aligned   patches merged  sync CBs  host exp (1e9)  bf16 expand (1e9)  GPU GFLOP  measured s  s per CB
+448x448    448x448     1024    256    13040       0.69           1.65         3627      4.862     0.37 ms
+1024x1024   1036x1036    5476   1369    46640      15.40           1.65        25387     48.201     1.03 ms
+560x700    560x700     2000    500    20720       2.29           1.65         7563    114.293     5.52 ms
+isolated model (assumed 2.5 ns/exp, 1 ns/expanded weight, 0.12 ms/CB, 12 TFLOPS fp32):
+  448x448: model    5.2 s vs measured   4.862 s  (residual -0.4 s)
+  1024x1024: model   47.9 s vs measured  48.201 s  (residual +0.3 s)
+  560x700: model   10.5 s vs measured 114.293 s  (residual +103.8 s)
+
+model check: PASS
