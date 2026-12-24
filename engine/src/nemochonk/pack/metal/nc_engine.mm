@@ -3978,9 +3978,19 @@ struct LineQueue {
 // IDSM; the last one is patched with the real next prompt token on resume), so a conversation that continues the cache
 // can go on drafting. Any request that does not keep the drafter in step (sampled, back-off) invalidates it.
 
-static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1) {
-    LineQueue& lq = *new LineQueue;  // outlives the detached reader thread (no destructor race at exit)
+static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1, LineQueue* inbox = nullptr,
+                              std::function<void(const std::string&)> sink = {}, std::function<void()> ready = {}) {
+    LineQueue& lq = inbox ? *inbox : *new LineQueue;  // outlives the detached reader thread (no destructor race at exit)
+    auto output = [&](const char* fmt, auto... args) {
+        if constexpr(sizeof...(args)==0) { if(sink)sink(fmt);else {fputs(fmt,stdout);fflush(stdout);}return; } else { if (!sink) { printf(fmt,args...);fflush(stdout);return; }
+        int n = snprintf(nullptr,0,fmt,args...);
+        if(n<0) { fprintf(stderr,"slot output formatting failure\n");exit(5); }
+        std::vector<char> buf(size_t(n)+1);
+        snprintf(buf.data(),buf.size(),fmt,args...);
+        sink(std::string(buf.data(),size_t(n))); }
+    };
     auto& ss_ = eng.request_state.drafter;
+
     // spec back-off: a spec round costs R = (round ms) / (pipelined plain step ms) and yields 1 + accepted tokens, so
     // drafting only pays when the windowed tokens/round is above R. R is measured once at start (calibration below).
     const bool spec_force_off = getenv("NC_SPEC_OFF") != nullptr;
@@ -4026,6 +4036,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         fprintf(stderr, "[serve spec] calibration: plain %.2f ms/step, spec round %.2f ms, break-even %.2f tokens/round, back-off below %.2f\n", tp_ms,
                 tr_ms, R, spec_min_tpr);
     }
+    if (!inbox) {
     std::thread reader([&]() {
         std::string line;
         while (std::getline(std::cin, line)) {
@@ -4041,12 +4052,13 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
            eng.lids.size(), eng.TMAX, (spec_on && !spec_force_off) ? 1 : 0, (spec_on && !spec_force_off) ? "dmtp5-k1-greedy" : "off", pack_name.c_str());
     printf("READY %u stop\n", ctx);
     fflush(stdout);
+    } else if (ready) { ready(); }
     auto& cached = eng.request_state.cached;  // tokens whose effect is in this slot state
     std::string line;
     while (lq.pop(line, true)) {
         if (line == "QUIT" || line == "EXIT") break;
         if (line == "STOP" || line.empty()) continue;
-        if (line.rfind("GEN", 0) != 0) { printf("ERR unknown command\n"); fflush(stdout); continue; }
+        if (line.rfind("GEN", 0) != 0) { output("ERR unknown command\n"); fflush(stdout); continue; }
         std::istringstream ss(line);
         std::string tok;
         ss >> tok;  // GEN / GENI
@@ -4079,8 +4091,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             }
         }
         const uint32_t n = uint32_t(ids.size());
-        if (n == 0) { printf("ERR empty prompt\n"); fflush(stdout); continue; }
-        if (n + 1 >= ctx) { printf("ERR prompt of %u tokens does not fit the %u-token context\n", n, ctx); fflush(stdout); continue; }
+        if (n == 0) { output("ERR empty prompt\n"); fflush(stdout); continue; }
+        if (n + 1 >= ctx) { output("ERR prompt of %u tokens does not fit the %u-token context\n", n, ctx); fflush(stdout); continue; }
         max_new = std::min<int>(max_new, int(ctx) - int(n) - 1);
         // conversation cache: the state of the last request is valid when the new prompt continues it
         uint32_t reused = 0;
@@ -4097,7 +4109,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                               uint64_t(n) + uint64_t(max_new) + spec_k + 2 < uint64_t(ctx) &&
                               (reused == 0 || (ss_.valid && ss_.next == reused));
         if (!use_spec) ss_.valid = false;
-        if (reused > 0) { printf("RESUME %u\n", reused); fflush(stdout); }
+        if (reused > 0 && !inbox) { printf("RESUME %u\n", reused); fflush(stdout); }
         eng.tok_slot = 0;
         const double t0 = now_s();
         uint32_t pos = reused;
@@ -4133,7 +4145,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             }
             pos += T;
             const double el = now_s() - t0;
-            printf("PP %u %u %.1f %.1f\n", pos - reused, n - reused, el * 1e3, (pos - reused) / std::max(el, 1e-9));
+            output("PP %u %u %.1f %.1f\n", pos - reused, n - reused, el * 1e3, (pos - reused) / std::max(el, 1e-9));
             fflush(stdout);
             if (!last && lq.take_stop()) { stopped = true; break; }
         }
@@ -4157,7 +4169,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             int acc_total = 0, drafted = 0, rounds = 0;
             // emit one token; true when the request is over
             auto emit = [&](int t) -> bool {
-                printf("T %d\n", t);
+                output("T %d\n", t);
                 fflush(stdout);
                 ++made;
                 if (t == eos_id) { finish = "stop"; return true; }
@@ -4277,7 +4289,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             Rng rng(sc.seed);
             int tokn = sample_token((const float*)[eng.LOGITS contents], sc, rng);
             for (;;) {
-                printf("T %d\n", tokn);
+                output("T %d\n", tokn);
                 fflush(stdout);
                 ++made;
                 if (tokn == eos_id) { finish = "stop"; break; }
@@ -4291,7 +4303,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             }
             decode_ms = (now_s() - td0) * 1e3;
         }
-        printf("DONE %d %u %.1f %.1f %s %d %d %u\n", made, n, prompt_ms, decode_ms, finish.c_str(), mtp_acc, mtp_drafted, reused);
+        output("DONE %d %u %.1f %.1f %s %d %d %u\n", made, n, prompt_ms, decode_ms, finish.c_str(), mtp_acc, mtp_drafted, reused);
         fflush(stdout);
     }
     return 0;
@@ -4301,6 +4313,116 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
 // changes the public --serve contract. No API dispatcher. Independent queues
 // submit each decode round before any wait; Metal timestamps prove or disprove
 // actual execution overlap, which must not be inferred from submission alone.
+#include "nc_slot_rid.hpp"
+
+// Experimental RID-tagged native multiple contexts, one process and weight
+// owner. This is independent native queues, never a fused per-layer row batch.
+static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,int eos_id,
+                         const std::string& name,bool spec,uint32_t k) {
+    if(owner.maxctx!=ctx || owner.prof || owner.trace_f) return 1;
+    spec=spec && !getenv("NC_SPEC_OFF");
+    uint64_t bytes=0,lazy=0;
+    std::string err;
+    if(!owner.execution_slot_bytes(bytes,lazy,err)) {fprintf(stderr,"%s\n",err.c_str());return 1;}
+    const uint64_t initial=[owner.dev currentAllocatedSize];
+    const ncslot::Admission plan{initial,bytes,lazy,cap,[owner.dev recommendedMaxWorkingSetSize],8*ncslot::GIB,count};
+    if(!ncslot::admitted_total(plan)) {fprintf(stderr,"multi slot admission denied\n");return 1;}
+    std::vector<std::unique_ptr<Engine>> owned;
+    std::vector<Engine*> slots{&owner};
+    for(unsigned i=1;i<count;++i) {
+        auto p=owner.make_execution_slot(err);
+        if(!p) {fprintf(stderr,"%s\n",err.c_str());return 1;}
+        uint64_t actual=[owner.dev currentAllocatedSize];
+        auto residual=plan;residual.current_device_bytes=actual;residual.total_slots=count-i;
+        if(actual<initial || actual-initial>bytes*i || !ncslot::admitted_total(residual)) return 1;
+        if(p->weight_owner!=&owner || p->map || p->mtp_map) return 1;
+        for(auto* prev:slots) if(!p->audit_execution_slot(*prev,err)||!prev->audit_execution_slot(*p,err)) {fprintf(stderr,"%s\n",err.c_str());return 1;}
+        slots.push_back(p.get());owned.push_back(std::move(p));
+    }
+    fprintf(stderr,"native_multi_admitted slots=%u device_before=%llu device_after=%llu cap=%llu model_loads=1 device_row_batch=0\n",count,(unsigned long long)initial,(unsigned long long)[owner.dev currentAllocatedSize],(unsigned long long)cap);
+    std::mutex m;std::condition_variable cv;
+    ncslot::RidTable leases(count);
+    std::vector<std::unique_ptr<LineQueue>> inbox;
+    for(unsigned i=0;i<count;++i) inbox.push_back(std::make_unique<LineQueue>());
+    unsigned ready_count=0;
+    auto print_locked=[](const std::string& kind,uint64_t rid,const std::string& msg) {
+        printf("%s %llu %s",kind.c_str(),(unsigned long long)rid,msg.c_str());
+        if(msg.empty()||msg.back()!='\n') printf("\n");
+        fflush(stdout);
+    };
+    auto reject_locked=[&](uint64_t rid,const std::string& why) {
+        print_locked("ERR",rid,why);print_locked("DONE",rid,"0 0 0 0 error 0 0 0");
+    };
+    std::vector<std::thread> workers;
+    for(unsigned i=0;i<count;++i) workers.emplace_back([&,i] {
+        @autoreleasepool {
+            run_serve_protocol(*slots[i],ctx,eos_id,name,spec,k,inbox[i].get(),
+                [&](const std::string& line) {
+                    std::lock_guard<std::mutex> lock(m);
+                    const uint64_t rid=leases.current(i);
+                    if(!rid) {fprintf(stderr,"multi slot output without lease\n");exit(5);}
+                    const auto space=line.find(' ');
+                    if(space==std::string::npos) exit(5);
+                    const auto kind=line.substr(0,space), body=line.substr(space+1);
+                    if(kind=="ERR" || kind=="DONE") {
+                        // Quiescent synchronous request: remove any late STOP
+                        // before the slot becomes available or DONE is visible.
+                        {std::lock_guard<std::mutex> l(inbox[i]->m);
+                         auto& q=inbox[i]->q;q.erase(std::remove(q.begin(),q.end(),"STOP"),q.end());}
+                        if(!leases.finish(i,rid)) exit(5);
+                        if(kind=="ERR") reject_locked(rid,body);
+                        else print_locked(kind,rid,body);
+                    } else if(kind=="T"||kind=="PP") print_locked(kind,rid,body);
+                    else {fprintf(stderr,"unknown slot output\n");exit(5);}
+                },[&]{std::lock_guard<std::mutex> lock(m);++ready_count;cv.notify_all();});
+        }
+    });
+    {
+        std::unique_lock<std::mutex> lock(m);cv.wait(lock,[&]{return ready_count==count;});
+        printf("INFO engine=strata-nemochonk-rid-1 arch=nemochonk backend=metal gpus=1 model_loads=1 device_row_batch=0 slots=%u mtp=%d spec=%s pack=%s\n",count,spec?1:0,spec?"dmtp5-independent-unverified":"off",name.c_str());
+        printf("READY %u stop multi=%u\n",ctx,count);fflush(stdout);
+    }
+    std::string line;
+    while(std::getline(std::cin,line)) {
+        if(!line.empty()&&line.back()=='\r')line.pop_back();
+        if(line=="QUIT"||line=="EXIT")break;
+        std::lock_guard<std::mutex> lock(m);
+        std::istringstream input(line);std::string command,token;
+        input>>command;
+        if(command=="STOP") {
+            if(!(input>>token)) { // managed close's unscoped STOP intentionally stops all active requests
+                for(unsigned i=0;i<count;++i) if(leases.current(i)) inbox[i]->push("STOP");
+                continue;
+            }
+            const auto rid=ncslot::parse_rid(token);
+            if(rid) if(auto s=leases.lookup(*rid)) inbox[*s]->push("STOP");
+            continue;
+        }
+        uint64_t rid=0;unsigned rid_count=0;std::string normalized=command;
+        while(input>>token) {
+            if(token.rfind("rid=",0)==0) {auto n=ncslot::parse_rid(token.substr(4));if(n)rid=*n;++rid_count;}
+            else normalized+=" "+token;
+        }
+        if(rid_count!=1||!rid) {fprintf(stderr,"malformed RID command\n");exit(5);}
+        // Do not accept duplicates (even in-flight) or route an unsupported
+        // image command as text. The A-lane vision integration is separate.
+        if(leases.lookup(rid)) {fprintf(stderr,"duplicate active RID\n");exit(5);}
+        if(!ncslot::valid_text_gen(normalized,ctx)) {reject_locked(rid,"native multislot accepts valid text GEN only; image/predict not enabled");continue;}
+        auto s=leases.claim(rid);
+        if(!s) {reject_locked(rid,"no free or fresh slot lease");continue;}
+        inbox[*s]->push(std::move(normalized));
+    }
+    {
+        std::lock_guard<std::mutex> lock(m);
+        for(unsigned i=0;i<count;++i) {
+            if(leases.current(i))inbox[i]->push("STOP");
+            inbox[i]->push("QUIT");
+        }
+    }
+    for(auto& w:workers)w.join();
+    return 0;
+}
+
 static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t requested_ctx,
                           const std::string& prompts, int steps) {
     if ((count != 1 && count != 2 && count != 4) || !cap || steps < 2 || steps > 64 ||
@@ -4481,7 +4603,7 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
 int main(int argc, char** argv) {
     std::string model, metallib, prompts, outf;
     int gen = 16;
-    unsigned slot_probe = 0;
+    unsigned slot_probe = 0, serve_slots = 0;
     uint64_t slot_cap = 0;
     uint32_t ctx = 32768;
     bool all_logits = false;
@@ -4492,6 +4614,7 @@ int main(int argc, char** argv) {
         if (a == "--version") { printf("strata-nemochonk %s (metal)\n", NEMOCHONK_VERSION); return 0; }
         else if (a == "--help" || a == "-h") { printf("strata-nemochonk %s (metal)\nusage: strata-nemochonk --model PACK [--metallib LIB] (--serve | --prompts FILE) [--gen N] [--ctx N]\n  --serve  the line protocol of serve/server.py on stdin / stdout\n", NEMOCHONK_VERSION); return 0; }
         else if (a == "--slot-probe") { if (i+1>=argc) return 1; const auto n=nx(); if(n!="1"&&n!="2"&&n!="4") return 1; slot_probe=unsigned(atoi(n.c_str())); }
+        else if (a == "--serve-slots") { if(i+1>=argc) return 1;const auto n=nx();if(n!="2"&&n!="4")return 1;serve_slots=unsigned(atoi(n.c_str())); }
         else if (a == "--slot-cap-gib") { if(i+1>=argc) return 1; const auto n=nx(); char* end=nullptr; const auto g=strtoull(n.c_str(),&end,10); if(!g||g>1024||!end||*end) return 1; slot_cap=g*ncslot::GIB; }
         else if (a == "--model") model = nx();
         else if (a == "--metallib") metallib = nx();
@@ -4543,10 +4666,11 @@ int main(int argc, char** argv) {
         fprintf(stderr, "usage: %s --model PACK --metallib LIB --prompts FILE [--gen N] [--out F] [--ctx N] [--all-logits]\n", argv[0]);
         return 1;
     }
-    if (slot_cap && !slot_probe) { fprintf(stderr,"--slot-cap-gib is for an explicit slot probe only\n"); return 1; }
+    if (slot_cap && !slot_probe && !serve_slots) { fprintf(stderr,"--slot-cap-gib is for an explicit slot probe only\n"); return 1; }
     if (slot_probe != 0 && (serve || !slot_cap || prompts.empty() || gen<2 || gen>64 || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000)) {
         fprintf(stderr,"slot probe requires --prompts, explicit --slot-cap-gib, 2..64 generated tokens, and no serve/debug/benchmark mode\n"); return 1;
     }
+    if (serve_slots && (!serve || slot_probe || !slot_cap || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000 || getenv("NC_PROF") || getenv("NC_SKIP") || getenv("NC_SKIPM"))) { fprintf(stderr,"explicit multislot requires clean --serve, explicit cap and no debug modes\n");return 1; }
     Engine eng;
     std::string err;
     double t0 = now_s();
@@ -4565,6 +4689,7 @@ int main(int argc, char** argv) {
     if (!golden_in.empty()) { run_golden(eng, golden_in, golden_out); return 0; }
     if (!spec_pack.empty() && !eng.load_mtp(spec_pack, err)) { fprintf(stderr, "drafter load failed: %s\n", err.c_str()); return 1; }
     if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen);
+    if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u));
     if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u));
     std::ifstream pf_file;
     if (!serve) pf_file.open(prompts);
