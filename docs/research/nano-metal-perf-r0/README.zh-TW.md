@@ -40,6 +40,8 @@ Vision 慢的主因已在原始碼中確定：**注意力的 softmax 在 CPU 上
 | `07_ISSUES.zh-TW.md` | 問題清單：檔案、行號、證據、根因、觸發條件、效益、修改、風險、A/B |
 | `08_ROADMAP_AB.zh-TW.md` | R1～R6 路線、每項實機 A/B 驗收步驟與使用者閘門 |
 | `09_SOURCE_EVIDENCE.zh-TW.md` | 關鍵問題的原始碼原文摘錄（含行號） |
+| `10_R2_VISION_GPU.zh-TW.md` | R2：Vision 全 GPU 資料流、注意力設計、同步與延遲模型、Vision／prefill 與文字解碼的公平排程 |
+| `tools/nano_vision_model.py` | R2 Vision 延遲模型（理論）；輸出 `vision_model_output.txt` |
 | `tools/nano_perf_ledger.py` | 靜態帳本計算器（`--check` 對實測錨點）；輸出存於 `ledger_output.txt` |
 
 ## 分類規則
