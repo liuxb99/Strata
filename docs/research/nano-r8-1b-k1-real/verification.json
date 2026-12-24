@@ -1,0 +1,10 @@
+{
+  "numerical": "PASS_SELECTED_PRIMITIVES_ONLY",
+  "rl4_performance_gate": "FAIL_ALL_FOUR",
+  "samples": 2560,
+  "minFreeGiB": 17.435150146484375,
+  "swapoutDelta": 0,
+  "summarySHA": "ab05e5cfe942691d4367fd81bee52eb0b6a47cff7505a5cc04e7b8894cbafc1b",
+  "rawSHA": "a0a4a35d36a3b3610e8c12251c5150d3d2ca4be65696d52f4fe1b42ecbb906e3",
+  "scope": "selected real Q8 weights, synthetic input, no full forward"
+}

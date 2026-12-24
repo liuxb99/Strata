@@ -1,0 +1,20 @@
+{
+  "code": 0,
+  "signal": null,
+  "stopped": null,
+  "pins": {
+    "source": "aaa4cc9f78580a216a52bae1fe2fcd932d7ec28905aa97ca298830e8315ee989",
+    "contract": "3d1c91868ec17983abcef7f6e67ba9fcce13e12a8610316381e24548b1ddbdaa",
+    "fragment": "8ce6e9cac804f8faaaf461d1599db2fb6d351d548c2cde5daf444787bab4b521",
+    "base": "14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d",
+    "combined": "b91bca27c269f6637a3d049476f190354c7aaf3d6026aeeb6a0d1882c5932383",
+    "binary": "382f0ed5e75af8396209073ec9337eca6b0bbaa8676d154cac582d951f548534",
+    "parser": "0064c037898b7e5aea2192757ded79b00093b3bca9bc2c1b6b2c22560a366ed8",
+    "parserControls": "9b745bc0cdbd6afd40a55c51fe5e56a1f4fba5ecfd9f071e72c253c766b14a34",
+    "modelPrior": "2d9689e414ba2432a4ad4d19a48f0599faa0e9b75b02c0ffb6ec72afac5c1c3c"
+  },
+  "stdoutSHA": "a0a4a35d36a3b3610e8c12251c5150d3d2ca4be65696d52f4fe1b42ecbb906e3",
+  "stderrSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "scope": "selected real Q8 matrices one family at a time, synthetic input, no whole model read",
+  "endedUTC": "2026-12-24T16:40:42.791Z"
+}
