@@ -1,0 +1,136 @@
+{
+  "status": "PASS_EXACT_RECEIPT_PARITY",
+  "rows": 60,
+  "mismatch_counts": {
+    "position": 0,
+    "lease": 0,
+    "token": 0,
+    "logits": 0,
+    "active_kv": 0,
+    "gdp": 0,
+    "last_route_scratch": 0
+  },
+  "head_measurements": [
+    {
+      "step": 1,
+      "prefix_wall_ms": 36.54225,
+      "gather_gpu_ms": 0.003042,
+      "head_only_gpu_ms": 1.469542,
+      "scatter_gpu_ms": 0.007167,
+      "boundary_wall_ms": 2.188208
+    },
+    {
+      "step": 2,
+      "prefix_wall_ms": 30.458125,
+      "gather_gpu_ms": 0.002583,
+      "head_only_gpu_ms": 1.49525,
+      "scatter_gpu_ms": 0.006792,
+      "boundary_wall_ms": 2.064625
+    },
+    {
+      "step": 3,
+      "prefix_wall_ms": 37.501208,
+      "gather_gpu_ms": 0.002833,
+      "head_only_gpu_ms": 1.469542,
+      "scatter_gpu_ms": 0.007042,
+      "boundary_wall_ms": 1.951125
+    },
+    {
+      "step": 4,
+      "prefix_wall_ms": 29.874167,
+      "gather_gpu_ms": 0.00275,
+      "head_only_gpu_ms": 1.458458,
+      "scatter_gpu_ms": 0.007,
+      "boundary_wall_ms": 2.054083
+    },
+    {
+      "step": 5,
+      "prefix_wall_ms": 36.175542,
+      "gather_gpu_ms": 0.003,
+      "head_only_gpu_ms": 1.462375,
+      "scatter_gpu_ms": 0.007125,
+      "boundary_wall_ms": 2.040375
+    },
+    {
+      "step": 6,
+      "prefix_wall_ms": 32.664584,
+      "gather_gpu_ms": 0.003292,
+      "head_only_gpu_ms": 1.460583,
+      "scatter_gpu_ms": 0.007083,
+      "boundary_wall_ms": 2.03725
+    },
+    {
+      "step": 7,
+      "prefix_wall_ms": 36.285083,
+      "gather_gpu_ms": 0.002625,
+      "head_only_gpu_ms": 1.46075,
+      "scatter_gpu_ms": 0.007125,
+      "boundary_wall_ms": 1.951459
+    },
+    {
+      "step": 8,
+      "prefix_wall_ms": 29.5325,
+      "gather_gpu_ms": 0.002833,
+      "head_only_gpu_ms": 1.45975,
+      "scatter_gpu_ms": 0.006792,
+      "boundary_wall_ms": 2.061208
+    },
+    {
+      "step": 9,
+      "prefix_wall_ms": 34.386625,
+      "gather_gpu_ms": 0.00275,
+      "head_only_gpu_ms": 1.504125,
+      "scatter_gpu_ms": 0.007292,
+      "boundary_wall_ms": 2.030917
+    },
+    {
+      "step": 10,
+      "prefix_wall_ms": 34.403042,
+      "gather_gpu_ms": 0.002417,
+      "head_only_gpu_ms": 1.464,
+      "scatter_gpu_ms": 0.007292,
+      "boundary_wall_ms": 2.018458
+    },
+    {
+      "step": 11,
+      "prefix_wall_ms": 29.583708,
+      "gather_gpu_ms": 0.0025,
+      "head_only_gpu_ms": 1.514125,
+      "scatter_gpu_ms": 0.007125,
+      "boundary_wall_ms": 2.0475
+    },
+    {
+      "step": 12,
+      "prefix_wall_ms": 29.930583,
+      "gather_gpu_ms": 0.00275,
+      "head_only_gpu_ms": 1.458917,
+      "scatter_gpu_ms": 0.00675,
+      "boundary_wall_ms": 1.967667
+    },
+    {
+      "step": 13,
+      "prefix_wall_ms": 30.356042,
+      "gather_gpu_ms": 0.002792,
+      "head_only_gpu_ms": 1.4705,
+      "scatter_gpu_ms": 0.007042,
+      "boundary_wall_ms": 1.991375
+    },
+    {
+      "step": 14,
+      "prefix_wall_ms": 30.212125,
+      "gather_gpu_ms": 0.002417,
+      "head_only_gpu_ms": 1.46,
+      "scatter_gpu_ms": 0.007,
+      "boundary_wall_ms": 2.02125
+    },
+    {
+      "step": 15,
+      "prefix_wall_ms": 29.515334,
+      "gather_gpu_ms": 0.002375,
+      "head_only_gpu_ms": 1.461833,
+      "scatter_gpu_ms": 0.00675,
+      "boundary_wall_ms": 1.972625
+    }
+  ],
+  "scope": "full logits SHA256, active KV, entire initialized GDP, last route scratch only; no per-layer route trace; diagnostic timings not production throughput"
+}

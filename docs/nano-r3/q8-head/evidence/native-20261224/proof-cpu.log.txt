@@ -1,0 +1,5 @@
+slot=0 unsigned_bug_first=2.68435e+08 signed_first=-0.375 grouped_old_diff=0 grouped_new_diff=0
+slot=1 unsigned_bug_first=2.68435e+08 signed_first=-0.5625 grouped_old_diff=1 grouped_new_diff=0
+slot=2 unsigned_bug_first=2.68435e+08 signed_first=-0.75 grouped_old_diff=1 grouped_new_diff=0
+slot=3 unsigned_bug_first=2.68435e+08 signed_first=-0.9375 grouped_old_diff=1 grouped_new_diff=0
+PASS CPU arithmetic proof corrected 128/128 bitwise; old grouped vs scalar differs 3/128; not hardware Metal proof

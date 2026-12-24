@@ -1,0 +1,7 @@
+[metal] weight-map main=shared-ro bytes=40598237632
+[metal] GGUF loaded: 40 blocks (28 MoE x 512 experts), trunk 5.07 GiB (0 repacked, fast=0), experts 0/56 repacked (0.00 GiB rp / 32.72 GiB raw, all_rp=0, ws=107.5 GiB) across 3 chunks in 0.56s
+loaded in 0.93s (device Apple M5 Max)
+[metal] DSA KV format=q4_0 row_bytes=144 indexer=fp16 indexer_row_bytes=256 context=4096
+slot_probe_plan slots=4 ctx=4096 device_before=43919736832 additional_per_slot=531644416 owner_lazy=134561792 reserve=8589934592 admitted_upper=54239166464 model_loads=1
+COHORT_ALLOC logical_scratch=4243456 page_budget=4243456 device_now=45518356480 model_loads=1
+slot_probe_allocated device_after=45518356480 distinct_cpu_ids=1

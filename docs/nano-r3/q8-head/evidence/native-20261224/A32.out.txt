@@ -1,0 +1,137 @@
+SLOT_PREFILL slot=0 prompt_tokens=8 host_ms=47.160 native_wait_ms=46.184 first_token_ready=1 sequential_prefill=1
+SLOT_PREFILL slot=1 prompt_tokens=12 host_ms=54.337 native_wait_ms=53.668 first_token_ready=1 sequential_prefill=1
+SLOT_PREFILL slot=2 prompt_tokens=16 host_ms=105.383 native_wait_ms=104.634 first_token_ready=1 sequential_prefill=1
+SLOT_PREFILL slot=3 prompt_tokens=20 host_ms=110.237 native_wait_ms=109.837 first_token_ready=1 sequential_prefill=1
+SLOT_TIMELINE step=1 slot=0 pos=8 gpu_begin=2040843.928618667 gpu_end=2040843.947912125 host_submitted_ms=0.390 host_completion_observed_ms=19.839
+SLOT_TIMELINE step=1 slot=1 pos=12 gpu_begin=2040843.929283250 gpu_end=2040843.949763375 host_submitted_ms=0.590 host_completion_observed_ms=21.718
+SLOT_TIMELINE step=1 slot=2 pos=16 gpu_begin=2040843.949780000 gpu_end=2040843.967680417 host_submitted_ms=0.813 host_completion_observed_ms=39.675
+SLOT_TIMELINE step=1 slot=3 pos=20 gpu_begin=2040843.949780542 gpu_end=2040843.966992750 host_submitted_ms=1.044 host_completion_observed_ms=39.677
+SLOT_TIMELINE step=2 slot=1 pos=13 gpu_begin=2040843.968072792 gpu_end=2040843.987769750 host_submitted_ms=39.831 host_completion_observed_ms=59.732
+SLOT_TIMELINE step=2 slot=2 pos=17 gpu_begin=2040843.968120250 gpu_end=2040843.985195750 host_submitted_ms=39.937 host_completion_observed_ms=59.734
+SLOT_TIMELINE step=2 slot=3 pos=21 gpu_begin=2040843.987781500 gpu_end=2040844.008443167 host_submitted_ms=40.043 host_completion_observed_ms=80.385
+SLOT_TIMELINE step=2 slot=0 pos=9 gpu_begin=2040843.987781917 gpu_end=2040844.006070167 host_submitted_ms=40.153 host_completion_observed_ms=80.386
+SLOT_TIMELINE step=3 slot=2 pos=18 gpu_begin=2040844.008784625 gpu_end=2040844.030757750 host_submitted_ms=80.551 host_completion_observed_ms=102.699
+SLOT_TIMELINE step=3 slot=3 pos=22 gpu_begin=2040844.008842417 gpu_end=2040844.023090250 host_submitted_ms=80.656 host_completion_observed_ms=102.701
+SLOT_TIMELINE step=3 slot=0 pos=10 gpu_begin=2040844.030772917 gpu_end=2040844.051401417 host_submitted_ms=80.765 host_completion_observed_ms=123.332
+SLOT_TIMELINE step=3 slot=1 pos=14 gpu_begin=2040844.030772500 gpu_end=2040844.050905125 host_submitted_ms=80.877 host_completion_observed_ms=123.333
+SLOT_TIMELINE step=4 slot=3 pos=23 gpu_begin=2040844.051715875 gpu_end=2040844.070435417 host_submitted_ms=123.467 host_completion_observed_ms=142.373
+SLOT_TIMELINE step=4 slot=0 pos=11 gpu_begin=2040844.051764292 gpu_end=2040844.070432542 host_submitted_ms=123.569 host_completion_observed_ms=142.374
+SLOT_TIMELINE step=4 slot=1 pos=15 gpu_begin=2040844.051855875 gpu_end=2040844.088999500 host_submitted_ms=123.672 host_completion_observed_ms=160.928
+SLOT_TIMELINE step=4 slot=2 pos=19 gpu_begin=2040844.070432292 gpu_end=2040844.089019417 host_submitted_ms=123.781 host_completion_observed_ms=160.929
+SLOT_TIMELINE step=5 slot=0 pos=12 gpu_begin=2040844.089299125 gpu_end=2040844.109594042 host_submitted_ms=161.062 host_completion_observed_ms=181.539
+SLOT_TIMELINE step=5 slot=1 pos=16 gpu_begin=2040844.089363792 gpu_end=2040844.110311000 host_submitted_ms=161.171 host_completion_observed_ms=182.253
+SLOT_TIMELINE step=5 slot=2 pos=20 gpu_begin=2040844.089466750 gpu_end=2040844.132001250 host_submitted_ms=161.283 host_completion_observed_ms=203.981
+SLOT_TIMELINE step=5 slot=3 pos=24 gpu_begin=2040844.110323000 gpu_end=2040844.131934375 host_submitted_ms=161.386 host_completion_observed_ms=203.982
+SLOT_TIMELINE step=6 slot=1 pos=17 gpu_begin=2040844.132384500 gpu_end=2040844.149875000 host_submitted_ms=204.190 host_completion_observed_ms=221.804
+SLOT_TIMELINE step=6 slot=2 pos=21 gpu_begin=2040844.132504500 gpu_end=2040844.149875417 host_submitted_ms=204.321 host_completion_observed_ms=221.805
+SLOT_TIMELINE step=6 slot=3 pos=25 gpu_begin=2040844.149874750 gpu_end=2040844.167733292 host_submitted_ms=204.446 host_completion_observed_ms=239.692
+SLOT_TIMELINE step=6 slot=0 pos=13 gpu_begin=2040844.149874750 gpu_end=2040844.167872125 host_submitted_ms=204.574 host_completion_observed_ms=239.816
+SLOT_TIMELINE step=7 slot=2 pos=22 gpu_begin=2040844.168195000 gpu_end=2040844.188816375 host_submitted_ms=239.951 host_completion_observed_ms=260.773
+SLOT_TIMELINE step=7 slot=3 pos=26 gpu_begin=2040844.168261625 gpu_end=2040844.188956500 host_submitted_ms=240.065 host_completion_observed_ms=260.874
+SLOT_TIMELINE step=7 slot=0 pos=14 gpu_begin=2040844.168371250 gpu_end=2040844.209655750 host_submitted_ms=240.178 host_completion_observed_ms=281.609
+SLOT_TIMELINE step=7 slot=1 pos=18 gpu_begin=2040844.188816125 gpu_end=2040844.210200542 host_submitted_ms=240.286 host_completion_observed_ms=282.123
+SLOT_TIMELINE step=8 slot=3 pos=27 gpu_begin=2040844.210533750 gpu_end=2040844.228508875 host_submitted_ms=282.303 host_completion_observed_ms=300.446
+SLOT_TIMELINE step=8 slot=0 pos=15 gpu_begin=2040844.210592917 gpu_end=2040844.228509042 host_submitted_ms=282.408 host_completion_observed_ms=300.447
+SLOT_TIMELINE step=8 slot=1 pos=19 gpu_begin=2040844.228530042 gpu_end=2040844.245448500 host_submitted_ms=282.513 host_completion_observed_ms=317.405
+SLOT_TIMELINE step=8 slot=2 pos=23 gpu_begin=2040844.228530500 gpu_end=2040844.245448375 host_submitted_ms=282.617 host_completion_observed_ms=317.406
+SLOT_TIMELINE step=9 slot=0 pos=16 gpu_begin=2040844.245803125 gpu_end=2040844.265652500 host_submitted_ms=317.574 host_completion_observed_ms=337.584
+SLOT_TIMELINE step=9 slot=1 pos=20 gpu_begin=2040844.245862500 gpu_end=2040844.266856417 host_submitted_ms=317.678 host_completion_observed_ms=338.794
+SLOT_TIMELINE step=9 slot=2 pos=24 gpu_begin=2040844.265652250 gpu_end=2040844.278915500 host_submitted_ms=317.785 host_completion_observed_ms=350.862
+SLOT_TIMELINE step=9 slot=3 pos=28 gpu_begin=2040844.265652250 gpu_end=2040844.291041750 host_submitted_ms=317.891 host_completion_observed_ms=363.040
+SLOT_TIMELINE step=10 slot=1 pos=21 gpu_begin=2040844.291410042 gpu_end=2040844.312257542 host_submitted_ms=363.183 host_completion_observed_ms=384.211
+SLOT_TIMELINE step=10 slot=2 pos=25 gpu_begin=2040844.291468417 gpu_end=2040844.305620292 host_submitted_ms=363.287 host_completion_observed_ms=384.212
+SLOT_TIMELINE step=10 slot=3 pos=29 gpu_begin=2040844.312274500 gpu_end=2040844.331141250 host_submitted_ms=363.392 host_completion_observed_ms=403.148
+SLOT_TIMELINE step=10 slot=0 pos=17 gpu_begin=2040844.312275000 gpu_end=2040844.331239125 host_submitted_ms=363.500 host_completion_observed_ms=403.165
+SLOT_TIMELINE step=11 slot=2 pos=26 gpu_begin=2040844.331528375 gpu_end=2040844.352009875 host_submitted_ms=403.295 host_completion_observed_ms=423.934
+SLOT_TIMELINE step=11 slot=3 pos=30 gpu_begin=2040844.331580625 gpu_end=2040844.352592375 host_submitted_ms=403.398 host_completion_observed_ms=424.587
+SLOT_TIMELINE step=11 slot=0 pos=18 gpu_begin=2040844.352605375 gpu_end=2040844.371490000 host_submitted_ms=403.502 host_completion_observed_ms=443.435
+SLOT_TIMELINE step=11 slot=1 pos=22 gpu_begin=2040844.352604875 gpu_end=2040844.371609792 host_submitted_ms=403.610 host_completion_observed_ms=443.536
+SLOT_TIMELINE step=12 slot=3 pos=31 gpu_begin=2040844.371889625 gpu_end=2040844.392167000 host_submitted_ms=443.654 host_completion_observed_ms=464.119
+SLOT_TIMELINE step=12 slot=0 pos=19 gpu_begin=2040844.371943125 gpu_end=2040844.392691250 host_submitted_ms=443.758 host_completion_observed_ms=464.608
+SLOT_TIMELINE step=12 slot=1 pos=23 gpu_begin=2040844.392166750 gpu_end=2040844.413188167 host_submitted_ms=443.864 host_completion_observed_ms=485.128
+SLOT_TIMELINE step=12 slot=2 pos=27 gpu_begin=2040844.392166750 gpu_end=2040844.413877875 host_submitted_ms=443.968 host_completion_observed_ms=485.801
+SLOT_TIMELINE step=13 slot=0 pos=20 gpu_begin=2040844.414139375 gpu_end=2040844.434411917 host_submitted_ms=485.921 host_completion_observed_ms=506.371
+SLOT_TIMELINE step=13 slot=1 pos=24 gpu_begin=2040844.414209750 gpu_end=2040844.435203125 host_submitted_ms=486.025 host_completion_observed_ms=507.197
+SLOT_TIMELINE step=13 slot=2 pos=28 gpu_begin=2040844.435214917 gpu_end=2040844.452645000 host_submitted_ms=486.129 host_completion_observed_ms=524.586
+SLOT_TIMELINE step=13 slot=3 pos=32 gpu_begin=2040844.435215250 gpu_end=2040844.452627250 host_submitted_ms=486.236 host_completion_observed_ms=524.587
+SLOT_TIMELINE step=14 slot=1 pos=25 gpu_begin=2040844.452995250 gpu_end=2040844.473369375 host_submitted_ms=524.763 host_completion_observed_ms=545.322
+SLOT_TIMELINE step=14 slot=2 pos=29 gpu_begin=2040844.453049917 gpu_end=2040844.474044125 host_submitted_ms=524.868 host_completion_observed_ms=546.035
+SLOT_TIMELINE step=14 slot=3 pos=33 gpu_begin=2040844.473369167 gpu_end=2040844.496183500 host_submitted_ms=524.974 host_completion_observed_ms=568.134
+SLOT_TIMELINE step=14 slot=0 pos=21 gpu_begin=2040844.473369167 gpu_end=2040844.490554417 host_submitted_ms=525.081 host_completion_observed_ms=568.135
+SLOT_TIMELINE step=15 slot=2 pos=30 gpu_begin=2040844.496521917 gpu_end=2040844.516227250 host_submitted_ms=568.295 host_completion_observed_ms=588.226
+SLOT_TIMELINE step=15 slot=3 pos=34 gpu_begin=2040844.496582125 gpu_end=2040844.516852750 host_submitted_ms=568.398 host_completion_observed_ms=588.838
+SLOT_TIMELINE step=15 slot=0 pos=22 gpu_begin=2040844.516864917 gpu_end=2040844.534910875 host_submitted_ms=568.503 host_completion_observed_ms=606.915
+SLOT_TIMELINE step=15 slot=1 pos=26 gpu_begin=2040844.516865250 gpu_end=2040844.534911125 host_submitted_ms=568.610 host_completion_observed_ms=606.917
+SLOT_TIMELINE step=16 slot=3 pos=35 gpu_begin=2040844.535297625 gpu_end=2040844.555135875 host_submitted_ms=607.063 host_completion_observed_ms=627.086
+SLOT_TIMELINE step=16 slot=0 pos=23 gpu_begin=2040844.535353375 gpu_end=2040844.555599125 host_submitted_ms=607.167 host_completion_observed_ms=627.518
+SLOT_TIMELINE step=16 slot=1 pos=27 gpu_begin=2040844.555135625 gpu_end=2040844.575424792 host_submitted_ms=607.275 host_completion_observed_ms=647.369
+SLOT_TIMELINE step=16 slot=2 pos=31 gpu_begin=2040844.555135625 gpu_end=2040844.576117625 host_submitted_ms=607.384 host_completion_observed_ms=648.110
+SLOT_TIMELINE step=17 slot=0 pos=24 gpu_begin=2040844.576490625 gpu_end=2040844.591027250 host_submitted_ms=648.257 host_completion_observed_ms=662.986
+SLOT_TIMELINE step=17 slot=1 pos=28 gpu_begin=2040844.576546625 gpu_end=2040844.599901042 host_submitted_ms=648.362 host_completion_observed_ms=671.819
+SLOT_TIMELINE step=17 slot=2 pos=32 gpu_begin=2040844.576649667 gpu_end=2040844.618924417 host_submitted_ms=648.467 host_completion_observed_ms=690.881
+SLOT_TIMELINE step=17 slot=3 pos=36 gpu_begin=2040844.599911500 gpu_end=2040844.618924500 host_submitted_ms=648.570 host_completion_observed_ms=690.883
+SLOT_TIMELINE step=18 slot=1 pos=29 gpu_begin=2040844.619249750 gpu_end=2040844.640302792 host_submitted_ms=691.022 host_completion_observed_ms=712.248
+SLOT_TIMELINE step=18 slot=2 pos=33 gpu_begin=2040844.619310667 gpu_end=2040844.636259375 host_submitted_ms=691.126 host_completion_observed_ms=712.249
+SLOT_TIMELINE step=18 slot=3 pos=37 gpu_begin=2040844.640314875 gpu_end=2040844.659954625 host_submitted_ms=691.233 host_completion_observed_ms=731.878
+SLOT_TIMELINE step=18 slot=0 pos=25 gpu_begin=2040844.640315250 gpu_end=2040844.659492542 host_submitted_ms=691.340 host_completion_observed_ms=731.879
+SLOT_TIMELINE step=19 slot=2 pos=34 gpu_begin=2040844.660226625 gpu_end=2040844.681087750 host_submitted_ms=732.000 host_completion_observed_ms=753.034
+SLOT_TIMELINE step=19 slot=3 pos=38 gpu_begin=2040844.660285375 gpu_end=2040844.681569250 host_submitted_ms=732.103 host_completion_observed_ms=753.491
+SLOT_TIMELINE step=19 slot=0 pos=26 gpu_begin=2040844.681087375 gpu_end=2040844.701391750 host_submitted_ms=732.207 host_completion_observed_ms=773.344
+SLOT_TIMELINE step=19 slot=1 pos=30 gpu_begin=2040844.681087417 gpu_end=2040844.702033750 host_submitted_ms=732.312 host_completion_observed_ms=774.023
+SLOT_TIMELINE step=20 slot=3 pos=39 gpu_begin=2040844.702430750 gpu_end=2040844.723121917 host_submitted_ms=774.195 host_completion_observed_ms=795.075
+SLOT_TIMELINE step=20 slot=0 pos=27 gpu_begin=2040844.702504500 gpu_end=2040844.723785042 host_submitted_ms=774.316 host_completion_observed_ms=795.767
+SLOT_TIMELINE step=20 slot=1 pos=31 gpu_begin=2040844.723121750 gpu_end=2040844.743872250 host_submitted_ms=774.440 host_completion_observed_ms=815.802
+SLOT_TIMELINE step=20 slot=2 pos=35 gpu_begin=2040844.723121750 gpu_end=2040844.745156250 host_submitted_ms=774.561 host_completion_observed_ms=817.120
+SLOT_TIMELINE step=21 slot=0 pos=28 gpu_begin=2040844.745669917 gpu_end=2040844.766728042 host_submitted_ms=817.419 host_completion_observed_ms=838.676
+SLOT_TIMELINE step=21 slot=1 pos=32 gpu_begin=2040844.745795917 gpu_end=2040844.767589000 host_submitted_ms=817.601 host_completion_observed_ms=839.549
+SLOT_TIMELINE step=21 slot=2 pos=36 gpu_begin=2040844.766727375 gpu_end=2040844.788032167 host_submitted_ms=817.785 host_completion_observed_ms=859.984
+SLOT_TIMELINE step=21 slot=3 pos=40 gpu_begin=2040844.766727375 gpu_end=2040844.788145875 host_submitted_ms=817.967 host_completion_observed_ms=860.063
+SLOT_TIMELINE step=22 slot=1 pos=33 gpu_begin=2040844.788626167 gpu_end=2040844.810227125 host_submitted_ms=860.387 host_completion_observed_ms=882.169
+SLOT_TIMELINE step=22 slot=2 pos=37 gpu_begin=2040844.788849625 gpu_end=2040844.810899542 host_submitted_ms=860.645 host_completion_observed_ms=882.812
+SLOT_TIMELINE step=22 slot=3 pos=41 gpu_begin=2040844.810226875 gpu_end=2040844.831096750 host_submitted_ms=860.904 host_completion_observed_ms=903.073
+SLOT_TIMELINE step=22 slot=0 pos=29 gpu_begin=2040844.810226875 gpu_end=2040844.831491375 host_submitted_ms=861.163 host_completion_observed_ms=903.413
+SLOT_TIMELINE step=23 slot=2 pos=38 gpu_begin=2040844.832026250 gpu_end=2040844.852397292 host_submitted_ms=903.754 host_completion_observed_ms=924.334
+SLOT_TIMELINE step=23 slot=3 pos=42 gpu_begin=2040844.832349875 gpu_end=2040844.852799625 host_submitted_ms=904.140 host_completion_observed_ms=924.711
+SLOT_TIMELINE step=23 slot=0 pos=30 gpu_begin=2040844.852397042 gpu_end=2040844.873524917 host_submitted_ms=904.421 host_completion_observed_ms=945.482
+SLOT_TIMELINE step=23 slot=1 pos=34 gpu_begin=2040844.852397042 gpu_end=2040844.873559167 host_submitted_ms=904.699 host_completion_observed_ms=945.529
+SLOT_TIMELINE step=24 slot=3 pos=43 gpu_begin=2040844.874104500 gpu_end=2040844.892375125 host_submitted_ms=945.850 host_completion_observed_ms=964.339
+SLOT_TIMELINE step=24 slot=0 pos=31 gpu_begin=2040844.874315625 gpu_end=2040844.892374625 host_submitted_ms=946.121 host_completion_observed_ms=964.342
+SLOT_TIMELINE step=24 slot=1 pos=35 gpu_begin=2040844.892374292 gpu_end=2040844.909085875 host_submitted_ms=946.392 host_completion_observed_ms=981.033
+SLOT_TIMELINE step=24 slot=2 pos=39 gpu_begin=2040844.892374292 gpu_end=2040844.909086417 host_submitted_ms=946.656 host_completion_observed_ms=981.034
+SLOT_TIMELINE step=25 slot=0 pos=32 gpu_begin=2040844.909617542 gpu_end=2040844.929843750 host_submitted_ms=981.365 host_completion_observed_ms=1001.805
+SLOT_TIMELINE step=25 slot=1 pos=36 gpu_begin=2040844.909824625 gpu_end=2040844.930526375 host_submitted_ms=981.635 host_completion_observed_ms=1002.458
+SLOT_TIMELINE step=25 slot=2 pos=40 gpu_begin=2040844.929843417 gpu_end=2040844.951234375 host_submitted_ms=981.895 host_completion_observed_ms=1023.158
+SLOT_TIMELINE step=25 slot=3 pos=44 gpu_begin=2040844.929843417 gpu_end=2040844.951283875 host_submitted_ms=982.153 host_completion_observed_ms=1023.200
+SLOT_TIMELINE step=26 slot=1 pos=37 gpu_begin=2040844.951751375 gpu_end=2040844.971969625 host_submitted_ms=1023.510 host_completion_observed_ms=1043.931
+SLOT_TIMELINE step=26 slot=2 pos=41 gpu_begin=2040844.951972625 gpu_end=2040844.972254125 host_submitted_ms=1023.765 host_completion_observed_ms=1044.166
+SLOT_TIMELINE step=26 slot=3 pos=45 gpu_begin=2040844.971969375 gpu_end=2040844.992767750 host_submitted_ms=1024.029 host_completion_observed_ms=1064.748
+SLOT_TIMELINE step=26 slot=0 pos=33 gpu_begin=2040844.971969375 gpu_end=2040844.993255542 host_submitted_ms=1024.371 host_completion_observed_ms=1065.177
+SLOT_TIMELINE step=27 slot=2 pos=42 gpu_begin=2040844.993737875 gpu_end=2040845.014830042 host_submitted_ms=1065.494 host_completion_observed_ms=1086.773
+SLOT_TIMELINE step=27 slot=3 pos=46 gpu_begin=2040844.993951667 gpu_end=2040845.015437792 host_submitted_ms=1065.751 host_completion_observed_ms=1087.373
+SLOT_TIMELINE step=27 slot=0 pos=34 gpu_begin=2040845.014829875 gpu_end=2040845.035684000 host_submitted_ms=1066.022 host_completion_observed_ms=1107.609
+SLOT_TIMELINE step=27 slot=1 pos=38 gpu_begin=2040845.014829875 gpu_end=2040845.035719625 host_submitted_ms=1066.288 host_completion_observed_ms=1107.627
+SLOT_TIMELINE step=28 slot=3 pos=47 gpu_begin=2040845.036210542 gpu_end=2040845.054843625 host_submitted_ms=1107.967 host_completion_observed_ms=1126.797
+SLOT_TIMELINE step=28 slot=0 pos=35 gpu_begin=2040845.036394625 gpu_end=2040845.055254875 host_submitted_ms=1108.208 host_completion_observed_ms=1127.173
+SLOT_TIMELINE step=28 slot=1 pos=39 gpu_begin=2040845.055267250 gpu_end=2040845.073534125 host_submitted_ms=1108.441 host_completion_observed_ms=1145.492
+SLOT_TIMELINE step=28 slot=2 pos=43 gpu_begin=2040845.055267750 gpu_end=2040845.073752292 host_submitted_ms=1108.673 host_completion_observed_ms=1145.671
+SLOT_TIMELINE step=29 slot=0 pos=36 gpu_begin=2040845.074311875 gpu_end=2040845.094224792 host_submitted_ms=1146.045 host_completion_observed_ms=1166.182
+SLOT_TIMELINE step=29 slot=1 pos=40 gpu_begin=2040845.074537917 gpu_end=2040845.095101875 host_submitted_ms=1146.345 host_completion_observed_ms=1167.019
+SLOT_TIMELINE step=29 slot=2 pos=44 gpu_begin=2040845.094224625 gpu_end=2040845.113713000 host_submitted_ms=1146.642 host_completion_observed_ms=1185.665
+SLOT_TIMELINE step=29 slot=3 pos=48 gpu_begin=2040845.094224625 gpu_end=2040845.115507625 host_submitted_ms=1146.936 host_completion_observed_ms=1187.472
+SLOT_TIMELINE step=30 slot=1 pos=41 gpu_begin=2040845.116264292 gpu_end=2040845.136949792 host_submitted_ms=1188.016 host_completion_observed_ms=1208.897
+SLOT_TIMELINE step=30 slot=2 pos=45 gpu_begin=2040845.116602000 gpu_end=2040845.137266250 host_submitted_ms=1188.402 host_completion_observed_ms=1209.180
+SLOT_TIMELINE step=30 slot=3 pos=49 gpu_begin=2040845.137278500 gpu_end=2040845.154577250 host_submitted_ms=1188.761 host_completion_observed_ms=1226.527
+SLOT_TIMELINE step=30 slot=0 pos=37 gpu_begin=2040845.137279125 gpu_end=2040845.154576917 host_submitted_ms=1189.057 host_completion_observed_ms=1226.528
+SLOT_TIMELINE step=31 slot=2 pos=46 gpu_begin=2040845.155072792 gpu_end=2040845.175813417 host_submitted_ms=1226.833 host_completion_observed_ms=1247.807
+SLOT_TIMELINE step=31 slot=3 pos=50 gpu_begin=2040845.155278917 gpu_end=2040845.176424250 host_submitted_ms=1227.092 host_completion_observed_ms=1248.367
+SLOT_TIMELINE step=31 slot=0 pos=38 gpu_begin=2040845.176435875 gpu_end=2040845.199961375 host_submitted_ms=1227.354 host_completion_observed_ms=1271.891
+SLOT_TIMELINE step=31 slot=1 pos=42 gpu_begin=2040845.176436375 gpu_end=2040845.192023417 host_submitted_ms=1227.615 host_completion_observed_ms=1271.893
+SLOT_LATENCY slot=0 prefill_ms=47.160 decode_window_ms=1271.891 observed_max_gap_ms=68.893 generated=32 dmtp_exercised=0
+SLOT_TOKENS slot=0 prompt=8 name=slot0: 1719 1266 1035 2142 4409 35551 42296 64208 7808 98346 4552 123488 13650 56600 1495 60902 2973 4552 1338 26335 17275 18413 220794 1041 4309 90122 46482 83488 11187 101747 5605 21831
+SLOT_LATENCY slot=1 prefill_ms=54.337 decode_window_ms=1271.893 observed_max_gap_ms=63.696 generated=32 dmtp_exercised=0
+SLOT_TOKENS slot=1 prompt=12 name=slot1: 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103 1009 1103
+SLOT_LATENCY slot=2 prefill_ms=105.383 decode_window_ms=1247.807 observed_max_gap_ms=64.087 generated=32 dmtp_exercised=0
+SLOT_TOKENS slot=2 prompt=16 name=slot2: 1266 1377 1032 1223 1147 1223 1152 1223 1138 1223 1171 1266 1223 1147 1223 1152 1223 1138 1223 1171 1032 1223 1158 1223 1138 1223 1172 1032 1223 1158 1223 1143
+SLOT_LATENCY slot=3 prefill_ms=110.237 decode_window_ms=1248.367 observed_max_gap_ms=64.988 generated=32 dmtp_exercised=0
+SLOT_TOKENS slot=3 prompt=20 name=slot3: 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174 1211 1174
+SLOT_PROBE slots=4 plain_greedy=1 gpu_overlapping_pairs=134 timestamp_pairs=186 host_row_contract=1 device_row_batch=0 no_parallel_claim=1

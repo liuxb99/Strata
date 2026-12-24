@@ -1,0 +1,12 @@
+2026-12-24T13:21:42Z strict_free_pages=2991682 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:21:42Z strict_free_pages=2990453 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:21:45Z strict_free_pages=2991557 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:21:46Z strict_free_pages=2988943 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:21:51Z strict_free_pages=2989394 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:21:51Z strict_free_pages=2989055 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:21:56Z strict_free_pages=2988867 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:21:57Z strict_free_pages=2989034 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:22:02Z strict_free_pages=2986387 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:22:02Z strict_free_pages=2988999 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:22:07Z strict_free_pages=2986040 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059
+2026-12-24T13:22:08Z strict_free_pages=2986104 page=16384 bytes=40598237632 pages=2477920 in_core_pages=2477920 in_core_gib=37.810059

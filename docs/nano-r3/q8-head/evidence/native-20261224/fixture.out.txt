@@ -1,0 +1,1 @@
+PASS 60 ordered distinct-slot gather/project/scatter subsets, full logits bitwise NT1/CPU, guards, nonparticipant, owner mismatch, cancellation pre-submit/post-compute, duplicate; unknown-fence CPU contract only; no model/service

@@ -1,0 +1,23 @@
+{
+  "A": {
+    "decode_window_ms": 1271.893,
+    "max_gap_ms": 68.893,
+    "aggregate_decode_tokens": 124,
+    "aggregate_decode_tok_s": 97.49247774773507
+  },
+  "B": {
+    "decode_window_ms": 1098.506,
+    "max_gap_ms": 38.472,
+    "aggregate_decode_tokens": 124,
+    "aggregate_decode_tok_s": 112.88058508556165
+  },
+  "throughput_increase_pct": 15.783891940508287,
+  "B_head_stage_p50_ms": {
+    "prefix_wall_ms": 33.168834,
+    "gather_gpu_ms": 0.002667,
+    "head_only_gpu_ms": 1.46625,
+    "scatter_gpu_ms": 0.007083,
+    "boundary_wall_ms": 2.027625
+  },
+  "scope": "one short isolated A/B timing pair, ctx4096 TMAX256, four genuine independent slots, no DMTP; not serving throughput or full-trunk sharing"
+}

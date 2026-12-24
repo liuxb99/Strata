@@ -1,0 +1,4 @@
+DYADIC slot=0 first=-0.375 max_abs_bound=2.0625 numerator_bound=1520640
+DYADIC slot=1 first=-0.5625 max_abs_bound=2.0625 numerator_bound=1520640
+DYADIC slot=2 first=-0.75 max_abs_bound=2.0625 numerator_bound=1520640
+DYADIC slot=3 first=-0.9375 max_abs_bound=2.0625 numerator_bound=1520640
