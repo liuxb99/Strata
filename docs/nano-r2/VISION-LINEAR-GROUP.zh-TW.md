@@ -45,3 +45,12 @@ clang++ -std=c++20 -fobjc-arc -fsyntax-only -Werror=format -Wno-deprecated-decla
 全部 exit0：28 shape×group 覆蓋；8 BF16/F32×group（每組1799值）對獨立CPU FP64 assembly 精確一致；原budget不變，短1B/錯列/取消/故障分類反例通過。Host log SHA `ac42323c0040ccf3f1dd58f78c7e72ffe0204369968c2149291e80d6b26770d9`，host test binary `e97225dc88cd826d29efc403c8ed21649b2011118ab07a7ffb4acd09613763ca`；logs及SHA留 `evidence/vision-linear-group-20261224/`。實測是 **CPU oracle，不是GPU**。按 `nc_pixtral_forward_plan` 560×700 base572159232B、group2 644486400B、group4 789140736B、group8 1078449408B；1024→1036 group8 1957088640B；全部 plan estimates，不是實體峰值。
 
 同時將既有 validated linear GPU 實作抽為 translation-unit-private template `nc_pixtral_mps_linear_tiles`，正式入口仍強制驗證source/header/size/shape/budget，再把原GGUF `read_slice` 綁到私有 reader；沒有公開任意 reader 或可由網頁/IPC調用路徑。Grouped and legacy tile math/staging不重寫。此抽取後 linear ObjC++ syntax 再次 PASS。新 `test_nc_pixtral_linear_group_metal.mm` 直接包含這個 production core、synthetic F32/BF16 bytes，不開任何 GGUF 或權重檔。測相同input+tile size group1/2/4/8 vs FP64 truth、slice邊界及read bytes、group/CB counts、6取消點、read fault、NaN nonfinite fault、原 public output sentinel不可更動；預設顯式 `--run-metal` N257、`--run-metal-long` N1025。新fixture source 已準備，總整合正在L1因果實機維護，**暫不編譯或執行此fixture**，GPU/真模型/效能/實體資源仍 NOT_VERIFIED。等原R1恢復後只做受控 native compile，另由總整合決定何時安全GPU驗收。
+
+## 2026-12-24 20:33 原R1恢復後：原生建置成功
+
+依總整合通知先前維護已完結，序列編譯 synthetic production-linear fixture 與完整host binary，兩項 exit0。實際命令：
+```
+clang++ -std=c++20 -O2 -fobjc-arc -Werror=format -Wno-deprecated-declarations test_nc_pixtral_linear_group_metal.mm -framework Metal -framework MetalPerformanceShaders -framework Foundation -o <isolated>/test_nc_pixtral_linear_group_metal
+OUT_DIR=<isolated>/bin OBJ_DIR=<isolated>/obj NC_PREBUILT_METALLIB=<verified-local-metallib> NC_PREBUILT_METALLIB_SHA256=3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba bash ./build_mac.sh
+```
+嘗試nice 10被系統拒絕優先權，保留原log；沒有提升權限；實際單線正常優先級CPU編譯。前後load約1.7~1.9、`memory_pressure -Q` free percentage92%；非GPU峰值或業務保障實測。source `5a5edeac57ce6c10228e40d7031afe751619024f`，fixture binary SHA `8d5fa1a5a0e102451cfc210bf2fd66672fabe90d2e4db08684eeb0181f76d3c4`，engine version0.1.93 binary `120d7aa4bbc1b52a1591fdc6235821299aaf018366a6565dc5000993727c12b3`、固定metallib `3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba` 核對一致。完整receipt位於 `evidence/vision-linear-group-build-20261224/`；取代先前fixture compile deferred狀態。總整合安全窗先顯式 `--run-metal` N257，未啟動本binary，不載模型、不跑GPU、不改正式服務。真實 GPU、BF16 quality、實際CB/physical peak與效能仍 NOT_VERIFIED。

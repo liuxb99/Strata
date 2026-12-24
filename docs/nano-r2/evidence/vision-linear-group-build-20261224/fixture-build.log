@@ -1,0 +1,2 @@
+nice: setpriority: Operation not permitted
+FIXTURE_BUILD_EXIT=0

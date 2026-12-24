@@ -1,0 +1,2 @@
+clang++ -std=c++20 -O2 -fobjc-arc -Werror=format -Wno-deprecated-declarations test_nc_pixtral_linear_group_metal.mm -framework Metal -framework MetalPerformanceShaders -framework Foundation -o <evidence>/test_nc_pixtral_linear_group_metal
+nice -n 10 bash ./build_mac.sh; OUT_DIR and OBJ_DIR isolated, pinned existing metallib SHA256

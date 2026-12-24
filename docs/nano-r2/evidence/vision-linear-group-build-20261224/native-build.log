@@ -1,0 +1,3 @@
+nice: setpriority: Operation not permitted
+built: /Users/cyliu99/AI/nano-vision-linear-group-build.xN40IDxm/bin/strata-nemochonk-metal (version 0.1.93) + nc_kernels.metallib
+NATIVE_BUILD_EXIT=0
