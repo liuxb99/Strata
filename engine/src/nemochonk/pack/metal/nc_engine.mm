@@ -3779,6 +3779,99 @@ static void bench_dispatch(Engine& eng, int n) {
     }
 }
 
+// X0: isolated same-slot target forward, no service, speculation or route override.
+static int bench_x0_forward_r8(Engine& eng) {
+    const bool profile = getenv("NC_PROF") != nullptr;
+    if (profile && !eng.prof) {
+        fprintf(stderr, "X0: Metal stage timestamp counters unavailable\n"); return 2;
+    }
+    if (!eng.is_gguf || eng.maxctx != 4096 || eng.TMAX != 256 || eng.fuse_max_t != 8 ||
+        eng.gemm_min_m != 16 || eng.max_blocks != 1000 || eng.conc || eng.spec_rows ||
+        !eng.use_mps || !eng.use_mpp || eng.use_dense_mpp || eng.skip_e || eng.skip_g ||
+        eng.skip_a || eng.skip_m || eng.skip_h || eng.skm || eng.force_ts || eng.fix_exp || !eng.fused_moe || !eng.s1gen) {
+        fprintf(stderr, "X0: requires unchanged full GGUF native routes and >=32 context\n"); return 2;
+    }
+    const Tensor& head = eng.t_lm_head;
+    if (head.code != MC_Q8_0 || head.rows != 262144 || head.cols != 3072) {
+        fprintf(stderr, "X0: expected genuine Nano Q8_0 head 262144x3072\n"); return 2;
+    }
+    constexpr unsigned prefix[] = {1,100,200,300,400,500,600,700};
+    constexpr unsigned targets[] = {900,1100,1300,1500,1700,1900,2100,2300};
+    constexpr unsigned vocab = 262144;
+    const unsigned iters = profile ? 1 : 200;
+    const unsigned warmup = 4;
+    std::vector<float> first[8];
+    std::vector<float> sequential_ref(8u * vocab);
+    uint64_t logical_head_bytes = uint64_t(head.rows) * (head.cols / 32u) * 34u;
+    printf("X0_META mode=%s prefix=8 max_t=8 xsv_nt8=0 iters=%u warmup=%u head_q8_logical_bytes_per_forward=%llu "
+           "ctx=%u fuse_max=%u gemm_min=%u mps_min=%u\n",
+           profile ? "stage-profile" : "timing",iters,warmup,(unsigned long long)logical_head_bytes,
+           eng.maxctx,eng.fuse_max_t,eng.gemm_min_m,eng.mps_min_m);
+
+    // Golden T=1 sequence, with exactly the same IDs/positions and prefix state.
+    eng.reset();
+    memcpy([eng.IDS contents],prefix,sizeof(prefix));
+    eng.run(8,0,0,0,false);
+    for (unsigned i=0; i<8; ++i) {
+        memcpy([eng.IDS contents],targets+i,sizeof(unsigned));
+        eng.run(1,8+i,0,1,true);
+        memcpy(sequential_ref.data()+i*vocab,[eng.LOGITS contents],vocab*sizeof(float));
+    }
+
+    // Rotate cell order by round to balance transient cache/thermal order. Rebuild
+    // the same short prefix outside the timed window; its KV positions overwrite
+    // exactly context 0..7, and Engine::reset clears recurrent GDP state.
+    for (unsigned rep=0; rep<warmup+iters; ++rep) {
+        for (unsigned lane=0; lane<8; ++lane) {
+            const unsigned t=1+(lane+rep)%8;
+            eng.rid_trace=0;
+            eng.reset();
+            memcpy([eng.IDS contents],prefix,sizeof(prefix));
+            eng.run(8,0,0,0,false);
+            memcpy([eng.IDS contents],targets,t*sizeof(unsigned));
+            eng.pagg.clear(); eng.rid_trace_count=0;
+            eng.rid_trace=rep>=warmup ? 1+rep*8+lane : 0;
+            eng.rid_phase="x0_forward";
+            const double host0=now_s();
+            const double wait=eng.run(t,8,0,t,true);
+            const double host_elapsed=now_s()-host0;
+            eng.rid_trace=0;
+            if (rep>=warmup) {
+                printf("X0_SAMPLE rid=%u t=%u rep=%u host_total_ms=%.8f host_commit_wait_ms=%.8f\n",
+                       1+rep*8+lane,t,rep-warmup,host_elapsed*1000,wait*1000);
+                if (profile) {
+                    for (const auto& e: eng.pagg)
+                        printf("X0_KERNEL t=%u name=%s calls=%d total_ms=%.8f\n",
+                               t,e.first.c_str(),e.second.first,e.second.second*1000);
+                }
+            }
+            if (rep==warmup || rep==warmup+iters-1) {
+                const float* logits=static_cast<const float*>([eng.LOGITS contents]);
+                const unsigned n=t*vocab;
+                if (rep==warmup) first[t-1].assign(logits,logits+n);
+                const bool repeat_equal=!memcmp(first[t-1].data(),logits,n*sizeof(float));
+                unsigned bit_diffs=0, nonfinite=0, argmax_diffs=0; double max_abs=0;
+                for (unsigned i=0;i<n;++i) {
+                    const float a=sequential_ref[i], b=logits[i];
+                    if (!std::isfinite(a) || !std::isfinite(b)) ++nonfinite;
+                    else max_abs=std::max(max_abs,std::abs(double(a)-b));
+                    if (memcmp(&a,&b,sizeof(float))) ++bit_diffs;
+                }
+                for (unsigned row=0;row<t;++row) {
+                    const float* a=sequential_ref.data()+row*vocab;
+                    const float* b=logits+row*vocab;
+                    if (std::max_element(a,a+vocab)-a != std::max_element(b,b+vocab)-b) ++argmax_diffs;
+                }
+                printf("X0_PARITY t=%u rep=%u repeat_equal=%u bit_diffs=%u argmax_diffs=%u nonfinite=%u max_abs=%.9g\n",
+                       t,rep-warmup,unsigned(repeat_equal),bit_diffs,argmax_diffs,nonfinite,max_abs);
+                if (nonfinite || !repeat_equal || (t==1 && bit_diffs)) return 2;
+            }
+        }
+    }
+    fprintf(stderr,"R8_X0_TARGET_FORWARD_COMPLETE timing_only_for_T5_8=1\n");
+    return 0;
+}
+
 static void bench_matrix(Engine& eng, const std::string& name, uint32_t M, int iters) {
     if (name == "dispatch") { bench_dispatch(eng, 1000); return; }
     const Tensor& w = eng.T_(name);
@@ -5494,6 +5587,20 @@ int main(int argc, char** argv) {
         fprintf(stderr,"service Q8 cohort requires --serve --serve-slots 4, experimental plain subset only\n");return 1;
     }
     if (serve_slots && (!serve || slot_probe || !slot_cap || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000 || getenv("NC_PROF") || getenv("NC_SKIP") || getenv("NC_SKIPM"))) { fprintf(stderr,"explicit multislot requires clean --serve, explicit cap and no debug modes\n");return 1; }
+    if (bench_name=="x0-forward-r8") {
+        const char* ro=getenv("NC_MAP_RO");const char* repack=getenv("NC_REPACK");const char* tmax=getenv("NC_TMAX");
+        if (serve || slot_probe || serve_slots || slot_cap || slot_cohort_head || slot_cohort_receipts || serve_q8_head_cohort ||
+            !spec_pack.empty() || !trace_path.empty() || !mmproj.empty() || !golden_in.empty() || !golden_out.empty() ||
+            !prompts.empty() || !outf.empty() || all_logits || !no_spec || !dsa_kv_q4 || ctx!=4096 || max_blocks!=1000 ||
+            gemm_min!=16 || fuse_max!=8 || no_mps || no_mpp || !ro || strcmp(ro,"1") || !repack || strcmp(repack,"0") ||
+            !tmax || strcmp(tmax,"256") || getenv("NC_SKIP") || getenv("NC_SKIPM") || getenv("NC_TS") || getenv("NC_CONC") ||
+            getenv("NC_DENSE_MPP") || getenv("NC_FIXEXP") || getenv("NC_NOFUSED") || getenv("NC_S1OLD") ||
+            getenv("NC_MAX_WS_GIB") || getenv("NC_R8_XSV_NT8") || getenv("NC_NOXS3") || getenv("NC_MV3") ||
+            getenv("NC_ER") || getenv("NC_FR1") || getenv("NC_FR2") || getenv("NC_FWR")) {
+            fprintf(stderr,"R8 X0 requires isolated target-only Q4 ctx4096 TMAX256 NC_MAP_RO=1 NC_REPACK=0 --no-spec and unchanged paths\n");
+            return 2;
+        }
+    }
     Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;
     std::string err;
     NcPixtralSource vision;
@@ -5522,6 +5629,7 @@ int main(int argc, char** argv) {
         if (strchr(sm, 'g')) eng.skm |= 1; if (strchr(sm, '1')) eng.skm |= 2; if (strchr(sm, '2')) eng.skm |= 4; if (strchr(sm, 'u')) eng.skm |= 8;
         if (strchr(sm, 'w')) eng.skm |= 16; if (strchr(sm, 'v')) eng.skm |= 32; }
     if (!trace_path.empty()) eng.trace_f = fopen(trace_path.c_str(), "wb");
+    if (bench_name=="x0-forward-r8") return bench_x0_forward_r8(eng);
     if (!bench_name.empty()) { bench_matrix(eng, bench_name, bench_m, 20); return 0; }
     if (!golden_in.empty()) { run_golden(eng, golden_in, golden_out); return 0; }
     if (!spec_pack.empty() && !eng.load_mtp(spec_pack, err)) { fprintf(stderr, "drafter load failed: %s\n", err.c_str()); return 1; }
