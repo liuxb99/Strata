@@ -34,6 +34,7 @@
 #include <vector>
 
 #include "strata/nemochonk/nemochonk_file.hpp"
+#include "nc_gguf_hc.hpp"
 
 namespace iqtab {
 #define GGML_COMMON_IMPL_CPP
@@ -431,7 +432,18 @@ struct Engine {
         }
         const uint64_t data_start = ((pos + alignment - 1) / alignment) * alignment;
         for (auto& t : raws) {
+            if (data_start > map_len || t.rel_off > map_len - data_start) {
+                err = "gguf tensor " + t.name + " exceeds file size"; return false;
+            }
             t.off = data_start + t.rel_off;
+            if (t.gtype == 1) {
+                if (!nc_metal_hc_f16_shape(t.name, t.dims, n_blocks)) {
+                    err = "unsupported gguf F16 tensor or invalid HC shape for " + t.name; return false;
+                }
+                t.bytes = 18;
+                if (t.bytes > map_len - t.off) { err = "gguf tensor " + t.name + " exceeds file size"; return false; }
+                continue;  // host-only: never assign a Metal codec to this F16 tensor
+            }
             if (t.code == 0) { err = "unsupported gguf dtype " + std::to_string(t.gtype) + " for " + t.name; return false; }
             const uint64_t cols = t.dims.empty() ? 1 : t.dims[0];
             uint64_t rows = 1;
@@ -475,6 +487,7 @@ struct Engine {
         auto plan_raw = [&](const std::string& dst_name, const RawT* r, bool allow_repack = true,
                             bool perm_hh = false, int pH = 0, int pnhh = 0, int pD = 0) -> bool {
             if (!r) { err = "missing gguf tensor for " + dst_name; return false; }
+            if (r->gtype == 1) { err = "GGUF F16 is supported only by HC diagonal adaptation: " + r->name; return false; }
             TrunkItem it{};
             it.dst_name = dst_name;
             it.cols = uint32_t(r->dims.empty() ? 1 : r->dims[0]);
@@ -503,10 +516,18 @@ struct Engine {
             titems.push_back(std::move(it));
         };
         auto plan_hc_mix_diag = [&](const std::string& dst_name, const RawT* r) -> bool {
-            if (!r || r->code != MC_F32 || r->bytes < 36) { err = "bad hc_mix for " + dst_name; return false; }
+            if (!r) { err = "bad hc_mix for " + dst_name; return false; }
             std::vector<uint8_t> buf(12);
-            const float* m = reinterpret_cast<const float*>(map + r->off);
-            float d3[3] = {m[0], m[4], m[8]};
+            float d3[3];
+            if (r->gtype == 1) {
+                if (!nc_metal_hc_f16_diag(map + r->off, r->bytes, d3)) {
+                    err = "bad F16 hc_mix for " + dst_name; return false;
+                }
+            } else {
+                if (r->code != MC_F32 || r->bytes < 36) { err = "bad hc_mix for " + dst_name; return false; }
+                const float* m = reinterpret_cast<const float*>(map + r->off);
+                d3[0] = m[0]; d3[1] = m[4]; d3[2] = m[8];
+            }
             memcpy(buf.data(), d3, 12);
             plan_synth(dst_name, MC_F32, 1, 3, std::move(buf));
             return true;
