@@ -256,6 +256,21 @@ class RunAllTest(unittest.TestCase):
         named = pathlib.Path(args[args.index("--files-from") + 1]).read_text().splitlines()
         self.assertIn("/Users/u/models/qwen.gguf", named)
 
+    def test_files_beside_strata_model_are_protected(self):
+        rows = census().splitlines()
+        extra = json.loads(rows[1])
+        extra.update(path="/Users/u/models/mmproj-BF16.gguf", ino=4242, users=[], mapped=0, resident_bytes=GIB, size=GIB)
+        other = dict(extra, path="/Users/u/other/second-quant.gguf", ino=4343)
+        rows.insert(2, json.dumps(other))
+        out = "\n".join(rows[:2] + [json.dumps(extra)] + rows[2:]) + "\n"
+        fake = Fake(out)
+        code, plan = self.make(fake).plan()
+        self.assertEqual(code, 200, plan)
+        self.assertEqual(plan["candidateBytes"], 40 * GIB)    # the 1 GiB vision projector beside the model is kept
+        tsv = (pathlib.Path(self.r.home) / "last" / "plan.tsv").read_text()
+        self.assertNotIn("mmproj", tsv)
+        self.assertNotIn("second-quant", tsv)
+
     def test_admission_endpoint_is_read_only(self):
         fake = Fake(census())
         R = self.make(fake)

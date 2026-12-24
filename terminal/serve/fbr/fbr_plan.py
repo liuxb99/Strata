@@ -3,7 +3,8 @@
 
 Classes (a file gets the first that applies):
   X  excluded system path (never candidate)
-  P  protected: used (mapped or open) by a protected process, or under a protected path prefix
+  P  protected: used (mapped or open) by a protected process, under a protected path prefix, or in the same folder
+     as a file a Strata process uses
   W  H3-warm: under an H3 model/checkpoint prefix (keep: H3 will read it again; evicting it only moves the cost)
   M  mapped by an unprotected live process (reclaim only by that owner's normal exit — R3 G3 — then re-census)
   B  open for write by any process
@@ -66,11 +67,33 @@ def classify(f, cfg):
     return "C"
 
 
+def strata_dirs(files, cfg):
+    """Folders of the files a Strata process maps or opens.  Their other files (the vision projector it loaded into
+    memory and closed, a second quantisation of the model) are Strata's too: dropping their cache only slows its next
+    start (2026-12-24: 0.84 GiB of the 8080 vision model's file cache was dropped as unused)."""
+    names = [n.lower() for n in cfg.get("strata_process_names", ["strata"])]
+    out = set()
+    for f in files:
+        if any(any(n in (u.get("name") or "").lower() for n in names) for u in f.get("users", [])):
+            d = f["path"].rsplit("/", 1)[0]
+            if d and d.count("/") >= 3:            # never a whole volume or home folder
+                out.add(d + "/")
+    return out
+
+
 def plan(vm, files, cfg, threshold_bytes, margin_bytes):
     by = {}
     cands = []
+    sdirs = strata_dirs(files, cfg)
+    # while Strata runs, every GGUF file is kept: it is Strata's model format (its trunk, vision projector and other
+    # quantisations may sit in folders it does not map), and H3's weights - the cache Reclaim is for - are safetensors
+    gguf = bool(sdirs) and cfg.get("protect_gguf_while_strata_runs", True)
     for f in files:
         c = classify(f, cfg)
+        if c in ("C", "O", "M", "D") and (
+                any(f["path"].startswith(d) and "/" not in f["path"][len(d):] for d in sdirs)
+                or (gguf and f["path"].lower().endswith(".gguf"))):
+            c = "P"
         f["class"] = c
         by.setdefault(c, [0, 0])
         by[c][0] += 1
