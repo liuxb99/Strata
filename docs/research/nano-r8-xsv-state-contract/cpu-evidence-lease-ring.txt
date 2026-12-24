@@ -1,0 +1,30 @@
+Thu Dec 24 22:55:04 CST 2026
+The system has 137438953472 (8388608 pages with a page size of 16384).
+System-wide memory free percentage: 92%
+Pages free:                                  1559492.
+Swapouts:                                  135268382.
++ nice -n 15 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -I engine/src/nemochonk/pack/metal docs/research/nano-r8-xsv-state-contract/test_state.cpp -o <isolated-output>/test_state
+PASS four serial T2 vs grouped8 64 rounds verified_rows=512 emitted=364 complete state equality incl committed+speculative KV/indexer, GDP histories, accepted e, local RNG/proxy pending
+PASS ragged/mixed plain+spec 64 rounds verified_rows=448 emitted=192 complete state equality incl committed+speculative KV/indexer, GDP histories, accepted e, local RNG/proxy pending
+PASS R9 64 ragged draft rounds rows=384, physical wrapped ring tags/K/V/scales, lo, per-slot nsplit, proxy pending/vocab, hidden/draft IDs equal serial; wrong verify-row stride negative caught
+PASS 5 negative binding controls: row0, pos, local GDP hist, causal future, slot KV alias
+PASS planner guard stale drop and duplicate/slot/spec/position/actual ctx/owner/fence rejects
+PASS lease acquire/revalidate gate, exact cancel mask, stale reuse no reset, unknown no publish/reset
+PASS receipt/fence 9 combinations, unknown sticky lease, shared/read-only owner + disjoint slot state, cancellation peer invariance
+PASS native Q4/history/ring bounds, not old FP16 arena
+NEGATIVE REPRODUCED: existing k3 uncommitted ring physical overwrite at W=16384/e=1; k1/k2 control clean; require shadow rows/undo before mixed-depth R9/R10
+ec0956409765fc07c8dd876833fc5a3095b065de703944c87042bb87310376a9  <isolated-output>/test_state
+e263ac63e7bb74cd030eb9b22568e1b830f8a67b20a1339daf421948cf39f2fc  docs/research/nano-r8-xsv-state-contract/test_state.cpp
++ nice -n 15 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -I engine/src/nemochonk/pack/metal docs/research/nano-r8-xsv-state-contract/test_offsets.cpp -o <isolated-output>/test_offsets
+PASS 100 byte offset segments (Q/K/V/ik, QI/WI, GDP) + actual MTP 128/129 split threshold/wrap/context bounds
+83e2fa6ac298c57db7c6507c39f2c1c5cddc2c589fb11684deea2c43bc5199c9  <isolated-output>/test_offsets
+b1e89572d40386cfdf0eba19a53b798a5a944aad8f64f0a7268041d05f95d53f  docs/research/nano-r8-xsv-state-contract/test_offsets.cpp
++ nice -n 15 clang++ -std=c++20 -O2 -Wall -Wextra -Werror -I engine/src/nemochonk/pack/metal docs/research/nano-r8-xsv-state-contract/test_ring_undo.cpp -o <isolated-output>/test_ring_undo
+PASS 108 ring undo cases W=8/16384, depth1..3, emitted1..k+1, before/wrap/after, byte exact K/V/scales+tags, adaptive depth1/2, stale/partial/error/unknown rejects. Payload bound=1040 bytes/slot or 4160/four (excluding CPU oracle tags/metadata).
+2d15e56ac5861a57992786fbfbf5df598eaa3e5dbc3ea85de9cc06318fc10e8d  <isolated-output>/test_ring_undo
+059d70cae99ee9eb94e94d7cde2912f991463b52d22ab179645ac0122c564ec1  docs/research/nano-r8-xsv-state-contract/test_ring_undo.cpp
+Thu Dec 24 22:55:06 CST 2026
+The system has 137438953472 (8388608 pages with a page size of 16384).
+System-wide memory free percentage: 92%
+Pages free:                                  1559340.
+Swapouts:                                  135268382.

@@ -1,0 +1,8 @@
+PASS four serial T2 vs grouped8 64 rounds verified_rows=512 emitted=364 complete state equality incl committed+speculative KV/indexer, GDP histories, accepted e, local RNG/proxy pending
+PASS ragged/mixed plain+spec 64 rounds verified_rows=448 emitted=192 complete state equality incl committed+speculative KV/indexer, GDP histories, accepted e, local RNG/proxy pending
+PASS R9 64 ragged draft rounds rows=384, physical wrapped ring tags/K/V/scales, lo, per-slot nsplit, proxy pending/vocab, hidden/draft IDs equal serial; wrong verify-row stride negative caught
+PASS 5 negative binding controls: row0, pos, local GDP hist, causal future, slot KV alias
+PASS planner guard stale drop and duplicate/slot/spec/position/actual ctx/owner/fence rejects
+PASS receipt/fence 9 combinations, unknown sticky lease, shared/read-only owner + disjoint slot state, cancellation peer invariance
+PASS native Q4/history/ring bounds, not old FP16 arena
+NEGATIVE REPRODUCED: existing k3 uncommitted ring physical overwrite at W=16384/e=1; k1/k2 control clean; require shadow rows/undo before mixed-depth R9/R10
