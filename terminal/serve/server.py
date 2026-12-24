@@ -3304,7 +3304,7 @@ class StrataEngine:
         beat = queued_at = time.monotonic()
         # No native RID/slot/lease exists until admitted. Correlate it with
         # this stable request id on dispatch; never invent a pre-admission slot.
-        print(f"VISION_HOST_EVENT request={queue_id} rid=0 slot=-1 lease=0 mono_ns={time.monotonic_ns()} event=queued",flush=True)
+        print(f"VISION_HOST_EVENT request={queue_id} gen={born} rid=0 slot=-1 lease=0 mono_ns={time.monotonic_ns()} event=queued",flush=True)
         with self.slot_cv:
             waiters = self.__dict__.setdefault("_nano_vision_waiters", collections.deque())
             waiters.append(ticket)
@@ -3342,10 +3342,11 @@ class StrataEngine:
             # Inner generator drains its exact RID before returning on cancel.
             # Legacy engines without VSTAGE retain ownership until DONE.
             release()
+            print(f"VISION_HOST_EVENT request={queue_id} gen={born} rid=0 slot=-1 lease=0 mono_ns={time.monotonic_ns()} event=request_return cancelled={int(cancel.is_set())}",flush=True)
             with self.slot_cv:
                 if ticket in waiters:
                     waiters.remove(ticket)
-                    print(f"VISION_HOST_EVENT request={queue_id} rid=0 slot=-1 lease=0 mono_ns={time.monotonic_ns()} event=unqueue",flush=True)
+                    print(f"VISION_HOST_EVENT request={queue_id} gen={born} rid=0 slot=-1 lease=0 mono_ns={time.monotonic_ns()} event=unqueue",flush=True)
                 self.slot_cv.notify_all()
 
     def _generate_dsv41_multi(self, ids, max_new, sampling, cancel, embeddings=None, prefill_only=False,
@@ -3420,7 +3421,7 @@ class StrataEngine:
                     "started": now, "first_token": None}
             if vision_queue_ms is not None:
                 live["vision_queue_ms"] = round(vision_queue_ms,1)
-                print(f"VISION_HOST_EVENT request={vision_queue_id} rid={rid} host_slot={slot} lease=0 mono_ns={time.monotonic_ns()} event=dispatch queue_ms={vision_queue_ms:.1f}",flush=True)
+                print(f"VISION_HOST_EVENT request={vision_queue_id} gen={born} native_pid={self.proc.pid} rid={rid} host_slot={slot} lease=0 mono_ns={time.monotonic_ns()} event=dispatch_attempt queue_ms={vision_queue_ms:.1f}",flush=True)
             with self.slot_cv:
                 if slot < len(live_slots):
                     live_slots[slot] = live
@@ -3429,6 +3430,8 @@ class StrataEngine:
                 used[slot] = now
             self._send_for(born, f"{head} {','.join(str(int(t)) for t in ids)}")
             sent = True
+            if vision_queue_id is not None:
+                print(f"VISION_HOST_EVENT request={vision_queue_id} gen={born} native_pid={self.proc.pid} rid={rid} host_slot={slot} lease=0 mono_ns={time.monotonic_ns()} event=sent",flush=True)
             started = getattr(cancel, "_strata_queue_started", None)
             if started is not None:
                 started()

@@ -4171,11 +4171,11 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         // RID is unique per engine generation and each image request owns
         // at most one encode lease. Fixed event count, no in-memory unbounded queue.
         uint64_t vision_lease_id=0,event_seq=0;
-        auto vision_event=[&](const char* event,const char* outcome="ok"){
-            if(vision_rid)fprintf(stderr,"VISION_EVENT rid=%llu slot=%u lease=%llu seq=%llu mono_ns=%llu event=%s outcome=%s retained=%llu\n",
-                (unsigned long long)vision_rid,slot_id,(unsigned long long)vision_lease_id,
+        auto vision_event=[&](const char* event,const char* outcome="ok",uint64_t row_bytes=0){
+            if(vision_rid)fprintf(stderr,"VISION_EVENT pid=%d rid=%llu slot=%u lease=%llu seq=%llu mono_ns=%llu event=%s outcome=%s retained=%llu row_bytes=%llu budget=%llu\n",
+                getpid(),(unsigned long long)vision_rid,slot_id,(unsigned long long)vision_lease_id,
                 (unsigned long long)++event_seq,(unsigned long long)std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count(),
-                event,outcome,(unsigned long long)(vision_retained?vision_retained->used():0));
+                event,outcome,(unsigned long long)(vision_retained?vision_retained->used():0),(unsigned long long)row_bytes,(unsigned long long)vision_budget);
         };
         auto vision_progress=[&](const char* stage,double ms){if(vision_lease)output("VSTAGE %s %.1f\n",stage,ms);};
         struct ImageSpan {uint32_t start,count;std::vector<uint16_t> rows;};
@@ -4183,7 +4183,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         std::vector<ImageSpan> image_spans;
         auto drop_image_rows=[&]() {
             image_spans.clear(); // run_image_rows synchronized before this
-            if(rows_lease.bytes()){rows_lease.release();vision_event("rows_released");}
+            if(rows_lease.bytes()){const auto n=rows_lease.bytes();rows_lease.release();vision_event("rows_released","ok",n);}
         };
         auto release_staging=[&](const char* outcome="ok") {
             if(image_lock.owns_lock()){
@@ -4200,7 +4200,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             else output("ERR %s\n",reason.c_str());
         };
         if(image_request) {
-            if(vision_lease){image_lock=std::unique_lock<std::mutex>(*vision_lease,std::try_to_lock);if(!image_lock.owns_lock()){output("ERR shared vision staging is busy; retry later\n");continue;}}
+            if(vision_lease){image_lock=std::unique_lock<std::mutex>(*vision_lease,std::try_to_lock);if(!image_lock.owns_lock()){vision_event("lease_rejected","busy");vision_event("done","error");output("ERR shared vision staging is busy; retry later\n");continue;}}
             if(image_lock.owns_lock()){vision_lease_id=vision_rid;vision_event("lease_acquired");}
             vision_event("encoder_begin");
             vision_progress("encoding",0);
@@ -4251,13 +4251,14 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 expanded.insert(expanded.end(),span.count,10);expanded.push_back(13);
                 image_spans.push_back(std::move(span));
             }
-            if(failed){image_fail(vision_pressure_denied?"vision staging stopped by pressure/cap":vision_err);continue;}
+            if(failed){if(vision_cancelled)vision_event("encoder_cancel_fenced","cancel");else if(vision_pressure_denied)vision_event("encoder_pressure_fenced","error");image_fail(vision_pressure_denied?"vision staging stopped by pressure/cap":vision_err);continue;}
             if(expanded.size()!=expected){image_fail("image geometry changed after preflight");continue;}
             // Encoder returned after every GPU command completed and all
             // MPS staging was destroyed. Retain only request-owned BF16 rows,
             // bounded across slots within the original shared vision budget.
             vision_event("encoder_gpu_fence");
             if(!rows_lease.hold(held,vision_budget)){image_fail("aggregate retained image rows exceeded budget");continue;}
+            vision_event("rows_retained","ok",held);
             ids.swap(expanded);
             release_staging();
             vision_event("prefill_begin");
