@@ -30,3 +30,14 @@ CPU `clang++ -std=c++20 -O2 -Wall -Wextra -Werror test_nc_pixtral_tile_group.cpp
 1. Native host build（固定現有metallib SHA `3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba`），不載模型、保存binary SHA及compile log。先編譯 standalone `test_nc_pixtral_tile_group_metal.mm`（同一 production `attention()` 函數，`#include nc_pixtral_forward.mm`，與 `nc_pixtral_linear.mm` 一起鏈 Objective-C++/Metal/MPS/Foundation）。fixture源已備但未編譯/運行。
 2. 安全時顯式 `--run-metal` 小N257測尾部及部分group；`--run-metal-long` N1025 才完整覆蓋8個tile與尾部。與group1比較整個16head attention輸出，max_abs≤2e-5、RMSE≤2e-6、cos≥0.99999；真實CB數同計畫。cancel注入 group前、tile前、未提交/提交後fence、以及首tile的NaN後接正常tile（sticky fault不得被清掉）。樣本是合成無模型；確認完整輸出、cancel後沒有發布、正常後續工作可重新開始。裝置故障/unknown fence需另隔離 fault-injection。
 3. 再依先前獨立 FP64 oracle 對真 layer/logit/embedding、既定OCR與理解題組，group1/2/4/8不同尺寸同input同權重；測完整encoder latency/commands及各stage、真Metal allocated/整機實體峰值、swapout、Strata四槽延遲/吞吐及取消真正等待。優先group2，不把更大group估值當可用，超安全條件不執行；不降低既有精度門檻，不因一次速度變快直接合併正式主線。
+
+## 2026-12-24 20:14～20:15：恢復原R1後，有限原生編譯（PASS）
+
+依總整合通知原R1已恢復、壓力1、Swapout不增、Free29.70GiB，序列執行一次fixture compile/link再native build。`nice -n 10` 遭系統拒絕優先級變更（原log保留），實際為單線正常優先級，無其他編譯進程並行；沒有嘗試提升權限。編譯後系統 `memory_pressure -Q` free percentage 92%、load 1.71，非整機峰值或業務延遲採樣。兩項皆退出0；此項取代前文的 build DEFERRED 狀態，保留先前中止證據。
+
+```
+clang++ -std=c++20 -O2 -fobjc-arc -Werror=format -Wno-deprecated-declarations test_nc_pixtral_tile_group_metal.mm nc_pixtral_linear.mm -framework Metal -framework MetalPerformanceShaders -framework Foundation -o <evidence>/test_nc_pixtral_tile_group_metal
+OUT_DIR=<isolated>/bin OBJ_DIR=<isolated>/obj NC_PREBUILT_METALLIB=<verified-local-metallib> NC_PREBUILT_METALLIB_SHA256=3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba bash ./build_mac.sh
+```
+
+候選 source `6ea781d19f83c90bda9ff4b104d5cb7623e3e453`，fixture binary `139a2f0c4819ed0075f31757bed925c0dec5b8483482344a572f0244417278ea`；engine binary `c16e27045d86afcf0340a25f5bc59f42b3afda742b1f6bd1ba094ee7ce4ca140`（version0.1.93）；metallib `3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba`。命令、原始fixture/native log及manifest在 `evidence/vision-tile-group-build-20261224/`。沒有啟動binary或觸及GPU。後續由總整合安全維護窗先 `test_nc_pixtral_tile_group_metal --run-metal`，小fixture驗收後再判是否進真模型。GPU、完整模型、正式無損仍 NOT_VERIFIED；總整合現有真模型 CPU/GPU softmax A/B 7/7 greedy相同，但首token logits相對L2最高27.39%，不可將一致輸出或本次compile宣稱整體精度無損，需逐層trace與高精度證據定位。
