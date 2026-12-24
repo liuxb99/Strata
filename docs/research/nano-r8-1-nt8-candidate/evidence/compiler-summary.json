@@ -1,0 +1,941 @@
+{
+  "phase": "compiler",
+  "pairs": 1,
+  "verdict": "PASS_SCOPED_SAME_T_TARGET",
+  "action": "PROCEED_TO_RUNTIME_NT8_ONLY",
+  "t8Ms": [
+    34.28268735297024
+  ],
+  "historicalComparison": [
+    {
+      "T": 1,
+      "originalR8_0GpuP50": 11.65791659,
+      "newOfficialGpuP50": 11.64095860440284,
+      "runtimeOffGpuP50": 11.631333502009511,
+      "runtimeOffVsOriginal": 0.9977197393903735
+    },
+    {
+      "T": 2,
+      "originalR8_0GpuP50": 13.43418751,
+      "newOfficialGpuP50": 13.435083557851613,
+      "runtimeOffGpuP50": 13.399916584603488,
+      "runtimeOffVsOriginal": 0.9974489766968787
+    },
+    {
+      "T": 3,
+      "originalR8_0GpuP50": 15.16225014,
+      "newOfficialGpuP50": 15.18808351829648,
+      "runtimeOffGpuP50": 15.12150012422353,
+      "runtimeOffVsOriginal": 0.9973124031459575
+    },
+    {
+      "T": 4,
+      "originalR8_0GpuP50": 16.85433357,
+      "newOfficialGpuP50": 16.863645985722542,
+      "runtimeOffGpuP50": 16.799500095658004,
+      "runtimeOffVsOriginal": 0.9967466245927635
+    },
+    {
+      "T": 5,
+      "originalR8_0GpuP50": 27.06043748,
+      "newOfficialGpuP50": 27.07204152829945,
+      "runtimeOffGpuP50": 27.073874953202903,
+      "runtimeOffVsOriginal": 1.0004965726519697
+    },
+    {
+      "T": 6,
+      "originalR8_0GpuP50": 31.55054152,
+      "newOfficialGpuP50": 31.568103935569525,
+      "runtimeOffGpuP50": 31.559479073621333,
+      "runtimeOffVsOriginal": 1.0002832773445638
+    },
+    {
+      "T": 7,
+      "originalR8_0GpuP50": 36.09610454,
+      "newOfficialGpuP50": 36.109687527641654,
+      "runtimeOffGpuP50": 36.10295837279409,
+      "runtimeOffVsOriginal": 1.000189877353289
+    },
+    {
+      "T": 8,
+      "originalR8_0GpuP50": 34.27531256,
+      "newOfficialGpuP50": 34.263167064636946,
+      "runtimeOffGpuP50": 34.28268735297024,
+      "runtimeOffVsOriginal": 1.0002151634053615
+    }
+  ],
+  "exactSameTLogitsAtBoundedSamples": true,
+  "serialMaxAbsCeiling": 0.00000524520874,
+  "t1Exact": true,
+  "serialAccuracy": false,
+  "numericalPass": true,
+  "crossArmBitwise": "IDENTICAL_AT_SAMPLED_POSITIONS",
+  "details": [
+    {
+      "pair": 1,
+      "left": "1-official-off-timing",
+      "right": "1-runtime-off-timing",
+      "minimumFreeBytes": 40622637056,
+      "cells": [
+        {
+          "T": 1,
+          "sameLogits": true,
+          "sameArgmax": true,
+          "rowDetails": [
+            {
+              "key": "0/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 0,
+              "rightBitDiffs": 0,
+              "leftMaxAbs": 0,
+              "rightMaxAbs": 0
+            },
+            {
+              "key": "199/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 0,
+              "rightBitDiffs": 0,
+              "leftMaxAbs": 0,
+              "rightMaxAbs": 0
+            }
+          ],
+          "maxLeftSerialAbs": 0,
+          "maxRightSerialAbs": 0,
+          "sameT1Exact": true,
+          "serialAccuracy": true,
+          "left": {
+            "n": 200,
+            "min": 11.585749918594956,
+            "p50": 11.64095860440284,
+            "p95": 11.785721045453101,
+            "max": 12.463083025068045
+          },
+          "right": {
+            "n": 200,
+            "min": 11.584124993532896,
+            "p50": 11.631333502009511,
+            "p95": 11.747969128191471,
+            "max": 12.515791924670339
+          },
+          "ratio": 0.9991731692620496
+        },
+        {
+          "T": 2,
+          "sameLogits": true,
+          "sameArgmax": true,
+          "rowDetails": [
+            {
+              "key": "0/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 232189,
+              "rightBitDiffs": 232189,
+              "leftMaxAbs": 0.00000524520874,
+              "rightMaxAbs": 0.00000524520874
+            },
+            {
+              "key": "0/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 220699,
+              "rightBitDiffs": 220699,
+              "leftMaxAbs": 0.00000357627869,
+              "rightMaxAbs": 0.00000357627869
+            },
+            {
+              "key": "199/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 232189,
+              "rightBitDiffs": 232189,
+              "leftMaxAbs": 0.00000524520874,
+              "rightMaxAbs": 0.00000524520874
+            },
+            {
+              "key": "199/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 220699,
+              "rightBitDiffs": 220699,
+              "leftMaxAbs": 0.00000357627869,
+              "rightMaxAbs": 0.00000357627869
+            }
+          ],
+          "maxLeftSerialAbs": 0.00000524520874,
+          "maxRightSerialAbs": 0.00000524520874,
+          "sameT1Exact": true,
+          "serialAccuracy": true,
+          "left": {
+            "n": 200,
+            "min": 13.369832886382937,
+            "p50": 13.435083557851613,
+            "p95": 13.629004545509815,
+            "max": 14.142417116090655
+          },
+          "right": {
+            "n": 200,
+            "min": 13.347999891266227,
+            "p50": 13.399916584603488,
+            "p95": 13.548633630853146,
+            "max": 14.269375009462237
+          },
+          "ratio": 0.9973824522120243
+        },
+        {
+          "T": 3,
+          "sameLogits": true,
+          "sameArgmax": true,
+          "rowDetails": [
+            {
+              "key": "0/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 232189,
+              "rightBitDiffs": 232189,
+              "leftMaxAbs": 0.00000524520874,
+              "rightMaxAbs": 0.00000524520874
+            },
+            {
+              "key": "0/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 220699,
+              "rightBitDiffs": 220699,
+              "leftMaxAbs": 0.00000357627869,
+              "rightMaxAbs": 0.00000357627869
+            },
+            {
+              "key": "0/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 235270,
+              "rightBitDiffs": 235270,
+              "leftMaxAbs": 0.00000488758087,
+              "rightMaxAbs": 0.00000488758087
+            },
+            {
+              "key": "199/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 232189,
+              "rightBitDiffs": 232189,
+              "leftMaxAbs": 0.00000524520874,
+              "rightMaxAbs": 0.00000524520874
+            },
+            {
+              "key": "199/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 220699,
+              "rightBitDiffs": 220699,
+              "leftMaxAbs": 0.00000357627869,
+              "rightMaxAbs": 0.00000357627869
+            },
+            {
+              "key": "199/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 235270,
+              "rightBitDiffs": 235270,
+              "leftMaxAbs": 0.00000488758087,
+              "rightMaxAbs": 0.00000488758087
+            }
+          ],
+          "maxLeftSerialAbs": 0.00000524520874,
+          "maxRightSerialAbs": 0.00000524520874,
+          "sameT1Exact": true,
+          "serialAccuracy": true,
+          "left": {
+            "n": 200,
+            "min": 15.117542119696736,
+            "p50": 15.18808351829648,
+            "p95": 15.544710448011756,
+            "max": 15.822417102754116
+          },
+          "right": {
+            "n": 200,
+            "min": 15.0605000089854,
+            "p50": 15.12150012422353,
+            "p95": 15.294810186605899,
+            "max": 15.956707997247577
+          },
+          "ratio": 0.9956160766437228
+        },
+        {
+          "T": 4,
+          "sameLogits": true,
+          "sameArgmax": true,
+          "rowDetails": [
+            {
+              "key": "0/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 232189,
+              "rightBitDiffs": 232189,
+              "leftMaxAbs": 0.00000524520874,
+              "rightMaxAbs": 0.00000524520874
+            },
+            {
+              "key": "0/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 220699,
+              "rightBitDiffs": 220699,
+              "leftMaxAbs": 0.00000357627869,
+              "rightMaxAbs": 0.00000357627869
+            },
+            {
+              "key": "0/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 235270,
+              "rightBitDiffs": 235270,
+              "leftMaxAbs": 0.00000488758087,
+              "rightMaxAbs": 0.00000488758087
+            },
+            {
+              "key": "0/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 252018,
+              "rightBitDiffs": 252018,
+              "leftMaxAbs": 0.00000524520874,
+              "rightMaxAbs": 0.00000524520874
+            },
+            {
+              "key": "199/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 232189,
+              "rightBitDiffs": 232189,
+              "leftMaxAbs": 0.00000524520874,
+              "rightMaxAbs": 0.00000524520874
+            },
+            {
+              "key": "199/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 220699,
+              "rightBitDiffs": 220699,
+              "leftMaxAbs": 0.00000357627869,
+              "rightMaxAbs": 0.00000357627869
+            },
+            {
+              "key": "199/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 235270,
+              "rightBitDiffs": 235270,
+              "leftMaxAbs": 0.00000488758087,
+              "rightMaxAbs": 0.00000488758087
+            },
+            {
+              "key": "199/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 252018,
+              "rightBitDiffs": 252018,
+              "leftMaxAbs": 0.00000524520874,
+              "rightMaxAbs": 0.00000524520874
+            }
+          ],
+          "maxLeftSerialAbs": 0.00000524520874,
+          "maxRightSerialAbs": 0.00000524520874,
+          "sameT1Exact": true,
+          "serialAccuracy": true,
+          "left": {
+            "n": 200,
+            "min": 16.79249992594123,
+            "p50": 16.863645985722542,
+            "p95": 17.140757909510285,
+            "max": 17.452875152230263
+          },
+          "right": {
+            "n": 200,
+            "min": 16.74274983815849,
+            "p50": 16.799500095658004,
+            "p95": 17.040547635406256,
+            "max": 17.83174998126924
+          },
+          "ratio": 0.9961962027595429
+        },
+        {
+          "T": 5,
+          "sameLogits": true,
+          "sameArgmax": true,
+          "rowDetails": [
+            {
+              "key": "0/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259789,
+              "rightBitDiffs": 259789,
+              "leftMaxAbs": 0.0000696182251,
+              "rightMaxAbs": 0.0000696182251
+            },
+            {
+              "key": "0/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259153,
+              "rightBitDiffs": 259153,
+              "leftMaxAbs": 0.0000600814819,
+              "rightMaxAbs": 0.0000600814819
+            },
+            {
+              "key": "0/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262059,
+              "rightBitDiffs": 262059,
+              "leftMaxAbs": 0.00287175179,
+              "rightMaxAbs": 0.00287175179
+            },
+            {
+              "key": "0/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262138,
+              "rightBitDiffs": 262138,
+              "leftMaxAbs": 0.00919914246,
+              "rightMaxAbs": 0.00919914246
+            },
+            {
+              "key": "0/4",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262049,
+              "rightBitDiffs": 262049,
+              "leftMaxAbs": 0.00296247005,
+              "rightMaxAbs": 0.00296247005
+            },
+            {
+              "key": "199/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259789,
+              "rightBitDiffs": 259789,
+              "leftMaxAbs": 0.0000696182251,
+              "rightMaxAbs": 0.0000696182251
+            },
+            {
+              "key": "199/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259153,
+              "rightBitDiffs": 259153,
+              "leftMaxAbs": 0.0000600814819,
+              "rightMaxAbs": 0.0000600814819
+            },
+            {
+              "key": "199/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262059,
+              "rightBitDiffs": 262059,
+              "leftMaxAbs": 0.00287175179,
+              "rightMaxAbs": 0.00287175179
+            },
+            {
+              "key": "199/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262138,
+              "rightBitDiffs": 262138,
+              "leftMaxAbs": 0.00919914246,
+              "rightMaxAbs": 0.00919914246
+            },
+            {
+              "key": "199/4",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262049,
+              "rightBitDiffs": 262049,
+              "leftMaxAbs": 0.00296247005,
+              "rightMaxAbs": 0.00296247005
+            }
+          ],
+          "maxLeftSerialAbs": 0.00919914246,
+          "maxRightSerialAbs": 0.00919914246,
+          "sameT1Exact": true,
+          "serialAccuracy": false,
+          "left": {
+            "n": 200,
+            "min": 27.00620796531439,
+            "p50": 27.07204152829945,
+            "p95": 27.210793702397496,
+            "max": 27.458416996523738
+          },
+          "right": {
+            "n": 200,
+            "min": 27.006374904885888,
+            "p50": 27.073874953202903,
+            "p95": 27.174681262113154,
+            "max": 27.3606248665601
+          },
+          "ratio": 1.000067723924756
+        },
+        {
+          "T": 6,
+          "sameLogits": true,
+          "sameArgmax": true,
+          "rowDetails": [
+            {
+              "key": "0/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259789,
+              "rightBitDiffs": 259789,
+              "leftMaxAbs": 0.0000696182251,
+              "rightMaxAbs": 0.0000696182251
+            },
+            {
+              "key": "0/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259153,
+              "rightBitDiffs": 259153,
+              "leftMaxAbs": 0.0000600814819,
+              "rightMaxAbs": 0.0000600814819
+            },
+            {
+              "key": "0/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262059,
+              "rightBitDiffs": 262059,
+              "leftMaxAbs": 0.00287175179,
+              "rightMaxAbs": 0.00287175179
+            },
+            {
+              "key": "0/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262138,
+              "rightBitDiffs": 262138,
+              "leftMaxAbs": 0.00919914246,
+              "rightMaxAbs": 0.00919914246
+            },
+            {
+              "key": "0/4",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262049,
+              "rightBitDiffs": 262049,
+              "leftMaxAbs": 0.00296247005,
+              "rightMaxAbs": 0.00296247005
+            },
+            {
+              "key": "0/5",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262061,
+              "rightBitDiffs": 262061,
+              "leftMaxAbs": 0.00180840492,
+              "rightMaxAbs": 0.00180840492
+            },
+            {
+              "key": "199/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259789,
+              "rightBitDiffs": 259789,
+              "leftMaxAbs": 0.0000696182251,
+              "rightMaxAbs": 0.0000696182251
+            },
+            {
+              "key": "199/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259153,
+              "rightBitDiffs": 259153,
+              "leftMaxAbs": 0.0000600814819,
+              "rightMaxAbs": 0.0000600814819
+            },
+            {
+              "key": "199/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262059,
+              "rightBitDiffs": 262059,
+              "leftMaxAbs": 0.00287175179,
+              "rightMaxAbs": 0.00287175179
+            },
+            {
+              "key": "199/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262138,
+              "rightBitDiffs": 262138,
+              "leftMaxAbs": 0.00919914246,
+              "rightMaxAbs": 0.00919914246
+            },
+            {
+              "key": "199/4",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262049,
+              "rightBitDiffs": 262049,
+              "leftMaxAbs": 0.00296247005,
+              "rightMaxAbs": 0.00296247005
+            },
+            {
+              "key": "199/5",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262061,
+              "rightBitDiffs": 262061,
+              "leftMaxAbs": 0.00180840492,
+              "rightMaxAbs": 0.00180840492
+            }
+          ],
+          "maxLeftSerialAbs": 0.00919914246,
+          "maxRightSerialAbs": 0.00919914246,
+          "sameT1Exact": true,
+          "serialAccuracy": false,
+          "left": {
+            "n": 200,
+            "min": 31.500125071033835,
+            "p50": 31.568103935569525,
+            "p95": 31.667010101955384,
+            "max": 31.728249974548817
+          },
+          "right": {
+            "n": 200,
+            "min": 31.48204181343317,
+            "p50": 31.559479073621333,
+            "p95": 31.6579062724486,
+            "max": 31.74262517131865
+          },
+          "ratio": 0.9997267855565289
+        },
+        {
+          "T": 7,
+          "sameLogits": true,
+          "sameArgmax": true,
+          "rowDetails": [
+            {
+              "key": "0/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259789,
+              "rightBitDiffs": 259789,
+              "leftMaxAbs": 0.0000696182251,
+              "rightMaxAbs": 0.0000696182251
+            },
+            {
+              "key": "0/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259153,
+              "rightBitDiffs": 259153,
+              "leftMaxAbs": 0.0000600814819,
+              "rightMaxAbs": 0.0000600814819
+            },
+            {
+              "key": "0/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262059,
+              "rightBitDiffs": 262059,
+              "leftMaxAbs": 0.00287175179,
+              "rightMaxAbs": 0.00287175179
+            },
+            {
+              "key": "0/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262138,
+              "rightBitDiffs": 262138,
+              "leftMaxAbs": 0.00919914246,
+              "rightMaxAbs": 0.00919914246
+            },
+            {
+              "key": "0/4",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262049,
+              "rightBitDiffs": 262049,
+              "leftMaxAbs": 0.00296247005,
+              "rightMaxAbs": 0.00296247005
+            },
+            {
+              "key": "0/5",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262061,
+              "rightBitDiffs": 262061,
+              "leftMaxAbs": 0.00180840492,
+              "rightMaxAbs": 0.00180840492
+            },
+            {
+              "key": "0/6",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 261979,
+              "rightBitDiffs": 261979,
+              "leftMaxAbs": 0.000952720642,
+              "rightMaxAbs": 0.000952720642
+            },
+            {
+              "key": "199/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259789,
+              "rightBitDiffs": 259789,
+              "leftMaxAbs": 0.0000696182251,
+              "rightMaxAbs": 0.0000696182251
+            },
+            {
+              "key": "199/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259153,
+              "rightBitDiffs": 259153,
+              "leftMaxAbs": 0.0000600814819,
+              "rightMaxAbs": 0.0000600814819
+            },
+            {
+              "key": "199/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262059,
+              "rightBitDiffs": 262059,
+              "leftMaxAbs": 0.00287175179,
+              "rightMaxAbs": 0.00287175179
+            },
+            {
+              "key": "199/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262138,
+              "rightBitDiffs": 262138,
+              "leftMaxAbs": 0.00919914246,
+              "rightMaxAbs": 0.00919914246
+            },
+            {
+              "key": "199/4",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262049,
+              "rightBitDiffs": 262049,
+              "leftMaxAbs": 0.00296247005,
+              "rightMaxAbs": 0.00296247005
+            },
+            {
+              "key": "199/5",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262061,
+              "rightBitDiffs": 262061,
+              "leftMaxAbs": 0.00180840492,
+              "rightMaxAbs": 0.00180840492
+            },
+            {
+              "key": "199/6",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 261979,
+              "rightBitDiffs": 261979,
+              "leftMaxAbs": 0.000952720642,
+              "rightMaxAbs": 0.000952720642
+            }
+          ],
+          "maxLeftSerialAbs": 0.00919914246,
+          "maxRightSerialAbs": 0.00919914246,
+          "sameT1Exact": true,
+          "serialAccuracy": false,
+          "left": {
+            "n": 200,
+            "min": 36.01491707377136,
+            "p50": 36.109687527641654,
+            "p95": 36.20680451858789,
+            "max": 36.34424996562302
+          },
+          "right": {
+            "n": 200,
+            "min": 36.015958059579134,
+            "p50": 36.10295837279409,
+            "p95": 36.23959176475182,
+            "max": 36.510667065158486
+          },
+          "ratio": 0.9998136468269793
+        },
+        {
+          "T": 8,
+          "sameLogits": true,
+          "sameArgmax": true,
+          "rowDetails": [
+            {
+              "key": "0/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259789,
+              "rightBitDiffs": 259789,
+              "leftMaxAbs": 0.0000696182251,
+              "rightMaxAbs": 0.0000696182251
+            },
+            {
+              "key": "0/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259153,
+              "rightBitDiffs": 259153,
+              "leftMaxAbs": 0.0000600814819,
+              "rightMaxAbs": 0.0000600814819
+            },
+            {
+              "key": "0/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262059,
+              "rightBitDiffs": 262059,
+              "leftMaxAbs": 0.00287175179,
+              "rightMaxAbs": 0.00287175179
+            },
+            {
+              "key": "0/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262138,
+              "rightBitDiffs": 262138,
+              "leftMaxAbs": 0.00919914246,
+              "rightMaxAbs": 0.00919914246
+            },
+            {
+              "key": "0/4",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262049,
+              "rightBitDiffs": 262049,
+              "leftMaxAbs": 0.00296247005,
+              "rightMaxAbs": 0.00296247005
+            },
+            {
+              "key": "0/5",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262061,
+              "rightBitDiffs": 262061,
+              "leftMaxAbs": 0.00180840492,
+              "rightMaxAbs": 0.00180840492
+            },
+            {
+              "key": "0/6",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 261979,
+              "rightBitDiffs": 261979,
+              "leftMaxAbs": 0.000952720642,
+              "rightMaxAbs": 0.000952720642
+            },
+            {
+              "key": "0/7",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262063,
+              "rightBitDiffs": 262063,
+              "leftMaxAbs": 0.00201702118,
+              "rightMaxAbs": 0.00201702118
+            },
+            {
+              "key": "199/0",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259789,
+              "rightBitDiffs": 259789,
+              "leftMaxAbs": 0.0000696182251,
+              "rightMaxAbs": 0.0000696182251
+            },
+            {
+              "key": "199/1",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 259153,
+              "rightBitDiffs": 259153,
+              "leftMaxAbs": 0.0000600814819,
+              "rightMaxAbs": 0.0000600814819
+            },
+            {
+              "key": "199/2",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262059,
+              "rightBitDiffs": 262059,
+              "leftMaxAbs": 0.00287175179,
+              "rightMaxAbs": 0.00287175179
+            },
+            {
+              "key": "199/3",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262138,
+              "rightBitDiffs": 262138,
+              "leftMaxAbs": 0.00919914246,
+              "rightMaxAbs": 0.00919914246
+            },
+            {
+              "key": "199/4",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262049,
+              "rightBitDiffs": 262049,
+              "leftMaxAbs": 0.00296247005,
+              "rightMaxAbs": 0.00296247005
+            },
+            {
+              "key": "199/5",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262061,
+              "rightBitDiffs": 262061,
+              "leftMaxAbs": 0.00180840492,
+              "rightMaxAbs": 0.00180840492
+            },
+            {
+              "key": "199/6",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 261979,
+              "rightBitDiffs": 261979,
+              "leftMaxAbs": 0.000952720642,
+              "rightMaxAbs": 0.000952720642
+            },
+            {
+              "key": "199/7",
+              "sameLogits": true,
+              "sameArgmax": true,
+              "leftBitDiffs": 262063,
+              "rightBitDiffs": 262063,
+              "leftMaxAbs": 0.00201702118,
+              "rightMaxAbs": 0.00201702118
+            }
+          ],
+          "maxLeftSerialAbs": 0.00919914246,
+          "maxRightSerialAbs": 0.00919914246,
+          "sameT1Exact": true,
+          "serialAccuracy": false,
+          "left": {
+            "n": 200,
+            "min": 34.174707951024175,
+            "p50": 34.263167064636946,
+            "p95": 34.3807875062339,
+            "max": 34.45254196412861
+          },
+          "right": {
+            "n": 200,
+            "min": 34.19983293861151,
+            "p50": 34.28268735297024,
+            "p95": 34.41938750911504,
+            "max": 34.58087518811226
+          },
+          "ratio": 1.0005697164041045
+        }
+      ]
+    }
+  ],
+  "scope": "same-slot short prefix pos0..7, targets8..15, configured4096 not real 4K; fingerprints at rep0/199 only; serving/cross-slot/native state/DRAM NOT_VERIFIED",
+  "note": "Compiler OFF/OFF cross-arm bitwise required; NT8 ON T1 exact, T2–8 serial max-abs <= legacy T2–4 ceiling 5.24520874e-6, no tolerance to legacy T5–8 erroneous logits. historical R8-0 official T8 34.27531256ms lacked cross-process fingerprints; not same-binary equivalence"
+}

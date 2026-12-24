@@ -1,0 +1,15 @@
+{
+  "sourceSHA": "c55db3550667396df8696e7bf06d07d56de16cf5",
+  "binarySHA": "409d69494cbfdde48b4f56d44151f4baaa3d03847b86cc049985e5d39d04d712",
+  "metallibSHA": "d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372",
+  "modelSHA": "2d9689e414ba2432a4ad4d19a48f0599faa0e9b75b02c0ffb6ec72afac5c1c3c",
+  "clearanceSHA": "05d5e181cfe487d88e523f8b24c09a47392c623bc6f9b3a45e37dfd47850f7ec",
+  "mode": "timing",
+  "arm": "off",
+  "libraryKind": "runtime",
+  "maxT": 8,
+  "ctx": 4096,
+  "kv": "q4_0",
+  "deadlineSeconds": 480,
+  "started": "2026-12-24T15:08:01.170Z"
+}

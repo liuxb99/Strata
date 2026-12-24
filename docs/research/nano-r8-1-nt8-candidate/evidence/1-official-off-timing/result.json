@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "signal": null,
+  "stopped": null,
+  "ended": "2026-12-24T15:08:00.086Z",
+  "stdoutSHA": "e0ebeddc49dbcfcce694f0c96bfb831a535005e3e565cdfc78bfceee67bd1c3d",
+  "stderrSHA": "4dcdf1093646bb3769df7d9fa937d722f8cc04bafb9dc1535d5348d89371278d",
+  "scope": "actual isolated benchmark only; use separate offline parser before any verdict"
+}
