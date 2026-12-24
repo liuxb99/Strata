@@ -1,0 +1,326 @@
+{
+  "base": "e53b71a48dd4d3e060c8991dda3cc129a3421541",
+  "binarySha256": "e322da114ccb2485b7b19baaa2ccd59d73c34e64c978ab545dc6cf92be31f828",
+  "metallibSha256": "3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba",
+  "pageBytes": 16384,
+  "deviceAllocatedBytes": 63432654848,
+  "context": 262144,
+  "slots": 4,
+  "kv": "q4_0",
+  "samples": {
+    "A-idle": {
+      "physical": {
+        "totalBytes": 137438953472,
+        "strictFreeBytes": 480837632,
+        "wiredBytes": 64121962496,
+        "anonymousBytes": 13313900544,
+        "fileBackedBytes": 52740931584,
+        "compressedBytes": 5931433984,
+        "otherBytes": 849887232,
+        "pressureLevel": 1,
+        "swapOutPages": 135268382,
+        "swapUsedBytes": 4971760189,
+        "observedAt": "2026-12-24T09:29:42.622+00:00"
+      },
+      "mincoreByFile": [
+        {
+          "bytes": 40598237632,
+          "resident_bytes": 40598241280,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        },
+        {
+          "bytes": 1075544064,
+          "resident_bytes": 1075511296,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        },
+        {
+          "bytes": 3375478720,
+          "resident_bytes": 3375480832,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        }
+      ],
+      "regions": [
+        {
+          "file": 2,
+          "virtualBytes": 1075544064,
+          "offset": 0,
+          "protection": 3,
+          "shareMode": 1,
+          "residentPages": 65644,
+          "privatePages": 0,
+          "sharedPages": 131284,
+          "sharedNowPrivatePages": 0,
+          "dirtyPages": 65640,
+          "swappedPages": 0,
+          "userWiredCount": 0
+        },
+        {
+          "file": 1,
+          "virtualBytes": 40598241280,
+          "offset": 0,
+          "protection": 3,
+          "shareMode": 1,
+          "residentPages": 2477920,
+          "privatePages": 0,
+          "sharedPages": 4801539,
+          "sharedNowPrivatePages": 0,
+          "dirtyPages": 2323619,
+          "swappedPages": 0,
+          "userWiredCount": 0
+        }
+      ]
+    },
+    "A-post-tests": {
+      "physical": {
+        "totalBytes": 137438953472,
+        "strictFreeBytes": 337625088,
+        "wiredBytes": 4139794432,
+        "anonymousBytes": 74478829568,
+        "fileBackedBytes": 51701465088,
+        "compressedBytes": 5931352064,
+        "otherBytes": 849887232,
+        "pressureLevel": 1,
+        "swapOutPages": 135268382,
+        "swapUsedBytes": 4971760189,
+        "observedAt": "2026-12-24T09:30:23.766+00:00"
+      },
+      "mincoreByFile": [
+        {
+          "bytes": 40598237632,
+          "resident_bytes": 40598241280,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        },
+        {
+          "bytes": 1075544064,
+          "resident_bytes": 1075511296,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        },
+        {
+          "bytes": 3375478720,
+          "resident_bytes": 3375480832,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        }
+      ],
+      "regions": [
+        {
+          "file": 2,
+          "virtualBytes": 1075544064,
+          "offset": 0,
+          "protection": 3,
+          "shareMode": 1,
+          "residentPages": 65644,
+          "privatePages": 0,
+          "sharedPages": 131284,
+          "sharedNowPrivatePages": 0,
+          "dirtyPages": 65640,
+          "swappedPages": 0,
+          "userWiredCount": 0
+        },
+        {
+          "file": 1,
+          "virtualBytes": 40598241280,
+          "offset": 0,
+          "protection": 3,
+          "shareMode": 1,
+          "residentPages": 2477920,
+          "privatePages": 0,
+          "sharedPages": 4801539,
+          "sharedNowPrivatePages": 0,
+          "dirtyPages": 2323619,
+          "swappedPages": 0,
+          "userWiredCount": 0
+        }
+      ]
+    },
+    "B-idle": {
+      "physical": {
+        "totalBytes": 137438953472,
+        "strictFreeBytes": 40721956864,
+        "wiredBytes": 63719833600,
+        "anonymousBytes": 13657980928,
+        "fileBackedBytes": 12557942784,
+        "compressedBytes": 5931352064,
+        "otherBytes": 849887232,
+        "pressureLevel": 1,
+        "swapOutPages": 135268382,
+        "swapUsedBytes": 4971760189,
+        "observedAt": "2026-12-24T09:30:43.722+00:00"
+      },
+      "mincoreByFile": [
+        {
+          "bytes": 40598237632,
+          "resident_bytes": 40598241280,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        },
+        {
+          "bytes": 1075544064,
+          "resident_bytes": 1075511296,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        },
+        {
+          "bytes": 3375478720,
+          "resident_bytes": 3375480832,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        }
+      ],
+      "regions": [
+        {
+          "file": 2,
+          "virtualBytes": 1075544064,
+          "offset": 0,
+          "protection": 1,
+          "shareMode": 5,
+          "residentPages": 65644,
+          "privatePages": 0,
+          "sharedPages": 65644,
+          "sharedNowPrivatePages": 0,
+          "dirtyPages": 0,
+          "swappedPages": 0,
+          "userWiredCount": 0
+        },
+        {
+          "file": 1,
+          "virtualBytes": 40598241280,
+          "offset": 0,
+          "protection": 1,
+          "shareMode": 5,
+          "residentPages": 2477920,
+          "privatePages": 0,
+          "sharedPages": 2477920,
+          "sharedNowPrivatePages": 0,
+          "dirtyPages": 0,
+          "swappedPages": 0,
+          "userWiredCount": 0
+        }
+      ]
+    },
+    "B-active": {
+      "physical": {
+        "totalBytes": 137438953472,
+        "strictFreeBytes": 39430733824,
+        "wiredBytes": 51384107008,
+        "anonymousBytes": 27183677440,
+        "fileBackedBytes": 12659343360,
+        "compressedBytes": 5931204608,
+        "otherBytes": 849887232,
+        "pressureLevel": 1,
+        "swapOutPages": 135268382,
+        "swapUsedBytes": 4971760189,
+        "observedAt": "2026-12-24T09:32:04.852+00:00"
+      },
+      "mincoreByFile": [
+        {
+          "bytes": 40598237632,
+          "resident_bytes": 40598241280,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        },
+        {
+          "bytes": 1075544064,
+          "resident_bytes": 1075511296,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        },
+        {
+          "bytes": 3375478720,
+          "resident_bytes": 3375480832,
+          "modified_bytes": 0,
+          "referenced_other_bytes": 0,
+          "status": "MEASURED",
+          "errno": 0
+        }
+      ],
+      "regions": [
+        {
+          "file": 2,
+          "virtualBytes": 1075544064,
+          "offset": 0,
+          "protection": 1,
+          "shareMode": 5,
+          "residentPages": 65644,
+          "privatePages": 0,
+          "sharedPages": 65644,
+          "sharedNowPrivatePages": 0,
+          "dirtyPages": 0,
+          "swappedPages": 0,
+          "userWiredCount": 0
+        },
+        {
+          "file": 1,
+          "virtualBytes": 40598241280,
+          "offset": 0,
+          "protection": 1,
+          "shareMode": 5,
+          "residentPages": 2477920,
+          "privatePages": 0,
+          "sharedPages": 2477920,
+          "sharedNowPrivatePages": 0,
+          "dirtyPages": 0,
+          "swappedPages": 0,
+          "userWiredCount": 0
+        }
+      ]
+    }
+  },
+  "fixture": {
+    "words": 2097152,
+    "privateRwMismatch": 0,
+    "sharedRoMismatch": 0,
+    "sha256": "d2a87b6eebf1dee3a259de688e793fe33dd6836268547e3a486e1a03803e175f"
+  },
+  "status": "PARTIAL_CORE_ZERO_COPY_VERIFIED",
+  "ABoot": {
+    "start": "2026-12-24T09:29:29Z",
+    "ready": "2026-12-24T09:29:42Z"
+  },
+  "BBoot": {
+    "start": "2026-12-24T09:30:33Z",
+    "ready": "2026-12-24T09:30:43Z"
+  },
+  "gates": {
+    "A": {
+      "text": "PASS",
+      "vision": "PASS",
+      "dmtp": "PASS",
+      "needle32K": "PASS"
+    },
+    "B": {
+      "text": "PASS",
+      "vision": "PASS",
+      "dmtp": "NOT_VERIFIED_AT_SNAPSHOT",
+      "needle32K": "NOT_VERIFIED_AT_SNAPSHOT",
+      "normalRequest": "RUNNING"
+    }
+  }
+}

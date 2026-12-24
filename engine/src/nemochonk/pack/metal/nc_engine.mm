@@ -956,7 +956,11 @@ struct Engine {
         struct stat st {};
         fstat(fd, &st);
         map_len = size_t(st.st_size);
-        void* p = mmap(nullptr, map_len, PROT_READ | PROT_WRITE, MAP_PRIVATE, fd, 0);
+        const char* map_ro_env = getenv("NC_MAP_RO");
+        const bool map_ro = map_ro_env && strcmp(map_ro_env, "1") == 0;
+        void* p = mmap(nullptr, map_len, map_ro ? PROT_READ : (PROT_READ | PROT_WRITE),
+                       map_ro ? MAP_SHARED : MAP_PRIVATE, fd, 0);
+        fprintf(stderr, "[metal] weight-map main=%s bytes=%zu\n", map_ro ? "shared-ro" : "private-rw", map_len);
         ::close(fd);
         if (p == MAP_FAILED) { err = "mmap failed"; return false; }
         map = (uint8_t*)p;
@@ -2741,7 +2745,11 @@ struct Engine {
         struct stat st {};
         fstat(fd, &st);
         mtp_len = size_t(st.st_size);
-        void* p = mmap(nullptr, mtp_len, PROT_READ | PROT_WRITE, MAP_PRIVATE, fd, 0);
+        const char* map_ro_env = getenv("NC_MAP_RO");
+        const bool map_ro = map_ro_env && strcmp(map_ro_env, "1") == 0;
+        void* p = mmap(nullptr, mtp_len, map_ro ? PROT_READ : (PROT_READ | PROT_WRITE),
+                       map_ro ? MAP_SHARED : MAP_PRIVATE, fd, 0);
+        fprintf(stderr, "[metal] weight-map dmtp5=%s bytes=%zu\n", map_ro ? "shared-ro" : "private-rw", mtp_len);
         ::close(fd);
         if (p == MAP_FAILED) { err = "mmap failed (drafter)"; return false; }
         mtp_map = (uint8_t*)p;
