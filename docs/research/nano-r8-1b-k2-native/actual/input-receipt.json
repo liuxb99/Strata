@@ -1,0 +1,21 @@
+{
+  "pins": {
+    "commit": "49ceb4779bb962d1ee230eca0b60e2ae7b195ad0",
+    "binary": "d9cb16b50804ee51bc759cb9e996b2b624f3aab710d1e63e47860f809f099ede",
+    "shader": "b5a33aca59cac045fc7251b9641f7fdb78e70499728dcf15f00ef571c8662baf",
+    "host": "9820a5b231da33918e291ac079918a4dcc27c9acbe40d9547355cea8429192f9",
+    "contract": "c44e4572e9d1bae2d4f09ab155fe655a7182ff70dffc478d331adf282b113a45",
+    "fixture": "796f0f5320bd1b108267b5afbbe7d6a59ccfdf3ad9c98a5355786ffe527ef582",
+    "outputContract": "483bbd9f079c1c3b6b2c0d817dd0d049d9d0c332560b614ecf7d4118668219c0",
+    "outputTest": "e8b478287cb704b897a98370c299ade9e8469f9cb11e48a02d46a824305b2283",
+    "outputTestLog": "0f5bd63f61a830ada008d10415471b675bba99c45e64f70b124560bd26fdfd30",
+    "pattern": "68081d6b3aaee59b04352b008a3477f4996c6ccf730a145c6bd629389f92b494"
+  },
+  "expiry": "2026-12-24T16:55:13.981386+00:00",
+  "approvalSHA": "c2d230aca33d148a4a337671031b049fb65926f982a57d84c033061e41c45296",
+  "scope": "44 synthetic full-shape K2 A/B cases, no original model read, no GPU benchmark/serve changes",
+  "maxRunSeconds": 60,
+  "minAdmissionFreeBytes": 19327352832,
+  "minRuntimeFreeBytes": 17179869184,
+  "startedUTC": "2026-12-24T16:52:14.112Z"
+}

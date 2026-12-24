@@ -1,0 +1,11 @@
+{
+  "verdict": "PASS_SYNTHETIC_SPLIT_ONLY",
+  "cases": 44,
+  "minFreeGiB": 21.288009643554688,
+  "swapoutDelta": 0,
+  "elapsedSeconds": 3.524,
+  "offlineNegativeParserCases": 4,
+  "hostP0": "historical actual 2 positive/4 negative, no new CPU compile",
+  "scope": "synthetic exact fused/split output only, K0 canonical reference and actual model NOT_RETESTED",
+  "rawSHA": "741aecc46a23d4e72466fd650f0ec429914a067c84b63e2951d86f022ca6bd57"
+}

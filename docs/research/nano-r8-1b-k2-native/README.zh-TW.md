@@ -1,0 +1,6 @@
+# K2 split-fused hardened synthetic native receipt（追加證據）
+Exact K0 ed524f6→ K2 49ceb4779bb962d1ee230eca0b60e2ae7b195ad0 diff 本包 K2.patch 獨立 apply --check PASS。來源 host/shader/fixture/contract/E3 patterns/output contract exact pins 均隨附。本次僅測 hardened fixture（舊 fixture有共同漏寫假 PASS，禁止重用）；2 positive＋4 negative host output checks 原始收據，拒絕 A/B 同一 sentinel 漏寫、單臂漏寫、NaN、signed-zero 差異。兩臂 active每 word 不等 sentinel、finite、整段 nonzero 且逐位元一致，外圍 A7 guard。
+
+實際 2026-12-25 00:52 Taipei native Exit0，44 cases（2 codecs ×2 stages ×[8 width alias＋3 distinct synthetic E3 route group patterns]）；dispatchA 1、dispatchB 2，逐輸出 bitdiff0。E3 pattern僅使用觀測路由群規模/配置作合成輸入，沒有讀取原始模型。K0 canonical reference **未重新驗證**；這是 fused versus split 同算式獨立合成測試，不是整模型、速度、完整 host engine build、部署或 production accept。沒有計時/加速／帶寬推論。 
+完整原始 stdout/stderr/result/input/native.rc/samples 未改寫，offline exact validator replay 比對 wrapper completeness，4 negative parser mutations 新驗證通過；任何一項失效皆 reject。Host output contract 歷史驗收 2/4 原樣保存，沒有在此重新編譯。原 root-only guard SHA另錄，portable copy僅將兩個 machine-specific worktree/build assignments 改為 env K2_REVIEWED_SOURCE_ROOT/K2_REVIEWED_BUILD_ROOT；未執行 portable guard，不含私有路徑、模型、binary或憑證。 
+Reproduce offline: node replay.mjs；shasum -a 256 -c SHA256SUMS。不需要 GPU/model。其餘 K0、F1、K1、combined bundles 不變。R8-1 prior full-model numeric FAIL/STOP仍有效。

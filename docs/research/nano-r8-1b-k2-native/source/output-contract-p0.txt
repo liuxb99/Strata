@@ -1,0 +1,1 @@
+K2_OUTPUT_CONTRACT PASS positive=2 negative=4 both_arms_same_unwritten=REJECTED

@@ -1,0 +1,7 @@
+796f0f5320bd1b108267b5afbbe7d6a59ccfdf3ad9c98a5355786ffe527ef582  docs/research/nano-r81-k2-split/k2-fixture.mm
+483bbd9f079c1c3b6b2c0d817dd0d049d9d0c332560b614ecf7d4118668219c0  docs/research/nano-r81-k2-split/k2-output-contract.hpp
+e8b478287cb704b897a98370c299ade9e8469f9cb11e48a02d46a824305b2283  docs/research/nano-r81-k2-split/test-output-contract.cpp
+0f5bd63f61a830ada008d10415471b675bba99c45e64f70b124560bd26fdfd30  docs/research/nano-r81-k2-split/output-contract-p0.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  docs/research/nano-r81-k2-split/fixture-hardened-host-link.rc
+d9cb16b50804ee51bc759cb9e996b2b624f3aab710d1e63e47860f809f099ede  <isolated-hardened-build>/k2-fixture
+5aa843a4579decacddfad683da5f8d147ddf2702b1330746c81265667d73c8c6  <isolated-hardened-build>/test-output-contract

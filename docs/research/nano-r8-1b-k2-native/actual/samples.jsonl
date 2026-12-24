@@ -1,0 +1,5 @@
+{"utc":"2026-12-24T16:52:14.111Z","pressure":1,"freeBytes":23385440256,"swapout":135268382,"running":0,"queued":0,"slots":4,"kv":"q4_0","images":1,"sharedRO":true}
+{"utc":"2026-12-24T16:52:15.122Z","pressure":1,"freeBytes":23127310336,"swapout":135268382,"running":0,"queued":0,"slots":4,"kv":"q4_0","images":1,"sharedRO":true}
+{"utc":"2026-12-24T16:52:16.123Z","pressure":1,"freeBytes":23103881216,"swapout":135268382,"running":0,"queued":0,"slots":4,"kv":"q4_0","images":1,"sharedRO":true}
+{"utc":"2026-12-24T16:52:17.124Z","pressure":1,"freeBytes":22857826304,"swapout":135268382,"running":0,"queued":0,"slots":4,"kv":"q4_0","images":1,"sharedRO":true}
+{"utc":"2026-12-24T16:52:17.635Z","pressure":1,"freeBytes":22881189888,"swapout":135268382,"running":0,"queued":0,"slots":4,"kv":"q4_0","images":1,"sharedRO":true}

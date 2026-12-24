@@ -1,0 +1,505 @@
+diff --git a/docs/research/nano-r81-k2-split/P0-REVIEW.zh-TW.md b/docs/research/nano-r81-k2-split/P0-REVIEW.zh-TW.md
+new file mode 100644
+index 000000000..098167b69
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/P0-REVIEW.zh-TW.md
+@@ -0,0 +1,4 @@
++# Review P0：共同漏寫的假 PASS
++原 fixture (33c95f7) 的 0xA7A7A7A7 active sentinel 是有限而非零；若 A/B 同一元素都沒寫，memcmp/finite/nonzero 可錯誤通過。修正不動引擎或 shader： routed/shared active slice 分別經同一個獨立 host validator 認證，逐 32-bit word 必須不是 sentinel、finite、整段 nonzero 且 A/B 完全一致。外側 guard 保持原 A7 bytes。
++CPU negative control 實際證明 sentinel finite、nonzero、兩輸出 memcmp 相同，修正後拒絕；另拒一臂漏寫、NaN、signed-zero 差異。2 positives +4 negatives PASS，原始輸出 output-contract-p0.txt。
++唯一新 host fixture link rc0，無 GPU。舊 fixture SHA f92788b1c4fdc77cea91afc7f906260da895b047dc35514ab4c2f80b71586213 **拒用**；新實際 binary SHA d9cb16b50804ee51bc759cb9e996b2b624f3aab710d1e63e47860f809f099ede。原 MSL SHA b5a33aca... unchanged. 新 runner 另有fresh review/approval pin；不可使用舊runner/approval，也未宣稱 native MSL PASS.
+diff --git a/docs/research/nano-r81-k2-split/P0-SHA256SUMS b/docs/research/nano-r81-k2-split/P0-SHA256SUMS
+new file mode 100644
+index 000000000..1ac872d4e
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/P0-SHA256SUMS
+@@ -0,0 +1,7 @@
++796f0f5320bd1b108267b5afbbe7d6a59ccfdf3ad9c98a5355786ffe527ef582  docs/research/nano-r81-k2-split/k2-fixture.mm
++483bbd9f079c1c3b6b2c0d817dd0d049d9d0c332560b614ecf7d4118668219c0  docs/research/nano-r81-k2-split/k2-output-contract.hpp
++e8b478287cb704b897a98370c299ade9e8469f9cb11e48a02d46a824305b2283  docs/research/nano-r81-k2-split/test-output-contract.cpp
++0f5bd63f61a830ada008d10415471b675bba99c45e64f70b124560bd26fdfd30  docs/research/nano-r81-k2-split/output-contract-p0.txt
++9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  docs/research/nano-r81-k2-split/fixture-hardened-host-link.rc
++d9cb16b50804ee51bc759cb9e996b2b624f3aab710d1e63e47860f809f099ede  <isolated-hardened-build>/k2-fixture
++5aa843a4579decacddfad683da5f8d147ddf2702b1330746c81265667d73c8c6  <isolated-hardened-build>/test-output-contract
+diff --git a/docs/research/nano-r81-k2-split/README.zh-TW.md b/docs/research/nano-r81-k2-split/README.zh-TW.md
+new file mode 100644
+index 000000000..8c9118971
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/README.zh-TW.md
+@@ -0,0 +1,12 @@
++# K2a 隔離候選（source/host fixture only）
++base ed524f6c4aa9a51d42aa0074f347d75d4035ba34，K0=7控制，不含 F1/K1。新增 compile-time routed-only specialization，保留真 K0 W1 noncanonical-flag（該算式已驗 T1）和 W2 canonical-flag、分組 ABI，shared 移到原 exact-width Q8 RL2。依序 routeW1→sharedW1→routeW2→sharedW2，保持 PSO_SET barrier、AQ split與UPD2、原 combine；未擴大 weight arena 或緩衝區。K2不做並行去重/indirect grid/fast-math。
++
++執行 X0 專用旗標 NC_R8_SHSPLIT=0/1，只有 x0-forward-r8 + NC_R8_XSV_NT8=1 + NC_R8_K0_MASK=7 +新 exact runtime MSL SHA 才允許；0/1 同一 binary/source，prefix和sequential T1 legacy維持關閉。無旗標保留原路徑與舊 SHA 規格，serve拒絕K2，即使設為0。新 pinned shader SHA b5a33aca59cac045fc7251b9641f7fdb78e70499728dcf15f00ef571c8662baf。
++
++CPU test 16個T1..8×stage1/2範圍與6無效控制 PASS。Native fixture host link exit0；**未啟動 GPU，MSL runtime/pipeline/實際輸出尚未驗證**。只允許 root安全窗口執行：
++```
++k2-fixture --run-k2-fixture <exact nc_kernels.metal> b5a33aca59cac045fc7251b9641f7fdb78e70499728dcf15f00ef571c8662baf
++```
++Expected 44 cases: T1..8×two IQ3 codecs×2 stages plus 12 fixed-ID E3 trace membership patterns (U=29/43/54 IQ3XXS,57/69/69 IQ3S). Synthetic packed weights、non-dyadic signed inputs、real shared full shape+actual IQ3 shapes、same buffers/slices、guard+finite+nonzero，requires entire output+guard byte equality fused vs split. Fixture routes multiple expert IDs to two synthetic banks **not representative physical bandwidth**. True old T1 canonical and whole forward must be rechecked through X0/C0–C7; no inference, independent native real model accuracy or throughput claim.
++
++Actual E2 T8 mixed counters 14.556296ms includes both routed/shared and instrumentation, no actual K2 speed prediction. Fixed-ID same-slot T8 E3 U=1250, D=1152, logical spill=98 (not hardware register spill); direct grid unchanged; 56 extra dispatches/28 MoE layers, no new CB or large allocation. Real model A/B same host/source/flag only, unprofiled 200 samples per T and alternating independent run order, P50/P95+sequential row SHA=0 diffs before considering performance, then separate stage profile with named route-only and Q8 kernels (tag shared explicitly if timing aggregates ambiguous); extra dispatch/control cost within same CB, profile counter sum NOT wall. E4 actual counters if available, hardware register/occupancy/spill otherwise NOT_VERIFIED. If no genuine whole forward gain or exactness fails, reject. C0–C7 and actual long/four-slot/DMTP same-input are separate gates; no deployment/main.
+diff --git a/docs/research/nano-r81-k2-split/SHA256SUMS b/docs/research/nano-r81-k2-split/SHA256SUMS
+new file mode 100644
+index 000000000..383c4e911
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/SHA256SUMS
+@@ -0,0 +1,8 @@
++b5a33aca59cac045fc7251b9641f7fdb78e70499728dcf15f00ef571c8662baf  engine/src/nemochonk/pack/metal/nc_kernels.metal
++9820a5b231da33918e291ac079918a4dcc27c9acbe40d9547355cea8429192f9  engine/src/nemochonk/pack/metal/nc_engine.mm
++c44e4572e9d1bae2d4f09ab155fe655a7182ff70dffc478d331adf282b113a45  engine/src/nemochonk/pack/metal/nc_k2_split_contract.hpp
++483d231a31be3fab5fc6b875f3336c5f744240934f91067a7aca797a8eb8bc40  docs/research/nano-r81-k2-split/k2-fixture.mm
++87481c1d1ce0bc54f4ac3a09905f0d67c0f5b7992eae518c896ddc2ac0f9da71  docs/research/nano-r81-k2-split/test-contract.cpp
++68081d6b3aaee59b04352b008a3477f4996c6ccf730a145c6bd629389f92b494  docs/research/nano-r81-k2-split/e3-patterns.hpp
++f92788b1c4fdc77cea91afc7f906260da895b047dc35514ab4c2f80b71586213  <isolated-build>/k2-fixture
++f88e47b374f8b2c82d9a3b99e66c6e72d3ad1fa3babf69cea71e684427d2af4d  <isolated-build>/test-contract
+diff --git a/docs/research/nano-r81-k2-split/contract.txt b/docs/research/nano-r81-k2-split/contract.txt
+new file mode 100644
+index 000000000..7e090b55b
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/contract.txt
+@@ -0,0 +1 @@
++K2_HOST_CONTRACT PASS 16 width-stage cases and 6 invalid controls
+diff --git a/docs/research/nano-r81-k2-split/e3-patterns.hpp b/docs/research/nano-r81-k2-split/e3-patterns.hpp
+new file mode 100644
+index 000000000..67bb93831
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/e3-patterns.hpp
+@@ -0,0 +1,13 @@
++// Verified E3 fixed-ID same-slot route sequences; no prompts or model bytes.
++#pragma once
++struct K2TracePattern { unsigned lid,U; unsigned idx[80]; };
++static constexpr K2TracePattern k2_trace_36[] = {
++{20,29,{399,51,319,377,468,219,367,180,72,107,319,399,219,377,367,323,72,468,146,62,367,181,399,319,377,219,72,67,502,146,367,319,399,81,219,67,72,146,234,377,367,319,377,219,399,112,468,72,181,67,367,181,319,377,67,219,399,72,323,112,367,377,319,219,181,399,67,72,468,323,377,367,399,181,319,502,468,67,260,219}},
++{13,43,{136,475,389,105,314,249,168,242,131,454,453,105,314,136,176,82,168,242,327,182,105,29,314,242,198,34,433,67,154,176,314,477,168,20,154,422,242,67,473,29,473,65,314,242,264,56,165,363,295,77,122,136,433,182,47,29,242,198,176,314,29,136,433,122,65,182,242,20,302,332,475,433,376,251,444,182,136,128,295,198}},
++{8,54,{114,38,278,250,102,232,254,427,238,366,395,183,76,102,394,61,413,147,265,7,183,38,442,501,484,208,61,250,175,128,24,38,414,203,256,9,270,325,420,4,51,420,270,288,314,356,256,38,116,404,332,43,250,208,21,442,404,130,414,225,414,43,271,136,278,442,8,44,332,403,7,74,43,450,250,130,61,487,493,254}}
++};
++static constexpr K2TracePattern k2_trace_37[] = {
++{7,57,{447,203,386,87,116,356,46,408,368,407,164,510,368,489,479,386,224,431,393,121,286,164,500,224,469,214,89,80,456,509,153,214,84,66,507,401,414,79,260,77,226,397,172,155,153,454,214,27,440,503,286,386,214,509,125,474,153,367,316,307,89,440,260,253,242,407,61,235,153,401,286,153,253,317,407,340,260,128,392,79}},
++{4,69,{203,201,388,300,362,120,292,34,122,111,141,239,358,304,475,371,490,203,299,323,209,183,429,336,136,45,142,214,71,444,487,429,376,62,50,474,372,433,15,393,138,230,425,416,17,189,492,169,68,429,480,427,273,388,304,142,127,226,23,367,52,475,492,321,29,446,203,295,133,454,13,91,18,499,346,490,432,304,164,24}},
++{5,69,{161,35,488,68,87,195,192,259,478,503,98,107,430,84,40,317,116,462,251,191,162,251,352,378,233,279,507,406,6,500,389,33,181,478,195,482,177,334,436,361,193,99,214,233,251,16,273,481,240,177,507,297,53,43,233,224,209,105,109,496,172,93,333,373,496,19,72,266,176,174,44,493,63,245,239,455,301,71,478,6}}
++};
+diff --git a/docs/research/nano-r81-k2-split/fixture-hardened-host-link.rc b/docs/research/nano-r81-k2-split/fixture-hardened-host-link.rc
+new file mode 100644
+index 000000000..573541ac9
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/fixture-hardened-host-link.rc
+@@ -0,0 +1 @@
++0
+diff --git a/docs/research/nano-r81-k2-split/fixture-host-link.rc b/docs/research/nano-r81-k2-split/fixture-host-link.rc
+new file mode 100644
+index 000000000..573541ac9
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/fixture-host-link.rc
+@@ -0,0 +1 @@
++0
+diff --git a/docs/research/nano-r81-k2-split/k2-fixture.mm b/docs/research/nano-r81-k2-split/k2-fixture.mm
+new file mode 100644
+index 000000000..f4fb9bd92
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/k2-fixture.mm
+@@ -0,0 +1,124 @@
++// Isolated deployed T1 W1 R4 / W2 R2 vs grouped canonical arithmetic.
++// Synthetic non-dyadic IQ3 packed blocks, no model/service.
++#import <Foundation/Foundation.h>
++#import <Metal/Metal.h>
++#include <CommonCrypto/CommonDigest.h>
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstring>
++#include <iostream>
++#include <vector>
++namespace iqtab {
++#define GGML_COMMON_IMPL_CPP
++#include "strata/quant/strata-quant-common.h"
++}
++static void req(bool b,const char*s){if(!b){std::cerr<<"FAIL "<<s<<"\n";std::exit(1);}}
++struct Tables {
++ uint64_t iq1s_grid[2048],iq2s_grid[1024],iq2xs_grid[512],iq2xxs_grid[256];
++ uint32_t iq3s_grid[512],iq3xxs_grid[256];uint8_t ksigns_iq2xs[128];int8_t kvalues_iq4nl[16];uint8_t kmask_iq2xs[8],pad[8];
++};static_assert(sizeof(Tables)==33952);
++struct ExpertEntry {uint64_t w1_ptr,w2_ptr;uint32_t w1_code,w2_code,flags,pad;};static_assert(sizeof(ExpertEntry)==32);
++struct Group{uint32_t expert_id,count,q[4];};static_assert(sizeof(Group)==24);
++struct FusedP {uint32_t stage,moe_slot,nrouted,T,sh_rows,sh_K,sh_code,R;};static_assert(sizeof(FusedP)==32);
++struct GemvP{uint32_t rows,K,ldx,ldy,M,acc,code,pad;};
++struct Job{uint32_t w_lo,w_hi,rows,K,code,xsel,y_off,ldy,tile0,pad0,pad1,pad2;};
++struct MultiP6{uint32_t njobs,M,ldx0,ldx1;Job jobs[6];};static_assert(sizeof(Job)==48&&sizeof(MultiP6)==304);
++static uint32_t u32(const uint8_t*p){uint32_t x;memcpy(&x,p,4);return x;}
++static uint16_t u16(const uint8_t*p){uint16_t x;memcpy(&x,p,2);return x;}
++static void iqfill(uint8_t*raw,unsigned code,unsigned rows,unsigned K,unsigned expert){
++ const unsigned B=code==36?98:110, nb=K/256;
++ for(unsigned r=0;r<rows;r++)for(unsigned sb=0;sb<nb;sb++){
++   auto p=raw+(r*nb+sb)*B;const uint16_t scales[]={0x1bcd,0x1f37,0x23ad,0x9dfa};uint16_t d=scales[(r+sb+expert)%4];memcpy(p,&d,2);
++   for(unsigned j=2;j<B;j++)p[j]=uint8_t((r*17+sb*23+j*29+expert*91)%251);
++   if(code==36)for(unsigned ib=0;ib<8;ib++){const uint32_t aux=(u32(p+66+4*ib)&0x0fffffffu)|(((r+sb+ib+expert)%4u)<<28);memcpy(p+66+4*ib,&aux,4);}
++   else for(unsigned j=106;j<110;j++)p[j]=uint8_t(((r+j+expert)%4)|(((sb+j)%4)<<4));
++ }
++}
++static int iqnumer(const uint8_t*p,unsigned code,unsigned j){
++ const unsigned lane=j/8,ib=lane/4,l=lane%4,k=j%8;const uint16_t idx=u16(p+2+lane*2);
++ uint32_t grid=0,scale=0,sgn=0;
++ if(code==36){
++  const uint32_t aux=u32(p+66+ib*4);scale=2*(aux>>28)+1;sgn=iqtab::ksigns_iq2xs[(aux>>(7*l))&127u];
++  grid=iqtab::iq3xxs_grid[k<4?(idx&255u):(idx>>8)];
++ }else{
++  const uint8_t sc=p[106+(ib>>1)],hb=p[66+ib];scale=1+2*((ib&1)?sc>>4:sc&15);
++  const unsigned i0=(idx&255u)|((unsigned(hb)<<(8-2*l))&256u),i1=(idx>>8)|((unsigned(hb)<<(7-2*l))&256u);
++  grid=iqtab::iq3s_grid[k<4?i0:i1];sgn=p[74+lane];
++ }
++ const int mag=int((grid>>(8*(k%4)))&255u);return int(scale)*((sgn&(1u<<k))?-mag:mag);
++}
++#include "nc_k2_split_contract.hpp"
++#include "e3-patterns.hpp"
++#include "k2-output-contract.hpp"
++int main(int argc,char**argv){@autoreleasepool{
++ if(argc!=4||strcmp(argv[1],"--run-k2-fixture"))return 2;
++ constexpr const char* pin="b5a33aca59cac045fc7251b9641f7fdb78e70499728dcf15f00ef571c8662baf";
++ if(strcmp(argv[3],pin))return 2;
++ NSError*err=nil;auto url=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[2]]];
++ auto attrs=[[NSFileManager defaultManager] attributesOfItemAtPath:url.path error:&err];req(attrs&&[attrs[NSFileType] isEqual:NSFileTypeRegular]&&[attrs[NSFileSize] unsignedLongLongValue]<=(1u<<20),"source size/type");
++ auto data=[NSData dataWithContentsOfURL:url options:0 error:&err];req(data&&data.length<=(1u<<20),"source read");
++ unsigned char sha[CC_SHA256_DIGEST_LENGTH];CC_SHA256(data.bytes,CC_LONG(data.length),sha);const char*h="0123456789abcdef";std::string actual;for(auto c:sha){actual.push_back(h[c>>4]);actual.push_back(h[c&15]);}req(actual==pin,"exact K2 source SHA");
++ auto src=[[NSString alloc]initWithData:data encoding:NSUTF8StringEncoding];req(src!=nil,"source utf8");auto dev=MTLCreateSystemDefaultDevice();req(dev!=nil,"device");
++ auto opt=[MTLCompileOptions new];opt.languageVersion=MTLLanguageVersion4_0;opt.fastMathEnabled=NO;opt.preprocessorMacros=@{};
++ auto lib=[dev newLibraryWithSource:src options:opt error:&err];if(!lib){std::cerr<<"BLOCKED full runtime compile "<<[[err localizedDescription] UTF8String]<<"\n";return 3;}
++ auto q=[dev newCommandQueue];req(q!=nil,"queue");
++ auto alloc=[&](size_t n){req(n>0&&n<32u*1024*1024,"individual buffer cap");auto b=[dev newBufferWithLength:n options:MTLResourceStorageModeShared|MTLResourceHazardTrackingModeTracked];req(b!=nil,"alloc");return b;};
++ auto pso=[&](std::string s){auto f=[lib newFunctionWithName:[NSString stringWithUTF8String:s.c_str()]];req(f!=nil,"function");auto p=[dev newComputePipelineStateWithFunction:f error:&err];req(p!=nil&&p.threadExecutionWidth==32&&p.maxTotalThreadsPerThreadgroup>=128,"pipeline");return p;};
++ auto fence=[](id<MTLCommandBuffer> cb){req(cb!=nil,"CB");[cb commit];[cb waitUntilCompleted];req(cb.status==MTLCommandBufferStatusCompleted&&!cb.error,"fence");};
++ constexpr unsigned G=64,MAXT=8;
++ auto e8=alloc(2048+sizeof(Tables));memset(e8.contents,0,e8.length);Tables tab{};
++ #define CP(x) memcpy(tab.x,iqtab::x,sizeof(tab.x))
++ CP(iq1s_grid);CP(iq2s_grid);CP(iq2xs_grid);CP(iq2xxs_grid);CP(iq3s_grid);CP(iq3xxs_grid);CP(ksigns_iq2xs);CP(kvalues_iq4nl);CP(kmask_iq2xs);
++ #undef CP
++ memcpy((uint8_t*)e8.contents+2048,&tab,sizeof tab);
++ uint32_t rng=3357147;auto next=[&](){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;};unsigned cases=0;
++ for(unsigned code:{36u,37u})for(unsigned st:{1u,2u}){@autoreleasepool{
++  unsigned rows=st==1?4096:768,K=st==1?768:4096,R=st==1?4:2,SR=st==1?4096:3072,SK=st==1?3072:4096,B=code==36?98:110;
++  size_t bytes=rows*(K/256)*B;std::array<id<MTLBuffer>,2>w{alloc(bytes),alloc(bytes)};
++  for(unsigned i=0;i<2;++i)iqfill((uint8_t*)w[i].contents,code,rows,K,i+1);
++  auto dir=alloc(512*sizeof(ExpertEntry));memset(dir.contents,0,dir.length);auto dd=(ExpertEntry*)dir.contents;
++  for(unsigned i=0;i<512;i++)dd[i]={st==1?w[i%2].gpuAddress:0ull,st==2?w[i%2].gpuAddress:0ull,code,code,0,0};
++  auto groups=alloc(80*sizeof(Group)),meta=alloc(16),x=alloc((st==1?MAXT:MAXT*10)*K*4),sx=alloc(MAXT*SK*4),shw=alloc(size_t(SR)*SK/32*34);
++  for(auto a:{x,sx}){auto f=(float*)a.contents;for(unsigned i=0;i<a.length/4;i++)f[i]=float(int(next()%200001u)-100000)*0.000012731f+0.00000191f;}
++  auto raw=(uint8_t*)shw.contents;for(size_t b=0;b<shw.length/34;b++){const uint16_t hsc=0x2000+(b%83);memcpy(raw+34*b,&hsc,2);for(unsigned j=2;j<34;j++)raw[34*b+j]=uint8_t(int(next()%255)-127);}
++  const std::string suffix=code==36?"iq3xxs":"iq3s",canonical=st==2?"_canonical":"";
++  auto splitP=pso("nc_moe_k2_routed_w"+std::to_string(st)+"_"+suffix);
++  for(unsigned test=1;test<=MAXT+3;++test){@autoreleasepool{
++   const unsigned T=std::min(test,MAXT);const K2TracePattern* trace=test>MAXT?&(code==36?k2_trace_36:k2_trace_37)[test-MAXT-1]:nullptr;
++   nc_k2::Plan p{};req(nc_k2::plan(T,st,SR,SK,p),"plan");
++   // stage1 output uses same AQ buffer; stage2 input is a single combined AQ
++   // materialized from independent non-dyadic synthetic source activations.
++   auto routeX=x,sharedX=sx;size_t sharedXoff=0;
++   if(st==2){routeX=alloc(p.shoff+p.shared_input);memcpy(routeX.contents,x.contents,p.route_input);memcpy((uint8_t*)routeX.contents+p.shoff,sx.contents,p.shared_input);sharedX=routeX;sharedXoff=p.shoff;}
++   const size_t sout=st==1?p.shoff:0, routeBytes=p.route_output, sharedBytes=p.shared_output;
++   auto oa=alloc(G+routeBytes+(st==1?sharedBytes:0)+G),ob=alloc(oa.length);
++   auto sa=st==1?oa:alloc(G+sharedBytes+G),sb=st==1?ob:alloc(sa.length);
++   auto pa=pso("nc_moe_fused_dedup_k0_"+std::to_string(T)+canonical+"_"+suffix),ps=pso("nc_gemv_q8_0_"+std::to_string(T));
++   // T top10 distinct per row, alternate repeated experts, stable group split at 4.
++   std::vector<Group> gv;std::array<int,512> last;last.fill(-1);
++   for(unsigned i=0;i<T*10;i++){unsigned id=trace?trace->idx[i]:(i%10)*17;int j=last[id];if(j<0||gv[j].count==4){last[id]=int(gv.size());gv.push_back({id,1,{i,0,0,0}});}else{auto&g=gv[j];g.q[g.count++]=i;}}
++   if(trace)req(gv.size()==trace->U,"E3 grouping count");
++   memset(meta.contents,0,16);memcpy(groups.contents,gv.data(),gv.size()*sizeof(Group));*(uint32_t*)meta.contents=gv.size();
++   auto run=[&](bool split,id<MTLBuffer> rout,id<MTLBuffer> shared){
++    memset(rout.contents,0xA7,rout.length);memset(shared.contents,0xA7,shared.length);
++    auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];req(e!=nil,"encoder");[e setComputePipelineState:(split?splitP:pa)];
++    for(auto ww:w)[e useResource:ww usage:MTLResourceUsageRead];
++    FusedP fp{st,0,p.route_tg,T,SR,SK,40,R};
++    [e setBuffer:dir offset:0 atIndex:1];[e setBuffer:groups offset:0 atIndex:2];[e setBuffer:meta offset:0 atIndex:3];
++    [e setBuffer:routeX offset:0 atIndex:4];[e setBuffer:routeX offset:0 atIndex:5];[e setBuffer:rout offset:G atIndex:6];[e setBytes:&fp length:sizeof(fp) atIndex:7];[e setBuffer:e8 offset:0 atIndex:8];
++    [e setBuffer:shw offset:0 atIndex:9];[e setBuffer:sharedX offset:sharedXoff atIndex:10];[e setBuffer:shared offset:G+sout atIndex:11];
++    [e dispatchThreadgroups:MTLSizeMake(p.route_tg+(split?0:p.shared_tg),1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
++    if(split){[e memoryBarrierWithScope:MTLBarrierScopeBuffers];[e setComputePipelineState:ps];[e setBuffer:shw offset:0 atIndex:0];[e setBuffer:sharedX offset:sharedXoff atIndex:1];[e setBuffer:shared offset:G+sout atIndex:2];GemvP gp{SR,SK,SK,SR,T,0,40,st==1?1u:0u};[e setBytes:&gp length:sizeof(gp) atIndex:3];[e dispatchThreadgroups:MTLSizeMake(p.shared_tg,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];}
++    [e endEncoding];fence(cb);
++   };
++   run(false,oa,sa);run(true,ob,sb);
++   req(memcmp(oa.contents,ob.contents,oa.length)==0&&memcmp(sa.contents,sb.contents,sa.length)==0,"full bytes A B");
++   req(nc_k2_test::exact_active_pair((const uint8_t*)oa.contents+G,(const uint8_t*)ob.contents+G,routeBytes),"routed active words written finite exact");
++   req(nc_k2_test::exact_active_pair((const uint8_t*)sa.contents+G+sout,(const uint8_t*)sb.contents+G+sout,sharedBytes),"shared active words written finite exact");
++   for(auto b:{oa,sa}){auto u=(uint8_t*)b.contents;for(unsigned i=0;i<G;i++)req(u[i]==0xA7&&u[b.length-G+i]==0xA7,"guards");auto f=(float*)(u+G);bool nz=false;for(size_t j=0;j<(b.length-2*G)/4;j++){req(std::isfinite(f[j]),"finite");nz|=f[j]!=0;}req(nz,"nonzero");}
++   std::cout<<"K2_CASE code="<<code<<" stage="<<st<<" T="<<T<<" groups="<<gv.size()<<" trace_lid="<<(trace?int(trace->lid):-1)<<" bitdiff=0 dispatchA=1 dispatchB=2"<<std::endl;++cases;
++  }}
++ }}
++ req(cases==44,"coverage");std::cout<<"K2_FIXTURE_COMPLETE cases="<<cases<<" exact_fused_split=1 canonical_reference_inherited_K0=NOT_RETESTED"<<std::endl;return 0;
++}}
+diff --git a/docs/research/nano-r81-k2-split/k2-output-contract.hpp b/docs/research/nano-r81-k2-split/k2-output-contract.hpp
+new file mode 100644
+index 000000000..19a7b62e7
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/k2-output-contract.hpp
+@@ -0,0 +1,22 @@
++// Independently reject unwritten active words, even if both A/B arms agree.
++#pragma once
++#include <cmath>
++#include <cstdint>
++#include <cstddef>
++#include <cstring>
++namespace nc_k2_test {
++inline bool written_finite_nonzero(const uint8_t* active, size_t bytes) {
++    if(!active || !bytes || bytes%4) return false;
++    bool nonzero=false;
++    for(size_t i=0;i<bytes;i+=4){
++        uint32_t bits=0;float f=0;
++        memcpy(&bits,active+i,4);memcpy(&f,&bits,4);
++        if(bits==0xA7A7A7A7u || !std::isfinite(f)) return false;
++        nonzero|=f!=0;
++    }
++    return nonzero;
++}
++inline bool exact_active_pair(const uint8_t* a,const uint8_t* b,size_t bytes) {
++    return written_finite_nonzero(a,bytes)&&written_finite_nonzero(b,bytes)&&memcmp(a,b,bytes)==0;
++}
++}
+diff --git a/docs/research/nano-r81-k2-split/output-contract-p0.txt b/docs/research/nano-r81-k2-split/output-contract-p0.txt
+new file mode 100644
+index 000000000..e2872bb54
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/output-contract-p0.txt
+@@ -0,0 +1 @@
++K2_OUTPUT_CONTRACT PASS positive=2 negative=4 both_arms_same_unwritten=REJECTED
+diff --git a/docs/research/nano-r81-k2-split/test-contract.cpp b/docs/research/nano-r81-k2-split/test-contract.cpp
+new file mode 100644
+index 000000000..2ec620bcc
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/test-contract.cpp
+@@ -0,0 +1,20 @@
++#include "nc_k2_split_contract.hpp"
++#include <cassert>
++#include <cstdio>
++int main(){
++ unsigned passed=0;
++ for(unsigned t=1;t<=8;++t)for(unsigned st=1;st<=2;++st){
++  nc_k2::Plan p{};assert(nc_k2::plan(t,st,st==1?4096:3072,st==1?3072:4096,p));
++  assert(p.shoff==uint64_t(t)*10*4096*4);
++  assert(p.shared_weight==13369344);
++  assert(p.route_tg==10*t*(st==1?256:96));assert(p.shared_tg==(st==1?512:384));
++  const uint64_t len=(uint64_t(t)*10+8)*4096*4;
++  assert(nc_k2::span(len,p.shoff,st==1?p.shared_output:p.shared_input));
++  assert(!nc_k2::span(p.shoff+(st==1?p.shared_output:p.shared_input)-1,p.shoff,st==1?p.shared_output:p.shared_input));
++  assert(nc_k2::span(p.route_output,0,p.route_output));assert(!nc_k2::span(p.route_output-1,0,p.route_output));
++  ++passed;
++ }
++ nc_k2::Plan p{};assert(!nc_k2::plan(0,1,4096,3072,p));assert(!nc_k2::plan(9,1,4096,3072,p));assert(!nc_k2::plan(8,3,4096,3072,p));assert(!nc_k2::plan(8,1,4095,3072,p));
++ assert(!nc_k2::span(1,2,0));assert(!nc_k2::span(UINT64_MAX,UINT64_MAX,1));
++ printf("K2_HOST_CONTRACT PASS %u width-stage cases and 6 invalid controls\n",passed);
++}
+diff --git a/docs/research/nano-r81-k2-split/test-output-contract.cpp b/docs/research/nano-r81-k2-split/test-output-contract.cpp
+new file mode 100644
+index 000000000..1b1ace10e
+--- /dev/null
++++ b/docs/research/nano-r81-k2-split/test-output-contract.cpp
+@@ -0,0 +1,19 @@
++#include <bit>
++#include "k2-output-contract.hpp"
++#include <array>
++#include <cassert>
++#include <cstdio>
++using nc_k2_test::exact_active_pair;
++int main(){
++ std::array<uint32_t,4>a{0x3f800000,0,0x80000000,0x40000000},b=a;
++ auto test=[&](){return exact_active_pair((const uint8_t*)a.data(),(const uint8_t*)b.data(),sizeof a);};
++ assert(test());
++ a[1]=b[1]=0xA7A7A7A7u;
++ assert(std::isfinite(std::bit_cast<float>(a[1]))&&std::bit_cast<float>(a[1])!=0);
++ assert(memcmp(a.data(),b.data(),sizeof a)==0);assert(!test()); // prior validator falsely passed both missing writes
++ a[1]=0;b[1]=0xA7A7A7A7u;assert(!test());
++ a[1]=b[1]=0x7fc00000u;assert(!test());
++ a[1]=b[1]=0; b[2]=0;assert(!test()); // +0/-0 differs
++ a[2]=b[2]=0x80000000;assert(test());
++ printf("K2_OUTPUT_CONTRACT PASS positive=2 negative=4 both_arms_same_unwritten=REJECTED\n");
++}
+diff --git a/engine/src/nemochonk/pack/metal/nc_engine.mm b/engine/src/nemochonk/pack/metal/nc_engine.mm
+index 1248ae297..f0c08ccfc 100644
+--- a/engine/src/nemochonk/pack/metal/nc_engine.mm
++++ b/engine/src/nemochonk/pack/metal/nc_engine.mm
+@@ -45,6 +45,7 @@
+ #include "nc_vision_retained.hpp"
+ #include "nc_slot_row_abi.hpp"
+ #include "nc_q8_service_cohort.hpp"
++#include "nc_k2_split_contract.hpp"
+ #include <memory>
+ 
+ namespace iqtab {
+@@ -1995,6 +1996,7 @@ struct Engine {
+     // ================= fused decode / small-batch path (T <= fuse_max_t) =================
+     uint32_t fuse_max_t = 8;
+     bool xsv_nt8 = false; // R8 isolated target-only; never enabled by serve.
++    bool k2_split = false; // isolated X0 target only; default/prefix/sequential/serve unchanged.
+     unsigned k0_mask = 0; // 1=canonical W2,2=exact width,4=canonical split; target only.
+     std::string r8_runtime_msl_sha;
+     std::string r8_runtime_msl_text; // Exact pinned source, only populated by benchmark CLI guard.
+@@ -2527,11 +2529,26 @@ struct Engine {
+                     const char* spec_k = (is_gguf && !all_exp_repacked) ? gguf_exp_dedup_k(ecode) : nullptr;
+                     if(xsv_nt8 && (!is_gguf || all_exp_repacked || (ecode!=MC_IQ3_XXS && ecode!=MC_IQ3_S) || sw.code!=MC_Q8_0)){
+                         fprintf(stderr,"R8 XSV requires original IQ3 expert / Q8 shared codec\n");exit(2);}
+-                    const char* fk = xsv_nt8 ? ((k0_mask&2u)?k0_moe_name(T,(k0_mask&1u)&&st==2,ecode==MC_IQ3_S):
++                    const char* fk = k2_split ? (ecode==MC_IQ3_XXS ? (st==1?"nc_moe_k2_routed_w1_iq3xxs":"nc_moe_k2_routed_w2_iq3xxs") : (st==1?"nc_moe_k2_routed_w1_iq3s":"nc_moe_k2_routed_w2_iq3s")) : xsv_nt8 ? ((k0_mask&2u)?k0_moe_name(T,(k0_mask&1u)&&st==2,ecode==MC_IQ3_S):
+                         ((k0_mask&1u)&&st==2)?(ecode==MC_IQ3_XXS?"nc_moe_fused_dedup_xsv8_canonical_iq3xxs":"nc_moe_fused_dedup_xsv8_canonical_iq3s"):
+                         (ecode==MC_IQ3_XXS?"nc_moe_fused_dedup_xsv8_iq3xxs":"nc_moe_fused_dedup_xsv8_iq3s")) : !is_gguf ? "nc_moe_fused_dedup"
+                         : spec_k ? spec_k
+                         : ((all_exp_repacked && is_gguf_fast_code(sw.code)) ? "nc_moe_fused_dedup_rp" : "nc_moe_fused_dedup_iq");
++                    nc_k2::Plan k2p{};
++                    if(k2_split){
++                        const uint64_t ri=st==1?lgoff+uint64_t(T)*512*4:0;
++                        id<MTLBuffer> rx=st==1?LG:AQ, ry=st==1?s1_out:YQ, sx=st==1?X:AQ, sy=st==1?AQ:UPD2;
++                        if(!xsv_nt8||k0_mask!=7||!is_gguf||mv3||sw.fwht||sw.code!=MC_Q8_0||s1_out!=AQ||
++                           !nc_k2::plan(T,st,sw.rows,sw.cols,k2p)||!rx||!ry||!sx||!sy||!sec1||!SMGRP||!SMMETA||
++                           rx==ry||sx==sy||
++                           !nc_k2::span([rx length],ri,k2p.route_input)||!nc_k2::span([ry length],0,k2p.route_output)||
++                           !nc_k2::span([sx length],st==1?0:k2p.shoff,k2p.shared_input)||
++                           !nc_k2::span([sy length],st==1?k2p.shoff:0,k2p.shared_output)||
++                           !nc_k2::span([sec1 length],sw.off,k2p.shared_weight)||
++                           [SMGRP length]<uint64_t(T)*10*24||[SMMETA length]<16||k2p.shoff!=shoff){
++                            fprintf(stderr,"K2 split shape/alias/range/codec contract rejected\n");exit(2);
++                        }
++                    }
+                     PSO_SET(fk);
+                     [E setBuffer:sec3 offset:0 atIndex:1];
+                     [E setBuffer:SMGRP offset:0 atIndex:2];
+@@ -2549,7 +2566,17 @@ struct Engine {
+                     if (st == 1) [E setBuffer:(sw.fwht ? XH : X) offset:0 atIndex:10];
+                     else [E setBuffer:(sw.fwht ? AHQ : AQ) offset:shoff atIndex:10];
+                     [E setBuffer:(st == 1 ? s1_out : UPD2) offset:(st == 1 ? shoff : 0) atIndex:11];
+-                    [E dispatchThreadgroups:MTLSizeMake(nrouted + (shr + 7) / 8, 1, 1) threadsPerThreadgroup:MTLSizeMake(128, 1, 1)];
++                    [E dispatchThreadgroups:MTLSizeMake(k2_split?nrouted:nrouted + (shr + 7) / 8, 1, 1) threadsPerThreadgroup:MTLSizeMake(128, 1, 1)];
++                    if(k2_split){
++                        // Same encoder/barrier policy. AQ spans are disjoint but no nobar.
++                        PSO_SET(k0_q8_name(T));
++                        [E setBuffer:sec1 offset:sw.off atIndex:0];
++                        [E setBuffer:(st==1?X:AQ) offset:(st==1?0:shoff) atIndex:1];
++                        [E setBuffer:(st==1?AQ:UPD2) offset:(st==1?shoff:0) atIndex:2];
++                        GemvP gp{sw.rows,sw.cols,sw.cols,sw.rows,T,0u,sw.code,st==1?1u:0u};
++                        [E setBytes:&gp length:sizeof(gp) atIndex:3];
++                        [E dispatchThreadgroups:MTLSizeMake(k2p.shared_tg,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
++                    }
+                     if (st == 1 && !is_gguf) {
+                         PSO_SET("nc_expert_act");
+                         [E setBuffer:HQ offset:0 atIndex:0];
+@@ -3864,6 +3891,9 @@ static int bench_x0_forward_r8(Engine& eng) {
+     const bool candidate=mode && !strcmp(mode,"1");
+     const char* km=getenv("NC_R8_K0_MASK");
+     const unsigned k0=km?unsigned(km[0]-'0'):0u;
++    const char* k2env=getenv("NC_R8_SHSPLIT");
++    const bool k2=k2env&&!strcmp(k2env,"1");
++    if(k2env&&(!candidate||k0!=7||eng.r8_runtime_msl_text.empty()))return 2;
+     if(k0 && (!candidate || eng.r8_runtime_msl_text.empty() || eng.fr1!=4 || eng.fr2!=2)){fprintf(stderr,"K0 requires exact XSV runtime GGUF R4/R2\n");return 2;}
+     if(candidate) {
+         if(eng.all_exp_repacked || !eng.is_gguf){fprintf(stderr,"R8 XSV model codec unsupported\n");return 2;}
+@@ -3882,6 +3912,7 @@ static int bench_x0_forward_r8(Engine& eng) {
+         // baseline and candidate have identical prefix/state preparation.
+         for(const char* k:{"nc_gemv_q8_0_8","nc_gemv_gguf_xsv8","nc_multi_gemv6_gguf_xsv8","nc_route2_dedup_xsv8","nc_moe_fused_dedup_xsv8_iq3xxs","nc_moe_fused_dedup_xsv8_iq3s"})
+             if(!eng.P(k)){fprintf(stderr,"R8 XSV shader unavailable\n");return 2;}
++        if(k2)for(const char* k:{"nc_moe_k2_routed_w1_iq3xxs","nc_moe_k2_routed_w2_iq3xxs","nc_moe_k2_routed_w1_iq3s","nc_moe_k2_routed_w2_iq3s"})if(!eng.P(k))return 2;
+         if(k0&1u)for(const char* k:{"nc_moe_fused_dedup_xsv8_canonical_iq3xxs","nc_moe_fused_dedup_xsv8_canonical_iq3s"})if(!eng.P(k))return 2;
+         if(k0&2u)for(unsigned t=1;t<=8;++t){
+             if(!eng.P(eng.k0_q8_name(t))||!eng.P(eng.k0_gguf_name(t))||!eng.P(eng.k0_multi_name(t)))return 2;
+@@ -3910,6 +3941,7 @@ static int bench_x0_forward_r8(Engine& eng) {
+            "ctx=%u fuse_max=%u gemm_min=%u mps_min=%u\n",
+            profile ? "stage-profile" : "timing",unsigned(!eng.r8_runtime_msl_text.empty()),unsigned(candidate),iters,warmup,(unsigned long long)logical_head_bytes,
+            eng.maxctx,eng.fuse_max_t,eng.gemm_min_m,eng.mps_min_m);
++    if(k2env)printf("R8_K2_META split=%u scope=target_only K0=7 RL=2\n",unsigned(k2));
+     if(km)printf("R8_K0_META mask=%u canonical_w2=%u exact_width=%u nsplit32=%u scope=target_only\n",k0,unsigned(bool(k0&1u)),unsigned(bool(k0&2u)),unsigned(bool(k0&4u)));
+ 
+     // Golden T=1 sequence, with exactly the same IDs/positions and prefix state.
+@@ -3937,8 +3969,8 @@ static int bench_x0_forward_r8(Engine& eng) {
+             eng.rid_trace=0;
+             eng.reset();
+             memcpy([eng.IDS contents],prefix,sizeof(prefix));
+-            eng.xsv_nt8=false;eng.k0_mask=0;eng.run(8,0,0,0,false);
+-            eng.xsv_nt8=candidate;eng.k0_mask=k0;
++            eng.xsv_nt8=false;eng.k0_mask=0;eng.k2_split=false;eng.run(8,0,0,0,false);
++            eng.xsv_nt8=candidate;eng.k0_mask=k0;eng.k2_split=k2;
+             if(candidate)memset([eng.SMMETA contents],0,[eng.SMMETA length]);
+             memcpy([eng.IDS contents],targets,t*sizeof(unsigned));
+             eng.pagg.clear(); eng.rid_trace_count=0;
+@@ -5730,12 +5762,15 @@ int main(int argc, char** argv) {
+     }
+     const char* km=getenv("NC_R8_K0_MASK");
+     if(km && (strlen(km)!=1 || km[0]<'0' || km[0]>'7' || bench_name!="x0-forward-r8" || !xsv_mode || strcmp(xsv_mode,"1") || r8_runtime_path.empty() || getenv("NC_FR1") || getenv("NC_FR2"))){fprintf(stderr,"K0 mask isolated runtime ON only, R4/R2 defaults\n");return 2;}
++    const char* k2env=getenv("NC_R8_SHSPLIT");
++    if(k2env && ((strcmp(k2env,"0")&&strcmp(k2env,"1"))||!km||strcmp(km,"7")||bench_name!="x0-forward-r8"||!xsv_mode||strcmp(xsv_mode,"1")||r8_runtime_path.empty())){fprintf(stderr,"K2 split requires isolated runtime K0=7 ON only\n");return 2;}
+     const char* runtime_pin=getenv("NC_R8_XSV_MSL_SHA256");
+     if(!r8_runtime_path.empty() || runtime_pin){
+         constexpr std::string_view old="d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372";
+         constexpr std::string_view next="14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d";
+-        const std::string_view expected=runtime_pin&&std::string_view(runtime_pin)==next?next:old;
+-        if(km&&km[0]!='0'&&expected!=next){fprintf(stderr,"K0 requires new exact source SHA\n");return 2;}
++        constexpr std::string_view k2pin="b5a33aca59cac045fc7251b9641f7fdb78e70499728dcf15f00ef571c8662baf";
++        const std::string_view expected=k2env?k2pin:(runtime_pin&&std::string_view(runtime_pin)==next?next:old);
++        if(km&&km[0]!='0'&&expected!=next&&expected!=k2pin){fprintf(stderr,"K0 requires new exact source SHA\n");return 2;}
+         if(r8_runtime_path.empty()||!runtime_pin||std::string_view(runtime_pin)!=expected||bench_name!="x0-forward-r8"||
+            !xsv_mode||metallib_explicit||getenv("NC_R8_XSV_METALLIB_SHA256")){
+             fprintf(stderr,"R8 runtime MSL requires exact tested SHA pin, explicit x0 benchmark mode, no --metallib/offline pin\n");return 2;
+diff --git a/engine/src/nemochonk/pack/metal/nc_k2_split_contract.hpp b/engine/src/nemochonk/pack/metal/nc_k2_split_contract.hpp
+new file mode 100644
+index 000000000..7a0bd1ef8
+--- /dev/null
++++ b/engine/src/nemochonk/pack/metal/nc_k2_split_contract.hpp
+@@ -0,0 +1,24 @@
++// K2 research contract. Pure host bounds checker; no allocation or service API.
++#pragma once
++#include <cstdint>
++namespace nc_k2 {
++inline bool span(uint64_t length, uint64_t off, uint64_t n) {
++    return off <= length && n <= length - off;
++}
++struct Plan {
++    uint64_t shoff=0, shared_weight=0, route_input=0, route_output=0, shared_input=0, shared_output=0;
++    uint32_t route_tg=0, shared_tg=0;
++};
++inline bool plan(uint32_t t,uint32_t st,uint32_t rows,uint32_t cols,Plan& p) {
++    if(t<1 || t>8 || st<1 || st>2 || rows!=(st==1?4096u:3072u) || cols!=(st==1?3072u:4096u))return false;
++    p.shoff=uint64_t(t)*10*4096*4;
++    p.shared_weight=uint64_t(rows)*cols/32*34;
++    p.route_input=uint64_t(t)*(st==1?768:10*4096)*4;
++    p.route_output=uint64_t(t)*10*(st==1?4096:768)*4;
++    p.shared_input=uint64_t(t)*cols*4;
++    p.shared_output=uint64_t(t)*rows*4;
++    p.route_tg=t*10*(st==1?256:96);
++    p.shared_tg=(rows+7)/8;
++    return true;
++}
++}
+diff --git a/engine/src/nemochonk/pack/metal/nc_kernels.metal b/engine/src/nemochonk/pack/metal/nc_kernels.metal
+index 43d06d15d..007261aa5 100644
+--- a/engine/src/nemochonk/pack/metal/nc_kernels.metal
++++ b/engine/src/nemochonk/pack/metal/nc_kernels.metal
+@@ -5517,7 +5517,7 @@ kernel void nc_moe_fused_c(device const ExpertEntry* dir [[buffer(1)]],
+     if (lane == 0u) y[ulong(q) * rows + row0] = s1 ? nc_relu2(s) : s;
+ }
+ 
+-template <uint CODE, bool XSV=false, bool CANONICAL=false, int SW=0>
++template <uint CODE, bool XSV=false, bool CANONICAL=false, int SW=0, bool ROUTED_ONLY=false>
+ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+                                  device const SmallExpGroup* groups [[buffer(2)]], device const uint* meta [[buffer(3)]],
+                                  device const float* x_raw [[buffer(4)]], device const float* x_rot [[buffer(5)]],
+@@ -5528,6 +5528,10 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+                                  uint lane [[thread_index_in_simdgroup]]) {
+     if (p.T < 1u || p.T > (XSV ? 8u : 4u) || (SW != 0 && p.T != uint(SW))) return;
+     const bool s1 = (p.stage == 1u);
++    if constexpr (ROUTED_ONLY) {
++        if (tgid >= p.nrouted || meta[1] != 0u) return;
++    }
++    if constexpr (!ROUTED_ONLY) {
+     if (tgid >= p.nrouted) {
+         const uint row0 = ((tgid - p.nrouted) * 4u + sg) * 2u;
+         if (row0 >= p.sh_rows) return;
+@@ -5563,6 +5567,7 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+         }
+         return;
+     }
++    } // compile out shared branch in K2 routed-only symbols
+     const uint rows = s1 ? 4096u : 768u;
+     const uint K = s1 ? 768u : 4096u;
+     const uint R = (p.R == 4u) ? 4u : 2u;
+@@ -5737,5 +5742,9 @@ template [[host_name("nc_moe_fused_dedup_k0_5_canonical_iq3s")]] kernel void nc_
+ template [[host_name("nc_moe_fused_dedup_k0_6_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 6>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+ template [[host_name("nc_moe_fused_dedup_k0_7_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 7>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+ template [[host_name("nc_moe_fused_dedup_k0_8_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 8>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_k2_routed_w1_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 0, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_k2_routed_w2_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 0, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_k2_routed_w1_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 0, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_k2_routed_w2_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 0, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+ NC_INST_MOE_CODEC(38, "iq4xs")
+ #undef NC_INST_MOE_CODEC

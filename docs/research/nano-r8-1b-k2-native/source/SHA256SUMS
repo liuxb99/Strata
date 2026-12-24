@@ -1,0 +1,8 @@
+b5a33aca59cac045fc7251b9641f7fdb78e70499728dcf15f00ef571c8662baf  engine/src/nemochonk/pack/metal/nc_kernels.metal
+9820a5b231da33918e291ac079918a4dcc27c9acbe40d9547355cea8429192f9  engine/src/nemochonk/pack/metal/nc_engine.mm
+c44e4572e9d1bae2d4f09ab155fe655a7182ff70dffc478d331adf282b113a45  engine/src/nemochonk/pack/metal/nc_k2_split_contract.hpp
+483d231a31be3fab5fc6b875f3336c5f744240934f91067a7aca797a8eb8bc40  docs/research/nano-r81-k2-split/k2-fixture.mm
+87481c1d1ce0bc54f4ac3a09905f0d67c0f5b7992eae518c896ddc2ac0f9da71  docs/research/nano-r81-k2-split/test-contract.cpp
+68081d6b3aaee59b04352b008a3477f4996c6ccf730a145c6bd629389f92b494  docs/research/nano-r81-k2-split/e3-patterns.hpp
+f92788b1c4fdc77cea91afc7f906260da895b047dc35514ab4c2f80b71586213  <isolated-build>/k2-fixture
+f88e47b374f8b2c82d9a3b99e66c6e72d3ad1fa3babf69cea71e684427d2af4d  <isolated-build>/test-contract
