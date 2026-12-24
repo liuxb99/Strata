@@ -1,0 +1,11 @@
+type=0 group=1 cols=257 CB=3 tiles=3 max_abs_FP64=0 RMSE_FP64=0 max_abs_vs_group1=0
+type=0 group=2 cols=257 CB=2 tiles=3 max_abs_FP64=0 RMSE_FP64=0 max_abs_vs_group1=0
+type=0 group=4 cols=257 CB=1 tiles=3 max_abs_FP64=0 RMSE_FP64=0 max_abs_vs_group1=0
+type=0 group=8 cols=257 CB=1 tiles=3 max_abs_FP64=0 RMSE_FP64=0 max_abs_vs_group1=0
+type=0 cancelled 6 points, read fault, nonfinite fault, unchanged public output PASS
+type=30 group=1 cols=257 CB=3 tiles=3 max_abs_FP64=0 RMSE_FP64=0 max_abs_vs_group1=0
+type=30 group=2 cols=257 CB=2 tiles=3 max_abs_FP64=0 RMSE_FP64=0 max_abs_vs_group1=0
+type=30 group=4 cols=257 CB=1 tiles=3 max_abs_FP64=0 RMSE_FP64=0 max_abs_vs_group1=0
+type=30 group=8 cols=257 CB=1 tiles=3 max_abs_FP64=0 RMSE_FP64=0 max_abs_vs_group1=0
+type=30 cancelled 6 points, read fault, nonfinite fault, unchanged public output PASS
+PASS isolated production linear group FP64 synthetic; actual model/physical peak/quality NOT_VERIFIED

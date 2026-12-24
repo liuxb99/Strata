@@ -54,3 +54,18 @@ clang++ -std=c++20 -O2 -fobjc-arc -Werror=format -Wno-deprecated-declarations te
 OUT_DIR=<isolated>/bin OBJ_DIR=<isolated>/obj NC_PREBUILT_METALLIB=<verified-local-metallib> NC_PREBUILT_METALLIB_SHA256=3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba bash ./build_mac.sh
 ```
 嘗試nice 10被系統拒絕優先權，保留原log；沒有提升權限；實際單線正常優先級CPU編譯。前後load約1.7~1.9、`memory_pressure -Q` free percentage92%；非GPU峰值或業務保障實測。source `5a5edeac57ce6c10228e40d7031afe751619024f`，fixture binary SHA `8d5fa1a5a0e102451cfc210bf2fd66672fabe90d2e4db08684eeb0181f76d3c4`，engine version0.1.93 binary `120d7aa4bbc1b52a1591fdc6235821299aaf018366a6565dc5000993727c12b3`、固定metallib `3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba` 核對一致。完整receipt位於 `evidence/vision-linear-group-build-20261224/`；取代先前fixture compile deferred狀態。總整合安全窗先顯式 `--run-metal` N257，未啟動本binary，不載模型、不跑GPU、不改正式服務。真實 GPU、BF16 quality、實際CB/physical peak與效能仍 NOT_VERIFIED。
+
+## 2026-12-24 20:35：N257 小型原生 GPU production-linear fixture 實機 PASS
+
+總整合在集中維護窗執行原已核SHA binary `8d5fa1a5a0e102451cfc210bf2fd66672fabe90d2e4db08684eeb0181f76d3c4 --run-metal`。獨立複核再次計算binary SHA一致；原始log 949B SHA `bd744cac29d664648b85497b6d63789c03958d9f3d6d772d5642b4dc6ad6a160`、exit receipt精確0（2B），逐位元複製到 `evidence/vision-linear-group-n257-20261224/`，保留原始內容及SHA。複核未再運行任何fixture/模型或服務。
+
+同一 production私有linear core、無實際模型，m=7,k=64,n=257、tile=128，唯一group變量，兩種 native F32(type0)/BF16(type30) synthetic weights 的 8 組實測：
+
+| group | F32 實測 CB | BF16 實測 CB | 各自 tiles | 對各自group1 CB減少 | 每種 max abs / RMSE 對FP64／max abs對group1 |
+|---:|---:|---:|---:|---:|---:|
+|1|3|3|3|0%|0 / 0 / 0|
+|2|2|2|3|33.33%|0 / 0 / 0|
+|4|1|1|3|66.67%|0 / 0 / 0|
+|8|1|1|3|66.67%|0 / 0 / 0|
+
+8/8 正常數值合成通過，兩dtype各6個cancel點、read fault、nonfinite fault均PASS，外部output sentinel不變。這適用本dyadic synthetic數值等價（非bitwise比較、非任意F32/BF16輸入、非完整模型/logits）。N257有效最多3 tile，不能說已測實際4/8 tile上界；`--run-metal-long` N1025未執行。fixture沒有計elapsed對照、亦無實體backing/peak／服務延遲計數，故不得從CB減少宣稱速度幾倍。原預設group1不變、未部署未改main；真mmproj BF16 embedding A/B、各層精度/最終logits、OCR和高品質門檻及長時間/資源物理峰值均 NOT_VERIFIED。正式模型GPU softmax先前相對logit L2最高27.39%的警告保留。只將本合成驗收及原生建置證據推研究分支，不宣稱整圖/模型無損。
