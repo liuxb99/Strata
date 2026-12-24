@@ -1,0 +1,5 @@
+1 RB4 register blocking vs RB2/full path: 512/512 rows bit-identical
+3 non-full generic branch (acc += d*X) vs full path fma(d, X, acc): 360/512 rows differ
+2 routed stage2: grouped dot+dot differs from T1 chain in 41/64 members; T1-canonical grouped identical 64/64
+4 attention nsplit 32 (T1) vs 16 (T>=2): 171/200 outputs differ
+PASS (0 failures; items 2-4 differences are the point, item 1 must be 0 differences)

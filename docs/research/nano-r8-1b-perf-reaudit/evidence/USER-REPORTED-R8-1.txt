@@ -1,0 +1,19 @@
+R8-1 candidate measurements as reported by the user in the task thread on 2026-12-24 23:16 Taipei.
+The candidate source is NOT pushed; Claude has not seen it. These numbers are real Mac measurements
+(M5 Max, same-slot short context, 200 reps per cell, 4800 GPU receipts in total) but they are not
+archived in this repository. Quoted values:
+
+T          1       2       3       4       5       6       7       8
+old_P50  11.631  13.400  15.122  16.800  27.074  31.559  36.103  34.283   (ms, GPU P50, legacy routes)
+nt8_P50  12.440  14.470  16.861  19.379  22.295  25.223  28.034  30.876   (ms, GPU P50, NT8 candidate)
+
+Numerics as reported:
+- official metallib OFF and runtime MSL4 OFF: all sampled logits SHA identical.
+- NT8 fixed-width rows: cross-batch-width SHA identical; T2..4 identical to the old batched results;
+  T1 NOT bitwise identical to the old T1.
+- T6..8, row 6 vs sequential: max abs error 7.629e-6 (threshold 5.245e-6).
+- T8 still above the 30 ms stop line. Swapout did not increase; production 8080 restored.
+
+Earlier archived R8-0 (branch research/nano-r8-0-forward-measured-20261224 @50d7c0f) legacy timing:
+11.658 / 13.434 / 15.162 / 16.854 / 27.060 / 31.551 / 36.096 / 34.275 ms (a separate run; differs from
+old_P50 above by <0.05 ms).

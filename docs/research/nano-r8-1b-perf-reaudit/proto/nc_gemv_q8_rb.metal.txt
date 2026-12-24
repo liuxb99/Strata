@@ -1,0 +1,76 @@
+// R8.1b K1 sketch -- NOT COMPILED (no Metal toolchain in the research environment). Review aid for the
+// implementer; the shipping version goes into engine/src/nemochonk/pack/metal/nc_kernels.metal next to
+// nc_gemv_q8_0 (line 4426 at d183c6d / 50d7c0f).
+//
+// Goal: an 8-row Q8_0 GEMV that is bandwidth-bound again (legacy NT8 measured 3.6 TFLOPS / 239 GB/s
+// at 8 rows) WITHOUT changing a single (row, t) expression, so every row stays bit-identical to the
+// old T1 kernel (nc_gemv_q8_0<1>) and to every other batch width.
+//
+// What changes versus nc_gemv_q8_0<NT>:
+//   * RL weight rows per simdgroup (RL = 2 today, 4 here). One x float4 pair is loaded per (t, sb) and
+//     used by RL rows instead of 2  ->  activation loads per MAC halve; dequantised weights still live
+//     in registers and are reused across NT columns.
+//   * Exact-width instantiation NT = M for M = 1..8 (no partial tile, no generic fallback, no padding
+//     compute). The host picks "_<M>".
+// What does NOT change: lane -> (block ib, quarter l) mapping, d * (dot(wa,a) + dot(wb,b)) form,
+// fma accumulation order over superblocks, simd_sum, relu2 / acc epilogue.
+
+template <int NT, int RL>
+kernel void nc_gemv_q8_0_rb(device const uchar* W [[buffer(0)]], device const float* x [[buffer(1)]],
+                            device float* y [[buffer(2)]], constant GemvP& p [[buffer(3)]],
+                            uint2 tg [[threadgroup_position_in_grid]], uint sg [[simdgroup_index_in_threadgroup]],
+                            uint lane [[thread_index_in_simdgroup]]) {
+    const uint row0 = (tg.x * 4u + sg) * uint(RL);          // 4 simdgroups x RL rows per threadgroup
+    if (row0 >= p.rows) return;
+    const uint nsb = p.K >> 8;
+    const ulong rb = ulong(nsb) * 272ul;
+    const uint ib = lane >> 2, l = lane & 3u;
+    const uint boff = ib * 34u, qoff = 2u + l * 8u, xo = lane * 8u;
+    float acc[RL][NT];
+    for (int q = 0; q < RL; ++q) for (int t = 0; t < NT; ++t) acc[q][t] = 0.0f;
+    // rows beyond p.rows: clamp the read pointer to row0 (valid memory), discard the result at write time.
+    device const uchar* rp[RL];
+    for (int q = 0; q < RL; ++q) rp[q] = W + ulong(min(row0 + uint(q), p.rows - 1u)) * rb;
+    for (uint sb = 0u; sb < nsb; ++sb) {
+        float d[RL]; float4 wa[RL], wb[RL];
+        for (int q = 0; q < RL; ++q) {
+            device const uchar* b = rp[q] + ulong(sb) * 272ul + boff;
+            d[q] = nc_f16_2b(b);
+            device const char2* qq = (device const char2*)(b + qoff);
+            wa[q] = float4(float2(qq[0]), float2(qq[1]));
+            wb[q] = float4(float2(qq[2]), float2(qq[3]));
+        }
+        const uint xbase = sb * 256u + xo;
+#pragma clang loop unroll(full)
+        for (int t = 0; t < NT; ++t) {
+            device const float4* xp = (device const float4*)(x + ulong(t) * p.ldx + xbase);
+            const float4 a = xp[0], b = xp[1];                // one load, RL uses
+#pragma clang loop unroll(full)
+            for (int q = 0; q < RL; ++q)
+                acc[q][t] = fma(d[q], dot(wa[q], a) + dot(wb[q], b), acc[q][t]);   // identical per-(row,t) expression
+        }
+    }
+    for (int q = 0; q < RL; ++q) for (int t = 0; t < NT; ++t) acc[q][t] = simd_sum(acc[q][t]);
+    if (lane == 0u) {
+        for (int q = 0; q < RL; ++q) {
+            const uint r = row0 + uint(q);
+            if (r >= p.rows) break;
+            for (int t = 0; t < NT; ++t) {
+                device float* o = y + ulong(t) * p.ldy + r;
+                const float v = p.pad ? nc_relu2(acc[q][t]) : acc[q][t];
+                o[0] = p.acc ? (o[0] + v) : v;
+            }
+        }
+    }
+}
+// Host grid: MTLSizeMake((rows + 4*RL - 1) / (4*RL), 1, 1), 128 threads. Instantiate NT=1..8 x RL=2,4 (RL=2 is a
+// bit-identical re-expression of today's kernel and serves as the in-binary A/B control).
+//
+// The multi-job kernel (nc_multi_gemv6_gguf, nc_kernels.metal:4627) gets the same treatment for code == NC_Q8_0:
+// a Q8 fast branch with RL rows per simdgroup, tile = 4*RL rows, identical expression to nc_row_dot2_t's
+// "code == NC_Q8_0 && full" branch (nc_kernels.metal:695-716). Today that branch is only taken when
+// t0 + NT <= M; R8.1b makes NT = M so it is always taken.
+//
+// Shared expert (nc_moe_fused_dedup_c tgid >= nrouted branch): move it out of the routed kernel into one
+// nc_gemv_q8_0_rb dispatch per stage (w1 with relu2 via p.pad, w2 plain), so the routed kernel no longer
+// carries a0[8]/a1[8] + nc_row_dot2_t<8> register state (K2).
