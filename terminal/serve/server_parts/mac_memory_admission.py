@@ -20,8 +20,10 @@ Sources, in the order a job would get them:
   kernel      clean file cache above the floor and not in use                       (no action, no compression)
   reclaim     Reclaim's clean, unmapped, unopened files (msync MS_INVALIDATE)       (works below the floor too)
   compress    a bounded allowance of normal compression / swap, only while pressure is normal
-Verdicts: READY_NOW, READY_KERNEL_DROPS_CACHE, READY_AFTER_RECLAIM, READY_WITH_COMPRESSION, NOT_ENOUGH,
-BLOCKED_PRESSURE, NOT_MEASURED.  The figures are an admission model, not a promise: the job's own run decides, which is
+memoryVerdict: READY_NOW, READY_KERNEL_DROPS_CACHE, READY_AFTER_RECLAIM, READY_WITH_COMPRESSION, NOT_ENOUGH,
+BLOCKED_PRESSURE, NOT_MEASURED.  verdict: the same, unless strictFreeGate (default, because Director's preflight and
+H3's own guard still read strict free): then READY_NOW needs strict free >= need, READY_AFTER_RECLAIM needs Reclaim's
+pool to close the strict gap, and otherwise NOT_ENOUGH_FOR_STRICT_GATE.  The figures are an admission model, not a promise: the job's own run decides, which is
 why the Monitor measures before, during and after it (docs/MAC-FILEBACKED-RECLAIM.zh-en.md, R5).
 """
 
@@ -32,6 +34,10 @@ DEFAULTS = {
     "compressAllowanceBytes": 6 * GIB,          # physical memory the job may win by normal compression / swap
     "reclaimMarginBytes": 2 * GIB,              # Reclaim drops this much more than the computed gap
     "maxCompressorShare": 0.12,                 # no compression allowance once the compressor holds this share of RAM
+    # The gates in use today (Director's preflight, H3's own guard) read STRICT free.  While they do, "verdict" says
+    # whether such a gate would pass now or after Reclaim; "memoryVerdict" is the wider model below.  False: the two
+    # are the same (for a caller that uses the wider model itself).
+    "strictFreeGate": True,
 }
 IN_USE_CLASSES = ("P", "W", "M", "B", "O", "D")   # fbr_plan.py: protected, H3-warm, mapped, written, open, dirty
 
@@ -95,18 +101,32 @@ def admission(vm, classes=None, cfg=None, strata_wired_bytes=None):
     gap_strict = max(0, need - b["strict_free"])
     out["reclaimBudgetBytes"] = 0 if gap_strict == 0 or c_bytes == 0 else min(c_bytes, gap_strict + int(c["reclaimMarginBytes"]))
     if b["pressure"] != 1:
-        verdict = "BLOCKED_PRESSURE"
+        memory = "BLOCKED_PRESSURE"
     elif now >= need:
-        verdict = "READY_NOW"
+        memory = "READY_NOW"
     elif now + kernel >= need:
-        verdict = "READY_KERNEL_DROPS_CACHE"
+        memory = "READY_KERNEL_DROPS_CACHE"
     elif after_reclaim >= need:
-        verdict = "READY_AFTER_RECLAIM"
+        memory = "READY_AFTER_RECLAIM"
     elif after_reclaim + allowance >= need:
-        verdict = "READY_WITH_COMPRESSION"
+        memory = "READY_WITH_COMPRESSION"
     else:
-        verdict = "NOT_ENOUGH"
+        memory = "NOT_ENOUGH"
+    out["memoryVerdict"] = memory
+    verdict = memory
+    if c["strictFreeGate"] and memory != "BLOCKED_PRESSURE":
+        # 2026-12-24 on-device: right after H3, strict free 16.1 GiB with 24.5 GiB of read-ahead read as READY_NOW,
+        # but H3's guard (strict free >= 36.22 GiB) would have refused.  Here only strict free counts as "now", and
+        # Reclaim's pool is what can close the gap.
+        strict = b["strict_free"]
+        if strict >= need:
+            verdict = "READY_NOW"
+        elif strict + c_bytes >= need:
+            verdict = "READY_AFTER_RECLAIM"
+        else:
+            verdict = "NOT_ENOUGH_FOR_STRICT_GATE"
     out["verdict"] = verdict
+    out["strictFreeGate"] = bool(c["strictFreeGate"])
     out["admit"] = verdict.startswith("READY")
     out["shortBytes"] = max(0, need - (after_reclaim + allowance))
     if strata_wired_bytes and strata_wired_bytes > 4 * GIB:
