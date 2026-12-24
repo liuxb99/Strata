@@ -1,0 +1,4687 @@
+{
+  "scope": "CPU Q8 single vision, 0-3 synthetic text competitor windows, reviewer independently parsed complete native spans, no private full trace or prompts",
+  "original_restored_at_utc": "2026-12-24T13:37:30Z",
+  "root_report": {
+    "exit": 0,
+    "pressure": 1,
+    "strict_free_GiB": 23.459,
+    "swapout": 135268382
+  },
+  "loads": [
+    {
+      "audit": {
+        "verdict": "PASS_FULL_NATIVE_TEXT_ENVELOPE_NOT_CONTINUOUS",
+        "errors": [],
+        "expected": 0,
+        "visionRID": "8",
+        "encoderSeconds": 12.228725000051782,
+        "visionCommandCount": 0,
+        "cpuGemmTiles": 100352,
+        "sampleCount": 31,
+        "minFree": 21174632448,
+        "by": []
+      },
+      "rc": "0",
+      "root_rc": "0",
+      "source_json_sha256": "cfd7a746826c0228026b852204985328a5824dadb9982a5b40a2e2f7ebea6517",
+      "native_trace_sha256": "c60883e90d55cc31184310dceb608c4c78c66a64844bf8bb483c5979b8662907",
+      "selected_vision_events": [
+        "VISION_EVENT pid=REDACTED rid=8 slot=3 lease=8 seq=1 mono_ns=2041693641697750 event=lease_acquired outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=8 slot=3 lease=8 seq=2 mono_ns=2041693641715541 event=encoder_begin outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=8 slot=3 lease=8 seq=3 mono_ns=2041705870440541 event=encoder_cpu_complete outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=8 slot=3 lease=8 seq=4 mono_ns=2041705870445625 event=rows_retained outcome=ok retained=3219456 row_bytes=3219456 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=8 slot=3 lease=8 seq=5 mono_ns=2041705870448625 event=lease_released outcome=ok retained=3219456 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=8 slot=3 lease=8 seq=6 mono_ns=2041705870452541 event=prefill_begin outcome=ok retained=3219456 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=8 slot=3 lease=8 seq=7 mono_ns=2041706695861916 event=rows_released outcome=ok retained=0 row_bytes=3219456 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=8 slot=3 lease=8 seq=8 mono_ns=2041706713822750 event=decode_begin outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=8 slot=3 lease=8 seq=9 mono_ns=2041707281676291 event=done outcome=length retained=0 row_bytes=0 budget=2147483648"
+      ],
+      "observed_before": true,
+      "open_at_fence": [],
+      "safety_failed": false,
+      "monitor_error": "",
+      "error": null,
+      "initial": {
+        "ms": 15.721625000000001,
+        "running": 0,
+        "queued": 0,
+        "slots": [
+          {
+            "slot": 0,
+            "state": "idle"
+          },
+          {
+            "slot": 1,
+            "state": "idle"
+          },
+          {
+            "slot": 2,
+            "state": "idle"
+          },
+          {
+            "slot": 3,
+            "state": "idle"
+          }
+        ],
+        "vision": {
+          "waiting": 0,
+          "active": false,
+          "capacity": 1
+        },
+        "pressure": 1,
+        "swapout": 135268382,
+        "free": 21174632448
+      },
+      "after": {
+        "ms": 13752.444292,
+        "running": 0,
+        "queued": 0,
+        "slots": [
+          {
+            "slot": 0,
+            "state": "idle"
+          },
+          {
+            "slot": 1,
+            "state": "idle"
+          },
+          {
+            "slot": 2,
+            "state": "idle"
+          },
+          {
+            "slot": 3,
+            "state": "idle"
+          }
+        ],
+        "vision": {
+          "waiting": 0,
+          "active": false,
+          "capacity": 1
+        },
+        "pressure": 1,
+        "swapout": 135268382,
+        "free": 21193949184
+      },
+      "texts": [],
+      "image": {
+        "label": "synthetic-image",
+        "maxTokens": 48,
+        "start": 16.195667,
+        "done": true,
+        "chunks": 48,
+        "firstChunk": 13114.024084,
+        "lastChunk": 13681.550917,
+        "maxChunkGapMs": 12.397625000001426,
+        "http": 200,
+        "usage": {
+          "prompt_tokens": 543,
+          "completion_tokens": 48,
+          "total_tokens": 591,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "service_tier": "standard"
+        },
+        "finish": "length",
+        "error": null,
+        "aborted": false,
+        "end": 13682.396834000001
+      },
+      "monitor_samples": [
+        {
+          "ms": 15.721625000000001,
+          "running": 0,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 18.505542,
+          "running": 0,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 522.117167,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 1026.04025,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 1529.880209,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 2035.005375,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 2537.52475,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 3042.154459,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 3547.447542,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 4050.522584,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 4554.353375000001,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 5058.626417,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 5563.171917000001,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 6067.689792,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 6571.609417000001,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 7075.066334,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 7579.136709,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 8081.537834000001,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 8585.403959000001,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 9088.272417,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 9592.026584000001,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21174632448,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 10108.904042,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 10614.007042000001,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 11118.127875,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 11621.0265,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 12124.114917,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 12628.62125,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading",
+              "vision_stage": "prefill"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 13130.882292,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding",
+              "vision_stage": "prefill"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 13633.002542,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding",
+              "vision_stage": "prefill"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "audit": {
+        "verdict": "PASS_FULL_NATIVE_TEXT_ENVELOPE_NOT_CONTINUOUS",
+        "errors": [],
+        "expected": 1,
+        "visionRID": "10",
+        "encoderSeconds": 13.12584612518549,
+        "visionCommandCount": 0,
+        "cpuGemmTiles": 100352,
+        "sampleCount": 33,
+        "minFree": 20916797440,
+        "by": [
+          {
+            "rid": "9",
+            "sequence": true,
+            "decodeCB": 887,
+            "inWindowCB": 876,
+            "startBefore_s": 0.06796937482431531,
+            "endAfter_s": 0.17011566692963243,
+            "gpuSpanSum_s": 12.80575108830817,
+            "gapP95_s": 0.00044800015166401863,
+            "gapMax_s": 0.0013082080986350775,
+            "windowSpanned": true
+          }
+        ]
+      },
+      "rc": "0",
+      "root_rc": "0",
+      "source_json_sha256": "f9ca8d9372b9d410bfd362c423ff0f5befb995672c05c256e522d066788f919f",
+      "native_trace_sha256": "6d779d5fc8058a78d7292017d9ace2a152e4c32bdd575c91cdd07a3fadeaf2da",
+      "selected_vision_events": [
+        "VISION_EVENT pid=REDACTED rid=10 slot=1 lease=10 seq=1 mono_ns=2041709599179291 event=lease_acquired outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=10 slot=1 lease=10 seq=2 mono_ns=2041709599190625 event=encoder_begin outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=10 slot=1 lease=10 seq=3 mono_ns=2041722725036750 event=encoder_cpu_complete outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=10 slot=1 lease=10 seq=4 mono_ns=2041722725042875 event=rows_retained outcome=ok retained=3219456 row_bytes=3219456 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=10 slot=1 lease=10 seq=5 mono_ns=2041722725045708 event=lease_released outcome=ok retained=3219456 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=10 slot=1 lease=10 seq=6 mono_ns=2041722725049541 event=prefill_begin outcome=ok retained=3219456 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=10 slot=1 lease=10 seq=7 mono_ns=2041723188498458 event=rows_released outcome=ok retained=0 row_bytes=3219456 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=10 slot=1 lease=10 seq=8 mono_ns=2041723206071375 event=decode_begin outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=10 slot=1 lease=10 seq=9 mono_ns=2041723785958208 event=done outcome=length retained=0 row_bytes=0 budget=2147483648"
+      ],
+      "observed_before": true,
+      "open_at_fence": [
+        true
+      ],
+      "safety_failed": false,
+      "monitor_error": "",
+      "error": null,
+      "initial": {
+        "ms": 15.166666999999999,
+        "running": 0,
+        "queued": 0,
+        "slots": [
+          {
+            "slot": 0,
+            "state": "idle"
+          },
+          {
+            "slot": 1,
+            "state": "idle"
+          },
+          {
+            "slot": 2,
+            "state": "idle"
+          },
+          {
+            "slot": 3,
+            "state": "idle"
+          }
+        ],
+        "vision": {
+          "waiting": 0,
+          "active": false,
+          "capacity": 1
+        },
+        "pressure": 1,
+        "swapout": 135268382,
+        "free": 21193949184
+      },
+      "after": {
+        "ms": 15063.860999999999,
+        "running": 0,
+        "queued": 0,
+        "slots": [
+          {
+            "slot": 0,
+            "state": "idle"
+          },
+          {
+            "slot": 1,
+            "state": "idle"
+          },
+          {
+            "slot": 2,
+            "state": "idle"
+          },
+          {
+            "slot": 3,
+            "state": "idle"
+          }
+        ],
+        "vision": {
+          "waiting": 0,
+          "active": false,
+          "capacity": 1
+        },
+        "pressure": 1,
+        "swapout": 135268382,
+        "free": 20916797440
+      },
+      "texts": [
+        {
+          "label": "synthetic-text-0",
+          "maxTokens": 16384,
+          "start": 15.564791999999999,
+          "done": true,
+          "chunks": 1379,
+          "firstChunk": 775.3145000000001,
+          "lastChunk": 14008.67025,
+          "maxChunkGapMs": 29.539291999999932,
+          "http": 200,
+          "usage": null,
+          "finish": null,
+          "error": "AbortError",
+          "aborted": true,
+          "end": 14048.79275
+        }
+      ],
+      "image": {
+        "label": "synthetic-image",
+        "maxTokens": 48,
+        "start": 831.1783330000001,
+        "done": true,
+        "chunks": 48,
+        "firstChunk": 14449.790208,
+        "lastChunk": 15029.326458,
+        "maxChunkGapMs": 13.847999999999956,
+        "http": 200,
+        "usage": {
+          "prompt_tokens": 543,
+          "completion_tokens": 48,
+          "total_tokens": 591,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "service_tier": "standard"
+        },
+        "finish": "length",
+        "error": null,
+        "aborted": false,
+        "end": 15029.995917
+      },
+      "monitor_samples": [
+        {
+          "ms": 15.166666999999999,
+          "running": 0,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 18.091625,
+          "running": 0,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 522.666417,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 1027.1104169999999,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "patch_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 1529.5978329999998,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 2031.791792,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 2535.679792,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 3040.4567500000003,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 3544.513375,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 4047.5834170000003,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 4551.127917,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21193949184,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 5071.898958,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 5574.413,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 6077.100542,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 6580.7705,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 7084.710875,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 7587.448917,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 8091.011541999999,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 8593.47875,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 9097.976042,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 9601.041374999999,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 10104.898874999999,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 10607.886457999999,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 11108.951958,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 11610.760792,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 12114.936749999999,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 12617.857208,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 13120.01075,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 13622.361917,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 14126.727625,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading",
+              "vision_stage": "prefill"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 14630.502999999999,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20916797440,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "decoding",
+              "vision_stage": "prefill"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "audit": {
+        "verdict": "PASS_FULL_NATIVE_TEXT_ENVELOPE_NOT_CONTINUOUS",
+        "errors": [],
+        "expected": 2,
+        "visionRID": "13",
+        "encoderSeconds": 13.31522133294493,
+        "visionCommandCount": 0,
+        "cpuGemmTiles": 100352,
+        "sampleCount": 34,
+        "minFree": 20980416512,
+        "by": [
+          {
+            "rid": "11",
+            "sequence": true,
+            "decodeCB": 538,
+            "inWindowCB": 529,
+            "startBefore_s": 0.07603295799344778,
+            "endAfter_s": 0.19653416704386473,
+            "gpuSpanSum_s": 12.645075040403754,
+            "gapP95_s": 0.008386791916564107,
+            "gapMax_s": 0.01461437507532537,
+            "windowSpanned": true
+          },
+          {
+            "rid": "12",
+            "sequence": true,
+            "decodeCB": 531,
+            "inWindowCB": 523,
+            "startBefore_s": 0.07212208304554224,
+            "endAfter_s": 0.19641779200173914,
+            "gpuSpanSum_s": 12.796395955840126,
+            "gapP95_s": 0.006089875008910894,
+            "gapMax_s": 0.015811624936759472,
+            "windowSpanned": true
+          }
+        ]
+      },
+      "rc": "0",
+      "root_rc": "0",
+      "source_json_sha256": "adb00948fbaebfe502a6ca7e4754f7f67023709558ecdf864b6c8c864553f76d",
+      "native_trace_sha256": "273edd26562608d260c74c39cfa931163f43a0377ce5c6f8dc388be67380d4f6",
+      "selected_vision_events": [
+        "VISION_EVENT pid=REDACTED rid=13 slot=0 lease=13 seq=1 mono_ns=2041727895887166 event=lease_acquired outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=13 slot=0 lease=13 seq=2 mono_ns=2041727895896000 event=encoder_begin outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=13 slot=0 lease=13 seq=3 mono_ns=2041741211117333 event=encoder_cpu_complete outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=13 slot=0 lease=13 seq=4 mono_ns=2041741211123208 event=rows_retained outcome=ok retained=3219456 row_bytes=3219456 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=13 slot=0 lease=13 seq=5 mono_ns=2041741211126333 event=lease_released outcome=ok retained=3219456 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=13 slot=0 lease=13 seq=6 mono_ns=2041741211130208 event=prefill_begin outcome=ok retained=3219456 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=13 slot=0 lease=13 seq=7 mono_ns=2041741737331541 event=rows_released outcome=ok retained=0 row_bytes=3219456 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=13 slot=0 lease=13 seq=8 mono_ns=2041741754358333 event=decode_begin outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=13 slot=0 lease=13 seq=9 mono_ns=2041742324798083 event=done outcome=length retained=0 row_bytes=0 budget=2147483648"
+      ],
+      "observed_before": true,
+      "open_at_fence": [
+        true,
+        true
+      ],
+      "safety_failed": false,
+      "monitor_error": "",
+      "error": null,
+      "initial": {
+        "ms": 15.7835,
+        "running": 0,
+        "queued": 0,
+        "slots": [
+          {
+            "slot": 0,
+            "state": "idle"
+          },
+          {
+            "slot": 1,
+            "state": "idle"
+          },
+          {
+            "slot": 2,
+            "state": "idle"
+          },
+          {
+            "slot": 3,
+            "state": "idle"
+          }
+        ],
+        "vision": {
+          "waiting": 0,
+          "active": false,
+          "capacity": 1
+        },
+        "pressure": 1,
+        "swapout": 135268382,
+        "free": 21147402240
+      },
+      "after": {
+        "ms": 15465.461417,
+        "running": 0,
+        "queued": 0,
+        "slots": [
+          {
+            "slot": 0,
+            "state": "idle"
+          },
+          {
+            "slot": 1,
+            "state": "idle"
+          },
+          {
+            "slot": 2,
+            "state": "idle"
+          },
+          {
+            "slot": 3,
+            "state": "idle"
+          }
+        ],
+        "vision": {
+          "waiting": 0,
+          "active": false,
+          "capacity": 1
+        },
+        "pressure": 1,
+        "swapout": 135268382,
+        "free": 20980416512
+      },
+      "texts": [
+        {
+          "label": "synthetic-text-0",
+          "maxTokens": 16384,
+          "start": 16.195916999999998,
+          "done": true,
+          "chunks": 764,
+          "firstChunk": 873.3617499999999,
+          "lastChunk": 14309.126833,
+          "maxChunkGapMs": 48.44145800000024,
+          "http": 200,
+          "usage": null,
+          "finish": null,
+          "error": "AbortError",
+          "aborted": true,
+          "end": 14349.026167
+        },
+        {
+          "label": "synthetic-text-1",
+          "maxTokens": 16384,
+          "start": 16.592042,
+          "done": true,
+          "chunks": 747,
+          "firstChunk": 869.801083,
+          "lastChunk": 14329.436667,
+          "maxChunkGapMs": 53.811665999999605,
+          "http": 200,
+          "usage": null,
+          "finish": null,
+          "error": "AbortError",
+          "aborted": true,
+          "end": 14349.053458
+        }
+      ],
+      "image": {
+        "label": "synthetic-image",
+        "maxTokens": 48,
+        "start": 934.246958,
+        "done": true,
+        "chunks": 48,
+        "firstChunk": 14803.831292,
+        "lastChunk": 15374.007875000001,
+        "maxChunkGapMs": 13.703416000000288,
+        "http": 200,
+        "usage": {
+          "prompt_tokens": 543,
+          "completion_tokens": 48,
+          "total_tokens": 591,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "service_tier": "standard"
+        },
+        "finish": "length",
+        "error": null,
+        "aborted": false,
+        "end": 15374.569583
+      },
+      "monitor_samples": [
+        {
+          "ms": 15.7835,
+          "running": 0,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 21.802957999999997,
+          "running": 0,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 525.8735419999999,
+          "running": 2,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading"
+            },
+            {
+              "slot": 1,
+              "state": "reading"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 1029.144333,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "patch_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 1531.891708,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 2035.267083,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 2538.437125,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 3042.744667,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 3545.772292,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 4048.884917,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 4552.880875,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 5057.741583,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 5563.705292,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 6066.7177919999995,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 6569.6612079999995,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 7073.431667,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 7575.515582999999,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 8077.763792,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 8579.854083,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 9082.08025,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 9584.292458,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21147402240,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 10107.302042000001,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 10611.630208,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 11116.584583,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 11620.345375,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 12122.806208,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 12624.873083,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 13129.377708,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 13633.774917,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 14138.270667,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 14641.344333000001,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "reading",
+              "vision_stage": "prefill"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 15144.269042,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "decoding",
+              "vision_stage": "prefill"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "audit": {
+        "verdict": "PASS_FULL_NATIVE_TEXT_ENVELOPE_NOT_CONTINUOUS",
+        "errors": [],
+        "expected": 3,
+        "visionRID": "17",
+        "encoderSeconds": 13.372269249986857,
+        "visionCommandCount": 0,
+        "cpuGemmTiles": 100352,
+        "sampleCount": 35,
+        "minFree": 20980416512,
+        "by": [
+          {
+            "rid": "14",
+            "sequence": true,
+            "decodeCB": 364,
+            "inWindowCB": 355,
+            "startBefore_s": 0.3047599990386516,
+            "endAfter_s": 0.1632297090254724,
+            "gpuSpanSum_s": 8.75152467051521,
+            "gapP95_s": 0.02535312483087182,
+            "gapMax_s": 0.030371917178854346,
+            "windowSpanned": true
+          },
+          {
+            "rid": "15",
+            "sequence": true,
+            "decodeCB": 365,
+            "inWindowCB": 360,
+            "startBefore_s": 0.04549737391062081,
+            "endAfter_s": 0.13851787592284381,
+            "gpuSpanSum_s": 8.734128332464024,
+            "gapP95_s": 0.02514675003476441,
+            "gapMax_s": 0.029217332834377885,
+            "windowSpanned": true
+          },
+          {
+            "rid": "16",
+            "sequence": true,
+            "decodeCB": 363,
+            "inWindowCB": 356,
+            "startBefore_s": 0.30462874891236424,
+            "endAfter_s": 0.16353883408010006,
+            "gpuSpanSum_s": 8.767025078414008,
+            "gapP95_s": 0.025516292080283165,
+            "gapMax_s": 0.02882766700349748,
+            "windowSpanned": true
+          }
+        ]
+      },
+      "rc": "0",
+      "root_rc": "0",
+      "source_json_sha256": "00ca2b99e494f30da8eb1f9d506b883167b3cb6212683019f0aa20fd982a870d",
+      "native_trace_sha256": "001cfbfde856af16b4919dc272eed5e8a21afe74ef084ca090f06e777aa369d6",
+      "selected_vision_events": [
+        "VISION_EVENT pid=REDACTED rid=17 slot=0 lease=17 seq=1 mono_ns=2041746398874875 event=lease_acquired outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=17 slot=0 lease=17 seq=2 mono_ns=2041746398880166 event=encoder_begin outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=17 slot=0 lease=17 seq=3 mono_ns=2041759771149416 event=encoder_cpu_complete outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=17 slot=0 lease=17 seq=4 mono_ns=2041759771155000 event=rows_retained outcome=ok retained=3219456 row_bytes=3219456 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=17 slot=0 lease=17 seq=5 mono_ns=2041759771160041 event=lease_released outcome=ok retained=3219456 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=17 slot=0 lease=17 seq=6 mono_ns=2041759771165791 event=prefill_begin outcome=ok retained=3219456 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=17 slot=0 lease=17 seq=7 mono_ns=2041760266517000 event=rows_released outcome=ok retained=0 row_bytes=3219456 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=17 slot=0 lease=17 seq=8 mono_ns=2041760283524416 event=decode_begin outcome=ok retained=0 row_bytes=0 budget=2147483648",
+        "VISION_EVENT pid=REDACTED rid=17 slot=0 lease=17 seq=9 mono_ns=2041760855662541 event=done outcome=length retained=0 row_bytes=0 budget=2147483648"
+      ],
+      "observed_before": true,
+      "open_at_fence": [
+        true,
+        true,
+        true
+      ],
+      "safety_failed": false,
+      "monitor_error": "",
+      "error": null,
+      "initial": {
+        "ms": 15.595749999999999,
+        "running": 0,
+        "queued": 0,
+        "slots": [
+          {
+            "slot": 0,
+            "state": "idle"
+          },
+          {
+            "slot": 1,
+            "state": "idle"
+          },
+          {
+            "slot": 2,
+            "state": "idle"
+          },
+          {
+            "slot": 3,
+            "state": "idle"
+          }
+        ],
+        "vision": {
+          "waiting": 0,
+          "active": false,
+          "capacity": 1
+        },
+        "pressure": 1,
+        "swapout": 135268382,
+        "free": 20980416512
+      },
+      "after": {
+        "ms": 15748.743042,
+        "running": 0,
+        "queued": 0,
+        "slots": [
+          {
+            "slot": 0,
+            "state": "idle"
+          },
+          {
+            "slot": 1,
+            "state": "idle"
+          },
+          {
+            "slot": 2,
+            "state": "idle"
+          },
+          {
+            "slot": 3,
+            "state": "idle"
+          }
+        ],
+        "vision": {
+          "waiting": 0,
+          "active": false,
+          "capacity": 1
+        },
+        "pressure": 1,
+        "swapout": 135268382,
+        "free": 21037531136
+      },
+      "texts": [
+        {
+          "label": "synthetic-text-0",
+          "maxTokens": 16384,
+          "start": 16.047792,
+          "done": true,
+          "chunks": 490,
+          "firstChunk": 948.469875,
+          "lastChunk": 14616.220875,
+          "maxChunkGapMs": 192.58712500000013,
+          "http": 200,
+          "usage": null,
+          "finish": null,
+          "error": "AbortError",
+          "aborted": true,
+          "end": 14625.983667
+        },
+        {
+          "label": "synthetic-text-1",
+          "maxTokens": 16384,
+          "start": 16.4525,
+          "done": true,
+          "chunks": 489,
+          "firstChunk": 948.307542,
+          "lastChunk": 14615.120834000001,
+          "maxChunkGapMs": 229.80904199999986,
+          "http": 200,
+          "usage": null,
+          "finish": null,
+          "error": "AbortError",
+          "aborted": true,
+          "end": 14625.994459000001
+        },
+        {
+          "label": "synthetic-text-2",
+          "maxTokens": 16384,
+          "start": 16.608709,
+          "done": true,
+          "chunks": 517,
+          "firstChunk": 1207.422209,
+          "lastChunk": 14590.847709000001,
+          "maxChunkGapMs": 53.554457999998704,
+          "http": 200,
+          "usage": null,
+          "finish": null,
+          "error": "AbortError",
+          "aborted": true,
+          "end": 14626.009750000001
+        }
+      ],
+      "image": {
+        "label": "synthetic-image",
+        "maxTokens": 48,
+        "start": 1241.293959,
+        "done": true,
+        "chunks": 48,
+        "firstChunk": 15137.559959,
+        "lastChunk": 15709.162875,
+        "maxChunkGapMs": 12.495875000000524,
+        "http": 200,
+        "usage": {
+          "prompt_tokens": 543,
+          "completion_tokens": 48,
+          "total_tokens": 591,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "service_tier": "standard"
+        },
+        "finish": "length",
+        "error": null,
+        "aborted": false,
+        "end": 15710.078000000001
+      },
+      "monitor_samples": [
+        {
+          "ms": 15.595749999999999,
+          "running": 0,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 22.578625000000002,
+          "running": 0,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 528.869834,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "reading"
+            },
+            {
+              "slot": 1,
+              "state": "reading"
+            },
+            {
+              "slot": 2,
+              "state": "reading"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 1033.613625,
+          "running": 3,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "reading"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "idle"
+            }
+          ]
+        },
+        {
+          "ms": 1537.919625,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 20980416512,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "patch_complete"
+            }
+          ]
+        },
+        {
+          "ms": 2061.879917,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 2565.7733749999998,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 3069.446667,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 3571.046792,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 4074.052334,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 4577.365709,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 5080.039375,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 5584.841042,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 6089.501375,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 6594.727875,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 7098.21,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 7600.39675,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 8103.884625,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 8607.746417,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 9112.587459,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 9618.052000000001,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 10120.398167000001,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 10624.533292,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 11127.504209,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 11630.850375,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21026652160,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 12155.196792,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21037531136,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 12659.912292,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21037531136,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 13163.403917000001,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21037531136,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 13665.665375,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21037531136,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 14168.9845,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21037531136,
+          "vision": {
+            "waiting": 0,
+            "active": true,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "layer_complete"
+            }
+          ]
+        },
+        {
+          "ms": 14672.879084,
+          "running": 4,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21037531136,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "decoding"
+            },
+            {
+              "slot": 1,
+              "state": "decoding"
+            },
+            {
+              "slot": 2,
+              "state": "decoding"
+            },
+            {
+              "slot": 3,
+              "state": "reading",
+              "vision_stage": "prefill"
+            }
+          ]
+        },
+        {
+          "ms": 15176.067417,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21037531136,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "decoding",
+              "vision_stage": "prefill"
+            }
+          ]
+        },
+        {
+          "ms": 15678.743750000001,
+          "running": 1,
+          "queued": 0,
+          "pressure": 1,
+          "swapout": 135268382,
+          "free": 21037531136,
+          "vision": {
+            "waiting": 0,
+            "active": false,
+            "capacity": 1
+          },
+          "slots": [
+            {
+              "slot": 0,
+              "state": "idle"
+            },
+            {
+              "slot": 1,
+              "state": "idle"
+            },
+            {
+              "slot": 2,
+              "state": "idle"
+            },
+            {
+              "slot": 3,
+              "state": "decoding",
+              "vision_stage": "prefill"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
