@@ -1,0 +1,264 @@
+{
+  "scope": "single synthetic engineering image, greedy first-token logits causality, not global numeric losslessness",
+  "identity": [
+    "b75524479aa85a367c5cc24b6fabdf66f19274fb488811bde4a618fc6b4fc0e0",
+    "8bbf58cea90b7f43acd77e49285072ee58a2e611a3cf3bff59d90e0653cdd338",
+    "9a5981468258c6f48209752efbd49ada046fd6c9fd7d405304c4e16162e6e9a5",
+    "2d9689e414ba2432a4ad4d19a48f0599faa0e9b75b02c0ffb6ec72afac5c1c3c",
+    "89b57b7d5c2a9b0085b7ea87cef42567d34dcf51c0918cce0d7f29bcd18fc4fd",
+    "03bc73ee45f3a2ba9e8db24aaa5661bb44cba9088d51bb4aebebe4a39909ee45",
+    "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+    {
+      "w": 1540,
+      "h": 1036,
+      "start": 281,
+      "n": 2071,
+      "nt": 2356,
+      "slot": 0,
+      "token_sha256": "39e2f3dab9963a18ad52467af08852733534c408472f741e668ff37d834e7578"
+    }
+  ],
+  "cases": [
+    {
+      "name": "A0",
+      "rc": 0,
+      "mode": "0",
+      "rid": 1,
+      "slot": 0,
+      "shape": [
+        1540,
+        1036
+      ],
+      "patches": 8140,
+      "span_start": 281,
+      "embedding_count": 2071,
+      "prompt_tokens": 2356,
+      "encoded_sha256": "46b257574ae11e674cc5148cf5cfb96697222decefe82b326d631e7bac5c2ef6",
+      "used_sha256": "46b257574ae11e674cc5148cf5cfb96697222decefe82b326d631e7bac5c2ef6",
+      "encoded_payload_sha256": "2dba23623aa5ab2af6b68cfcc9df3fd79e457709d7267aa898360990571f47eb",
+      "used_payload_sha256": "2dba23623aa5ab2af6b68cfcc9df3fd79e457709d7267aa898360990571f47eb",
+      "first_token_logits_sha256": "4bd2b2728cb7f6c2441e9e8e1b6dff084681bc577e09df45b768cc5ba7207a11",
+      "receipt_sha256": "681f701c764fbc3cc6363b9c6facc6d195ec5ed667a596759c664d97b6f941e2",
+      "trace_sha256": null,
+      "response_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+      "vision_ms": 98622.53091692924,
+      "finish": "stop"
+    },
+    {
+      "name": "A1",
+      "rc": 0,
+      "mode": "0",
+      "rid": 1,
+      "slot": 0,
+      "shape": [
+        1540,
+        1036
+      ],
+      "patches": 8140,
+      "span_start": 281,
+      "embedding_count": 2071,
+      "prompt_tokens": 2356,
+      "encoded_sha256": "46b257574ae11e674cc5148cf5cfb96697222decefe82b326d631e7bac5c2ef6",
+      "used_sha256": "46b257574ae11e674cc5148cf5cfb96697222decefe82b326d631e7bac5c2ef6",
+      "encoded_payload_sha256": "2dba23623aa5ab2af6b68cfcc9df3fd79e457709d7267aa898360990571f47eb",
+      "used_payload_sha256": "2dba23623aa5ab2af6b68cfcc9df3fd79e457709d7267aa898360990571f47eb",
+      "first_token_logits_sha256": "4bd2b2728cb7f6c2441e9e8e1b6dff084681bc577e09df45b768cc5ba7207a11",
+      "receipt_sha256": "2543ac9797db312e4897179e2401080c1dea91da5dde4d1b3c806e694d1ee499",
+      "trace_sha256": null,
+      "response_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+      "vision_ms": 87558.35466694832,
+      "finish": "stop"
+    },
+    {
+      "name": "B0",
+      "rc": 0,
+      "mode": "1",
+      "rid": 1,
+      "slot": 0,
+      "shape": [
+        1540,
+        1036
+      ],
+      "patches": 8140,
+      "span_start": 281,
+      "embedding_count": 2071,
+      "prompt_tokens": 2356,
+      "encoded_sha256": "0757c63e624faa8ee9e2b9a9c35097000df766cc8103d21f2c6df03fa3802e76",
+      "used_sha256": "0757c63e624faa8ee9e2b9a9c35097000df766cc8103d21f2c6df03fa3802e76",
+      "encoded_payload_sha256": "96b7a46736e0e8b48d12af43755a9631034cf5393b734eeb42cf5d50d9397fae",
+      "used_payload_sha256": "96b7a46736e0e8b48d12af43755a9631034cf5393b734eeb42cf5d50d9397fae",
+      "first_token_logits_sha256": "395dd319acce78d394653a57bdc1566144ea1694073ebb2823bda39ffe93f96c",
+      "receipt_sha256": "83cb5270bade71da86e55d1e24b80bdfdbbaa5e7790dbabf2d443e1d9844e899",
+      "trace_sha256": null,
+      "response_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+      "vision_ms": 19901.837625026703,
+      "finish": "stop"
+    },
+    {
+      "name": "B1",
+      "rc": 0,
+      "mode": "1",
+      "rid": 1,
+      "slot": 0,
+      "shape": [
+        1540,
+        1036
+      ],
+      "patches": 8140,
+      "span_start": 281,
+      "embedding_count": 2071,
+      "prompt_tokens": 2356,
+      "encoded_sha256": "0757c63e624faa8ee9e2b9a9c35097000df766cc8103d21f2c6df03fa3802e76",
+      "used_sha256": "0757c63e624faa8ee9e2b9a9c35097000df766cc8103d21f2c6df03fa3802e76",
+      "encoded_payload_sha256": "96b7a46736e0e8b48d12af43755a9631034cf5393b734eeb42cf5d50d9397fae",
+      "used_payload_sha256": "96b7a46736e0e8b48d12af43755a9631034cf5393b734eeb42cf5d50d9397fae",
+      "first_token_logits_sha256": "395dd319acce78d394653a57bdc1566144ea1694073ebb2823bda39ffe93f96c",
+      "receipt_sha256": "6e8226c7057160c9a7fbd15971a8575dd049e30dab1d56425fe07165da65f8b1",
+      "trace_sha256": null,
+      "response_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+      "vision_ms": 19880.057874917984,
+      "finish": "stop"
+    },
+    {
+      "name": "R0",
+      "rc": 0,
+      "mode": "0",
+      "rid": 1,
+      "slot": 0,
+      "shape": [
+        1540,
+        1036
+      ],
+      "patches": 8140,
+      "span_start": 281,
+      "embedding_count": 2071,
+      "prompt_tokens": 2356,
+      "encoded_sha256": "46b257574ae11e674cc5148cf5cfb96697222decefe82b326d631e7bac5c2ef6",
+      "used_sha256": "46b257574ae11e674cc5148cf5cfb96697222decefe82b326d631e7bac5c2ef6",
+      "encoded_payload_sha256": "2dba23623aa5ab2af6b68cfcc9df3fd79e457709d7267aa898360990571f47eb",
+      "used_payload_sha256": "2dba23623aa5ab2af6b68cfcc9df3fd79e457709d7267aa898360990571f47eb",
+      "first_token_logits_sha256": "4bd2b2728cb7f6c2441e9e8e1b6dff084681bc577e09df45b768cc5ba7207a11",
+      "receipt_sha256": "a9277167cf5ec5c583ec924cdeda3490748d1cc739ebfb75e3e2acd843b5cb69",
+      "trace_sha256": null,
+      "response_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+      "vision_ms": 88253.48783397675,
+      "finish": "stop"
+    },
+    {
+      "name": "R1",
+      "rc": 0,
+      "mode": "1",
+      "rid": 1,
+      "slot": 0,
+      "shape": [
+        1540,
+        1036
+      ],
+      "patches": 8140,
+      "span_start": 281,
+      "embedding_count": 2071,
+      "prompt_tokens": 2356,
+      "encoded_sha256": "0757c63e624faa8ee9e2b9a9c35097000df766cc8103d21f2c6df03fa3802e76",
+      "used_sha256": "46b257574ae11e674cc5148cf5cfb96697222decefe82b326d631e7bac5c2ef6",
+      "encoded_payload_sha256": "96b7a46736e0e8b48d12af43755a9631034cf5393b734eeb42cf5d50d9397fae",
+      "used_payload_sha256": "2dba23623aa5ab2af6b68cfcc9df3fd79e457709d7267aa898360990571f47eb",
+      "first_token_logits_sha256": "4bd2b2728cb7f6c2441e9e8e1b6dff084681bc577e09df45b768cc5ba7207a11",
+      "receipt_sha256": "28a3dcc165e62da903fff242c4e1da3ef10ab4be77227cd0cd0a34e37816f5f0",
+      "trace_sha256": null,
+      "response_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+      "vision_ms": 19725.2288749218,
+      "finish": "stop"
+    },
+    {
+      "name": "T0",
+      "rc": 0,
+      "mode": "0",
+      "rid": 1,
+      "slot": 0,
+      "shape": [
+        1540,
+        1036
+      ],
+      "patches": 8140,
+      "span_start": 281,
+      "embedding_count": 2071,
+      "prompt_tokens": 2356,
+      "encoded_sha256": "46b257574ae11e674cc5148cf5cfb96697222decefe82b326d631e7bac5c2ef6",
+      "used_sha256": "46b257574ae11e674cc5148cf5cfb96697222decefe82b326d631e7bac5c2ef6",
+      "encoded_payload_sha256": "2dba23623aa5ab2af6b68cfcc9df3fd79e457709d7267aa898360990571f47eb",
+      "used_payload_sha256": "2dba23623aa5ab2af6b68cfcc9df3fd79e457709d7267aa898360990571f47eb",
+      "first_token_logits_sha256": "4bd2b2728cb7f6c2441e9e8e1b6dff084681bc577e09df45b768cc5ba7207a11",
+      "receipt_sha256": "4d872b050b92ffb6e5d9ba9075aa4fdee4621d9685967356609fcd75960af796",
+      "trace_sha256": "5a32d018b36156ae76edbd7ba86042179989749a10d32f238795aaafb53a2caf",
+      "response_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+      "vision_ms": 85296.0644171238,
+      "finish": "stop"
+    },
+    {
+      "name": "T1",
+      "rc": 0,
+      "mode": "1",
+      "rid": 1,
+      "slot": 0,
+      "shape": [
+        1540,
+        1036
+      ],
+      "patches": 8140,
+      "span_start": 281,
+      "embedding_count": 2071,
+      "prompt_tokens": 2356,
+      "encoded_sha256": "0757c63e624faa8ee9e2b9a9c35097000df766cc8103d21f2c6df03fa3802e76",
+      "used_sha256": "0757c63e624faa8ee9e2b9a9c35097000df766cc8103d21f2c6df03fa3802e76",
+      "encoded_payload_sha256": "96b7a46736e0e8b48d12af43755a9631034cf5393b734eeb42cf5d50d9397fae",
+      "used_payload_sha256": "96b7a46736e0e8b48d12af43755a9631034cf5393b734eeb42cf5d50d9397fae",
+      "first_token_logits_sha256": "395dd319acce78d394653a57bdc1566144ea1694073ebb2823bda39ffe93f96c",
+      "receipt_sha256": "b5917254f0428501e4cdbcdbbac0ff4de17eb39f4921cb13e89f0d808e5753f1",
+      "trace_sha256": "2a28c648c883641761b1f0249a0c23045a81bd8ace933d9fdf5ad2c02fe3b100",
+      "response_sha256": "b3d50258dfef510e1da7ef5e1c3ddc331f37159b9501ac85055880761f6f85b0",
+      "vision_ms": 19897.257165908813,
+      "finish": "stop"
+    }
+  ],
+  "bf16_AB": {
+    "n": 2071,
+    "nt": 2356,
+    "total": 6362112,
+    "bit_diff": 81809,
+    "rows_changed": 2035,
+    "cosine": 0.9999999675250403,
+    "relative_l2": 0.0002548530785191102,
+    "max_abs": 0.00390625,
+    "max_abs_row": 484,
+    "max_abs_col": 834,
+    "worst_row": 1221,
+    "worst_row_relative_l2": 0.002627072648761448
+  },
+  "full_head0_query0_operand_compare": [
+    {
+      "section": 10,
+      "records": 1,
+      "total": 128,
+      "bitwise_equal": 128
+    },
+    {
+      "section": 11,
+      "records": 128,
+      "total": 1041920,
+      "bitwise_equal": 1041920
+    },
+    {
+      "section": 12,
+      "records": 128,
+      "total": 1041920,
+      "bitwise_equal": 1041920
+    },
+    {
+      "section": 13,
+      "records": 1,
+      "total": 128,
+      "bitwise_equal": 54
+    }
+  ],
+  "trace_comparison_sha256": "12c0f8aac8145d1bcecf2d62afa040ce58d614342cc61c0e843ba823acd2d5df"
+}

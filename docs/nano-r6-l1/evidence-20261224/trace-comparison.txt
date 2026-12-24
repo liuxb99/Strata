@@ -1,0 +1,124 @@
+section=1 layer=0 pos=0 row=0 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=1 layer=0 pos=0 row=4070 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=1 layer=0 pos=0 row=8139 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=2 layer=0 pos=0 row=0 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=2 layer=0 pos=0 row=4070 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=2 layer=0 pos=0 row=8139 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=2 layer=9 pos=0 row=0 width=2048 diff=1956/2048 max_abs=2.026557922e-06 rel_l2=5.049826557e-07 cos=1
+section=2 layer=9 pos=0 row=4070 width=2048 diff=1990/2048 max_abs=2.384185791e-06 rel_l2=7.699696973e-07 cos=1
+section=2 layer=9 pos=0 row=8139 width=2048 diff=1915/2048 max_abs=1.907348633e-06 rel_l2=2.790784307e-07 cos=1
+section=2 layer=19 pos=0 row=0 width=2048 diff=1965/2048 max_abs=3.337860107e-06 rel_l2=5.534016042e-07 cos=1
+section=2 layer=19 pos=0 row=4070 width=2048 diff=2034/2048 max_abs=1.454353333e-05 rel_l2=3.271313291e-06 cos=1
+section=2 layer=19 pos=0 row=8139 width=2048 diff=1967/2048 max_abs=2.74181366e-06 rel_l2=6.183645278e-07 cos=1
+section=2 layer=29 pos=0 row=0 width=2048 diff=1935/2048 max_abs=2.384185791e-06 rel_l2=4.695068215e-07 cos=1
+section=2 layer=29 pos=0 row=4070 width=2048 diff=2043/2048 max_abs=0.0002155303955 rel_l2=2.228189504e-05 cos=0.9999999998
+section=2 layer=29 pos=0 row=8139 width=2048 diff=2012/2048 max_abs=1.049041748e-05 rel_l2=1.35411736e-06 cos=1
+section=3 layer=0 pos=0 row=0 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=3 layer=0 pos=0 row=4070 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=3 layer=0 pos=0 row=8139 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=3 layer=9 pos=0 row=0 width=2048 diff=1963/2048 max_abs=2.62260437e-06 rel_l2=5.161450748e-07 cos=1
+section=3 layer=9 pos=0 row=4070 width=2048 diff=1993/2048 max_abs=2.861022949e-06 rel_l2=8.079754173e-07 cos=1
+section=3 layer=9 pos=0 row=8139 width=2048 diff=1915/2048 max_abs=1.430511475e-06 rel_l2=3.668938884e-07 cos=1
+section=3 layer=19 pos=0 row=0 width=2048 diff=1925/2048 max_abs=5.24520874e-06 rel_l2=4.394911059e-07 cos=1
+section=3 layer=19 pos=0 row=4070 width=2048 diff=2034/2048 max_abs=1.227855682e-05 rel_l2=2.492224268e-06 cos=1
+section=3 layer=19 pos=0 row=8139 width=2048 diff=1965/2048 max_abs=5.483627319e-06 rel_l2=4.846363632e-07 cos=1
+section=3 layer=29 pos=0 row=0 width=2048 diff=1945/2048 max_abs=3.099441528e-06 rel_l2=3.821599745e-07 cos=1
+section=3 layer=29 pos=0 row=4070 width=2048 diff=2044/2048 max_abs=0.0002098083496 rel_l2=1.078064688e-05 cos=0.9999999999
+section=3 layer=29 pos=0 row=8139 width=2048 diff=2026/2048 max_abs=1.621246338e-05 rel_l2=1.097007698e-06 cos=1
+section=4 layer=0 pos=0 row=0 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=4 layer=0 pos=0 row=4070 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=4 layer=0 pos=0 row=8139 width=2048 diff=0/2048 max_abs=0 rel_l2=0 cos=1
+section=4 layer=9 pos=0 row=0 width=2048 diff=1994/2048 max_abs=8.940696716e-07 rel_l2=8.27314522e-07 cos=1
+section=4 layer=9 pos=0 row=4070 width=2048 diff=2028/2048 max_abs=1.430511475e-06 rel_l2=1.989492468e-06 cos=1
+section=4 layer=9 pos=0 row=8139 width=2048 diff=1967/2048 max_abs=7.152557373e-07 rel_l2=5.099165543e-07 cos=1
+section=4 layer=19 pos=0 row=0 width=2048 diff=1982/2048 max_abs=2.384185791e-06 rel_l2=6.567930341e-07 cos=1
+section=4 layer=19 pos=0 row=4070 width=2048 diff=2033/2048 max_abs=1.096725464e-05 rel_l2=4.591639966e-06 cos=1
+section=4 layer=19 pos=0 row=8139 width=2048 diff=1989/2048 max_abs=2.62260437e-06 rel_l2=8.60112364e-07 cos=1
+section=4 layer=29 pos=0 row=0 width=2048 diff=1971/2048 max_abs=3.218650818e-06 rel_l2=6.92592616e-07 cos=1
+section=4 layer=29 pos=0 row=4070 width=2048 diff=2045/2048 max_abs=0.0003881454468 rel_l2=2.940033736e-05 cos=0.9999999996
+section=4 layer=29 pos=0 row=8139 width=2048 diff=2023/2048 max_abs=2.05039978e-05 rel_l2=1.954757807e-06 cos=1
+section=5 layer=0 pos=0 row=0 width=2048 diff=915/2048 max_abs=1.192092896e-07 rel_l2=6.97835452e-08 cos=1
+section=5 layer=0 pos=0 row=4070 width=2048 diff=833/2048 max_abs=8.940696716e-08 rel_l2=7.7331982e-08 cos=1
+section=5 layer=0 pos=0 row=8139 width=2048 diff=911/2048 max_abs=8.940696716e-08 rel_l2=7.034893708e-08 cos=1
+section=5 layer=9 pos=0 row=0 width=2048 diff=1744/2048 max_abs=1.788139343e-07 rel_l2=1.65653133e-07 cos=1
+section=5 layer=9 pos=0 row=4070 width=2048 diff=1749/2048 max_abs=1.788139343e-07 rel_l2=1.952257505e-07 cos=1
+section=5 layer=9 pos=0 row=8139 width=2048 diff=1714/2048 max_abs=1.937150955e-07 rel_l2=2.267277697e-07 cos=1
+section=5 layer=19 pos=0 row=0 width=2048 diff=1947/2048 max_abs=2.980232239e-06 rel_l2=1.34709406e-06 cos=1
+section=5 layer=19 pos=0 row=4070 width=2048 diff=2013/2048 max_abs=8.106231689e-06 rel_l2=3.1001681e-06 cos=1
+section=5 layer=19 pos=0 row=8139 width=2048 diff=1934/2048 max_abs=2.264976501e-06 rel_l2=1.098096551e-06 cos=1
+section=5 layer=29 pos=0 row=0 width=2048 diff=2013/2048 max_abs=1.050531864e-05 rel_l2=1.645411811e-06 cos=1
+section=5 layer=29 pos=0 row=4070 width=2048 diff=2046/2048 max_abs=0.001185178757 rel_l2=5.972718213e-05 cos=0.9999999982
+section=5 layer=29 pos=0 row=8139 width=2048 diff=2006/2048 max_abs=1.859664917e-05 rel_l2=1.587746066e-06 cos=1
+section=6 layer=0 pos=0 row=0 width=2048 diff=1736/2048 max_abs=1.043081284e-07 rel_l2=1.876799027e-07 cos=1
+section=6 layer=0 pos=0 row=4070 width=2048 diff=1724/2048 max_abs=1.043081284e-07 rel_l2=2.030994365e-07 cos=1
+section=6 layer=0 pos=0 row=8139 width=2048 diff=1786/2048 max_abs=1.192092896e-07 rel_l2=2.020057316e-07 cos=1
+section=6 layer=9 pos=0 row=0 width=2048 diff=1844/2048 max_abs=2.384185791e-07 rel_l2=2.736125358e-07 cos=1
+section=6 layer=9 pos=0 row=4070 width=2048 diff=1881/2048 max_abs=3.278255463e-07 rel_l2=2.949830614e-07 cos=1
+section=6 layer=9 pos=0 row=8139 width=2048 diff=1888/2048 max_abs=3.576278687e-07 rel_l2=3.532427304e-07 cos=1
+section=6 layer=19 pos=0 row=0 width=2048 diff=2017/2048 max_abs=3.576278687e-06 rel_l2=1.560970377e-06 cos=1
+section=6 layer=19 pos=0 row=4070 width=2048 diff=2025/2048 max_abs=5.066394806e-06 rel_l2=2.872133287e-06 cos=1
+section=6 layer=19 pos=0 row=8139 width=2048 diff=2010/2048 max_abs=1.907348633e-06 rel_l2=1.15097609e-06 cos=1
+section=6 layer=29 pos=0 row=0 width=2048 diff=2027/2048 max_abs=7.677078247e-05 rel_l2=1.805576786e-06 cos=1
+section=6 layer=29 pos=0 row=4070 width=2048 diff=2047/2048 max_abs=0.002906799316 rel_l2=4.803776929e-05 cos=0.9999999989
+section=6 layer=29 pos=0 row=8139 width=2048 diff=2014/2048 max_abs=3.051757812e-05 rel_l2=1.646499664e-06 cos=1
+section=7 layer=0 pos=0 row=0 width=2048 diff=1844/2048 max_abs=4.768371582e-07 rel_l2=3.087399598e-07 cos=1
+section=7 layer=0 pos=0 row=4070 width=2048 diff=1854/2048 max_abs=9.536743164e-07 rel_l2=3.246158348e-07 cos=1
+section=7 layer=0 pos=0 row=8139 width=2048 diff=1841/2048 max_abs=5.960464478e-07 rel_l2=3.082002823e-07 cos=1
+section=7 layer=9 pos=0 row=0 width=2048 diff=1970/2048 max_abs=7.629394531e-06 rel_l2=3.62619423e-07 cos=1
+section=7 layer=9 pos=0 row=4070 width=2048 diff=2014/2048 max_abs=5.722045898e-06 rel_l2=6.184807223e-07 cos=1
+section=7 layer=9 pos=0 row=8139 width=2048 diff=1946/2048 max_abs=2.861022949e-06 rel_l2=2.650281507e-07 cos=1
+section=7 layer=19 pos=0 row=0 width=2048 diff=1960/2048 max_abs=6.103515625e-05 rel_l2=1.316777823e-07 cos=1
+section=7 layer=19 pos=0 row=4070 width=2048 diff=2031/2048 max_abs=4.386901855e-05 rel_l2=2.839828268e-06 cos=1
+section=7 layer=19 pos=0 row=8139 width=2048 diff=1980/2048 max_abs=3.814697266e-06 rel_l2=5.412131367e-07 cos=1
+section=7 layer=29 pos=0 row=0 width=2048 diff=1975/2048 max_abs=0.001953125 rel_l2=8.577087219e-07 cos=1
+section=7 layer=29 pos=0 row=4070 width=2048 diff=2047/2048 max_abs=3 rel_l2=3.837621623e-05 cos=1
+section=7 layer=29 pos=0 row=8139 width=2048 diff=2018/2048 max_abs=0.001800537109 rel_l2=9.621142315e-07 cos=1
+section=8 layer=30 pos=0 row=0 width=3072 diff=3030/3072 max_abs=4.544854164e-07 rel_l2=2.19834437e-06 cos=1
+section=8 layer=30 pos=0 row=1017 width=3072 diff=3058/3072 max_abs=9.490177035e-07 rel_l2=3.077578412e-06 cos=1
+section=8 layer=30 pos=0 row=2034 width=3072 diff=3021/3072 max_abs=7.599592209e-07 rel_l2=1.729981937e-06 cos=1
+section=20 layer=0 pos=280 row=280 width=9216 diff=0/9216 max_abs=0 rel_l2=0 cos=1
+section=20 layer=0 pos=2328 row=2047 width=9216 diff=6155/9216 max_abs=0.0003419518471 rel_l2=0.0001102848178 cos=0.999999994
+section=20 layer=0 pos=2351 row=22 width=9216 diff=6145/9216 max_abs=0.0002320557833 rel_l2=5.09971219e-05 cos=0.9999999987
+section=20 layer=0 pos=2355 row=3 width=9216 diff=6127/9216 max_abs=9.536743164e-06 rel_l2=2.214403654e-06 cos=1
+section=20 layer=9 pos=280 row=280 width=9216 diff=0/9216 max_abs=0 rel_l2=0 cos=1
+section=20 layer=9 pos=2328 row=2047 width=9216 diff=9216/9216 max_abs=0.001585483551 rel_l2=0.0006900523988 cos=0.9999997621
+section=20 layer=9 pos=2351 row=22 width=9216 diff=9216/9216 max_abs=0.002371907234 rel_l2=0.0004248236008 cos=0.9999999103
+section=20 layer=9 pos=2355 row=3 width=9216 diff=9216/9216 max_abs=0.001427322626 rel_l2=0.0003250543018 cos=0.9999999472
+section=20 layer=19 pos=280 row=280 width=9216 diff=0/9216 max_abs=0 rel_l2=0 cos=1
+section=20 layer=19 pos=2328 row=2047 width=9216 diff=9216/9216 max_abs=2.250858307 rel_l2=0.1219380719 cos=0.992574164
+section=20 layer=19 pos=2351 row=22 width=9216 diff=9216/9216 max_abs=0.163046658 rel_l2=0.01808747736 cos=0.9998365595
+section=20 layer=19 pos=2355 row=3 width=9216 diff=9216/9216 max_abs=0.1075499058 rel_l2=0.01482854073 cos=0.9998900586
+section=20 layer=29 pos=280 row=280 width=9216 diff=0/9216 max_abs=0 rel_l2=0 cos=1
+section=20 layer=29 pos=2328 row=2047 width=9216 diff=9216/9216 max_abs=4.140440702 rel_l2=0.2490063867 cos=0.968754873
+section=20 layer=29 pos=2351 row=22 width=9216 diff=9216/9216 max_abs=1.149815559 rel_l2=0.07464962861 cos=0.9972134575
+section=20 layer=29 pos=2355 row=3 width=9216 diff=9216/9216 max_abs=5.744719982 rel_l2=0.2485907368 cos=0.9686838977
+section=20 layer=39 pos=280 row=280 width=9216 diff=0/9216 max_abs=0 rel_l2=0 cos=1
+section=20 layer=39 pos=2328 row=2047 width=9216 diff=9216/9216 max_abs=57.39756203 rel_l2=0.2039486593 cos=0.9789960823
+section=20 layer=39 pos=2351 row=22 width=9216 diff=9216/9216 max_abs=32.3126297 rel_l2=0.1837109766 cos=0.9838285274
+section=20 layer=39 pos=2355 row=3 width=9216 diff=9216/9216 max_abs=17.95317841 rel_l2=0.2393524432 cos=0.9710777413
+section=21 layer=9 pos=280 row=280 width=10 route_order_match=10/10 route_set_overlap=10/10
+section=21 layer=9 pos=2328 row=2047 width=10 route_order_match=10/10 route_set_overlap=10/10
+section=21 layer=9 pos=2351 row=22 width=10 route_order_match=10/10 route_set_overlap=10/10
+section=21 layer=9 pos=2355 row=3 width=10 route_order_match=10/10 route_set_overlap=10/10
+section=21 layer=19 pos=280 row=280 width=10 route_order_match=10/10 route_set_overlap=10/10
+section=21 layer=19 pos=2328 row=2047 width=10 route_order_match=4/10 route_set_overlap=9/10
+section=21 layer=19 pos=2351 row=22 width=10 route_order_match=10/10 route_set_overlap=10/10
+section=21 layer=19 pos=2355 row=3 width=10 route_order_match=10/10 route_set_overlap=10/10
+section=21 layer=29 pos=280 row=280 width=10 route_order_match=10/10 route_set_overlap=10/10
+section=21 layer=29 pos=2328 row=2047 width=10 route_order_match=4/10 route_set_overlap=8/10
+section=21 layer=29 pos=2351 row=22 width=10 route_order_match=7/10 route_set_overlap=10/10
+section=21 layer=29 pos=2355 row=3 width=10 route_order_match=5/10 route_set_overlap=9/10
+section=22 layer=9 pos=280 row=280 width=10 diff=0/10 max_abs=0 rel_l2=0 cos=1
+section=22 layer=9 pos=2328 row=2047 width=10 diff=10/10 max_abs=0.0001901984215 rel_l2=0.0003970125929 cos=0.9999999214
+section=22 layer=9 pos=2351 row=22 width=10 diff=10/10 max_abs=0.0001239180565 rel_l2=0.0001438980295 cos=0.999999991
+section=22 layer=9 pos=2355 row=3 width=10 diff=10/10 max_abs=0.0001512169838 rel_l2=0.0002388163354 cos=0.9999999715
+section=22 layer=19 pos=280 row=280 width=10 diff=0/10 max_abs=0 rel_l2=0 cos=1
+section=22 layer=19 pos=2328 row=2047 width=10 diff=10/10 max_abs=0.08748722076 rel_l2=0.1531284965 cos=0.9882074009
+section=22 layer=19 pos=2351 row=22 width=10 diff=10/10 max_abs=0.002526655793 rel_l2=0.002969387818 cos=0.9999955918
+section=22 layer=19 pos=2355 row=3 width=10 diff=10/10 max_abs=0.002161607146 rel_l2=0.002934990611 cos=0.9999959601
+section=22 layer=29 pos=280 row=280 width=10 diff=0/10 max_abs=0 rel_l2=0 cos=1
+section=22 layer=29 pos=2328 row=2047 width=10 diff=10/10 max_abs=0.07731583714 rel_l2=0.1227250966 cos=0.9925814336
+section=22 layer=29 pos=2351 row=22 width=10 diff=10/10 max_abs=0.04336726665 rel_l2=0.04110657235 cos=0.9992554217
+section=22 layer=29 pos=2355 row=3 width=10 diff=10/10 max_abs=0.117535837 rel_l2=0.1415001901 cos=0.989948678
+A FP64 QK-softmax-PV oracle layer0 head0 query0 N=8140 diff=128/128 max_abs=5.164736e-08 rel_l2=1.607524436e-07 cos=1
+B FP64 QK-softmax-PV oracle layer0 head0 query0 N=8140 diff=128/128 max_abs=5.164736e-08 rel_l2=1.793775944e-07 cos=1
