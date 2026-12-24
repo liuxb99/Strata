@@ -91,11 +91,18 @@ inline bool nc_pixtral_validate(const NcGgufDir& gg, NcMmprojConfig& cfg, std::s
     }
     struct Span {uint64_t start,end;std::string name;};
     std::vector<Span> spans;
+    uint32_t matrix_type=UINT32_MAX;
     for (const auto& [name,s]:spec) {
         const auto* t=gg.find(name);
-        uint64_t bytes=s.type==0?4:2;
-        for(auto dim:s.dims) bytes*=uint64_t(dim); // fixed audited dimensions
-        if (!t || t->gguf_type!=s.type || t->dims!=s.dims || t->nbytes!=bytes ||
+        uint64_t elements=1;
+        for(auto dim:s.dims)elements*=uint64_t(dim); // fixed audited dimensions
+        const bool allowed=t&&(t->gguf_type==s.type||(s.type==30&&t->gguf_type==8&&s.dims.size()==2&&s.dims[0]%32==0));
+        if(allowed&&s.type==30){
+            if(matrix_type==UINT32_MAX)matrix_type=t->gguf_type;
+            if(matrix_type!=t->gguf_type){err="Pixtral mixed BF16/Q8 matrices are not validated";return false;}
+        }
+        const uint64_t bytes=!allowed?0:t->gguf_type==8?(elements/32)*34:elements*(s.type==0?4:2);
+        if (!allowed || t->dims!=s.dims || t->nbytes!=bytes ||
             t->shard_idx!=0 || t->file_offset>UINT64_MAX-bytes) {
             err="Pixtral missing/shape/type/size mismatch: "+name;return false;
         }
@@ -122,6 +129,7 @@ public:
     const NcMmprojConfig& config() const {return cfg_;}
     const NcGgufDir& header() const {return gg_;}
     bool ready() const {return ready_;}
+    bool q8() const {const auto* t=gg_.find("mm.1.weight");return ready_&&t&&t->gguf_type==8;}
 };
 
 struct NcPixtralGeometry {

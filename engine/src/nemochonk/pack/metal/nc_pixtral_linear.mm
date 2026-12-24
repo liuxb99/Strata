@@ -12,6 +12,7 @@ bool nc_pixtral_mps_linear(const NcPixtralSource& source,const std::string& name
                           std::span<const float> input,uint32_t rows,uint32_t tile_rows,
                           uint64_t staging_budget,std::vector<float>& output,std::string& err,
                           const std::function<bool()>& stopped,NcPixtralTiming* timing) {
+    if(source.q8()){err="Pixtral Q8_0 companion requires CPU vision backend";return false;}
     if(!source.ready()||!dev||!queue||queue.device!=dev){err="Pixtral linear needs validated source and matching device/queue";return false;}
     const auto* t=source.header().find(name);
     GgufTensorInfo flat;

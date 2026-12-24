@@ -4,6 +4,7 @@
 #include "nc_pixtral_forward.hpp"
 #include "nc_pixtral_softmax.hpp"
 #include "nc_pixtral_cpu_softmax.hpp"
+#include "nc_pixtral_cpu.hpp"
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_NO_FAILURE_STRINGS
 #include "../../../../third_party/stb/stb_image.h"
@@ -127,15 +128,18 @@ bool nc_pixtral_probe_file(const std::string& image,int& w,int& h,NcPixtralGeome
     return nc_pixtral_geometry(w,h,g,err);
 }
 
-bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string& image,
+static bool nc_pixtral_encode_impl(const NcPixtralSource& source,const std::string& image,
     id<MTLDevice> dev,id<MTLCommandQueue> queue,uint64_t budget,std::vector<uint16_t>& embeds,
-    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped,const std::function<void(const char*,double)>& progress) {
-    if(!source.ready()||!dev||!queue||queue.device!=dev){err="Pixtral needs validated source and matching Metal queue";return false;}
+    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped,const std::function<void(const char*,double)>& progress,bool cpu,unsigned cpu_workers) {
+    if(!source.ready()||(cpu?!nc_pixtral_cpu_workers(cpu_workers):(!dev||!queue||queue.device!=dev||source.q8()))){
+        err="Pixtral source/backend configuration invalid (Q8_0 requires CPU)";return false;
+    }
     const double begin=pixtral_ms();
     double last_progress=begin;
     NcPixtralTiming timing;
-    unsigned softmax_threads=1;
-    if(!nc_cpu_softmax_threads(std::getenv("NC_PIXTRAL_CPU_SOFTMAX_THREADS"),softmax_threads)){err="NC_PIXTRAL_CPU_SOFTMAX_THREADS requires 1, 2 or 4";return false;}
+    unsigned softmax_threads=cpu?cpu_workers:1;
+    if(cpu&&std::getenv("NC_PIXTRAL_GPU_SOFTMAX")&&std::string_view(std::getenv("NC_PIXTRAL_GPU_SOFTMAX"))!="0"){err="CPU vision is incompatible with GPU softmax";return false;}
+    if(!cpu&&!nc_cpu_softmax_threads(std::getenv("NC_PIXTRAL_CPU_SOFTMAX_THREADS"),softmax_threads)){err="NC_PIXTRAL_CPU_SOFTMAX_THREADS requires 1, 2 or 4";return false;}
     int w=0,h=0,ch=0;
     NcPixtralGeometry g;NcPixtralForwardPlan plan;
     if(!nc_pixtral_probe_file(image,w,h,g,err)||!nc_pixtral_forward_plan(g,w,h,budget,plan,err))return false;
@@ -144,7 +148,7 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
         @try {
             try {
                 id<MTLComputePipelineState> gpu_softmax=nil;
-                if(const char* enable=std::getenv("NC_PIXTRAL_GPU_SOFTMAX")) {
+                if(!cpu)if(const char* enable=std::getenv("NC_PIXTRAL_GPU_SOFTMAX")) {
                     if(std::string_view(enable)!="0"&&std::string_view(enable)!="1"){
                         err="NC_PIXTRAL_GPU_SOFTMAX requires 0 or 1";return false;
                     }
@@ -181,7 +185,8 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                     return false;
                 };
                 auto linear=[&](const std::string& name,const std::vector<float>& in,uint32_t rows,std::vector<float>& out) {
-                    return !cancel()&&nc_pixtral_mps_linear(source,name,dev,queue,in,rows,128,plan.linear_stage,out,err,cancel,&timing);
+                    return !cancel()&&(cpu?nc_pixtral_cpu_linear(source,name,in,rows,128,plan.linear_stage,cpu_workers,out,err,cancel,&timing):
+                    nc_pixtral_mps_linear(source,name,dev,queue,in,rows,128,plan.linear_stage,out,err,cancel,&timing));
                 };
                 std::vector<float> patches(size_t(N)*588),x;
                 for(int py=0;py<g.patch_rows;++py)for(int px=0;px<g.patch_cols;++px) {
@@ -211,7 +216,7 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                     nc_mmproj_apply_2d_rope(q.data(),N,16,hd,cos.data(),sin.data());
                     nc_mmproj_apply_2d_rope(k.data(),N,16,hd,cos.data(),sin.data());
                     const double attn0=pixtral_ms();
-                    if(!attention(dev,queue,N,q,k,v,a,err,cancel,&timing,gpu_softmax,softmax_threads)||!linear(bp+".attn_out.weight",a,N,p))return false;
+                    if(!(cpu?nc_pixtral_cpu_attention(N,q,k,v,a,err,cpu_workers,cancel,&timing):attention(dev,queue,N,q,k,v,a,err,cancel,&timing,gpu_softmax,softmax_threads))||!linear(bp+".attn_out.weight",a,N,p))return false;
                     const double attn_ms=pixtral_ms()-attn0;
                     for(size_t i=0;i<x.size();++i)x[i]+=p[i];
                     if(!source.header().read_tensor_f32(bp+".ln2.weight",norm,err))return false;
@@ -258,13 +263,23 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                 }
                 if(pos!=candidate.size()){err="Pixtral embedding count mismatch";return false;}
                 if(cancel())return false;
-                std::fprintf(stderr,"[metal pixtral timing] projector_ms=%.3f wall_ms=%.3f read_ms=%.3f expand_ms=%.3f copy_ms=%.3f wait_ms=%.3f gpu_ms=%.3f gpu_timestamps=%llu commands=%llu softmax_ms=%.3f gpu_softmax_tiles=%llu cpu_softmax_threads=%u cpu_parallel_softmax_tiles=%llu\n",
+                std::fprintf(stderr,"[metal pixtral timing] projector_ms=%.3f wall_ms=%.3f read_ms=%.3f expand_ms=%.3f copy_ms=%.3f wait_ms=%.3f gpu_ms=%.3f gpu_timestamps=%llu commands=%llu softmax_ms=%.3f gpu_softmax_tiles=%llu cpu_softmax_threads=%u cpu_parallel_softmax_tiles=%llu backend=%s weight=%s cpu_workers=%u cpu_gemm_tiles=%llu cpu_gemm_ms=%.3f\n",
                     pixtral_ms()-projector0,pixtral_ms()-begin,timing.read_ms,timing.expand_ms,timing.copy_ms,timing.wait_ms,timing.gpu_ms,
-                    (unsigned long long)timing.gpu_timestamps,(unsigned long long)timing.commands,timing.softmax_ms,(unsigned long long)timing.gpu_softmax_tiles,softmax_threads,(unsigned long long)timing.cpu_parallel_softmax_tiles);
+                    (unsigned long long)timing.gpu_timestamps,(unsigned long long)timing.commands,timing.softmax_ms,(unsigned long long)timing.gpu_softmax_tiles,softmax_threads,(unsigned long long)timing.cpu_parallel_softmax_tiles,cpu?"cpu":"metal",source.q8()?"q8_0":"bf16",cpu?cpu_workers:0u,(unsigned long long)timing.cpu_gemm_tiles,timing.cpu_gemm_ms);
                 milestone("encoder_complete");
                 embeds.swap(candidate);geometry=g;return true;
             }catch(const std::bad_alloc&){err="Pixtral host allocation failed";return false;}
         }@catch(NSException* e) {const char* reason=[[e reason] UTF8String];err=std::string("Pixtral MPS error: ")+(reason?reason:"unknown");return false;}
     }
+}
+bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string& image,
+    id<MTLDevice> dev,id<MTLCommandQueue> queue,uint64_t budget,std::vector<uint16_t>& embeds,
+    NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped,const std::function<void(const char*,double)>& progress){
+    return nc_pixtral_encode_impl(source,image,dev,queue,budget,embeds,geometry,err,stopped,progress,false,0);
+}
+bool nc_pixtral_cpu_encode_file(const NcPixtralSource& source,const std::string& image,uint64_t budget,unsigned threads,
+    std::vector<uint16_t>& embeds,NcPixtralGeometry& geometry,std::string& err,
+    const std::function<bool()>& stopped,const std::function<void(const char*,double)>& progress){
+    return nc_pixtral_encode_impl(source,image,nil,nil,budget,embeds,geometry,err,stopped,progress,true,threads);
 }
 } // namespace strata::nemochonk
