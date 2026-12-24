@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "signal": null,
+  "stopped": null,
+  "ended": "2026-12-24T15:45:55.454Z",
+  "stdoutSHA": "11769d7bdce344d66b38a3e3fb0927ef414fb2d7aa825cb671c53c71674e1fa2",
+  "stderrSHA": "9384aa27f509d9b7a3daa177874c1c4f9696f30b37f89f686d7d698158097257",
+  "scope": "actual isolated same-slot E3 route trace only; no timing or mixed slots; separate actual parser required"
+}

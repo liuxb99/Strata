@@ -1,0 +1,502 @@
+{
+  "scope": "actual same-slot fixed token IDs T8 only if native receipt authenticated externally",
+  "manifest_sha256": "da570938a930738410e2c4296ab0ede142d126057509294cd449fd1d294705b9",
+  "layers": [
+    {
+      "mslot": 0,
+      "lid": 3,
+      "U": 69,
+      "D": 69,
+      "spill": 0,
+      "weight_sum_min": 3.15999979,
+      "weight_sum_max": 3.16000025,
+      "hist": [
+        58,
+        11,
+        0,
+        0
+      ],
+      "logical_bytes": 186531840,
+      "empty_tgs": 3872
+    },
+    {
+      "mslot": 1,
+      "lid": 4,
+      "U": 69,
+      "D": 69,
+      "spill": 0,
+      "weight_sum_min": 3.15999985,
+      "weight_sum_max": 3.16000023,
+      "hist": [
+        61,
+        5,
+        3,
+        0
+      ],
+      "logical_bytes": 186531840,
+      "empty_tgs": 3872
+    },
+    {
+      "mslot": 2,
+      "lid": 5,
+      "U": 69,
+      "D": 69,
+      "spill": 0,
+      "weight_sum_min": 3.15999989,
+      "weight_sum_max": 3.1600002,
+      "hist": [
+        61,
+        5,
+        3,
+        0
+      ],
+      "logical_bytes": 186531840,
+      "empty_tgs": 3872
+    },
+    {
+      "mslot": 3,
+      "lid": 7,
+      "U": 57,
+      "D": 56,
+      "spill": 1,
+      "weight_sum_min": 3.15999986,
+      "weight_sum_max": 3.16000023,
+      "hist": [
+        42,
+        9,
+        4,
+        2
+      ],
+      "logical_bytes": 154091520,
+      "empty_tgs": 8096
+    },
+    {
+      "mslot": 4,
+      "lid": 8,
+      "U": 54,
+      "D": 54,
+      "spill": 0,
+      "weight_sum_min": 3.15999992,
+      "weight_sum_max": 3.16000035,
+      "hist": [
+        36,
+        12,
+        4,
+        2
+      ],
+      "logical_bytes": 130056192,
+      "empty_tgs": 9152
+    },
+    {
+      "mslot": 5,
+      "lid": 9,
+      "U": 47,
+      "D": 45,
+      "spill": 2,
+      "weight_sum_min": 3.15999997,
+      "weight_sum_max": 3.16000028,
+      "hist": [
+        28,
+        9,
+        6,
+        4
+      ],
+      "logical_bytes": 113197056,
+      "empty_tgs": 11616
+    },
+    {
+      "mslot": 6,
+      "lid": 10,
+      "U": 38,
+      "D": 33,
+      "spill": 5,
+      "weight_sum_min": 3.15999992,
+      "weight_sum_max": 3.16000025,
+      "hist": [
+        15,
+        12,
+        3,
+        8
+      ],
+      "logical_bytes": 91521024,
+      "empty_tgs": 14784
+    },
+    {
+      "mslot": 7,
+      "lid": 12,
+      "U": 36,
+      "D": 32,
+      "spill": 4,
+      "weight_sum_min": 3.15999992,
+      "weight_sum_max": 3.16000035,
+      "hist": [
+        13,
+        10,
+        5,
+        8
+      ],
+      "logical_bytes": 86704128,
+      "empty_tgs": 15488
+    },
+    {
+      "mslot": 8,
+      "lid": 13,
+      "U": 43,
+      "D": 40,
+      "spill": 3,
+      "weight_sum_min": 3.16000007,
+      "weight_sum_max": 3.16000049,
+      "hist": [
+        23,
+        9,
+        5,
+        6
+      ],
+      "logical_bytes": 103563264,
+      "empty_tgs": 13024
+    },
+    {
+      "mslot": 9,
+      "lid": 14,
+      "U": 39,
+      "D": 33,
+      "spill": 6,
+      "weight_sum_min": 3.15999998,
+      "weight_sum_max": 3.16000029,
+      "hist": [
+        20,
+        6,
+        4,
+        9
+      ],
+      "logical_bytes": 93929472,
+      "empty_tgs": 14432
+    },
+    {
+      "mslot": 10,
+      "lid": 15,
+      "U": 36,
+      "D": 31,
+      "spill": 5,
+      "weight_sum_min": 3.15999994,
+      "weight_sum_max": 3.16000048,
+      "hist": [
+        13,
+        10,
+        5,
+        8
+      ],
+      "logical_bytes": 86704128,
+      "empty_tgs": 15488
+    },
+    {
+      "mslot": 11,
+      "lid": 17,
+      "U": 33,
+      "D": 27,
+      "spill": 6,
+      "weight_sum_min": 3.15999988,
+      "weight_sum_max": 3.16000031,
+      "hist": [
+        10,
+        7,
+        8,
+        8
+      ],
+      "logical_bytes": 79478784,
+      "empty_tgs": 16544
+    },
+    {
+      "mslot": 12,
+      "lid": 18,
+      "U": 30,
+      "D": 23,
+      "spill": 7,
+      "weight_sum_min": 3.15999998,
+      "weight_sum_max": 3.16000041,
+      "hist": [
+        10,
+        4,
+        2,
+        14
+      ],
+      "logical_bytes": 72253440,
+      "empty_tgs": 17600
+    },
+    {
+      "mslot": 13,
+      "lid": 19,
+      "U": 35,
+      "D": 30,
+      "spill": 5,
+      "weight_sum_min": 3.15999997,
+      "weight_sum_max": 3.16000023,
+      "hist": [
+        13,
+        8,
+        5,
+        9
+      ],
+      "logical_bytes": 84295680,
+      "empty_tgs": 15840
+    },
+    {
+      "mslot": 14,
+      "lid": 20,
+      "U": 29,
+      "D": 20,
+      "spill": 9,
+      "weight_sum_min": 3.15999998,
+      "weight_sum_max": 3.16000035,
+      "hist": [
+        9,
+        3,
+        3,
+        14
+      ],
+      "logical_bytes": 69844992,
+      "empty_tgs": 17952
+    },
+    {
+      "mslot": 15,
+      "lid": 22,
+      "U": 31,
+      "D": 23,
+      "spill": 8,
+      "weight_sum_min": 3.15999982,
+      "weight_sum_max": 3.16000029,
+      "hist": [
+        10,
+        5,
+        4,
+        12
+      ],
+      "logical_bytes": 74661888,
+      "empty_tgs": 17248
+    },
+    {
+      "mslot": 16,
+      "lid": 23,
+      "U": 35,
+      "D": 30,
+      "spill": 5,
+      "weight_sum_min": 3.15999978,
+      "weight_sum_max": 3.16000041,
+      "hist": [
+        14,
+        7,
+        4,
+        10
+      ],
+      "logical_bytes": 84295680,
+      "empty_tgs": 15840
+    },
+    {
+      "mslot": 17,
+      "lid": 24,
+      "U": 40,
+      "D": 34,
+      "spill": 6,
+      "weight_sum_min": 3.15999983,
+      "weight_sum_max": 3.16000024,
+      "hist": [
+        19,
+        9,
+        5,
+        7
+      ],
+      "logical_bytes": 96337920,
+      "empty_tgs": 14080
+    },
+    {
+      "mslot": 18,
+      "lid": 25,
+      "U": 34,
+      "D": 28,
+      "spill": 6,
+      "weight_sum_min": 3.15999985,
+      "weight_sum_max": 3.16000038,
+      "hist": [
+        11,
+        10,
+        3,
+        10
+      ],
+      "logical_bytes": 81887232,
+      "empty_tgs": 16192
+    },
+    {
+      "mslot": 19,
+      "lid": 27,
+      "U": 45,
+      "D": 43,
+      "spill": 2,
+      "weight_sum_min": 3.15999997,
+      "weight_sum_max": 3.16000029,
+      "hist": [
+        25,
+        10,
+        5,
+        5
+      ],
+      "logical_bytes": 108380160,
+      "empty_tgs": 12320
+    },
+    {
+      "mslot": 20,
+      "lid": 28,
+      "U": 53,
+      "D": 50,
+      "spill": 3,
+      "weight_sum_min": 3.15999978,
+      "weight_sum_max": 3.16000032,
+      "hist": [
+        38,
+        6,
+        6,
+        3
+      ],
+      "logical_bytes": 127647744,
+      "empty_tgs": 9504
+    },
+    {
+      "mslot": 21,
+      "lid": 29,
+      "U": 45,
+      "D": 42,
+      "spill": 3,
+      "weight_sum_min": 3.15999985,
+      "weight_sum_max": 3.16000025,
+      "hist": [
+        24,
+        10,
+        8,
+        3
+      ],
+      "logical_bytes": 108380160,
+      "empty_tgs": 12320
+    },
+    {
+      "mslot": 22,
+      "lid": 30,
+      "U": 48,
+      "D": 45,
+      "spill": 3,
+      "weight_sum_min": 3.15999986,
+      "weight_sum_max": 3.16000037,
+      "hist": [
+        28,
+        13,
+        2,
+        5
+      ],
+      "logical_bytes": 115605504,
+      "empty_tgs": 11264
+    },
+    {
+      "mslot": 23,
+      "lid": 32,
+      "U": 44,
+      "D": 42,
+      "spill": 2,
+      "weight_sum_min": 3.15999991,
+      "weight_sum_max": 3.1600002,
+      "hist": [
+        24,
+        9,
+        6,
+        5
+      ],
+      "logical_bytes": 105971712,
+      "empty_tgs": 12672
+    },
+    {
+      "mslot": 24,
+      "lid": 33,
+      "U": 49,
+      "D": 48,
+      "spill": 1,
+      "weight_sum_min": 3.15999991,
+      "weight_sum_max": 3.16000025,
+      "hist": [
+        30,
+        10,
+        6,
+        3
+      ],
+      "logical_bytes": 118013952,
+      "empty_tgs": 10912
+    },
+    {
+      "mslot": 25,
+      "lid": 34,
+      "U": 48,
+      "D": 47,
+      "spill": 1,
+      "weight_sum_min": 3.15999988,
+      "weight_sum_max": 3.16000021,
+      "hist": [
+        27,
+        14,
+        3,
+        4
+      ],
+      "logical_bytes": 115605504,
+      "empty_tgs": 11264
+    },
+    {
+      "mslot": 26,
+      "lid": 36,
+      "U": 47,
+      "D": 45,
+      "spill": 2,
+      "weight_sum_min": 3.15999985,
+      "weight_sum_max": 3.16000032,
+      "hist": [
+        27,
+        12,
+        3,
+        5
+      ],
+      "logical_bytes": 113197056,
+      "empty_tgs": 11616
+    },
+    {
+      "mslot": 27,
+      "lid": 37,
+      "U": 47,
+      "D": 44,
+      "spill": 3,
+      "weight_sum_min": 3.16,
+      "weight_sum_max": 3.16000034,
+      "hist": [
+        31,
+        6,
+        3,
+        7
+      ],
+      "logical_bytes": 113197056,
+      "empty_tgs": 11616
+    }
+  ],
+  "total_U": 1250,
+  "total_D": 1152,
+  "total_spill": 98,
+  "total_pairs": 2240,
+  "U_min": 29,
+  "U_max": 69,
+  "U_mean": 44.642857142857146,
+  "group_occupancy_histogram": [
+    720,
+    241,
+    118,
+    171
+  ],
+  "logical_routed_weight_bytes": 3088416768,
+  "empty_threadgroups": 348480,
+  "direct_total_threadgroups": 813568,
+  "indirect_estimated_threadgroups": 465088,
+  "timing": "NOT_MEASURED",
+  "natural_text": "NOT_VERIFIED",
+  "cross_slot": "NOT_VERIFIED"
+}

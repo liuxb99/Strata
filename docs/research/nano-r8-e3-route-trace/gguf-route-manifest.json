@@ -1,0 +1,802 @@
+{
+  "scope": "read-only GGUF descriptors, no tensor payload",
+  "version": 3,
+  "tensor_count": 1048,
+  "metadata_count": 57,
+  "header_bytes": 19261471,
+  "header_sha256": "765bfb965713d81d8c38173715627c09158cdddb53ab9835a1853d37b87cce4f",
+  "file_size": 40598237632,
+  "metadata": {
+    "general.architecture": "nemochonk",
+    "nemochonk.block_count": 40,
+    "nemochonk.expert_count": 512,
+    "nemochonk.expert_used_count": 10,
+    "general.file_type": 23
+  },
+  "layers": [
+    {
+      "mslot": 0,
+      "lid": 3,
+      "code1": 37,
+      "code2": 37,
+      "up": {
+        "name": "blk.3.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 21,
+        "offset": 2814265408
+      },
+      "down": {
+        "name": "blk.3.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 21,
+        "offset": 2097503296
+      }
+    },
+    {
+      "mslot": 1,
+      "lid": 4,
+      "code1": 37,
+      "code2": 37,
+      "up": {
+        "name": "blk.4.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 21,
+        "offset": 4303766400
+      },
+      "down": {
+        "name": "blk.4.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 21,
+        "offset": 3587004288
+      }
+    },
+    {
+      "mslot": 2,
+      "lid": 5,
+      "code1": 37,
+      "code2": 37,
+      "up": {
+        "name": "blk.5.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 21,
+        "offset": 5791738144
+      },
+      "down": {
+        "name": "blk.5.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 21,
+        "offset": 5074976032
+      }
+    },
+    {
+      "mslot": 3,
+      "lid": 7,
+      "code1": 37,
+      "code2": 37,
+      "up": {
+        "name": "blk.7.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 21,
+        "offset": 7308722144
+      },
+      "down": {
+        "name": "blk.7.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 21,
+        "offset": 6591960032
+      }
+    },
+    {
+      "mslot": 4,
+      "lid": 8,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.8.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 8722725664
+      },
+      "down": {
+        "name": "blk.8.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 8081461024
+      }
+    },
+    {
+      "mslot": 5,
+      "lid": 9,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.9.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 10059702464
+      },
+      "down": {
+        "name": "blk.9.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 9418437824
+      }
+    },
+    {
+      "mslot": 6,
+      "lid": 10,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.10.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 11396679264
+      },
+      "down": {
+        "name": "blk.10.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 10755414624
+      }
+    },
+    {
+      "mslot": 7,
+      "lid": 12,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.12.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 12762668320
+      },
+      "down": {
+        "name": "blk.12.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 12121403680
+      }
+    },
+    {
+      "mslot": 8,
+      "lid": 13,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.13.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 14101174368
+      },
+      "down": {
+        "name": "blk.13.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 13459909728
+      }
+    },
+    {
+      "mslot": 9,
+      "lid": 14,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.14.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 15438151168
+      },
+      "down": {
+        "name": "blk.14.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 14796886528
+      }
+    },
+    {
+      "mslot": 10,
+      "lid": 15,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.15.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 16775127968
+      },
+      "down": {
+        "name": "blk.15.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 16133863328
+      }
+    },
+    {
+      "mslot": 11,
+      "lid": 17,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.17.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 18141117024
+      },
+      "down": {
+        "name": "blk.17.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 17499852384
+      }
+    },
+    {
+      "mslot": 12,
+      "lid": 18,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.18.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 19479623072
+      },
+      "down": {
+        "name": "blk.18.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 18838358432
+      }
+    },
+    {
+      "mslot": 13,
+      "lid": 19,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.19.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 20816599872
+      },
+      "down": {
+        "name": "blk.19.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 20175335232
+      }
+    },
+    {
+      "mslot": 14,
+      "lid": 20,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.20.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 22153576672
+      },
+      "down": {
+        "name": "blk.20.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 21512312032
+      }
+    },
+    {
+      "mslot": 15,
+      "lid": 22,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.22.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 23519565728
+      },
+      "down": {
+        "name": "blk.22.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 22878301088
+      }
+    },
+    {
+      "mslot": 16,
+      "lid": 23,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.23.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 24858071776
+      },
+      "down": {
+        "name": "blk.23.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 24216807136
+      }
+    },
+    {
+      "mslot": 17,
+      "lid": 24,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.24.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 26195048576
+      },
+      "down": {
+        "name": "blk.24.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 25553783936
+      }
+    },
+    {
+      "mslot": 18,
+      "lid": 25,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.25.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 27532025376
+      },
+      "down": {
+        "name": "blk.25.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 26890760736
+      }
+    },
+    {
+      "mslot": 19,
+      "lid": 27,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.27.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 28898014432
+      },
+      "down": {
+        "name": "blk.27.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 28256749792
+      }
+    },
+    {
+      "mslot": 20,
+      "lid": 28,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.28.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 30236520480
+      },
+      "down": {
+        "name": "blk.28.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 29595255840
+      }
+    },
+    {
+      "mslot": 21,
+      "lid": 29,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.29.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 31573497280
+      },
+      "down": {
+        "name": "blk.29.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 30932232640
+      }
+    },
+    {
+      "mslot": 22,
+      "lid": 30,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.30.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 32910474080
+      },
+      "down": {
+        "name": "blk.30.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 32269209440
+      }
+    },
+    {
+      "mslot": 23,
+      "lid": 32,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.32.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 34276463136
+      },
+      "down": {
+        "name": "blk.32.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 33635198496
+      }
+    },
+    {
+      "mslot": 24,
+      "lid": 33,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.33.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 35614969184
+      },
+      "down": {
+        "name": "blk.33.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 34973704544
+      }
+    },
+    {
+      "mslot": 25,
+      "lid": 34,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.34.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 36951945984
+      },
+      "down": {
+        "name": "blk.34.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 36310681344
+      }
+    },
+    {
+      "mslot": 26,
+      "lid": 36,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.36.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 38317935040
+      },
+      "down": {
+        "name": "blk.36.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 37676670400
+      }
+    },
+    {
+      "mslot": 27,
+      "lid": 37,
+      "code1": 36,
+      "code2": 36,
+      "up": {
+        "name": "blk.37.ffn_up_exps.weight",
+        "dims": [
+          768,
+          4096,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 39656441088
+      },
+      "down": {
+        "name": "blk.37.ffn_down_exps.weight",
+        "dims": [
+          4096,
+          768,
+          512,
+          1
+        ],
+        "ggml_type": 18,
+        "offset": 39015176448
+      }
+    }
+  ]
+}
