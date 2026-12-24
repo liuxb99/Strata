@@ -1,0 +1,1 @@
+PASS full exact-source runtime diagnostic routed=20 shared=32 multi=8 scalar_samples=1280 batch_exact=1 guards=1 offline_equivalence=NOT_VERIFIED model=0 service=0

@@ -1,0 +1,1 @@
+PASS MSL4 runtime header+type capability, no compute dispatch, not full metallib compile

@@ -934,7 +934,18 @@ struct Engine {
             if (!dev) { err = "no Metal device"; return false; }
             q = [dev newCommandQueue];
             NSError* ne = nil;
-            lib = [dev newLibraryWithURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:metallib.c_str()]] error:&ne];
+            if(!r8_runtime_msl_text.empty()){
+                // CLI has SHA-pinned the exact byte string before model open;
+                // consume those bytes, never reread path (TOCTOU-safe).
+                NSString* source=[[NSString alloc] initWithBytes:r8_runtime_msl_text.data() length:r8_runtime_msl_text.size() encoding:NSUTF8StringEncoding];
+                if(!source){err="R8 runtime MSL invalid UTF8";return false;}
+                MTLCompileOptions* opt=[MTLCompileOptions new];
+                opt.languageVersion=MTLLanguageVersion4_0;opt.fastMathEnabled=NO;opt.preprocessorMacros=@{};
+                lib=[dev newLibraryWithSource:source options:opt error:&ne];
+                if(!lib){err=std::string("R8 runtime MSL compile: ")+(ne?[[ne localizedDescription] UTF8String]:"?");return false;}
+                fprintf(stderr,"R8_RUNTIME_MSL_LOADED source_sha256=d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372 symbols=%lu language=4.0 fast_math=0 default_macros=1 offline_equivalence=NOT_VERIFIED\n",
+                        (unsigned long)[[lib functionNames] count]);
+            }else lib = [dev newLibraryWithURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:metallib.c_str()]] error:&ne];
             if (!lib) { err = std::string("metallib: ") + (ne ? [[ne localizedDescription] UTF8String] : "?"); return false; }
             if (dsa_kv_q4) {
                 MTLCompileOptions* opt = [[MTLCompileOptions alloc] init];
@@ -1965,6 +1976,7 @@ struct Engine {
     // ================= fused decode / small-batch path (T <= fuse_max_t) =================
     uint32_t fuse_max_t = 8;
     bool xsv_nt8 = false; // R8 isolated target-only; never enabled by serve.
+    std::string r8_runtime_msl_text; // Exact pinned source, only populated by benchmark CLI guard.
     id<MTLBuffer> QKV = nil, MOEF = nil, QIW = nil, PACC = nil, PML = nil, SMGRP = nil, SMMETA = nil;
 
     // E8P + DeviceIqTables buffer (2048 B E8P at +0, 33952 B DeviceIqTables at +2048)
@@ -3854,10 +3866,15 @@ static int bench_x0_forward_r8(Engine& eng) {
     const unsigned warmup = 4;
     std::vector<float> first[8];
     std::vector<float> sequential_ref(8u * vocab);
+    auto digest=[](const void* p,size_t bytes){
+        unsigned char d[CC_SHA256_DIGEST_LENGTH];CC_SHA256(p,CC_LONG(bytes),d);
+        const char*h="0123456789abcdef";std::string s;
+        for(auto v:d){s.push_back(h[v>>4]);s.push_back(h[v&15]);}return s;};
+    std::array<std::string,8> seq_logits_sha{},seq_argmax_sha{};
     uint64_t logical_head_bytes = uint64_t(head.rows) * (head.cols / 32u) * 34u;
-    printf("X0_META mode=%s prefix=8 max_t=8 actual_pos0=8 xsv_nt8=%u iters=%u warmup=%u head_q8_logical_bytes_per_forward=%llu "
+    printf("X0_META mode=%s prefix=8 max_t=8 actual_pos0=8 runtime_msl=%u xsv_nt8=%u iters=%u warmup=%u head_q8_logical_bytes_per_forward=%llu "
            "ctx=%u fuse_max=%u gemm_min=%u mps_min=%u\n",
-           profile ? "stage-profile" : "timing",unsigned(candidate),iters,warmup,(unsigned long long)logical_head_bytes,
+           profile ? "stage-profile" : "timing",unsigned(!eng.r8_runtime_msl_text.empty()),unsigned(candidate),iters,warmup,(unsigned long long)logical_head_bytes,
            eng.maxctx,eng.fuse_max_t,eng.gemm_min_m,eng.mps_min_m);
 
     // Golden T=1 sequence, with exactly the same IDs/positions and prefix state.
@@ -3868,6 +3885,11 @@ static int bench_x0_forward_r8(Engine& eng) {
         memcpy([eng.IDS contents],targets+i,sizeof(unsigned));
         eng.run(1,8+i,0,1,true);
         memcpy(sequential_ref.data()+i*vocab,[eng.LOGITS contents],vocab*sizeof(float));
+        const float* row=sequential_ref.data()+i*vocab;
+        if(!std::all_of(row,row+vocab,[](float v){return std::isfinite(v);}))return 2;
+        const uint32_t id=uint32_t(std::max_element(row,row+vocab)-row);
+        seq_logits_sha[i]=digest(row,vocab*sizeof(float));seq_argmax_sha[i]=digest(&id,sizeof(id));
+        printf("X0_SEQ_FINGERPRINT row=%u logits_sha256=%s argmax_sha256=%s\n",i,seq_logits_sha[i].c_str(),seq_argmax_sha[i].c_str());
     }
 
     // Rotate cell order by round to balance transient cache/thermal order. Rebuild
@@ -3912,13 +3934,33 @@ static int bench_x0_forward_r8(Engine& eng) {
                     else max_abs=std::max(max_abs,std::abs(double(a)-b));
                     if (memcmp(&a,&b,sizeof(float))) ++bit_diffs;
                 }
+                std::vector<uint32_t> argids;argids.reserve(t);
                 for (unsigned row=0;row<t;++row) {
                     const float* a=sequential_ref.data()+row*vocab;
                     const float* b=logits+row*vocab;
-                    if (std::max_element(a,a+vocab)-a != std::max_element(b,b+vocab)-b) ++argmax_diffs;
+                    const auto id=std::max_element(b,b+vocab)-b;argids.push_back(uint32_t(id));
+                    if (std::max_element(a,a+vocab)-a != id) ++argmax_diffs;
                 }
                 printf("X0_PARITY t=%u rep=%u repeat_equal=%u bit_diffs=%u argmax_diffs=%u nonfinite=%u max_abs=%.9g\n",
                        t,rep-warmup,unsigned(repeat_equal),bit_diffs,argmax_diffs,nonfinite,max_abs);
+                // Outside the timed host/GPU interval. Bounded full active-row
+                // bytes, enabling independent same-binary compiler OFF/ON checks.
+                for(unsigned row=0;row<t;++row){
+                    const float* a=sequential_ref.data()+size_t(row)*vocab;
+                    const float* b=logits+size_t(row)*vocab;
+                    unsigned row_bits=0,row_nonfinite=0;double row_max=0;
+                    for(unsigned i=0;i<vocab;++i){
+                        if(!std::isfinite(a[i])||!std::isfinite(b[i]))++row_nonfinite;
+                        else row_max=std::max(row_max,std::abs(double(a[i])-b[i]));
+                        if(memcmp(a+i,b+i,sizeof(float)))++row_bits;
+                    }
+                    printf("X0_ROW_FINGERPRINT t=%u rep=%u row=%u logits_sha256=%s argmax_sha256=%s ref_logits_sha256=%s ref_argmax_sha256=%s bit_diffs=%u nonfinite=%u max_abs=%.9g\n",
+                           t,rep-warmup,row,digest(b,vocab*sizeof(float)).c_str(),digest(&argids[row],sizeof(uint32_t)).c_str(),
+                           seq_logits_sha[row].c_str(),seq_argmax_sha[row].c_str(),row_bits,row_nonfinite,row_max);
+                }
+                printf("X0_FINGERPRINT t=%u rep=%u logits_sha256=%s argmax_sha256=%s\n",
+                       t,rep-warmup,digest(logits,size_t(n)*sizeof(float)).c_str(),
+                       digest(argids.data(),argids.size()*sizeof(uint32_t)).c_str());
                 if (nonfinite || !repeat_equal || argmax_diffs || (!candidate && t==1 && bit_diffs)) return 2;
             }
         }
@@ -5549,7 +5591,8 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
 }
 
 int main(int argc, char** argv) {
-    std::string model, metallib, prompts, outf, mmproj;
+    std::string model, metallib, prompts, outf, mmproj, r8_runtime_path, r8_runtime_text;
+    bool metallib_explicit=false;
     bool dsa_kv_q4 = false;
     uint64_t vision_budget=0;
     int gen = 16;
@@ -5572,7 +5615,8 @@ int main(int argc, char** argv) {
         else if (a == "--slot-cap-gib") { if(i+1>=argc) return 1; const auto n=nx(); char* end=nullptr; const auto g=strtoull(n.c_str(),&end,10); if(!g||g>1024||!end||*end) return 1; slot_cap=g*ncslot::GIB; }
         else if (a == "--kv") { if(i+1>=argc){fprintf(stderr,"--kv requires fp16 or q4_0\n");return 1;} const auto fmt=nx(); if(fmt=="fp16")dsa_kv_q4=false; else if(fmt=="q4_0"||fmt=="q4")dsa_kv_q4=true;else{fprintf(stderr,"unsupported Metal KV format: %s (expected fp16 or q4_0)\n",fmt.c_str());return 1;} }
         else if (a == "--model") model = nx();
-        else if (a == "--metallib") metallib = nx();
+        else if (a == "--metallib") {if(i+1>=argc)return 2;metallib=nx();metallib_explicit=true;}
+        else if (a == "--r8-runtime-msl") {if(i+1>=argc||!r8_runtime_path.empty())return 2;r8_runtime_path=nx();if(r8_runtime_path.empty())return 2;}
         else if (a == "--mmproj") {if(i+1>=argc)return 2;mmproj=nx();}
         else if (a == "--vision-budget-mib") {
             if(i+1>=argc)return 2;
@@ -5646,7 +5690,26 @@ int main(int argc, char** argv) {
     if(xsv_mode && (bench_name!="x0-forward-r8" || (strcmp(xsv_mode,"0")&&strcmp(xsv_mode,"1")))){
         fprintf(stderr,"NC_R8_XSV_NT8 is isolated x0-forward-r8 only (0/1)\n");return 2;
     }
-    if(xsv_mode && !strcmp(xsv_mode,"1")){
+    const char* runtime_pin=getenv("NC_R8_XSV_MSL_SHA256");
+    if(!r8_runtime_path.empty() || runtime_pin){
+        constexpr std::string_view expected="d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372";
+        if(r8_runtime_path.empty()||!runtime_pin||std::string_view(runtime_pin)!=expected||bench_name!="x0-forward-r8"||
+           !xsv_mode||metallib_explicit||getenv("NC_R8_XSV_METALLIB_SHA256")){
+            fprintf(stderr,"R8 runtime MSL requires exact tested SHA pin, explicit x0 benchmark mode, no --metallib/offline pin\n");return 2;
+        }
+        std::error_code ec;
+        if(!std::filesystem::is_regular_file(r8_runtime_path,ec)){fprintf(stderr,"R8 runtime MSL source type rejected\n");return 2;}
+        std::ifstream ms(r8_runtime_path,std::ios::binary|std::ios::ate);
+        const auto n=ms.tellg();if(n<=0||n>std::streamoff(1ull<<20)){fprintf(stderr,"R8 runtime MSL size gate\n");return 2;}
+        r8_runtime_text.resize(size_t(n));ms.seekg(0);
+        if(!ms.read(r8_runtime_text.data(),n)||ms.peek()!=std::char_traits<char>::eof()||ms.bad()){
+            fprintf(stderr,"R8 runtime MSL incomplete bytes\n");return 2;
+        }
+        unsigned char digest[CC_SHA256_DIGEST_LENGTH];CC_SHA256(r8_runtime_text.data(),CC_LONG(r8_runtime_text.size()),digest);
+        const char*h="0123456789abcdef";std::string actual;for(auto c:digest){actual.push_back(h[c>>4]);actual.push_back(h[c&15]);}
+        if(actual!=expected){fprintf(stderr,"R8 runtime MSL source SHA mismatch\n");return 2;}
+    }
+    if(xsv_mode && !strcmp(xsv_mode,"1") && r8_runtime_text.empty()){
         const char* pin=getenv("NC_R8_XSV_METALLIB_SHA256");
         if(!pin||strlen(pin)!=64||std::string_view(pin)=="3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba"){
             fprintf(stderr,"R8 XSV requires pinned new exact-source metallib; original official library rejected\n");return 2;
@@ -5678,7 +5741,7 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;
+    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.r8_runtime_msl_text=std::move(r8_runtime_text);
     std::string err;
     NcPixtralSource vision;
     if(!mmproj.empty() && (!serve || !vision_budget || !vision.open_header(mmproj,err))){fprintf(stderr,"vision requires --serve, explicit budget, valid Pixtral GGUF: %s\n",err.c_str());return 2;}

@@ -1,0 +1,1 @@
+PASS exact-fragment runtime MSL only q8_cases=40 group_cases=10000 route_cases=40 guards=1 oracle=1; full metallib and expert K5/K6 NOT_VERIFIED

@@ -1,0 +1,4 @@
+2026-12-24T14:54:00Z pressure=1 free_pages=1560326 swapout=135268382
+2026-12-24T14:54:00Z pressure=1 free_pages=1560313 swapout=135268382
+2026-12-24T14:54:01Z pressure=1 free_pages=1546940 swapout=135268382
+2026-12-24T14:54:03Z pressure=1 free_pages=1558838 swapout=135268382
