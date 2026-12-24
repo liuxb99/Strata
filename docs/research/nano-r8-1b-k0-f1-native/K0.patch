@@ -1,0 +1,919 @@
+diff --git a/docs/research/nano-r8-k0/README.zh-TW.md b/docs/research/nano-r8-k0/README.zh-TW.md
+new file mode 100644
+index 000000000..0ded91dea
+--- /dev/null
++++ b/docs/research/nano-r8-k0/README.zh-TW.md
+@@ -0,0 +1,7 @@
++# K0 隔離研究：可逆三項消融
++基於 R8-1 c55db355（實機數值判定 FAIL，速度門檻未過）新隔離 source；原始 runtime source SHA 亦保留作 mask0 對照。此提交僅來源與測試設計；沒有模型/GPU/服務實測；未宣稱完整 C0–C7 驗收。
++- `NC_R8_K0_MASK` 1 W2 routed 使用真 deployed R2 ordered scalar；W1 R4 維持先前 microfixture 證實匹配之 group arithmetic。2 M exact1..8 projection, dense/shared; M8 generic, multi沿原 xsv8 symbol 不重複實例；4 DSA attention nsplit32，parts & merge same.
++- 1/2/4 分別測、再 7 合成；0 原 R8-1 true fixed NT8 diagnostic，非 production。mask7若已採樣任一 row 出現bitdiff，完成收據後 exit2，不能視為數值pass。所有mask的C0–C7尚需獨立完整 verifier：每層、KV/indexer/GDP、HROWS、短/長 context、mixed slot、DMTP off/on與取消回滾。
++- CLI 已限制 mask只可在 runtime ON x0-forward-r8，精確 shader SHA，禁止 FR1/FR2 override。Prefix及 sequential T1 reference不走K0；static literal PSO names 避免指標快取/dangling，原服務/正式flag不變。
++- Fixture width: synthetic previous routed validation + actual exact-width Q8/shared/multi + odd generic Q8, comparisons per-row T1 byte exact, guards. Fixture canonical: prior non-dyadic mixed canonical negative, recompiled new exact source. DSA: embedded Q4 same default language/fast_math off plus whole exact MSL merge, n9/16/2047/2048/2049 * m1/2/4/8, split32 batch vs sequential exact bytes and split16 difference negative. No model, no production service. These are proposed native tests, not yet run.
++- Source static check `python3 docs/research/nano-r8-k0/check-k0-source.py`; exact names and scope/capacity checks only. Host compile and GPU compile/test separately.
+diff --git a/docs/research/nano-r8-k0/check-k0-source.py b/docs/research/nano-r8-k0/check-k0-source.py
+new file mode 100644
+index 000000000..f29a8d7bd
+--- /dev/null
++++ b/docs/research/nano-r8-k0/check-k0-source.py
+@@ -0,0 +1,26 @@
++from pathlib import Path
++import re,hashlib,subprocess
++root=Path(__file__).resolve().parents[3]; base=root/'engine/src/nemochonk/pack/metal'
++s=(base/'nc_kernels.metal').read_bytes();h=(base/'nc_engine.mm').read_bytes()
++old=subprocess.check_output(['git','-C',str(root),'show','c55db355:engine/src/nemochonk/pack/metal/nc_kernels.metal'])
++syms=re.findall(rb'host_name\("([a-zA-Z_0-9]+)"\)',s)
++prev=re.findall(rb'host_name\("([a-zA-Z_0-9]+)"\)',old)
++assert len(syms)==len(set(syms)) and set(prev)<=set(syms)
++names=[]
++for m in range(1,9):
++ for stem in ('nc_gemv_q8_0_','nc_gemv_gguf_k0_','nc_multi_gemv6_gguf_k0_'):
++  names.append((stem.replace('_k0_', '_xsv')+'8' if m==8 and '_k0_' in stem else f'{stem}{m}').encode())
++ for suf,code in [('iq3xxs',36),('iq3s',37)]:
++  for tag,canonical in [('',False),('_canonical',True)]:
++   name=f'nc_moe_fused_dedup_k0_{m}{tag}_{suf}'
++   names.append(name.encode())
++   assert f'host_name("{name}")]] kernel void nc_moe_fused_dedup_c<{code}, true, {str(canonical).lower()}, {m}>'.encode() in s
++table=h[h.index(b'static const char* k0_q8_name'):h.index(b'void gemv(const Tensor& w,')]
++for name in names:assert syms.count(name)==1 and table.count(b'"'+name+b'"')==1,name
++assert hashlib.sha256(s).hexdigest().encode() in h
++for m in range(1,9):assert (m*32*16)*256*4<=64*8*16*256*4
++assert b'eng.xsv_nt8=false;eng.k0_mask=0;eng.run(8,0,0,0,false);' in h
++assert b'eng.xsv_nt8=candidate;eng.k0_mask=k0;' in h
++assert b'return (k0==7u&&!k0_exact)?2:0;' in h
++print('SOURCE_CONTRACT PASS symbols',len(syms),'baseline retained',len(prev),'added',len(set(syms)-set(prev)),'host literal names',len(names),'max PACC target records',8*32*16,'allocated',64*8*16)
++print('scope: static source names/guards only; CPU host build, MSL compile, native numeric/throughput/state NOT_VERIFIED')
+diff --git a/docs/research/nano-r8-k0/k0-canonical-fixture.mm b/docs/research/nano-r8-k0/k0-canonical-fixture.mm
+new file mode 100644
+index 000000000..a3d6ff819
+--- /dev/null
++++ b/docs/research/nano-r8-k0/k0-canonical-fixture.mm
+@@ -0,0 +1,162 @@
++// Isolated deployed T1 W1 R4 / W2 R2 vs grouped canonical arithmetic.
++// Synthetic non-dyadic IQ3 packed blocks, no model/service.
++#import <Foundation/Foundation.h>
++#import <Metal/Metal.h>
++#include <CommonCrypto/CommonDigest.h>
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstring>
++#include <iostream>
++#include <vector>
++namespace iqtab {
++#define GGML_COMMON_IMPL_CPP
++#include "strata/quant/strata-quant-common.h"
++}
++static void req(bool b,const char*s){if(!b){std::cerr<<"FAIL "<<s<<"\n";std::exit(1);}}
++struct Tables {
++ uint64_t iq1s_grid[2048],iq2s_grid[1024],iq2xs_grid[512],iq2xxs_grid[256];
++ uint32_t iq3s_grid[512],iq3xxs_grid[256];uint8_t ksigns_iq2xs[128];int8_t kvalues_iq4nl[16];uint8_t kmask_iq2xs[8],pad[8];
++};static_assert(sizeof(Tables)==33952);
++struct ExpertEntry {uint64_t w1_ptr,w2_ptr;uint32_t w1_code,w2_code,flags,pad;};static_assert(sizeof(ExpertEntry)==32);
++struct Group{uint32_t expert_id,count,q[4];};static_assert(sizeof(Group)==24);
++struct FusedP {uint32_t stage,moe_slot,nrouted,T,sh_rows,sh_K,sh_code,R;};static_assert(sizeof(FusedP)==32);
++struct GemvP{uint32_t rows,K,ldx,ldy,M,acc,code,pad;};
++struct Job{uint32_t w_lo,w_hi,rows,K,code,xsel,y_off,ldy,tile0,pad0,pad1,pad2;};
++struct MultiP6{uint32_t njobs,M,ldx0,ldx1;Job jobs[6];};static_assert(sizeof(Job)==48&&sizeof(MultiP6)==304);
++static uint32_t u32(const uint8_t*p){uint32_t x;memcpy(&x,p,4);return x;}
++static uint16_t u16(const uint8_t*p){uint16_t x;memcpy(&x,p,2);return x;}
++static void iqfill(uint8_t*raw,unsigned code,unsigned rows,unsigned K,unsigned expert){
++ const unsigned B=code==36?98:110, nb=K/256;
++ for(unsigned r=0;r<rows;r++)for(unsigned sb=0;sb<nb;sb++){
++   auto p=raw+(r*nb+sb)*B;const uint16_t scales[]={0x1bcd,0x1f37,0x23ad,0x9dfa};uint16_t d=scales[(r+sb+expert)%4];memcpy(p,&d,2);
++   for(unsigned j=2;j<B;j++)p[j]=uint8_t((r*17+sb*23+j*29+expert*91)%251);
++   if(code==36)for(unsigned ib=0;ib<8;ib++){const uint32_t aux=(u32(p+66+4*ib)&0x0fffffffu)|(((r+sb+ib+expert)%4u)<<28);memcpy(p+66+4*ib,&aux,4);}
++   else for(unsigned j=106;j<110;j++)p[j]=uint8_t(((r+j+expert)%4)|(((sb+j)%4)<<4));
++ }
++}
++static int iqnumer(const uint8_t*p,unsigned code,unsigned j){
++ const unsigned lane=j/8,ib=lane/4,l=lane%4,k=j%8;const uint16_t idx=u16(p+2+lane*2);
++ uint32_t grid=0,scale=0,sgn=0;
++ if(code==36){
++  const uint32_t aux=u32(p+66+ib*4);scale=2*(aux>>28)+1;sgn=iqtab::ksigns_iq2xs[(aux>>(7*l))&127u];
++  grid=iqtab::iq3xxs_grid[k<4?(idx&255u):(idx>>8)];
++ }else{
++  const uint8_t sc=p[106+(ib>>1)],hb=p[66+ib];scale=1+2*((ib&1)?sc>>4:sc&15);
++  const unsigned i0=(idx&255u)|((unsigned(hb)<<(8-2*l))&256u),i1=(idx>>8)|((unsigned(hb)<<(7-2*l))&256u);
++  grid=iqtab::iq3s_grid[k<4?i0:i1];sgn=p[74+lane];
++ }
++ const int mag=int((grid>>(8*(k%4)))&255u);return int(scale)*((sgn&(1u<<k))?-mag:mag);
++}
++struct Diff{uint64_t bits=0,finite=0;double maxabs=0;uint32_t first_a=0,first_b=0;};
++static Diff compare(const float*a,const float*b,unsigned n){
++ Diff d;for(unsigned i=0;i<n;i++){uint32_t x,y;memcpy(&x,a+i,4);memcpy(&y,b+i,4);
++   if(x!=y){if(!d.bits){d.first_a=x;d.first_b=y;}++d.bits;}
++   if(!std::isfinite(a[i])||!std::isfinite(b[i]))++d.finite;else d.maxabs=std::max(d.maxabs,std::abs(double(a[i])-b[i]));}return d;
++}
++int main(int argc,char**argv){@autoreleasepool{
++ if(argc!=4||strcmp(argv[1],"--run-canonical-only")||strlen(argv[3])!=64)return 2;
++ constexpr const char* pin="14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d";
++ if(strcmp(argv[3],pin))return 2;
++ NSError*err=nil;auto url=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[2]]];
++ auto attrs=[[NSFileManager defaultManager] attributesOfItemAtPath:url.path error:&err];req(attrs&&[attrs[NSFileType] isEqual:NSFileTypeRegular]&&[attrs[NSFileSize] unsignedLongLongValue]<=(1u<<20),"source size/type");
++ auto data=[NSData dataWithContentsOfURL:url options:0 error:&err];req(data&&data.length<=(1u<<20),"source read");
++ unsigned char sha[CC_SHA256_DIGEST_LENGTH];CC_SHA256(data.bytes,CC_LONG(data.length),sha);const char*h="0123456789abcdef";std::string actual;for(auto c:sha){actual.push_back(h[c>>4]);actual.push_back(h[c&15]);}req(actual==pin,"exact canonical source SHA");
++ auto source=[[NSString alloc]initWithData:data encoding:NSUTF8StringEncoding];req(source!=nil,"UTF8");
++ auto dev=MTLCreateSystemDefaultDevice();req(dev!=nil,"device");
++ auto opt=[MTLCompileOptions new];opt.languageVersion=MTLLanguageVersion4_0;opt.fastMathEnabled=NO;opt.preprocessorMacros=@{};
++ auto lib=[dev newLibraryWithSource:source options:opt error:&err];if(!lib){std::cerr<<"BLOCKED full runtime compile "<<[[err localizedDescription] UTF8String]<<"\n";return 3;}
++ auto q=[dev newCommandQueue];req(q!=nil,"queue");
++ auto alloc=[&](size_t n){req(n>0&&n<8u*1024*1024,"individual buffer cap");auto b=[dev newBufferWithLength:n options:MTLResourceStorageModeShared|MTLResourceHazardTrackingModeTracked];req(b!=nil,"buffer");return b;};
++ auto pso=[&](NSString*n){auto f=[lib newFunctionWithName:n];req(f!=nil,"function");auto p=[dev newComputePipelineStateWithFunction:f error:&err];req(p!=nil&&p.threadExecutionWidth==32&&p.maxTotalThreadsPerThreadgroup>=128,"pipeline");return p;};
++ auto fence=[](id<MTLCommandBuffer> cb){req(cb!=nil,"CB");[cb commit];[cb waitUntilCompleted];req(cb.status==MTLCommandBufferStatusCompleted&&!cb.error,"fence");};
++ constexpr unsigned GUARD=64,T=8,PAIRS=T*10;
++ auto e8=alloc(2048+sizeof(Tables));memset(e8.contents,0,e8.length);Tables tab{};
++ #define CP(x) memcpy(tab.x,iqtab::x,sizeof(tab.x))
++ CP(iq1s_grid);CP(iq2s_grid);CP(iq2xs_grid);CP(iq2xxs_grid);CP(iq3s_grid);CP(iq3xxs_grid);CP(ksigns_iq2xs);CP(kvalues_iq4nl);CP(kmask_iq2xs);
++ #undef CP
++ memcpy((uint8_t*)e8.contents+2048,&tab,sizeof tab);
++ uint32_t rng=3357147;auto next=[&](){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng;};
++ unsigned cases=0,routecases=0;uint64_t canonical_diff=0,current_diff=0,old_r4_diff=0;double max_canonical=0,max_current=0;
++ for(unsigned code:{36u,37u})for(unsigned stage:{1u,2u}){@autoreleasepool{
++  auto can=pso(code==36?@"nc_moe_fused_dedup_xsv8_canonical_iq3xxs":@"nc_moe_fused_dedup_xsv8_canonical_iq3s");
++  auto current=pso(code==36?@"nc_moe_fused_dedup_xsv8_iq3xxs":@"nc_moe_fused_dedup_xsv8_iq3s");
++  auto old=pso(code==36?@"nc_moe_fused_iq3xxs":@"nc_moe_fused_iq3s");
++  const unsigned rows=stage==1?4096:768,K=stage==1?768:4096,B=code==36?98:110,bytes=rows*(K/256)*B;
++  std::array<id<MTLBuffer>,2>w{alloc(bytes),alloc(bytes)};
++  for(unsigned i=0;i<2;i++)iqfill((uint8_t*)w[i].contents,code,rows,K,i+1);
++  auto dir=alloc(512*sizeof(ExpertEntry));memset(dir.contents,0,dir.length);auto dd=(ExpertEntry*)dir.contents;
++  for(unsigned i=0;i<2;i++){unsigned e=i?11:7;dd[e]={stage==1?w[i].gpuAddress:0ull,stage==2?w[i].gpuAddress:0ull,code,code,0,0};}
++  auto groups=alloc(80*sizeof(Group)),meta=alloc(16),x=alloc((stage==1?T:PAIRS)*K*4),out=alloc(2*GUARD+PAIRS*rows*4),ref=alloc(out.length),ctrl=alloc(out.length),shdummy=alloc(64),idx=alloc(4),oldr4=alloc(out.length);
++  auto xp=(float*)x.contents;for(unsigned i=0;i<x.length/4;i++)xp[i]=float(int(next()%200001u)-100000)*0.000012731f+0.00000191f;
++  const std::array<std::array<unsigned,4>,2> qids={{{73,0,21,49},{12,58,37,64}}};
++  auto grouped=[&](id<MTLComputePipelineState> p,const std::vector<Group>&g,id<MTLBuffer> y,unsigned R){
++    memset(y.contents,0xA7,y.length);memset(meta.contents,0,meta.length);memcpy(groups.contents,g.data(),g.size()*sizeof(Group));*(uint32_t*)meta.contents=g.size();
++    FusedP fp{stage,0,unsigned(g.size())*rows/(4*R),T,0,K,40,R};
++    auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];req(e!=nil,"group encoder");
++    [e setComputePipelineState:p];for(auto ww:w)[e useResource:ww usage:MTLResourceUsageRead];
++    [e setBuffer:dir offset:0 atIndex:1];[e setBuffer:groups offset:0 atIndex:2];[e setBuffer:meta offset:0 atIndex:3];
++    [e setBuffer:x offset:0 atIndex:4];[e setBuffer:x offset:0 atIndex:5];[e setBuffer:y offset:GUARD atIndex:6];[e setBytes:&fp length:sizeof(fp) atIndex:7];
++    [e setBuffer:e8 offset:0 atIndex:8];[e setBuffer:shdummy offset:0 atIndex:9];[e setBuffer:shdummy offset:0 atIndex:10];[e setBuffer:shdummy offset:0 atIndex:11];
++    [e dispatchThreadgroups:MTLSizeMake(fp.nrouted,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];[e endEncoding];fence(cb);
++  };
++  // True legacy non-dedup T1 kernel, exactly one routed item q=0 per
++  // invocation. Bind the selected source activation and selected output row.
++  auto legacy=[&](const std::vector<Group>&g,id<MTLBuffer> y,unsigned R){
++    memset(y.contents,0xA7,y.length);
++    for(auto a:g)for(unsigned j=0;j<a.count;j++){
++      unsigned qi=a.q[j],xi=stage==1?qi/10:qi;*(uint32_t*)idx.contents=a.expert_id;
++      FusedP fp{stage,0,rows/(4*R),1,0,K,40,R};
++      auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];req(e!=nil,"legacy encoder");[e setComputePipelineState:old];for(auto ww:w)[e useResource:ww usage:MTLResourceUsageRead];
++      [e setBuffer:dir offset:0 atIndex:1];[e setBuffer:idx offset:0 atIndex:2];
++      [e setBuffer:x offset:size_t(xi)*K*4 atIndex:3];[e setBuffer:x offset:size_t(xi)*K*4 atIndex:4];
++      [e setBuffer:y offset:GUARD+size_t(qi)*rows*4 atIndex:5];[e setBytes:&fp length:sizeof(fp) atIndex:6];
++      [e setBuffer:e8 offset:0 atIndex:7];[e setBuffer:shdummy offset:0 atIndex:8];[e setBuffer:shdummy offset:0 atIndex:9];[e setBuffer:shdummy offset:0 atIndex:10];
++      [e dispatchThreadgroups:MTLSizeMake(fp.nrouted,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];[e endEncoding];fence(cb);
++    }
++  };
++  for(unsigned cnt=1;cnt<=4;cnt++){
++   std::vector<Group> g;std::array<bool,PAIRS> selected{};
++   for(unsigned i=0;i<2;i++){Group v{i?11u:7u,cnt,{}};for(unsigned j=0;j<cnt;j++){v.q[j]=qids[i][j];selected[v.q[j]]=true;}g.push_back(v);}
++   legacy(g,ref,2);legacy(g,oldr4,4);
++   auto guard=[&](id<MTLBuffer> y){
++     auto p=(uint8_t*)y.contents;for(unsigned j=0;j<GUARD;j++)req(p[j]==0xA7&&p[GUARD+PAIRS*rows*4+j]==0xA7,"front/tail guard");
++     for(unsigned qi=0;qi<PAIRS;qi++)if(!selected[qi])for(unsigned r=0;r<rows;r++)req(u32(p+GUARD+4*(qi*rows+r))==0xA7A7A7A7u,"unselected output guard");
++   };
++   guard(ref);guard(oldr4);
++   for(unsigned R:{2u,4u}){
++    grouped(can,g,out,R);grouped(current,g,ctrl,R);guard(out);guard(ctrl);Diff dc,dx,d4;
++    for(unsigned qi=0;qi<PAIRS;qi++)if(selected[qi]){
++      auto slice=[&](id<MTLBuffer> y){return (const float*)((uint8_t*)y.contents+GUARD)+qi*rows;};
++      auto merge=[](Diff&a,Diff b){if(!a.bits&&b.bits){a.first_a=b.first_a;a.first_b=b.first_b;}a.bits+=b.bits;a.finite+=b.finite;a.maxabs=std::max(a.maxabs,b.maxabs);};
++      auto deployed=stage==1?oldr4:ref;
++      merge(dc,compare(slice(out),slice(deployed),rows));merge(dx,compare(slice(ctrl),slice(deployed),rows));merge(d4,compare(slice(oldr4),slice(ref),rows));
++    }
++    req(!dc.finite&&!dx.finite&&!d4.finite,"finite outputs");
++    canonical_diff+=dc.bits;current_diff+=dx.bits;old_r4_diff+=d4.bits;max_canonical=std::max(max_canonical,dc.maxabs);max_current=std::max(max_current,dx.maxabs);
++    std::cout<<"CANON_CASE codec="<<code<<" stage="<<stage<<" count="<<cnt<<" R="<<R<<" deployed_reference_R="<<(stage==1?4:2)<<" canonical_diff="<<dc.bits<<" canonical_max_abs="<<dc.maxabs<<" current_diff="<<dx.bits<<" current_max_abs="<<dx.maxabs<<" legacy_R4_vs_R2_diff="<<d4.bits<<" legacy_R4_vs_R2_max_abs="<<d4.maxabs<<" first_canonical_a="<<std::hex<<dc.first_a<<" first_canonical_b="<<dc.first_b<<std::dec<<"\n";
++    ++cases;
++   }
++  }
++ }}
++ // Old true T1 norot router vs new bounded dedup router with same logits and
++ // independently bound token slices. Seeded non-dyadic logits/bias + tie case.
++ {
++  auto old=pso(@"nc_route2_norot"),newp=pso(@"nc_route2_dedup_xsv8");
++  auto rl=alloc(T*512*4),bias=alloc(512*4),idnew=alloc(T*10*4),wnew=alloc(T*10*4),idold=alloc(T*10*4),wold=alloc(T*10*4),zin=alloc(T*768*4),zinh=alloc(T*768*4),g=alloc(80*sizeof(Group)),meta=alloc(16);
++  for(unsigned n=1;n<=8;n++)for(unsigned mode=0;mode<2;mode++){
++   for(unsigned i=0;i<T*512;i++)((float*)rl.contents)[i]=mode?0.f:float(int(next()%100001u)-50000)*0.0000917f;
++   for(unsigned i=0;i<512;i++)((float*)bias.contents)[i]=mode?0.f:float(int(next()%20001u)-10000)*0.0000113f;
++   memset(meta.contents,0,meta.length);float scale=3.16f;unsigned fix=0,want_h=0;
++   auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];[e setComputePipelineState:newp];[e setBuffer:rl offset:0 atIndex:0];[e setBuffer:bias offset:0 atIndex:1];[e setBuffer:idnew offset:0 atIndex:2];[e setBuffer:wnew offset:0 atIndex:3];[e setBytes:&scale length:4 atIndex:4];[e setBuffer:zin offset:0 atIndex:5];[e setBuffer:zinh offset:0 atIndex:6];[e setBytes:&fix length:4 atIndex:7];[e setBuffer:g offset:0 atIndex:8];[e setBuffer:meta offset:0 atIndex:9];[e setBytes:&n length:4 atIndex:10];[e setBytes:&want_h length:4 atIndex:11];[e dispatchThreadgroups:MTLSizeMake(1,1,1) threadsPerThreadgroup:MTLSizeMake(256,1,1)];[e endEncoding];fence(cb);
++   req(((uint32_t*)meta.contents)[1]==0,"valid router status");
++   // Exactly T1 old kernel for each token, separate offsets; no old dedup.
++   for(unsigned t=0;t<n;t++){auto c=[q commandBuffer];auto en=[c computeCommandEncoder];[en setComputePipelineState:old];[en setBuffer:rl offset:t*512*4 atIndex:0];[en setBuffer:bias offset:0 atIndex:1];[en setBuffer:idold offset:t*10*4 atIndex:2];[en setBuffer:wold offset:t*10*4 atIndex:3];[en setBytes:&scale length:4 atIndex:4];[en setBytes:&fix length:4 atIndex:5];[en dispatchThreadgroups:MTLSizeMake(1,1,1) threadsPerThreadgroup:MTLSizeMake(32,1,1)];[en endEncoding];fence(c);}
++   req(!memcmp(idnew.contents,idold.contents,n*10*4),"new vs old norot idx");req(!memcmp(wnew.contents,wold.contents,n*10*4),"new vs old norot weights exact");++routecases;
++  }
++ }
++ std::cout<<"CANON_SUMMARY cases="<<cases<<" routecases="<<routecases<<" canonical_bitdiff="<<canonical_diff<<" current_bitdiff="<<current_diff<<" legacy_R4_vs_R2_bitdiff="<<old_r4_diff<<" canonical_max_abs="<<max_canonical<<" current_max_abs="<<max_current<<" scope=synthetic_non_dyadic_full_routed_width_deployed_T1_W1_R4_W2_R2_no_model_no_service\n";
++ if(canonical_diff||!current_diff){std::cerr<<"FAIL canonical mismatch or fixture insensitive\n";return 1;}
++ std::cout<<"PASS canonical grouped arithmetic matches deployed T1 W1 R4/W2 R2; current grouped negative discriminant; no speed claim\n";
++ return 0;
++}}
+diff --git a/docs/research/nano-r8-k0/k0-dsa-fixture.mm b/docs/research/nano-r8-k0/k0-dsa-fixture.mm
+new file mode 100644
+index 000000000..4bc03f7ee
+--- /dev/null
++++ b/docs/research/nano-r8-k0/k0-dsa-fixture.mm
+@@ -0,0 +1,61 @@
++// Native diagnostic only. No model/serve. Real Q4 part and whole-source merge.
++#import <Foundation/Foundation.h>
++#import <Metal/Metal.h>
++#include <CommonCrypto/CommonDigest.h>
++#include "nc_dsa_q4_host.hpp"
++#include "nc_dsa_q4_msl.hpp"
++#include <cstdio>
++#include <cmath>
++#include <cstring>
++#include <string>
++#include <vector>
++using namespace strata::nemochonk::metal_dsa_q4;
++static void req(bool v,const char* msg){if(!v){fprintf(stderr,"FAIL %s\n",msg);exit(1);}}
++int main(int argc,char**argv){@autoreleasepool{
++ constexpr char pin[]="14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d";
++ if(argc!=4||strcmp(argv[1],"--run-k0-dsa-fixture")||strcmp(argv[3],pin))return 2;
++ auto data=[NSData dataWithContentsOfFile:[NSString stringWithUTF8String:argv[2]]];req(data&&data.length>0&&data.length<1u<<20,"source");
++ unsigned char hash[32];CC_SHA256(data.bytes,CC_LONG(data.length),hash);std::string hex;const char*h="0123456789abcdef";for(auto c:hash){hex+=h[c>>4];hex+=h[c&15];}req(hex==pin,"source pin");
++ auto dev=MTLCreateSystemDefaultDevice();req(dev!=nil,"device");NSError* err=nil;
++ auto opt=[MTLCompileOptions new];opt.fastMathEnabled=NO;opt.languageVersion=MTLLanguageVersion4_0;opt.preprocessorMacros=@{};
++ auto lib=[dev newLibraryWithSource:[[NSString alloc]initWithData:data encoding:NSUTF8StringEncoding] options:opt error:&err];
++ req(lib!=nil,"whole MSL compile");auto qopt=[MTLCompileOptions new];qopt.fastMathEnabled=NO;
++ auto qlib=[dev newLibraryWithSource:[NSString stringWithUTF8String:nc_dsa_q4_msl] options:qopt error:&err];req(qlib!=nil,"embedded production Q4 compile");
++ auto pso=[&](id<MTLLibrary> ll,NSString*n){auto f=[ll newFunctionWithName:n];req(f!=nil,"function");auto p=[dev newComputePipelineStateWithFunction:f error:&err];req(p&&p.threadExecutionWidth==32&&p.maxTotalThreadsPerThreadgroup>=512,"pipeline");return p;};
++ auto part=pso(qlib,@"nc_q4_dsa_attn_part"),merge=pso(lib,@"nc_dsa_attn_merge");auto queue=[dev newCommandQueue];
++ constexpr unsigned T=8,D=256,H=16,R=2060,G=256,WIDTH=H*D;
++ auto buf=[&](size_t n){req(n>0&&n<8u*1024*1024,"buffer bound");auto b=[dev newBufferWithLength:n options:MTLResourceStorageModeShared|MTLResourceHazardTrackingModeTracked];req(b!=nil,"buffer");return b;};
++ auto kc=buf(R*row_bytes),vc=buf(R*row_bytes),qb=buf(T*WIDTH*4),sel=buf(T*2048*4),pa=buf(2*G+T*32*H*D*4),ml=buf(2*G+T*32*H*2*4);
++ auto out=buf(2*G+T*WIDTH*4),outh=buf(out.length),ref=buf(out.length),refh=buf(out.length);
++ float k[D],v[D];for(unsigned r=0;r<R;r++){
++  for(unsigned i=0;i<D;i++){k[i]=float(int((r*11+i*7+r/17)%31)-15)*0.061719f;v[i]=float(int((r*13+i*3+r/23)%29)-14)*0.06471f;}
++  req(encode_row(k,(uint8_t*)kc.contents,R,r)&&encode_row(v,(uint8_t*)vc.contents,R,r),"Q4 encode");
++ }
++ for(unsigned i=0;i<T*WIDTH;i++)((float*)qb.contents)[i]=float(int((i*17+i/WIDTH*5)%31)-15)*0.03271f;
++ auto fence=[&](id<MTLCommandBuffer> cb){[cb commit];[cb waitUntilCompleted];req(cb.status==MTLCommandBufferStatusCompleted,"command fence");};
++ auto fill=[&](id<MTLBuffer> b){memset(b.contents,0xA7,b.length);};
++ auto guard=[&](id<MTLBuffer>b,size_t payload){auto x=(uint8_t*)b.contents;for(unsigned i=0;i<G;i++)req(x[i]==0xA7,"front guard");for(size_t i=G+payload;i<b.length;i++)req(x[i]==0xA7,"tail guard");};
++ auto run=[&](unsigned n,unsigned m,unsigned split,unsigned qrow,id<MTLBuffer>y,id<MTLBuffer>yh){
++  req(n>=1&&n+m-1<=R&&m<=T&&qrow+m<=T,"causality");
++  fill(pa);fill(ml);
++  unsigned pos=n-1,want_h=1;
++  auto cb=[queue commandBuffer];auto e=[cb computeCommandEncoder];[e setComputePipelineState:part];
++  [e setBuffer:qb offset:qrow*WIDTH*4 atIndex:0];[e setBuffer:kc offset:0 atIndex:1];[e setBuffer:vc offset:0 atIndex:2];[e setBuffer:sel offset:qrow*2048*4 atIndex:3];[e setBuffer:pa offset:G atIndex:4];[e setBuffer:ml offset:G atIndex:5];[e setBytes:&pos length:4 atIndex:6];[e setBytes:&split length:4 atIndex:7];[e dispatchThreadgroups:MTLSizeMake(m,split,1) threadsPerThreadgroup:MTLSizeMake(512,1,1)];[e endEncoding];
++  e=[cb computeCommandEncoder];[e setComputePipelineState:merge];[e setBuffer:pa offset:G atIndex:0];[e setBuffer:ml offset:G atIndex:1];[e setBuffer:y offset:G+qrow*WIDTH*4 atIndex:2];[e setBuffer:yh offset:G+qrow*WIDTH*4 atIndex:3];[e setBytes:&split length:4 atIndex:4];[e setBytes:&want_h length:4 atIndex:5];[e dispatchThreadgroups:MTLSizeMake(m,1,1) threadsPerThreadgroup:MTLSizeMake(512,1,1)];[e endEncoding];fence(cb);
++  guard(pa,size_t(m)*split*H*D*4);guard(ml,size_t(m)*split*H*2*4);
++ };
++ uint64_t negative=0;unsigned cases=0;
++ for(unsigned n:{9u,16u,2047u,2048u,2049u})for(unsigned m:{1u,2u,4u,8u}){
++  for(unsigned t=0;t<T;t++)for(unsigned i=0;i<2048;i++)((int*)sel.contents)[t*2048+i]=int(n+t-1)-int(i); // only read when n+t>2048, then nonnegative
++  fill(out);fill(outh);fill(ref);fill(refh);run(n,m,32,0,out,outh);
++  for(unsigned t=0;t<m;t++)run(n+t,1,32,t,ref,refh);
++  guard(out,m*WIDTH*4);guard(outh,m*WIDTH*4);guard(ref,m*WIDTH*4);guard(refh,m*WIDTH*4);
++  req(!memcmp(out.contents,ref.contents,out.length)&&!memcmp(outh.contents,refh.contents,outh.length),"canonical split32 batch vs sequential exact bytes");
++  for(unsigned i=0;i<m*WIDTH;i++)req(std::isfinite(((float*)((uint8_t*)out.contents+G))[i]),"finite ATT");
++  fill(out);fill(outh);run(n,m,16,0,out,outh);
++  unsigned diff=0;double maxabs=0;auto a=(float*)((uint8_t*)out.contents+G),b=(float*)((uint8_t*)ref.contents+G);
++  for(unsigned i=0;i<m*WIDTH;i++){req(std::isfinite(a[i]),"finite split16");diff+=memcmp(a+i,b+i,4)!=0;maxabs=std::max(maxabs,std::abs(double(a[i])-b[i]));}
++  negative+=diff;printf("K0_DSA n=%u m=%u split32_bitdiff=0 split16_bitdiff=%u split16_maxabs=%.9g\n",n,m,diff,maxabs);++cases;
++ }
++ req(negative>0,"insensitive split16 negative");printf("PASS K0_DSA cases=%u negative_bits=%llu split32_batch_exact=1 guards=1 actual_context=9..2056 synthetic=1 model=0 service=0 long_context=NOT_VERIFIED\n",cases,(unsigned long long)negative);return 0;
++}}
+diff --git a/docs/research/nano-r8-k0/k0-width-fixture.mm b/docs/research/nano-r8-k0/k0-width-fixture.mm
+new file mode 100644
+index 000000000..75b07f306
+--- /dev/null
++++ b/docs/research/nano-r8-k0/k0-width-fixture.mm
+@@ -0,0 +1,195 @@
++// Exact whole runtime MSL library; synthetic bounded IQ3 XXS/S expert weights
++// and canonical in-repo tables. No model, no service, explicit execution only.
++#import <Foundation/Foundation.h>
++#import <Metal/Metal.h>
++#include <CommonCrypto/CommonDigest.h>
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstring>
++#include <iostream>
++#include <vector>
++namespace iqtab {
++#define GGML_COMMON_IMPL_CPP
++#include "strata/quant/strata-quant-common.h"
++}
++static void req(bool b,const char*s){if(!b){std::cerr<<"FAIL "<<s<<"\n";std::exit(1);}}
++struct Tables {
++ uint64_t iq1s_grid[2048],iq2s_grid[1024],iq2xs_grid[512],iq2xxs_grid[256];
++ uint32_t iq3s_grid[512],iq3xxs_grid[256];uint8_t ksigns_iq2xs[128];int8_t kvalues_iq4nl[16];uint8_t kmask_iq2xs[8],pad[8];
++};static_assert(sizeof(Tables)==33952);
++struct ExpertEntry {uint64_t w1_ptr,w2_ptr;uint32_t w1_code,w2_code,flags,pad;};static_assert(sizeof(ExpertEntry)==32);
++struct Group{uint32_t expert_id,count,q[4];};static_assert(sizeof(Group)==24);
++struct FusedP {uint32_t stage,moe_slot,nrouted,T,sh_rows,sh_K,sh_code,R;};static_assert(sizeof(FusedP)==32);
++struct GemvP{uint32_t rows,K,ldx,ldy,M,acc,code,pad;};
++struct Job{uint32_t w_lo,w_hi,rows,K,code,xsel,y_off,ldy,tile0,pad0,pad1,pad2;};
++struct MultiP6{uint32_t njobs,M,ldx0,ldx1;Job jobs[6];};static_assert(sizeof(Job)==48&&sizeof(MultiP6)==304);
++static uint32_t u32(const uint8_t*p){uint32_t x;memcpy(&x,p,4);return x;}
++static uint16_t u16(const uint8_t*p){uint16_t x;memcpy(&x,p,2);return x;}
++static void iqfill(uint8_t*raw,unsigned code,unsigned rows,unsigned K,unsigned expert){
++ const unsigned B=code==36?98:110, nb=K/256;
++ for(unsigned r=0;r<rows;r++)for(unsigned sb=0;sb<nb;sb++){
++   auto p=raw+(r*nb+sb)*B;uint16_t d=0x2800;memcpy(p,&d,2);
++   for(unsigned j=2;j<B;j++)p[j]=uint8_t((r*17+sb*23+j*29+expert*91)%251);
++   if(code==36)for(unsigned ib=0;ib<8;ib++){const uint32_t aux=(u32(p+66+4*ib)&0x0fffffffu)|(((r+sb+ib+expert)%4u)<<28);memcpy(p+66+4*ib,&aux,4);}
++   else for(unsigned j=106;j<110;j++)p[j]=uint8_t(((r+j+expert)%4)|(((sb+j)%4)<<4));
++ }
++}
++static int iqnumer(const uint8_t*p,unsigned code,unsigned j){
++ const unsigned lane=j/8,ib=lane/4,l=lane%4,k=j%8;const uint16_t idx=u16(p+2+lane*2);
++ uint32_t grid=0,scale=0,sgn=0;
++ if(code==36){
++  const uint32_t aux=u32(p+66+ib*4);scale=2*(aux>>28)+1;sgn=iqtab::ksigns_iq2xs[(aux>>(7*l))&127u];
++  grid=iqtab::iq3xxs_grid[k<4?(idx&255u):(idx>>8)];
++ }else{
++  const uint8_t sc=p[106+(ib>>1)],hb=p[66+ib];scale=1+2*((ib&1)?sc>>4:sc&15);
++  const unsigned i0=(idx&255u)|((unsigned(hb)<<(8-2*l))&256u),i1=(idx>>8)|((unsigned(hb)<<(7-2*l))&256u);
++  grid=iqtab::iq3s_grid[k<4?i0:i1];sgn=p[74+lane];
++ }
++ const int mag=int((grid>>(8*(k%4)))&255u);return int(scale)*((sgn&(1u<<k))?-mag:mag);
++}
++int main(int argc,char**argv){@autoreleasepool{
++ if(argc!=4||strcmp(argv[1],"--run-k0-width-fixture")||strlen(argv[3])!=64)return 2;
++ constexpr const char* pin="14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d";
++ if(strcmp(argv[3],pin))return 2;
++ NSError*err=nil;auto url=[NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[2]]];
++ auto attrs=[[NSFileManager defaultManager] attributesOfItemAtPath:url.path error:&err];req(attrs&&[attrs[NSFileType] isEqual:NSFileTypeRegular]&&[attrs[NSFileSize] unsignedLongLongValue]<=1u<<20,"source size/type");
++ auto data=[NSData dataWithContentsOfURL:url options:0 error:&err];req(data&&data.length<=1u<<20,"source read");
++ unsigned char sha[CC_SHA256_DIGEST_LENGTH];CC_SHA256(data.bytes,CC_LONG(data.length),sha);const char*h="0123456789abcdef";std::string actual;for(auto c:sha){actual.push_back(h[c>>4]);actual.push_back(h[c&15]);}req(actual==pin,"exact source SHA");
++ auto source=[[NSString alloc]initWithData:data encoding:NSUTF8StringEncoding];req(source!=nil,"UTF8");
++ auto dev=MTLCreateSystemDefaultDevice();req(dev!=nil,"device");
++ auto opt=[MTLCompileOptions new];opt.languageVersion=MTLLanguageVersion4_0;opt.fastMathEnabled=NO;opt.preprocessorMacros=@{};
++ auto lib=[dev newLibraryWithSource:source options:opt error:&err];if(!lib){std::cerr<<"BLOCKED full runtime compile "<<[[err localizedDescription] UTF8String]<<"\n";return 3;}
++ auto q=[dev newCommandQueue];req(q!=nil,"queue");
++ auto alloc=[&](size_t n){req(n>0&&n<8u*1024*1024,"individual buffer cap");auto b=[dev newBufferWithLength:n options:MTLResourceStorageModeShared|MTLResourceHazardTrackingModeTracked];req(b!=nil,"buffer");return b;};
++ auto pso=[&](NSString*n){auto f=[lib newFunctionWithName:n];req(f!=nil,"function");auto p=[dev newComputePipelineStateWithFunction:f error:&err];req(p!=nil&&p.threadExecutionWidth==32&&p.maxTotalThreadsPerThreadgroup>=128,"pipeline");return p;};
++ auto fence=[](id<MTLCommandBuffer> cb){req(cb!=nil,"CB");[cb commit];[cb waitUntilCompleted];req(cb.status==MTLCommandBufferStatusCompleted&&!cb.error,"fence");};
++ constexpr unsigned GUARD=64;
++ auto e8=alloc(2048+sizeof(Tables));memset(e8.contents,0,e8.length);Tables t{};
++ #define CP(x) memcpy(t.x,iqtab::x,sizeof(t.x))
++ CP(iq1s_grid);CP(iq2s_grid);CP(iq2xs_grid);CP(iq2xxs_grid);CP(iq3s_grid);CP(iq3xxs_grid);CP(ksigns_iq2xs);CP(kvalues_iq4nl);CP(kmask_iq2xs);
++ #undef CP
++ memcpy((uint8_t*)e8.contents+2048,&t,sizeof t);
++ auto multi1=pso(@"nc_multi_gemv6_gguf_1");
++ unsigned routed_cases=0,shared_cases=0,multi_cases=0,oracle_samples=0;
++ for(unsigned code:{36u,37u})for(unsigned stage:{1u,2u}){@autoreleasepool{
++  auto fx=pso(code==36?@"nc_moe_fused_dedup_xsv8_iq3xxs":@"nc_moe_fused_dedup_xsv8_iq3s");
++  auto old=pso(code==36?@"nc_moe_fused_dedup_iq3xxs":@"nc_moe_fused_dedup_iq3s");
++  constexpr unsigned T=8,PAIRS=T*10;
++  const unsigned rows=stage==1?4096:768,K=stage==1?768:4096,R=stage==1?4:2;
++  const unsigned per_g=rows/(4*R),B=code==36?98:110,bytes=rows*(K/256)*B;
++  std::array<id<MTLBuffer>,2>w{alloc(bytes),alloc(bytes)};
++  for(unsigned i=0;i<2;i++)iqfill((uint8_t*)w[i].contents,code,rows,K,i+1);
++  auto dir=alloc(512*sizeof(ExpertEntry));memset(dir.contents,0,dir.length);auto dd=(ExpertEntry*)dir.contents;
++  for(unsigned i=0;i<2;i++){unsigned e=i?11:7;dd[e]={stage==1?w[i].gpuAddress:0ull,stage==2?w[i].gpuAddress:0ull,code,code,0,0};}
++  auto groups=alloc(80*sizeof(Group)),meta=alloc(16),x=alloc((stage==1?T:PAIRS)*K*4),out=alloc(2*GUARD+PAIRS*rows*4),ref=alloc(out.length),shdummy=alloc(64);
++  auto xp=(float*)x.contents;for(unsigned i=0;i<x.length/4;i++)xp[i]=float(int((i*13+i/K*7)%17)-8)/16.f;
++  auto run=[&](id<MTLComputePipelineState> p,const std::vector<Group>&g,id<MTLBuffer> y,unsigned tok,bool upper){
++    memset(y.contents,0xA7,y.length);memset(meta.contents,0,meta.length);memcpy(groups.contents,g.data(),g.size()*sizeof(Group));*(uint32_t*)meta.contents=g.size();
++    FusedP fp{stage,0,unsigned((upper?tok*10:g.size())*per_g),tok,0,K,40,R};
++    auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];req(e!=nil,"expert encoder");
++    [e setComputePipelineState:p];for(auto ww:w)[e useResource:ww usage:MTLResourceUsageRead];
++    [e setBuffer:dir offset:0 atIndex:1];[e setBuffer:groups offset:0 atIndex:2];[e setBuffer:meta offset:0 atIndex:3];
++    [e setBuffer:x offset:0 atIndex:4];[e setBuffer:x offset:0 atIndex:5];[e setBuffer:y offset:GUARD atIndex:6];[e setBytes:&fp length:sizeof(fp) atIndex:7];
++    [e setBuffer:e8 offset:0 atIndex:8];[e setBuffer:shdummy offset:0 atIndex:9];[e setBuffer:shdummy offset:0 atIndex:10];[e setBuffer:shdummy offset:0 atIndex:11];
++    [e dispatchThreadgroups:MTLSizeMake(fp.nrouted,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];[e endEncoding];fence(cb);
++  };
++  const std::array<std::array<unsigned,4>,2> qids={{{73,0,21,49},{12,58,37,64}}};
++  for(unsigned count=1;count<=4;count++){
++   std::vector<Group> g,one;std::array<bool,PAIRS> selected{};
++   for(unsigned i=0;i<2;i++){Group v{i?11u:7u,count,{}};for(unsigned j=0;j<count;j++){unsigned qi=qids[i][j];v.q[j]=qi;one.push_back({v.expert_id,1,{qi,0,0,0}});selected[qi]=true;}g.push_back(v);}
++   run(fx,g,out,T,count==4);run(fx,one,ref,T,false);
++   req(!memcmp(out.contents,ref.contents,out.length),"typed grouped versus singleton full bytes");
++   auto by=(uint8_t*)out.contents;for(unsigned j=0;j<GUARD;j++)req(by[j]==0xA7&&by[GUARD+PAIRS*rows*4+j]==0xA7,"expert front/tail guard");
++   auto yy=(float*)(by+GUARD);bool nonzero=false;
++   for(unsigned qi=0;qi<PAIRS;qi++)for(unsigned r=0;r<rows;r++){if(!selected[qi])req(u32(by+GUARD+4*(qi*rows+r))==0xA7A7A7A7u,"unselected expert row guard");else{req(std::isfinite(yy[qi*rows+r]),"expert finite");nonzero|=yy[qi*rows+r]!=0;}}
++   req(nonzero,"expert nonzero discriminant");
++   for(unsigned i=0;i<2;i++)for(unsigned j=0;j<count;j++){unsigned qi=qids[i][j],xi=stage==1?qi/10:qi;const auto b=(const uint8_t*)w[i].contents;
++    for(unsigned r0=0;r0<16;r0++){unsigned r=(r0*251+7)%rows;int64_t sum=0;for(unsigned k=0;k<K;k++){int v=int(xp[xi*K+k]*16.f);sum+=int64_t(iqnumer(b+(r*(K/256)+k/256)*B,code,k%256))*v;}
++     const double scalar=double(sum)/(code==36?2048.:512.);const float got=yy[qi*rows+r];
++     if(stage==2)req(got==float(scalar),"expert IQ3 independent exact dyadic scalar");
++     else{float c=16.f*std::tanh(float(scalar)/16.f);float v=std::max(0.f,c);v*=v;req(std::abs(got-v)<=std::max(1.f,std::abs(v))*1e-4f,"expert IQ3 scalar activation tolerance");}
++     ++oracle_samples;
++    }
++   }
++   routed_cases++;
++  }
++  std::vector<Group> g4={{7,4,{0,11,22,33}},{11,4,{3,14,25,36}}};
++  run(fx,g4,out,4,false);run(old,g4,ref,4,false);req(!memcmp(out.contents,ref.contents,out.length),"new versus recompiled legacy typed T4");++routed_cases;
++  // Shared expert branch uses actual K, small output tile; no routed branch.
++  const unsigned SK=stage==1?3072:4096,SR=32;
++  auto sw=alloc(SR*(SK/32)*34),sx=alloc(T*SK*4),sy=alloc(2*GUARD+T*SR*4),sref=alloc(sy.length);
++  auto wb=(uint8_t*)sw.contents;for(unsigned r=0;r<SR;r++)for(unsigned k=0;k<SK/32;k++){auto b=wb+(r*(SK/32)+k)*34;uint16_t sc=k%2?0x2b33:0x2800;memcpy(b,&sc,2);for(unsigned j=0;j<32;j++){int8_t z=int8_t(int((r*17+k*7+j*3)%31)-15);memcpy(b+2+j,&z,1);}}
++  auto sxp=(float*)sx.contents;for(unsigned i=0;i<T*SK;i++)sxp[i]=float(int((i+i/SK*3)%31)-15)*0.12117f;
++  auto shared=[&](id<MTLComputePipelineState> p,id<MTLBuffer> y,unsigned n){
++   memset(y.contents,0xA7,y.length);FusedP fp{stage,0,0,n,SR,SK,40,R};auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];req(e!=nil,"shared encoder");[e setComputePipelineState:p];
++   [e setBuffer:dir offset:0 atIndex:1];[e setBuffer:groups offset:0 atIndex:2];[e setBuffer:meta offset:0 atIndex:3];[e setBuffer:x offset:0 atIndex:4];[e setBuffer:x offset:0 atIndex:5];[e setBuffer:out offset:0 atIndex:6];[e setBytes:&fp length:sizeof(fp) atIndex:7];[e setBuffer:e8 offset:0 atIndex:8];[e setBuffer:sw offset:0 atIndex:9];[e setBuffer:sx offset:0 atIndex:10];[e setBuffer:y offset:GUARD atIndex:11];
++   [e dispatchThreadgroups:MTLSizeMake((SR+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];[e endEncoding];fence(cb);
++  };
++  std::array<uint8_t,SR*4> first{};
++  for(unsigned n=1;n<=T;n++){
++   auto spec=pso([NSString stringWithFormat:@"nc_moe_fused_dedup_k0_%u%@_%@",n,stage==2?@"_canonical":@"",code==36?@"iq3xxs":@"iq3s"]);
++   auto q8=pso([NSString stringWithFormat:@"nc_gemv_q8_0_%u",n]);
++   shared(spec,sy,n);memset(sref.contents,0xA7,sref.length);GemvP gp{SR,SK,SK,SR,n,0,40,stage==1?1u:0u};
++   auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];[e setComputePipelineState:q8];[e setBuffer:sw offset:0 atIndex:0];[e setBuffer:sx offset:0 atIndex:1];[e setBuffer:sref offset:GUARD atIndex:2];[e setBytes:&gp length:sizeof gp atIndex:3];[e dispatchThreadgroups:MTLSizeMake((SR+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];[e endEncoding];fence(cb);
++   req(!memcmp(sy.contents,sref.contents,sy.length),"typed shared vs exact-width Q8 bytes");
++   shared(fx,sref,n);req(!memcmp(sy.contents,sref.contents,sy.length),"typed exact width vs fixed NT8 bytes");
++   memset(sref.contents,0xA7,sref.length);auto old1=pso(@"nc_gemv_q8_0_1");
++   gp.M=1;for(unsigned t=0;t<n;t++){auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];[e setComputePipelineState:old1];[e setBuffer:sw offset:0 atIndex:0];[e setBuffer:sx offset:t*SK*4 atIndex:1];[e setBuffer:sref offset:GUARD+t*SR*4 atIndex:2];[e setBytes:&gp length:sizeof gp atIndex:3];[e dispatchThreadgroups:MTLSizeMake((SR+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];[e endEncoding];fence(cb);}
++   req(!memcmp(sy.contents,sref.contents,sy.length),"exact width Q8 vs canonical individual T1 bytes");
++auto by=(uint8_t*)sy.contents;for(unsigned j=0;j<GUARD;j++)req(by[j]==0xA7,"shared front guard");for(unsigned j=GUARD+n*SR*4;j<sy.length;j++)req(by[j]==0xA7,"shared inactive/tail guard");
++   if(n==1)memcpy(first.data(),by+GUARD,SR*4);else req(!memcmp(first.data(),by+GUARD,SR*4),"shared first row batch invariance");
++   if(n>=2&&n<=4){shared(old,sref,n);req(!memcmp(sy.contents,sref.contents,sy.length),"typed shared legacy T2..4 exact");}
++   ++shared_cases;
++  }
++ }}
++ // Multi-GEMV six distinct weight regions and two distinct strides; same
++ // candidate output compared to recompiled legacy T1 for every active row.
++ {
++  constexpr unsigned T=8,LD0=768,LD1=1024,S=64,NJ=6;
++  unsigned rs[NJ]={16,17,32,9,24,31},ks[NJ]={256,512,768,256,512,768},offset[NJ]{};
++  unsigned bytes=0,tiles=0;MultiP6 pp{};pp.njobs=NJ;pp.ldx0=LD0;pp.ldx1=LD1;
++  for(unsigned j=0;j<NJ;j++){offset[j]=(bytes+63)&~63u;bytes=offset[j]+rs[j]*(ks[j]/32)*34;pp.jobs[j]={offset[j],0,rs[j],ks[j],40,j%2,j*T*S,S,tiles,0,0,0};tiles+=(rs[j]+7)/8;}
++  auto w=alloc(bytes),x0=alloc(T*LD0*4),x1=alloc(T*LD1*4),y=alloc(2*GUARD+NJ*T*S*4),ref=alloc(y.length);auto b=(uint8_t*)w.contents;memset(b,0,w.length);
++  for(unsigned j=0;j<NJ;j++)for(unsigned r=0;r<rs[j];r++)for(unsigned k=0;k<ks[j]/32;k++){auto a=b+offset[j]+(r*(ks[j]/32)+k)*34;uint16_t sc=0x2800;memcpy(a,&sc,2);for(unsigned z=0;z<32;z++){int8_t v=int8_t(int((j*13+r*17+k*7+z*3)%31)-15);memcpy(a+2+z,&v,1);}}
++  for(unsigned i=0;i<T*LD0;i++)((float*)x0.contents)[i]=float(int((i+i/LD0*5)%17)-8)/16.f;
++  for(unsigned i=0;i<T*LD1;i++)((float*)x1.contents)[i]=float(int((i*3+i/LD1*7)%19)-9)/16.f;
++  auto run=[&](id<MTLComputePipelineState> p,id<MTLBuffer> out,MultiP6 args,unsigned xo,unsigned xi){
++   auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];req(e!=nil,"multi encoder");[e setComputePipelineState:p];[e setBuffer:w offset:0 atIndex:0];[e setBuffer:x0 offset:xo atIndex:1];[e setBuffer:x1 offset:xi atIndex:2];[e setBuffer:out offset:GUARD atIndex:3];[e setBytes:&args length:sizeof args atIndex:4];[e setBuffer:e8 offset:0 atIndex:5];[e dispatchThreadgroups:MTLSizeMake(tiles,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];[e endEncoding];fence(cb);
++  };
++  for(unsigned n=1;n<=T;n++){
++   memset(y.contents,0xA7,y.length);memset(ref.contents,0xA7,ref.length);pp.M=n;auto multi=pso(n==8?@"nc_multi_gemv6_gguf_xsv8":[NSString stringWithFormat:@"nc_multi_gemv6_gguf_k0_%u",n]);run(multi,y,pp,0,0);
++   for(unsigned t=0;t<n;t++){auto a=pp;a.M=1;for(unsigned j=0;j<NJ;j++)a.jobs[j].y_off+=t*S;run(multi1,ref,a,t*LD0*4,t*LD1*4);}
++   req(!memcmp(y.contents,ref.contents,y.length),"multi XSV8 versus per-row legacy exact bytes");auto by=(uint8_t*)y.contents;
++   for(unsigned i=0;i<GUARD;i++)req(by[i]==0xA7&&by[GUARD+NJ*T*S*4+i]==0xA7,"multi guard");
++   for(unsigned j=0;j<NJ;j++)for(unsigned t=0;t<T;t++)for(unsigned r=0;r<S;r++){
++    const unsigned i=j*T*S+t*S+r;const uint32_t got=u32(by+GUARD+i*4);
++    if(t>=n||r>=rs[j])req(got==0xA7A7A7A7u,"multi inactive stride guard");
++    else{int64_t sum=0;const auto x=(float*)((j%2)?x1.contents:x0.contents)+(t*((j%2)?LD1:LD0));
++     for(unsigned k=0;k<ks[j];k++){int qv=int((j*13+r*17+(k/32)*7+(k%32)*3)%31)-15;sum+=int64_t(qv)*int(x[k]*16.f);}
++     float v=float(sum)/512.f;uint32_t bits;memcpy(&bits,&v,4);req(got==bits,"multi Q8 independent dyadic oracle");}
++   }++multi_cases;
++  }
++ }
++
++ {
++  constexpr unsigned T=8,R=17,K=768,LD=784,LDO=24;
++  auto w=alloc(R*(K/32)*34),x=alloc(T*LD*4),y=alloc(2*GUARD+T*LDO*4),ref=alloc(y.length);
++  auto b=(uint8_t*)w.contents;for(unsigned r=0;r<R;r++)for(unsigned k=0;k<K/32;k++){auto a=b+(r*(K/32)+k)*34;uint16_t s=k%2?0x2b33:0x2800;memcpy(a,&s,2);for(unsigned i=0;i<32;i++)a[2+i]=uint8_t(int8_t(int((r*17+k*7+i*3)%31)-15));}
++  for(unsigned t=0;t<T;t++)for(unsigned i=0;i<LD;i++)((float*)x.contents)[t*LD+i]=float(int((t*5+i*11)%31)-15)*0.121173f;
++  auto run=[&](id<MTLComputePipelineState> p,id<MTLBuffer> out,unsigned m,unsigned offset){
++   GemvP gp{R,K,LD,LDO,m,0,40,0};auto cb=[q commandBuffer];auto e=[cb computeCommandEncoder];[e setComputePipelineState:p];[e setBuffer:w offset:0 atIndex:0];[e setBuffer:x offset:offset*LD*4 atIndex:1];[e setBuffer:out offset:GUARD+offset*LDO*4 atIndex:2];[e setBytes:&gp length:sizeof gp atIndex:3];[e setBuffer:e8 offset:0 atIndex:4];
++   [e dispatchThreadgroups:MTLSizeMake((R+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];[e endEncoding];fence(cb);
++  };
++  auto one=pso(@"nc_gemv_gguf_1");
++  for(unsigned n=1;n<=T;n++){
++   auto spec=pso(n==8?@"nc_gemv_gguf_xsv8":[NSString stringWithFormat:@"nc_gemv_gguf_k0_%u",n]);
++   memset(y.contents,0xA7,y.length);memset(ref.contents,0xA7,ref.length);run(spec,y,n,0);
++   for(unsigned t=0;t<n;t++)run(one,ref,1,t);
++   req(!memcmp(y.contents,ref.contents,y.length),"generic exact-width odd-row canonical bytes");
++   auto z=(uint8_t*)y.contents;for(unsigned t=0;t<T;t++)for(unsigned r=0;r<LDO;r++)if(r>=R||t>=n)req(u32(z+GUARD+4*(t*LDO+r))==0xA7A7A7A7u,"generic inactive stride guard");
++  }
++ }
++ std::cout<<"PASS K0 exact-width runtime diagnostic generic_cases=8 routed="<<routed_cases<<" shared="<<shared_cases<<" multi="<<multi_cases<<" scalar_samples="<<oracle_samples<<" batch_exact=1 guards=1 offline_equivalence=NOT_VERIFIED model=0 service=0\n";
++ return 0;
++}}
+diff --git a/engine/src/nemochonk/pack/metal/nc_engine.mm b/engine/src/nemochonk/pack/metal/nc_engine.mm
+index 306a290a2..1248ae297 100644
+--- a/engine/src/nemochonk/pack/metal/nc_engine.mm
++++ b/engine/src/nemochonk/pack/metal/nc_engine.mm
+@@ -943,8 +943,8 @@ struct Engine {
+                 opt.languageVersion=MTLLanguageVersion4_0;opt.fastMathEnabled=NO;opt.preprocessorMacros=@{};
+                 lib=[dev newLibraryWithSource:source options:opt error:&ne];
+                 if(!lib){err=std::string("R8 runtime MSL compile: ")+(ne?[[ne localizedDescription] UTF8String]:"?");return false;}
+-                fprintf(stderr,"R8_RUNTIME_MSL_LOADED source_sha256=d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372 symbols=%lu language=4.0 fast_math=0 default_macros=1 offline_equivalence=NOT_VERIFIED\n",
+-                        (unsigned long)[[lib functionNames] count]);
++                fprintf(stderr,"R8_RUNTIME_MSL_LOADED source_sha256=%s symbols=%lu language=4.0 fast_math=0 default_macros=1 offline_equivalence=NOT_VERIFIED\n",
++                        r8_runtime_msl_sha.c_str(), (unsigned long)[[lib functionNames] count]);
+             }else lib = [dev newLibraryWithURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:metallib.c_str()]] error:&ne];
+             if (!lib) { err = std::string("metallib: ") + (ne ? [[ne localizedDescription] UTF8String] : "?"); return false; }
+             if (dsa_kv_q4) {
+@@ -1437,6 +1437,25 @@ struct Engine {
+         E = new_encoder();
+     }
+ 
++    static const char* k0_q8_name(uint32_t m){
++        static constexpr const char* syms[]={"nc_gemv_q8_0_1","nc_gemv_q8_0_2","nc_gemv_q8_0_3","nc_gemv_q8_0_4","nc_gemv_q8_0_5","nc_gemv_q8_0_6","nc_gemv_q8_0_7","nc_gemv_q8_0_8"};
++        if(m<1||m>8){fprintf(stderr,"K0 width invalid\n");exit(2);}return syms[m-1];
++    }
++    static const char* k0_gguf_name(uint32_t m){
++        static constexpr const char* syms[]={"nc_gemv_gguf_k0_1","nc_gemv_gguf_k0_2","nc_gemv_gguf_k0_3","nc_gemv_gguf_k0_4","nc_gemv_gguf_k0_5","nc_gemv_gguf_k0_6","nc_gemv_gguf_k0_7","nc_gemv_gguf_xsv8"};
++        if(m<1||m>8){fprintf(stderr,"K0 width invalid\n");exit(2);}return syms[m-1];
++    }
++    static const char* k0_multi_name(uint32_t m){
++        static constexpr const char* syms[]={"nc_multi_gemv6_gguf_k0_1","nc_multi_gemv6_gguf_k0_2","nc_multi_gemv6_gguf_k0_3","nc_multi_gemv6_gguf_k0_4","nc_multi_gemv6_gguf_k0_5","nc_multi_gemv6_gguf_k0_6","nc_multi_gemv6_gguf_k0_7","nc_multi_gemv6_gguf_xsv8"};
++        if(m<1||m>8){fprintf(stderr,"K0 width invalid\n");exit(2);}return syms[m-1];
++    }
++    static const char* k0_moe_name(uint32_t m,bool c,bool iq3s){
++        static constexpr const char* syms[2][2][8]={
++          {{"nc_moe_fused_dedup_k0_1_iq3xxs","nc_moe_fused_dedup_k0_2_iq3xxs","nc_moe_fused_dedup_k0_3_iq3xxs","nc_moe_fused_dedup_k0_4_iq3xxs","nc_moe_fused_dedup_k0_5_iq3xxs","nc_moe_fused_dedup_k0_6_iq3xxs","nc_moe_fused_dedup_k0_7_iq3xxs","nc_moe_fused_dedup_k0_8_iq3xxs"},{"nc_moe_fused_dedup_k0_1_canonical_iq3xxs","nc_moe_fused_dedup_k0_2_canonical_iq3xxs","nc_moe_fused_dedup_k0_3_canonical_iq3xxs","nc_moe_fused_dedup_k0_4_canonical_iq3xxs","nc_moe_fused_dedup_k0_5_canonical_iq3xxs","nc_moe_fused_dedup_k0_6_canonical_iq3xxs","nc_moe_fused_dedup_k0_7_canonical_iq3xxs","nc_moe_fused_dedup_k0_8_canonical_iq3xxs"},},
++          {{"nc_moe_fused_dedup_k0_1_iq3s","nc_moe_fused_dedup_k0_2_iq3s","nc_moe_fused_dedup_k0_3_iq3s","nc_moe_fused_dedup_k0_4_iq3s","nc_moe_fused_dedup_k0_5_iq3s","nc_moe_fused_dedup_k0_6_iq3s","nc_moe_fused_dedup_k0_7_iq3s","nc_moe_fused_dedup_k0_8_iq3s"},{"nc_moe_fused_dedup_k0_1_canonical_iq3s","nc_moe_fused_dedup_k0_2_canonical_iq3s","nc_moe_fused_dedup_k0_3_canonical_iq3s","nc_moe_fused_dedup_k0_4_canonical_iq3s","nc_moe_fused_dedup_k0_5_canonical_iq3s","nc_moe_fused_dedup_k0_6_canonical_iq3s","nc_moe_fused_dedup_k0_7_canonical_iq3s","nc_moe_fused_dedup_k0_8_canonical_iq3s"},},
++        };
++        if(m<1||m>8){fprintf(stderr,"K0 MoE width invalid\n");exit(2);}return syms[iq3s][c][m-1];
++    }
+     void gemv(const Tensor& w, id<MTLBuffer> x, size_t xoff, uint32_t ldx, id<MTLBuffer> y, size_t yoff, uint32_t ldy,
+               uint32_t M, bool acc, bool exact = false) {
+         if (xsv_nt8) {
+@@ -1447,7 +1466,7 @@ struct Engine {
+                 fprintf(stderr,"R8 XSV gemv unsupported shape/code\n");exit(2);
+             }
+             const bool q8=(w.code==MC_Q8_0 && !(w.rows&1u));
+-            PSO_SET(q8 ? "nc_gemv_q8_0_8" : "nc_gemv_gguf_xsv8");
++            PSO_SET(k0_mask&2u ? (q8?k0_q8_name(M):k0_gguf_name(M)) : q8 ? "nc_gemv_q8_0_8" : "nc_gemv_gguf_xsv8");
+             [E setBuffer:sec1 offset:w.off atIndex:0];[E setBuffer:x offset:xoff atIndex:1];[E setBuffer:y offset:yoff atIndex:2];
+             GemvP p{w.rows,w.cols,ldx,ldy,M,acc?1u:0u,w.code,0};[E setBytes:&p length:sizeof(p) atIndex:3];
+             if(!q8)[E setBuffer:E8F offset:0 atIndex:4];
+@@ -1976,6 +1995,8 @@ struct Engine {
+     // ================= fused decode / small-batch path (T <= fuse_max_t) =================
+     uint32_t fuse_max_t = 8;
+     bool xsv_nt8 = false; // R8 isolated target-only; never enabled by serve.
++    unsigned k0_mask = 0; // 1=canonical W2,2=exact width,4=canonical split; target only.
++    std::string r8_runtime_msl_sha;
+     std::string r8_runtime_msl_text; // Exact pinned source, only populated by benchmark CLI guard.
+     id<MTLBuffer> QKV = nil, MOEF = nil, QIW = nil, PACC = nil, PML = nil, SMGRP = nil, SMMETA = nil;
+ 
+@@ -2193,7 +2214,7 @@ struct Engine {
+ 
+     void multi_gemv_arr(const FJob* jobs, uint32_t njobs, id<MTLBuffer> x0, size_t x0off, uint32_t ldx0, id<MTLBuffer> x1, uint32_t ldx1,
+                         id<MTLBuffer> y, size_t yoff, uint32_t M) {
+-        const uint32_t nt = xsv_nt8 ? 8u : (M == 1) ? 1 : (M == 2) ? 2 : (M == 3) ? 3 : (M == 4) ? 4 : 8;
++        const uint32_t nt = xsv_nt8 ? ((k0_mask&2u)?M:8u) : (M == 1) ? 1 : (M == 2) ? 2 : (M == 3) ? 3 : (M == 4) ? 4 : 8;
+         if(xsv_nt8){
+             if(!is_gguf||!jobs||njobs<1||njobs>6||M<1||M>8||!x0||!y||yoff>[y length]||x0off>[x0 length]){
+                 fprintf(stderr,"R8 XSV multi shape invalid\n");exit(2);}
+@@ -2228,7 +2249,7 @@ struct Engine {
+                 tiles += (j.rows + 7) / 8;
+             }
+             if(xsv_nt8 && (!is_gguf || !fast || M<1 || M>8)){fprintf(stderr,"R8 XSV multi GEMV unsupported\n");exit(2);}
+-            const char* nm = xsv_nt8 ? "nc_multi_gemv6_gguf_xsv8" : fast
++            const char* nm = xsv_nt8 ? ((k0_mask&2u)?k0_multi_name(M):"nc_multi_gemv6_gguf_xsv8") : fast
+                 ? ((nt == 1) ? "nc_multi_gemv6_gguf_1" : (nt == 2) ? "nc_multi_gemv6_gguf_2" : (nt == 3) ? "nc_multi_gemv6_gguf_3" : (nt == 4) ? "nc_multi_gemv6_gguf_4" : "nc_multi_gemv6_gguf_8")
+                 : ((nt == 1) ? "nc_multi_gemv6_iq_1" : (nt == 2) ? "nc_multi_gemv6_iq_2" : (nt == 3) ? "nc_multi_gemv6_iq_3" : (nt == 4) ? "nc_multi_gemv6_iq_4" : "nc_multi_gemv6_iq_8");
+             PSO_SET(nm);
+@@ -2381,7 +2402,9 @@ struct Engine {
+             multi_gemv_arr(j2, 2, X, 0, 3072, QIN, 3072, QIW, 0, T);
+             dsa_select_buf(fl.ikc_b, T, pos0, QIW, 0, QIW, size_t(T) * 512 * 4);
+         }
+-        const uint32_t nsplit = (T == 1) ? 32u : 16u;
++        const uint32_t nsplit = (T == 1 || (k0_mask&4u)) ? 32u : 16u;
++        if(k0_mask&4u){const uint64_t rec=uint64_t(T)*nsplit*16u;
++            if(T<1||T>8||rec*256u*4u>[PACC length]||rec*2u*4u>[PML length]){fprintf(stderr,"K0 attention scratch invalid\n");exit(2);}}
+         PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_attn_part" : "nc_dsa_attn_part");
+         [E setBuffer:QKV offset:0 atIndex:0];
+         [E setBuffer:fl.kc_b offset:0 atIndex:1];
+@@ -2504,7 +2527,9 @@ struct Engine {
+                     const char* spec_k = (is_gguf && !all_exp_repacked) ? gguf_exp_dedup_k(ecode) : nullptr;
+                     if(xsv_nt8 && (!is_gguf || all_exp_repacked || (ecode!=MC_IQ3_XXS && ecode!=MC_IQ3_S) || sw.code!=MC_Q8_0)){
+                         fprintf(stderr,"R8 XSV requires original IQ3 expert / Q8 shared codec\n");exit(2);}
+-                    const char* fk = xsv_nt8 ? (ecode==MC_IQ3_XXS?"nc_moe_fused_dedup_xsv8_iq3xxs":"nc_moe_fused_dedup_xsv8_iq3s") : !is_gguf ? "nc_moe_fused_dedup"
++                    const char* fk = xsv_nt8 ? ((k0_mask&2u)?k0_moe_name(T,(k0_mask&1u)&&st==2,ecode==MC_IQ3_S):
++                        ((k0_mask&1u)&&st==2)?(ecode==MC_IQ3_XXS?"nc_moe_fused_dedup_xsv8_canonical_iq3xxs":"nc_moe_fused_dedup_xsv8_canonical_iq3s"):
++                        (ecode==MC_IQ3_XXS?"nc_moe_fused_dedup_xsv8_iq3xxs":"nc_moe_fused_dedup_xsv8_iq3s")) : !is_gguf ? "nc_moe_fused_dedup"
+                         : spec_k ? spec_k
+                         : ((all_exp_repacked && is_gguf_fast_code(sw.code)) ? "nc_moe_fused_dedup_rp" : "nc_moe_fused_dedup_iq");
+                     PSO_SET(fk);
+@@ -2634,12 +2659,12 @@ struct Engine {
+                         gemv_act_rot(fl.ffn_w1, fl.ffn_w1.fwht ? XH : X, 3072, HDH, 12288, T);
+                         gemv_t(fl.ffn_w2, HDH, HDH, 12288, UPD, 3072, T, false);
+                     } else {
+-                        const uint32_t nt = xsv_nt8 ? 8u : (T == 1) ? 1 : (T == 2) ? 2 : (T == 3) ? 3 : (T == 4) ? 4 : 8;
++                        const uint32_t nt = xsv_nt8 ? ((k0_mask&2u)?T:8u) : (T == 1) ? 1 : (T == 2) ? 2 : (T == 3) ? 3 : (T == 4) ? 4 : 8;
+                         if(xsv_nt8 && (fl.ffn_w1.code != MC_Q8_0 || T>8)){fprintf(stderr,"R8 XSV dense unsupported\n");exit(2);}
+                         const bool fast_ded = (nt <= 4u || xsv_nt8) && (fl.ffn_w1.code == MC_Q8_0 || fl.ffn_w1.code == MC_IQ4_XS || fl.ffn_w1.code == MC_RP_Q4_3S);
+                         const char* nm = nullptr;
+                         if (fast_ded) {
+-                            if (fl.ffn_w1.code == MC_Q8_0) nm = xsv_nt8 ? "nc_gemv_q8_0_8" : (nt == 1) ? "nc_gemv_q8_0_1" : (nt == 2) ? "nc_gemv_q8_0_2" : (nt == 3) ? "nc_gemv_q8_0_3" : "nc_gemv_q8_0_4";
++                            if (fl.ffn_w1.code == MC_Q8_0) nm = xsv_nt8 ? ((k0_mask&2u)?k0_q8_name(T):"nc_gemv_q8_0_8") : (nt == 1) ? "nc_gemv_q8_0_1" : (nt == 2) ? "nc_gemv_q8_0_2" : (nt == 3) ? "nc_gemv_q8_0_3" : "nc_gemv_q8_0_4";
+                             else if (fl.ffn_w1.code == MC_IQ4_XS) nm = (nt == 1) ? "nc_gemv_iq4xs_1" : (nt == 2) ? "nc_gemv_iq4xs_2" : (nt == 3) ? "nc_gemv_iq4xs_3" : "nc_gemv_iq4xs_4";
+                             else nm = (nt == 1) ? "nc_gemv_rp_q4_3s_1" : (nt == 2) ? "nc_gemv_rp_q4_3s_2" : (nt == 3) ? "nc_gemv_rp_q4_3s_3" : "nc_gemv_rp_q4_3s_4";
+                         } else {
+@@ -3837,6 +3862,9 @@ static int bench_x0_forward_r8(Engine& eng) {
+     }
+     const char* mode=getenv("NC_R8_XSV_NT8");
+     const bool candidate=mode && !strcmp(mode,"1");
++    const char* km=getenv("NC_R8_K0_MASK");
++    const unsigned k0=km?unsigned(km[0]-'0'):0u;
++    if(k0 && (!candidate || eng.r8_runtime_msl_text.empty() || eng.fr1!=4 || eng.fr2!=2)){fprintf(stderr,"K0 requires exact XSV runtime GGUF R4/R2\n");return 2;}
+     if(candidate) {
+         if(eng.all_exp_repacked || !eng.is_gguf){fprintf(stderr,"R8 XSV model codec unsupported\n");return 2;}
+         for(const auto& fl:eng.flayers) {
+@@ -3854,6 +3882,12 @@ static int bench_x0_forward_r8(Engine& eng) {
+         // baseline and candidate have identical prefix/state preparation.
+         for(const char* k:{"nc_gemv_q8_0_8","nc_gemv_gguf_xsv8","nc_multi_gemv6_gguf_xsv8","nc_route2_dedup_xsv8","nc_moe_fused_dedup_xsv8_iq3xxs","nc_moe_fused_dedup_xsv8_iq3s"})
+             if(!eng.P(k)){fprintf(stderr,"R8 XSV shader unavailable\n");return 2;}
++        if(k0&1u)for(const char* k:{"nc_moe_fused_dedup_xsv8_canonical_iq3xxs","nc_moe_fused_dedup_xsv8_canonical_iq3s"})if(!eng.P(k))return 2;
++        if(k0&2u)for(unsigned t=1;t<=8;++t){
++            if(!eng.P(eng.k0_q8_name(t))||!eng.P(eng.k0_gguf_name(t))||!eng.P(eng.k0_multi_name(t)))return 2;
++            for(bool iq3s:{false,true}){if(!eng.P(eng.k0_moe_name(t,false,iq3s)))return 2;
++                if((k0&1u)&&!eng.P(eng.k0_moe_name(t,true,iq3s)))return 2;}
++        }
+     }
+     const Tensor& head = eng.t_lm_head;
+     if (head.code != MC_Q8_0 || head.rows != 262144 || head.cols != 3072) {
+@@ -3876,6 +3910,7 @@ static int bench_x0_forward_r8(Engine& eng) {
+            "ctx=%u fuse_max=%u gemm_min=%u mps_min=%u\n",
+            profile ? "stage-profile" : "timing",unsigned(!eng.r8_runtime_msl_text.empty()),unsigned(candidate),iters,warmup,(unsigned long long)logical_head_bytes,
+            eng.maxctx,eng.fuse_max_t,eng.gemm_min_m,eng.mps_min_m);
++    if(km)printf("R8_K0_META mask=%u canonical_w2=%u exact_width=%u nsplit32=%u scope=target_only\n",k0,unsigned(bool(k0&1u)),unsigned(bool(k0&2u)),unsigned(bool(k0&4u)));
+ 
+     // Golden T=1 sequence, with exactly the same IDs/positions and prefix state.
+     eng.reset();
+@@ -3895,14 +3930,15 @@ static int bench_x0_forward_r8(Engine& eng) {
+     // Rotate cell order by round to balance transient cache/thermal order. Rebuild
+     // the same short prefix outside the timed window; its KV positions overwrite
+     // exactly context 0..7, and Engine::reset clears recurrent GDP state.
++    bool k0_exact=true;
+     for (unsigned rep=0; rep<warmup+iters; ++rep) {
+         for (unsigned lane=0; lane<8; ++lane) {
+             const unsigned t=1+(lane+rep)%8;
+             eng.rid_trace=0;
+             eng.reset();
+             memcpy([eng.IDS contents],prefix,sizeof(prefix));
+-            eng.xsv_nt8=false;eng.run(8,0,0,0,false);
+-            eng.xsv_nt8=candidate;
++            eng.xsv_nt8=false;eng.k0_mask=0;eng.run(8,0,0,0,false);
++            eng.xsv_nt8=candidate;eng.k0_mask=k0;
+             if(candidate)memset([eng.SMMETA contents],0,[eng.SMMETA length]);
+             memcpy([eng.IDS contents],targets,t*sizeof(unsigned));
+             eng.pagg.clear(); eng.rid_trace_count=0;
+@@ -3961,12 +3997,14 @@ static int bench_x0_forward_r8(Engine& eng) {
+                 printf("X0_FINGERPRINT t=%u rep=%u logits_sha256=%s argmax_sha256=%s\n",
+                        t,rep-warmup,digest(logits,size_t(n)*sizeof(float)).c_str(),
+                        digest(argids.data(),argids.size()*sizeof(uint32_t)).c_str());
++                if(km&&bit_diffs)k0_exact=false;
+                 if (nonfinite || !repeat_equal || argmax_diffs || (!candidate && t==1 && bit_diffs)) return 2;
+             }
+         }
+     }
+     fprintf(stderr,"R8_X0_TARGET_FORWARD_COMPLETE timing_only_for_T5_8=1 same_slot_only=1 batch_invariance=NOT_VERIFIED\n");
+-    return 0;
++    if(km)fprintf(stderr,"R8_K0_COMPLETE mask=%u exact_sampled_rows=%u full_state=NOT_VERIFIED\n",k0,unsigned(k0_exact));
++    return (k0==7u&&!k0_exact)?2:0;
+ }
+ 
+ static void bench_matrix(Engine& eng, const std::string& name, uint32_t M, int iters) {
+@@ -5690,9 +5728,14 @@ int main(int argc, char** argv) {
+     if(xsv_mode && (bench_name!="x0-forward-r8" || (strcmp(xsv_mode,"0")&&strcmp(xsv_mode,"1")))){
+         fprintf(stderr,"NC_R8_XSV_NT8 is isolated x0-forward-r8 only (0/1)\n");return 2;
+     }
++    const char* km=getenv("NC_R8_K0_MASK");
++    if(km && (strlen(km)!=1 || km[0]<'0' || km[0]>'7' || bench_name!="x0-forward-r8" || !xsv_mode || strcmp(xsv_mode,"1") || r8_runtime_path.empty() || getenv("NC_FR1") || getenv("NC_FR2"))){fprintf(stderr,"K0 mask isolated runtime ON only, R4/R2 defaults\n");return 2;}
+     const char* runtime_pin=getenv("NC_R8_XSV_MSL_SHA256");
+     if(!r8_runtime_path.empty() || runtime_pin){
+-        constexpr std::string_view expected="d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372";
++        constexpr std::string_view old="d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372";
++        constexpr std::string_view next="14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d";
++        const std::string_view expected=runtime_pin&&std::string_view(runtime_pin)==next?next:old;
++        if(km&&km[0]!='0'&&expected!=next){fprintf(stderr,"K0 requires new exact source SHA\n");return 2;}
+         if(r8_runtime_path.empty()||!runtime_pin||std::string_view(runtime_pin)!=expected||bench_name!="x0-forward-r8"||
+            !xsv_mode||metallib_explicit||getenv("NC_R8_XSV_METALLIB_SHA256")){
+             fprintf(stderr,"R8 runtime MSL requires exact tested SHA pin, explicit x0 benchmark mode, no --metallib/offline pin\n");return 2;
+@@ -5741,7 +5784,7 @@ int main(int argc, char** argv) {
+             return 2;
+         }
+     }
+-    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.r8_runtime_msl_text=std::move(r8_runtime_text);
++    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.r8_runtime_msl_text=std::move(r8_runtime_text);if(runtime_pin)eng.r8_runtime_msl_sha=runtime_pin;
+     std::string err;
+     NcPixtralSource vision;
+     if(!mmproj.empty() && (!serve || !vision_budget || !vision.open_header(mmproj,err))){fprintf(stderr,"vision requires --serve, explicit budget, valid Pixtral GGUF: %s\n",err.c_str());return 2;}
+diff --git a/engine/src/nemochonk/pack/metal/nc_kernels.metal b/engine/src/nemochonk/pack/metal/nc_kernels.metal
+index 912598342..43d06d15d 100644
+--- a/engine/src/nemochonk/pack/metal/nc_kernels.metal
++++ b/engine/src/nemochonk/pack/metal/nc_kernels.metal
+@@ -1836,7 +1836,7 @@ kernel void nc_moe_dedup_small_xsv8(device const int* idx [[buffer(0)]], device
+     meta[0] = U;
+ }
+ 
+-template <uint code, uint CNT>
++template <uint code, uint CNT, uint CANONICAL=0u>
+ inline void nc_dot2_multi_k(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
+                             device const float* xbase, uint xstride, const thread uint* xidx,
+                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1) {
+@@ -1870,14 +1870,22 @@ inline void nc_dot2_multi_k(device const uchar* rp, device const uchar* sp, ulon
+             for (uint c = 0u; c < CNT; ++c) {
+                 device const float4* xp = (device const float4*)(xbase + ulong(xidx[c]) * xstride + sb * 256u + lane * 8u);
+                 const float4 a = xp[0], b = xp[1];
+-                acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
+-                acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
++                if (CANONICAL == 1u) {
++                    acc0[c] += s0 * (w0[0] * a.x + w0[1] * a.y + w0[2] * a.z + w0[3] * a.w + w0[4] * b.x + w0[5] * b.y + w0[6] * b.z + w0[7] * b.w);
++                    acc1[c] += s1 * (w1[0] * a.x + w1[1] * a.y + w1[2] * a.z + w1[3] * a.w + w1[4] * b.x + w1[5] * b.y + w1[6] * b.z + w1[7] * b.w);
++                } else if (CANONICAL == 2u) {
++                    acc0[c] = fma(s0, dot(w0a, a) + dot(w0b, b), acc0[c]);
++                    acc1[c] = fma(s1, dot(w1a, a) + dot(w1b, b), acc1[c]);
++                } else {
++                    acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
++                    acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
++                }
+             }
+         }
+     }
+ }
+ 
+-template <uint code, uint CNT>
++template <uint code, uint CNT, uint CANONICAL=0u>
+ inline void nc_dot4_multi_k(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
+                             device const float* xbase, uint xstride, const thread uint* xidx,
+                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1,
+@@ -1927,34 +1935,46 @@ inline void nc_dot4_multi_k(device const uchar* rp, device const uchar* sp, ulon
+             for (uint c = 0u; c < CNT; ++c) {
+                 device const float4* xp = (device const float4*)(xbase + ulong(xidx[c]) * xstride + sb * 256u + lane * 8u);
+                 const float4 a = xp[0], b = xp[1];
+-                acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
+-                acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
+-                acc2[c] += s2 * (dot(w2a, a) + dot(w2b, b));
+-                acc3[c] += s3 * (dot(w3a, a) + dot(w3b, b));
++                if (CANONICAL == 1u) {
++                    acc0[c] += s0 * (w0[0] * a.x + w0[1] * a.y + w0[2] * a.z + w0[3] * a.w + w0[4] * b.x + w0[5] * b.y + w0[6] * b.z + w0[7] * b.w);
++                    acc1[c] += s1 * (w1[0] * a.x + w1[1] * a.y + w1[2] * a.z + w1[3] * a.w + w1[4] * b.x + w1[5] * b.y + w1[6] * b.z + w1[7] * b.w);
++                    acc2[c] += s2 * (w2[0] * a.x + w2[1] * a.y + w2[2] * a.z + w2[3] * a.w + w2[4] * b.x + w2[5] * b.y + w2[6] * b.z + w2[7] * b.w);
++                    acc3[c] += s3 * (w3[0] * a.x + w3[1] * a.y + w3[2] * a.z + w3[3] * a.w + w3[4] * b.x + w3[5] * b.y + w3[6] * b.z + w3[7] * b.w);
++                } else if (CANONICAL == 2u) {
++                    acc0[c] = fma(s0, dot(w0a, a) + dot(w0b, b), acc0[c]);
++                    acc1[c] = fma(s1, dot(w1a, a) + dot(w1b, b), acc1[c]);
++                    acc2[c] = fma(s2, dot(w2a, a) + dot(w2b, b), acc2[c]);
++                    acc3[c] = fma(s3, dot(w3a, a) + dot(w3b, b), acc3[c]);
++                } else {
++                    acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
++                    acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
++                    acc2[c] += s2 * (dot(w2a, a) + dot(w2b, b));
++                    acc3[c] += s3 * (dot(w3a, a) + dot(w3b, b));
++                }
+             }
+         }
+     }
+ }
+ 
+-template <uint code>
++template <uint code, uint CANONICAL=0u>
+ inline void nc_dot2_multi_t(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
+                             device const float* xbase, uint xstride, uint cnt, const thread uint* xidx,
+                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1) {
+-    if (cnt == 1u) nc_dot2_multi_k<code, 1u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+-    else if (cnt == 2u) nc_dot2_multi_k<code, 2u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+-    else if (cnt == 3u) nc_dot2_multi_k<code, 3u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+-    else nc_dot2_multi_k<code, 4u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
++    if (cnt == 1u) nc_dot2_multi_k<code, 1u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
++    else if (cnt == 2u) nc_dot2_multi_k<code, 2u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
++    else if (cnt == 3u) nc_dot2_multi_k<code, 3u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
++    else nc_dot2_multi_k<code, 4u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+ }
+ 
+-template <uint code>
++template <uint code, uint CANONICAL=0u>
+ inline void nc_dot4_multi_t(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
+                             device const float* xbase, uint xstride, uint cnt, const thread uint* xidx,
+                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1,
+                             thread float* acc2, thread float* acc3) {
+-    if (cnt == 1u) nc_dot4_multi_k<code, 1u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+-    else if (cnt == 2u) nc_dot4_multi_k<code, 2u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+-    else if (cnt == 3u) nc_dot4_multi_k<code, 3u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+-    else nc_dot4_multi_k<code, 4u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++    if (cnt == 1u) nc_dot4_multi_k<code, 1u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++    else if (cnt == 2u) nc_dot4_multi_k<code, 2u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++    else if (cnt == 3u) nc_dot4_multi_k<code, 3u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++    else nc_dot4_multi_k<code, 4u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+ }
+ 
+ // Fused deduplicated routed + shared MoE for T in {2, 3, 4} (verify).
+@@ -4626,6 +4646,9 @@ template [[host_name("nc_gemv_q8_0_2")]] kernel void nc_gemv_q8_0<2>(device cons
+ template [[host_name("nc_gemv_q8_0_3")]] kernel void nc_gemv_q8_0<3>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
+ template [[host_name("nc_gemv_q8_0_4")]] kernel void nc_gemv_q8_0<4>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
+ template [[host_name("nc_gemv_q8_0_8")]] kernel void nc_gemv_q8_0<8>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
++template [[host_name("nc_gemv_q8_0_5")]] kernel void nc_gemv_q8_0<5>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
++template [[host_name("nc_gemv_q8_0_6")]] kernel void nc_gemv_q8_0<6>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
++template [[host_name("nc_gemv_q8_0_7")]] kernel void nc_gemv_q8_0<7>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
+ 
+ template <int NT>
+ kernel void nc_gemv_rp_q4_3s(device const uchar* W [[buffer(0)]], device const float* x [[buffer(1)]],
+@@ -4727,6 +4750,13 @@ template [[host_name("nc_gemv_gguf_3")]] kernel void nc_gemv_gguf<3>(device cons
+ template [[host_name("nc_gemv_gguf_4")]] kernel void nc_gemv_gguf<4>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+ template [[host_name("nc_gemv_gguf_8")]] kernel void nc_gemv_gguf<8>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+ template [[host_name("nc_gemv_gguf_xsv8")]] kernel void nc_gemv_gguf<8, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_gemv_gguf_k0_1")]] kernel void nc_gemv_gguf<1, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_gemv_gguf_k0_2")]] kernel void nc_gemv_gguf<2, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_gemv_gguf_k0_3")]] kernel void nc_gemv_gguf<3, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_gemv_gguf_k0_4")]] kernel void nc_gemv_gguf<4, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_gemv_gguf_k0_5")]] kernel void nc_gemv_gguf<5, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_gemv_gguf_k0_6")]] kernel void nc_gemv_gguf<6, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_gemv_gguf_k0_7")]] kernel void nc_gemv_gguf<7, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+ 
+ template <int NT>
+ kernel void nc_gemv_iq(device const uchar* W [[buffer(0)]], device const float* x [[buffer(1)]],
+@@ -4820,6 +4850,13 @@ template [[host_name("nc_multi_gemv6_gguf_3")]] kernel void nc_multi_gemv6_gguf<
+ template [[host_name("nc_multi_gemv6_gguf_4")]] kernel void nc_multi_gemv6_gguf<4>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+ template [[host_name("nc_multi_gemv6_gguf_8")]] kernel void nc_multi_gemv6_gguf<8>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+ template [[host_name("nc_multi_gemv6_gguf_xsv8")]] kernel void nc_multi_gemv6_gguf<8, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_gguf_k0_1")]] kernel void nc_multi_gemv6_gguf<1, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_gguf_k0_2")]] kernel void nc_multi_gemv6_gguf<2, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_gguf_k0_3")]] kernel void nc_multi_gemv6_gguf<3, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_gguf_k0_4")]] kernel void nc_multi_gemv6_gguf<4, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_gguf_k0_5")]] kernel void nc_multi_gemv6_gguf<5, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_gguf_k0_6")]] kernel void nc_multi_gemv6_gguf<6, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
++template [[host_name("nc_multi_gemv6_gguf_k0_7")]] kernel void nc_multi_gemv6_gguf<7, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+ 
+ template <int NT>
+ kernel void nc_multi_gemv6_iq(device const uchar* W [[buffer(0)]], device const float* x0 [[buffer(1)]],
+@@ -5480,7 +5517,7 @@ kernel void nc_moe_fused_c(device const ExpertEntry* dir [[buffer(1)]],
+     if (lane == 0u) y[ulong(q) * rows + row0] = s1 ? nc_relu2(s) : s;
+ }
+ 
+-template <uint CODE, bool XSV=false>
++template <uint CODE, bool XSV=false, bool CANONICAL=false, int SW=0>
+ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+                                  device const SmallExpGroup* groups [[buffer(2)]], device const uint* meta [[buffer(3)]],
+                                  device const float* x_raw [[buffer(4)]], device const float* x_rot [[buffer(5)]],
+@@ -5489,16 +5526,17 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+                                  device const float* shx [[buffer(10)]], device float* shy [[buffer(11)]],
+                                  uint tgid [[threadgroup_position_in_grid]], uint sg [[simdgroup_index_in_threadgroup]],
+                                  uint lane [[thread_index_in_simdgroup]]) {
+-    if (p.T < 1u || p.T > (XSV ? 8u : 4u)) return;
++    if (p.T < 1u || p.T > (XSV ? 8u : 4u) || (SW != 0 && p.T != uint(SW))) return;
+     const bool s1 = (p.stage == 1u);
+     if (tgid >= p.nrouted) {
+         const uint row0 = ((tgid - p.nrouted) * 4u + sg) * 2u;
+         if (row0 >= p.sh_rows) return;
+-        float a0[XSV ? 8 : 4] = {}, a1[XSV ? 8 : 4] = {};
+-        if (XSV) {
++        constexpr int SH_NT = SW != 0 ? SW : (XSV ? 8 : 4);
++        float a0[SH_NT] = {}, a1[SH_NT] = {};
++        if constexpr (XSV) {
+             // Host admits Q8_0 shared weights only. Same FMA path for ragged/full.
+             if (p.sh_code != NC_Q8_0) return;
+-            nc_row_dot2_t<NC_Q8_0, 8, true>(shw,row0,p.sh_rows,p.sh_K,e8p,lane,int(p.T),shx,p.sh_K,0u,a0,a1);
++            nc_row_dot2_t<NC_Q8_0, SH_NT, true>(shw,row0,p.sh_rows,p.sh_K,e8p,lane,int(p.T),shx,p.sh_K,0u,a0,a1);
+         } else if (p.sh_code == NC_Q8_0) {
+             if (p.T == 2u) nc_row_dot2_t<NC_Q8_0, 2>(shw, row0, p.sh_rows, p.sh_K, e8p, lane, 2, shx, p.sh_K, 0u, a0, a1);
+             else if (p.T == 3u) nc_row_dot2_t<NC_Q8_0, 3>(shw, row0, p.sh_rows, p.sh_K, e8p, lane, 3, shx, p.sh_K, 0u, a0, a1);
+@@ -5544,7 +5582,10 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+     };
+     if (R == 4u) {
+         float acc0[4], acc1[4], acc2[4], acc3[4];
+-        nc_dot4_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++        if(CANONICAL) {
++            if(s1)nc_dot4_multi_t<CODE, 2u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++            else nc_dot4_multi_t<CODE, 1u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
++        } else nc_dot4_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+         for (uint c = 0u; c < grp.count; ++c) {
+             const float v0 = simd_sum(acc0[c]), v1 = simd_sum(acc1[c]), v2 = simd_sum(acc2[c]), v3 = simd_sum(acc3[c]);
+             if (lane == 0u) {
+@@ -5556,7 +5597,10 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
+         return;
+     }
+     float acc0[4], acc1[4];
+-    nc_dot2_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
++    if(CANONICAL) {
++            if(s1)nc_dot2_multi_t<CODE, 2u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
++            else nc_dot2_multi_t<CODE, 1u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
++        } else nc_dot2_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
+     for (uint c = 0u; c < grp.count; ++c) {
+         const float v0 = simd_sum(acc0[c]), v1 = simd_sum(acc1[c]);
+         if (lane == 0u) {
+@@ -5658,6 +5702,40 @@ NC_INST_MOE_CODEC(35, "iq2s")
+ NC_INST_MOE_CODEC(36, "iq3xxs")
+ NC_INST_MOE_CODEC(37, "iq3s")
+ template [[host_name("nc_moe_fused_dedup_xsv8_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_1_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 1>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_2_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 2>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_3_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 3>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_4_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 4>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_5_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 5>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_6_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 6>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_7_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 7>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_8_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 8>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_xsv8_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_1_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 1>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_2_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 2>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_3_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 3>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_4_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 4>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_5_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 5>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_6_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 6>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_7_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 7>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_8_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 8>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+ template [[host_name("nc_moe_fused_dedup_xsv8_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_1_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 1>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_2_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 2>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_3_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 3>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_4_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 4>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_5_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 5>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_6_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 6>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_7_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 7>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_8_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 8>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_xsv8_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_1_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 1>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_2_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 2>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_3_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 3>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_4_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 4>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_5_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 5>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_6_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 6>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_7_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 7>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
++template [[host_name("nc_moe_fused_dedup_k0_8_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 8>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+ NC_INST_MOE_CODEC(38, "iq4xs")
+ #undef NC_INST_MOE_CODEC

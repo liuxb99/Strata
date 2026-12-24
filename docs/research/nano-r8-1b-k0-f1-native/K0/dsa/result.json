@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "stopped": null,
+  "binarySHA": "024ead0a11c1a3382019e8950d05b29c89037fb9947556b757c76d40541e8293",
+  "shaderSHA": "14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d",
+  "stdoutSHA": "95e10bbbc678ddfed9b926f8cd5cef75637826d46a0005102450696f10aff9c7",
+  "stderrSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "scope": "small synthetic K0 GPU fixture only no model no timing"
+}

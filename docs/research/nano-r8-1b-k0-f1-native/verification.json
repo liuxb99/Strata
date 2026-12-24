@@ -1,0 +1,29 @@
+{
+  "scope": "native synthetic only; full model/C0-C7/speed/production NOT_VERIFIED",
+  "fixtures": {
+    "K0/canonical": {
+      "verdict": "PASS_KERNEL_FIXTURE_ONLY",
+      "samples": 2,
+      "minFreeGiB": 18.917068481445312,
+      "swapoutDelta": 0
+    },
+    "K0/dsa": {
+      "verdict": "PASS_KERNEL_FIXTURE_ONLY",
+      "samples": 2,
+      "minFreeGiB": 18.904312133789062,
+      "swapoutDelta": 0
+    },
+    "K0/width": {
+      "verdict": "PASS_KERNEL_FIXTURE_ONLY",
+      "samples": 9,
+      "minFreeGiB": 18.3046875,
+      "swapoutDelta": 0
+    },
+    "F1/multi": {
+      "verdict": "PASS_KERNEL_FIXTURE_ONLY",
+      "samples": 4,
+      "minFreeGiB": 18.602554321289062,
+      "swapoutDelta": 0
+    }
+  }
+}

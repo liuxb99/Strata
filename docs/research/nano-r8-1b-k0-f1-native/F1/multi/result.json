@@ -1,0 +1,9 @@
+{
+  "code": 0,
+  "stopped": null,
+  "binarySHA": "226ae4a9c89c196099cc4d2dede3b2e474ff7c452c10ecb6101b4d64a2ba01a9",
+  "shaderSHA": "796a665921b13a553dc06d196c8a9a6c592357706cc1ec810b4967d67603745e",
+  "stdoutSHA": "542a619a6f37676c32fa6970dbeeaa53a09362b58b4d5c9521370e716e2a3003",
+  "stderrSHA": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "scope": "small synthetic GPU fixture only no model no timing"
+}
