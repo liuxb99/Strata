@@ -4347,6 +4347,25 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         }
         if(image_prefill_failed){cached.clear();ss_.valid=false;eng.reset();image_fail(image_prefill_error);continue;}
         if(image_request)drop_image_rows();
+        // Research-only, first image-conditioned logits, after the existing
+        // synchronous prefill fence. Directory is operator-provided at launch,
+        // never a request parameter; no files/logits are written by default.
+        if(image_request&&!stopped&&!prefill_only&&max_new>0&&pos==n&&vision_rid){
+            if(const char* trace_dir=getenv("NC_VISION_LOGITS_DIR")){
+                int dirfd=open(trace_dir,O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
+                const std::string name="vision-logits-pid"+std::to_string(getpid())+"-rid"+std::to_string(vision_rid)+".f32";
+                int fd=dirfd<0?-1:openat(dirfd,name.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW,0600);
+                constexpr size_t bytes=262144u*sizeof(float);
+                bool ok=false;
+                if(fd>=0&&eng.LOGITS.length>=bytes){
+                    size_t done=0;const auto* ptr=static_cast<const char*>(eng.LOGITS.contents);
+                    while(done<bytes){auto wrote=write(fd,ptr+done,bytes-done);if(wrote<=0)break;done+=size_t(wrote);}
+                    ok=done==bytes;
+                }
+                if(fd>=0)close(fd);if(dirfd>=0)close(dirfd);
+                fprintf(stderr,"VISION_LOGITS rid=%llu bytes=%zu status=%s\n",(unsigned long long)vision_rid,bytes,ok?"written":"failed");
+            }
+        }
         const double prompt_ms = (now_s() - t0) * 1e3;
         cached.assign(ids.begin(), ids.begin() + pos);
         std::string finish = "length";
