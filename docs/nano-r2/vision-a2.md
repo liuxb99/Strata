@@ -58,3 +58,67 @@ Native GPU execution, numerical output parity, actual image questions,
 multi-picture order, near-context image prefill, cancellation, throughput
 and long-run memory remain NOT_VERIFIED. Independent root-controlled
 real-device evaluation required before enabling production.
+
+## A2 independent Mac native GPU smoke — 2026-12-24
+
+The integration owner ran the exact host-linked candidate above (SHA256
+0190f67c8f78115ae5e26182ac668c3d036211db085f655647ee246ed27c8a64) on Apple M5 Max.
+This was an isolated **4096-token context**, **DMTP off** run, using the existing
+IQ3_XXS base GGUF, original BF16 Pixtral GGUF and unchanged official metallib.
+No claim of 256K+vision, simultaneous four-slot inference or production deployment
+is made based on this test.
+
+**PASS: actual 448×448 fixture, 30-layer native Metal/MPS vision-to-answer.**
+
+```text
+[metal pixtral projection] 448x448 merged=256 embeds=271 scalar_nonzero=786432/786432 rms=0.07743938 precision=mps-fp32->bf16
+[metal pixtral] 1 images encoded in 5.042s, 293 prompt positions, 1665024 embedding bytes
+INFO engine=strata-nemochonk-serve-0 arch=nemochonk backend=metal gpus=1 blocks=40 vocab=262144 chunk=4096 vram_experts=14336/14336 mtp=0 spec=off ... images=1
+READY 4096 stop
+PP 2 293 5060.8 0.4
+PP 273 293 5478.0 49.8
+PP 293 293 5591.1 52.4
+DONE 22 293 5591.1 267.3 stop 0 0 0
+```
+
+- Load 2.98 s; actual image encoding 5.042 s; prompt/TTFT approximately
+  5.591 s, decode 267.3 ms, 22 output tokens including stop.
+- 256 projected rows plus 15 learned row-breaks = 271 image embeddings
+  (1,665,024 bytes); the text IMG_END is separate.
+- Decoded answer (independently inspected by the integration owner):
+  **“The house is red, the roof is brown, the door is yellow, and the sun is yellow.”**
+  This matches the fixture's requested objects/colors.
+- 11 OS samples over 8.997 s: pressure level 1 in all, swapout delta 0;
+  strict-free first/minimum/last 57.028/7.658/12.961 GiB; observed wired
+  3.695→peak 49.687→last 27.492 GiB; file-backed 48.647→51.797 GiB.
+  These are system samples across process/model load and exit, not vision-only
+  footprint, peak Metal allocation, or measured reclaim. No per-tensor GPU
+  parity or actual MPS internal allocation is asserted.
+
+Raw private receipts (basename `vision-direct-0190f67c8f78`):
+- stderr SHA256 baa2f087709b9e858c3e230458474ec8f0e9236e441561c360a8aba5fbdba95d
+- protocol SHA256 32cc129d450710e055aa9195edcbcb6a25d6a682c1bdbf0d3ef7b30b8d83acf6
+- samples SHA256 d82292d44480773aa11a9fc14d625ded217e9f19ab364c7c03c6161150282763
+- tokens SHA256 1938311089e357cf9c8d24c175f8025dd0bd4bc5d55b69d7f7353d5869d22868
+
+### Existing managed HTTP integration read-only check
+
+- `terminal/serve/nemochonk_kind.py::engine_args` merges explicit
+  `--mmproj` and `--vision-budget-mib` as ordinary user args; the Metal
+  memory path does not discard them. `--vision` is a different pack option
+  and remains disabled on Metal; do not substitute it.
+- `terminal/serve/server.py::_update_info` parses `images=1` as integer
+  and the existing native-picture gate uses it. `nemochonk_images.expands_in_serve`
+  is restricted to ncx/ncsy, so Metal `strata-nemochonk-serve-0` keeps the
+  template's single IMG marker. The existing `image=` GEN keys escape the
+  same path characters as native decoding. Existing DONE parser reports the
+  actual expanded prompt count and uses it in image request usage.
+- The managed preflight only accounts expanded image positions for ncx/ncsy
+  and not raw-GGUF Metal. Native candidate's context/geometry/budget preflight
+  prevents overflow, but near-context managed max-token admission and error
+  classification remain **NOT_VERIFIED**. Do not assume managed HTTP
+  acceptance merely from this source compatibility check.
+- Multi-image order, OCR, real photo, small/large-resolution consistency,
+  FP32-MPS vs reference BF16 layer parity, cancellation, 256K+vision,
+  DMTP text after image reset and repeated-session memory are still
+  **NOT_VERIFIED** pending independent acceptance.
