@@ -1,0 +1,35 @@
+[metal pixtral timing] preprocess_patchify_ms=4.771 shape=560x700 N=2000
+[metal pixtral timing] patch_embedding_ms=20.103
+[metal pixtral timing] layer=0 attention_out_ms=293.411 wall_ms=435.940
+[metal pixtral timing] layer=1 attention_out_ms=269.288 wall_ms=371.873
+[metal pixtral timing] layer=2 attention_out_ms=263.301 wall_ms=364.410
+[metal pixtral timing] layer=3 attention_out_ms=258.428 wall_ms=364.281
+[metal pixtral timing] layer=4 attention_out_ms=252.896 wall_ms=352.196
+[metal pixtral timing] layer=5 attention_out_ms=275.926 wall_ms=437.385
+[metal pixtral timing] layer=6 attention_out_ms=265.184 wall_ms=403.989
+[metal pixtral timing] layer=7 attention_out_ms=252.708 wall_ms=360.685
+[metal pixtral timing] layer=8 attention_out_ms=269.888 wall_ms=368.656
+[metal pixtral timing] layer=9 attention_out_ms=257.967 wall_ms=359.852
+[metal pixtral timing] layer=10 attention_out_ms=254.961 wall_ms=355.667
+[metal pixtral timing] layer=11 attention_out_ms=298.848 wall_ms=398.835
+[metal pixtral timing] layer=12 attention_out_ms=262.849 wall_ms=365.191
+[metal pixtral timing] layer=13 attention_out_ms=259.713 wall_ms=361.984
+[metal pixtral timing] layer=14 attention_out_ms=246.781 wall_ms=346.893
+[metal pixtral timing] layer=15 attention_out_ms=255.882 wall_ms=359.736
+[metal pixtral timing] layer=16 attention_out_ms=249.711 wall_ms=350.664
+[metal pixtral timing] layer=17 attention_out_ms=302.464 wall_ms=409.088
+[metal pixtral timing] layer=18 attention_out_ms=248.304 wall_ms=347.409
+[metal pixtral timing] layer=19 attention_out_ms=257.335 wall_ms=355.721
+[metal pixtral timing] layer=20 attention_out_ms=254.395 wall_ms=355.573
+[metal pixtral timing] layer=21 attention_out_ms=252.134 wall_ms=354.086
+[metal pixtral timing] layer=22 attention_out_ms=252.145 wall_ms=366.596
+[metal pixtral timing] layer=23 attention_out_ms=285.665 wall_ms=425.450
+[metal pixtral timing] layer=24 attention_out_ms=287.916 wall_ms=390.854
+[metal pixtral timing] layer=25 attention_out_ms=251.759 wall_ms=352.417
+[metal pixtral timing] layer=26 attention_out_ms=252.839 wall_ms=356.292
+[metal pixtral timing] layer=27 attention_out_ms=250.853 wall_ms=359.907
+[metal pixtral timing] layer=28 attention_out_ms=285.045 wall_ms=451.552
+[metal pixtral timing] layer=29 attention_out_ms=262.497 wall_ms=370.889
+[metal pixtral projection] 560x700 merged=500 embeds=524 scalar_nonzero=1536000/1536000 rms=0.05752694 precision=mps-fp32->bf16
+[metal pixtral timing] projector_ms=33.743 wall_ms=11316.483 read_ms=130.271 expand_ms=141.686 copy_ms=809.769 wait_ms=4364.106 gpu_ms=1491.706 gpu_timestamps=20720 commands=20720 softmax_ms=4229.228 gpu_softmax_tiles=0
+BENCH_PASS shape=560x700 patches=2000 embeddings=524 bytes=3219456 wall_s=11.316517 allocation_after=2818048 swapout_delta=0

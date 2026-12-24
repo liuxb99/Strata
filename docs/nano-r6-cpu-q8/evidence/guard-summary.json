@@ -1,0 +1,12 @@
+{
+  "count": 51,
+  "allIdle": true,
+  "pressure": [
+    1
+  ],
+  "swapout": [
+    135268382
+  ],
+  "minFree": 26896318464,
+  "maxFree": 27356823552
+}

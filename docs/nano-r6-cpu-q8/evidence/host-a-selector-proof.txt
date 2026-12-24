@@ -1,0 +1,2 @@
+PASS backend matrix accepted=12 rejected=180 (no fallback, default MPS, bounded CPU 1/2/4)
+PASS no Metal arguments in CPU forward; startup config before model load; distinct completion events; frozen row release/ERR/DONE paths unchanged

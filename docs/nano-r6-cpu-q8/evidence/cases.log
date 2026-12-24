@@ -1,0 +1,7 @@
+bf16-84x84 rc=0
+q8-84x84 rc=0
+bf16-448x448 rc=0
+q8-448x448 rc=0
+bf16-560x700 rc=0
+q8-560x700 rc=0
+CPU matrix completed through 560x700; 1024x1024 requires separate root safety decision
