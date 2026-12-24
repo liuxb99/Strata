@@ -1323,6 +1323,7 @@ class StrataEngine:
         self.slot_used = [0.0] * self.batch
         self.slot_live: list[dict | None] = [None] * self.batch   # /metrics: the request in each slot
         self._dsv41_rids: dict[int, int] = {}            # --parallel: request id (rid) -> server slot, for _pump's routing
+        self._dsv41_cpu_pending: dict[int, queue.Queue] = {}  # CPU staging RID queues; not fake text slots
         # #1012: the admission state belongs to the server, not to one engine process.  restart() runs this again
         # while requests still wait on it (they hold these very objects), so it is made once and kept: new ones
         # would leave the waiters on a lock and a condition nobody notifies, with their counts missing from the
@@ -1349,7 +1350,7 @@ class StrataEngine:
             fields[k] = int(v) if v.lstrip("-").isdigit() else v
         self.info.update(fields)
 
-    def _route_dsv41_multi(self, line, slot_q, slot_busy, rids) -> bool:
+    def _route_dsv41_multi(self, line, slot_q, slot_busy, rids, pending=None) -> bool:
         """Route a `strata-dsv41 --parallel N` line to its request's slot queue.  Its lines carry the request id after the
         keyword (`T <rid> <id>`, `PP <rid> ...`, `DONE <rid> ...`, `ERR <rid> ...`); an untagged ERR belongs to the
         engine and goes to every running request, and STAT/NOTE are engine telemetry with no reader on the batch path."""
@@ -1362,6 +1363,13 @@ class StrataEngine:
             if len(f) < 2 or not f[1].lstrip("-").isdigit():
                 return True
             rid = int(f[1])
+            # Optional isolated CPU stage RID owns its own mailbox until DONE,
+            # including after real text-slot handoff. Never infer a fake slot.
+            if pending is not None:
+                dst = pending.get(rid)
+                if dst is not None:
+                    dst.put(line)
+                    return True
             b = rids.get(rid)
             if b is None or not (0 <= b < len(slot_q)) or not slot_busy[b]:
                 self.stale_frames = getattr(self, "stale_frames", 0) + 1
@@ -1373,6 +1381,9 @@ class StrataEngine:
             for b in range(len(slot_q)):
                 if slot_busy[b]:
                     slot_q[b].put(line)
+            if pending is not None:
+                for dst in list(pending.values()):
+                    dst.put(line)
             return True
         if k in ("STAT", "NOTE"):
             return True
@@ -1384,6 +1395,7 @@ class StrataEngine:
         slot_busy = self.slot_busy                      # this process's (a restart makes new ones)
         dsv41_multi = getattr(self, "dsv41_multi", 0) > 1
         dsv41_rids = getattr(self, "_dsv41_rids", {})
+        dsv41_cpu_pending = getattr(self, "_dsv41_cpu_pending", {})  # process-generation scoped
         log = getattr(self, "log", None)                # retain this process's log across a restart
         line = None
         for line in proc.stdout:
@@ -1420,7 +1432,7 @@ class StrataEngine:
                 if sample is not None and self.proc is proc:
                     self.terminal_stage_sample = {**sample, "observed_monotonic": time.monotonic()}
                 continue
-            if dsv41_multi and self._route_dsv41_multi(line, slot_q, slot_busy, dsv41_rids):
+            if dsv41_multi and self._route_dsv41_multi(line, slot_q, slot_busy, dsv41_rids, dsv41_cpu_pending):
                 continue
             if line.startswith(("BT ", "BDONE ")) and slot_q:   # --batch: a batch slot's own lines
                 try:
@@ -1445,6 +1457,8 @@ class StrataEngine:
                 self.last_err = line[4:].strip()        # (a failed batch window: every request reads its slot)
         lines.put(None)
         for q in slot_q:
+            q.put(None)
+        for q in list(dsv41_cpu_pending.values()):
             q.put(None)
 
     def death_note(self) -> str:
@@ -3363,6 +3377,9 @@ class StrataEngine:
         if vision_gen is not None and vision_gen != born:
             raise EngineDied("the engine restarted before vision admission; request was not sent")
         slot = rid = q = rid_map = None
+        staged = bool(vision_release is not None and self.info.get("vision_cpu_stage") == 1)
+        pending_map = None
+        stage_handoff = False
         busy = claims = live_slots = used = held_slots = None
         done = sent = False
         cancel._strata_rid_last = None
@@ -3370,7 +3387,7 @@ class StrataEngine:
         self.stat = {}
         deadline = getattr(cancel, "_strata_queue_deadline", None)
         beat = time.monotonic()
-        while slot is None:
+        while slot is None and not staged:
             if cancel.is_set():
                 return
             if deadline is not None and time.monotonic() >= deadline:
@@ -3399,15 +3416,22 @@ class StrataEngine:
                 raise EngineDied("the engine restarted while this request waited for it; it was not completed")
             if cancel.is_set():
                 return
-            sq = self.slot_q[slot]
-            q = sq
-            while not sq.empty():
-                sq.get_nowait()
+            if staged:
+                q = queue.Queue()  # generation-scoped pending RID mailbox, not a text slot
+                pending_map = self._dsv41_cpu_pending
+            else:
+                sq = self.slot_q[slot]
+                q = sq
+                while not sq.empty():
+                    sq.get_nowait()
             with self.wlock:
                 rid = self.__dict__.get("_dsv41_next_rid", 0) + 1
                 self._dsv41_next_rid = rid
-            rid_map = self._dsv41_rids
-            rid_map[rid] = slot
+            if staged:
+                pending_map[rid] = q
+            else:
+                rid_map = self._dsv41_rids
+                rid_map[rid] = slot
             line = f"{int(max_new)}{self.sampling_keys(sampling or {}, hy4=getattr(self, 'hy4_engine', False), inkling=getattr(self, 'inkling_engine', False), ling32=getattr(self, 'ling32_engine', False), nemochonk=getattr(self, 'nemochonk_engine', False), muse=getattr(self, 'muse_engine', False), split=getattr(self, 'split_engine', False))} rid={rid}"
             if prefill_only and getattr(self, "nano_rid_requested", 0):
                 line += " prefill=1"
@@ -3421,17 +3445,18 @@ class StrataEngine:
                     "started": now, "first_token": None}
             if vision_queue_ms is not None:
                 live["vision_queue_ms"] = round(vision_queue_ms,1)
-                print(f"VISION_HOST_EVENT request={vision_queue_id} gen={born} native_pid={self.proc.pid} rid={rid} host_slot={slot} lease=0 mono_ns={time.monotonic_ns()} event=dispatch_attempt queue_ms={vision_queue_ms:.1f}",flush=True)
-            with self.slot_cv:
-                if slot < len(live_slots):
-                    live_slots[slot] = live
-                if slot < len(held_slots):
-                    held_slots[slot] = []
-                used[slot] = now
+                print(f"VISION_HOST_EVENT request={vision_queue_id} gen={born} native_pid={self.proc.pid} rid={rid} host_slot={slot if slot is not None else -1} lease=0 mono_ns={time.monotonic_ns()} event=dispatch_attempt queue_ms={vision_queue_ms:.1f}",flush=True)
+            if slot is not None:
+                with self.slot_cv:
+                    if slot < len(live_slots):
+                        live_slots[slot] = live
+                    if slot < len(held_slots):
+                        held_slots[slot] = []
+                    used[slot] = now
             self._send_for(born, f"{head} {','.join(str(int(t)) for t in ids)}")
             sent = True
             if vision_queue_id is not None:
-                print(f"VISION_HOST_EVENT request={vision_queue_id} gen={born} native_pid={self.proc.pid} rid={rid} host_slot={slot} lease=0 mono_ns={time.monotonic_ns()} event=sent",flush=True)
+                print(f"VISION_HOST_EVENT request={vision_queue_id} gen={born} native_pid={self.proc.pid} rid={rid} host_slot={slot if slot is not None else -1} lease=0 mono_ns={time.monotonic_ns()} event=sent",flush=True)
             started = getattr(cancel, "_strata_queue_started", None)
             if started is not None:
                 started()
@@ -3486,6 +3511,8 @@ class StrataEngine:
                 if stall_state:
                     stall_state.clear()
                 if line.startswith("T "):
+                    if staged and not stage_handoff:
+                        raise EngineDied("CPU vision token before confirmed handoff")
                     f = line.split()
                     if len(f) < 3:
                         continue
@@ -3508,12 +3535,52 @@ class StrataEngine:
                             try: live["vision_stage_ms"] = float(f[3])
                             except ValueError: pass
                         if f[2] == "released":
-                            print(f"[strata] vision RID {rid} released_fenced_ms={live.get('vision_stage_ms')}",flush=True)
+                            print(f"[strata] vision RID {rid} released_{'completed' if staged else 'fenced'}_ms={live.get('vision_stage_ms')}",flush=True)
                             vision_release()
+                        if staged and f[2] == "ready":
+                            if slot is not None:
+                                raise EngineDied("duplicate CPU vision ready event")
+                            # Only now claim a real host text permit, then VCONT
+                            # asks native to claim reserved RID. No text slot was
+                            # occupied by this request while CPU encoder ran.
+                            handoff_deadline = min(deadline,time.monotonic()+120.0) if deadline is not None else time.monotonic()+120.0
+                            while slot is None:
+                                if cancel.is_set():
+                                    return
+                                if self.gen != born or not self.alive():
+                                    raise EngineDied("engine stopped before CPU vision handoff")
+                                if time.monotonic() >= handoff_deadline:
+                                    raise QueueWaitExpired("CPU vision completed but text handoff timed out")
+                                with self.slot_cv:
+                                    for b in range(self.batch):
+                                        if not self.slot_busy[b]:
+                                            slot=b;self.slot_busy[b]=True;self.slot_claims.add(b)
+                                            busy,claims,live_slots,used,held_slots=(self.slot_busy,self.slot_claims,self.slot_live,self.slot_used,self.slot_held)
+                                            live["slot"]=slot;live_slots[slot]=live;held_slots[slot]=[];used[slot]=time.time()
+                                            break
+                                    if slot is None:
+                                        left=handoff_deadline-time.monotonic()
+                                        self.slot_cv.wait(timeout=min(0.5,max(0.0,left)))
+                                if slot is None and time.monotonic()-beat>=10.0:
+                                    beat=time.monotonic();yield None
+                            if cancel.is_set():
+                                return
+                            self._send_for(born,f"VCONT {rid}")
+                            print(f"VISION_HOST_EVENT request={vision_queue_id} gen={born} native_pid={self.proc.pid} rid={rid} host_slot={slot} lease=0 mono_ns={time.monotonic_ns()} event=handoff_requested",flush=True)
+                        elif staged and f[2]=="handoff":
+                            if slot is None or stage_handoff:
+                                raise EngineDied("invalid CPU vision handoff acknowledgement")
+                            stage_handoff=True
+                        elif staged and f[2]=="handoff_wait":
+                            # Host/native permit disagreement: fail this RID
+                            # closed and drain; never oversubscribe or replay.
+                            raise VisionProgressTimeout("CPU vision native text handoff permit unavailable")
                         if cancel.is_set():
                             return
                         yield None
                 elif line.startswith("PP "):
+                    if staged and not stage_handoff:
+                        raise EngineDied("CPU vision prefill before confirmed handoff")
                     f = line.split()
                     if len(f) >= 5 and f[1] == str(rid):
                         try:
@@ -3555,7 +3622,7 @@ class StrataEngine:
                     done = True
                     raise ValueError(line[4:].strip())
         finally:
-            if slot is not None:
+            if slot is not None or (staged and rid is not None):
                 if rid is not None and sent and not done:
                     if self.gen == born and self.alive() and self.proc is not None and self.can_stop:
                         try:
@@ -3580,7 +3647,7 @@ class StrataEngine:
                                 break
                             end = time.monotonic() + wait_s
                             if line.split()[:3] == ["VSTAGE",str(rid),"released"] and vision_release is not None:
-                                print(f"[strata] vision RID {rid} released_fenced_during_drain",flush=True)
+                                print(f"[strata] vision RID {rid} released_{'completed' if staged else 'fenced'}_during_drain",flush=True)
                                 vision_release()
                             if line.startswith("DONE "):
                                 f = line.split()
@@ -3597,16 +3664,19 @@ class StrataEngine:
                                                         "(STOP <rid>) in time")
                 if rid_map is not None and rid is not None:
                     rid_map.pop(rid, None)
-                with self.slot_cv:
-                    if slot < len(live_slots):
-                        live_slots[slot] = None
-                    if slot < len(busy):
-                        busy[slot] = False
-                    claims.discard(slot)
-                    self.slot_releasing.discard(slot)
-                    if slot < len(used):
-                        used[slot] = time.time()
-                    self.slot_cv.notify_all()
+                if pending_map is not None and rid is not None:
+                    pending_map.pop(rid,None)
+                if slot is not None:
+                    with self.slot_cv:
+                        if slot < len(live_slots):
+                            live_slots[slot] = None
+                        if slot < len(busy):
+                            busy[slot] = False
+                        claims.discard(slot)
+                        self.slot_releasing.discard(slot)
+                        if slot < len(used):
+                            used[slot] = time.time()
+                        self.slot_cv.notify_all()
 
     def generate(self, ids, max_new, sampling, cancel, embeddings=None, prefill_only=False):
         """Yields token ids, and None as a heartbeat every 10 s while the engine is quiet (reading a long prompt):
