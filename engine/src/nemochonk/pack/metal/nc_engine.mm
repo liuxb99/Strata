@@ -36,6 +36,7 @@
 
 #include "strata/nemochonk/nemochonk_file.hpp"
 #include "nc_gguf_hc.hpp"
+#include "nc_dsa_q4_msl.hpp"
 #include "nc_pixtral_forward.hpp"
 #include "nc_slot_lifecycle.hpp"
 #include "nc_slot_row_abi.hpp"
@@ -210,6 +211,10 @@ struct Engine {
     id<MTLDevice> dev = nil;
     id<MTLCommandQueue> q = nil;
     id<MTLLibrary> lib = nil;
+    id<MTLLibrary> q4_kv_lib = nil;
+    bool dsa_kv_q4 = false;
+    size_t dsa_kv_row_bytes() const { return dsa_kv_q4 ? 144u : 512u; }
+    const char* dsa_kv_format() const { return dsa_kv_q4 ? "q4_0" : "fp16"; }
     std::map<std::string, id<MTLComputePipelineState>> pso;
     std::unordered_map<const char*, id<MTLComputePipelineState>> pso_ptr;
 
@@ -926,6 +931,25 @@ struct Engine {
             NSError* ne = nil;
             lib = [dev newLibraryWithURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:metallib.c_str()]] error:&ne];
             if (!lib) { err = std::string("metallib: ") + (ne ? [[ne localizedDescription] UTF8String] : "?"); return false; }
+            if (dsa_kv_q4) {
+                MTLCompileOptions* opt = [[MTLCompileOptions alloc] init];
+                opt.fastMathEnabled = NO;
+                q4_kv_lib = [dev newLibraryWithSource:[NSString stringWithUTF8String:nc_dsa_q4_msl] options:opt error:&ne];
+                if (!q4_kv_lib) { err = std::string("Q4 KV Metal source: ") + (ne ? [[ne localizedDescription] UTF8String] : "?"); return false; }
+                const char* kernels[] = {"nc_q4_dsa_kv_write", "nc_q4_dsa_attn", "nc_q4_dsa_attn_part"};
+                const unsigned tg[] = {256,512,512};
+                for (unsigned i=0;i<3;++i) {
+                    id<MTLFunction> fn = [q4_kv_lib newFunctionWithName:[NSString stringWithUTF8String:kernels[i]]];
+                    if (!fn) { err=std::string("Q4 KV missing kernel: ")+kernels[i]; return false; }
+                    id<MTLComputePipelineState> ps = [dev newComputePipelineStateWithFunction:fn error:&ne];
+                    if (!ps || [ps threadExecutionWidth]!=32 || [ps maxTotalThreadsPerThreadgroup]<tg[i] ||
+                        [ps staticThreadgroupMemoryLength]>[dev maxThreadgroupMemoryLength]) {
+                        err=std::string("Q4 KV unsupported pipeline geometry: ")+kernels[i]+(ne ? [[ne localizedDescription] UTF8String] : ""); return false;
+                    }
+                    pso[kernels[i]]=ps;
+                }
+            }
+
         }
         int fd = ::open(path.c_str(), O_RDONLY);
         if (fd < 0) { err = "cannot open pack"; return false; }
@@ -939,6 +963,7 @@ struct Engine {
         if (map_len >= 32 && memcmp(map, "GGUF", 4) == 0) {
             return load_gguf(err);
         }
+        if (dsa_kv_q4) { err = "experimental Metal Q4 KV currently supports native GGUF only"; return false; }
         if (!reader.open(path, err, /*metadata_only=*/true)) return false;
         const auto& h = reader.header();
         auto wrap = [&](int sid, id<MTLBuffer> __strong& out) -> bool {
@@ -1177,8 +1202,8 @@ struct Engine {
             if (tens.count(pf + "w_gdp_in.weight") || tens.count(pf + "wgate.weight")) {
                 gdp_idx[lid] = int(gdp_idx.size());
             } else if (tens.count(pf + "wq.weight")) {
-                kc[lid] = nb(size_t(maxctx) * 256 * 2);
-                vc[lid] = nb(size_t(maxctx) * 256 * 2);
+                kc[lid] = nb(size_t(maxctx) * dsa_kv_row_bytes());
+                vc[lid] = nb(size_t(maxctx) * dsa_kv_row_bytes());
                 ikc[lid] = nb(size_t(maxctx) * 128 * 2);
                 if (!kc[lid] || !vc[lid] || !ikc[lid]) {
                     err = "KV/indexer cache allocation failed for maxctx=" + std::to_string(maxctx);
@@ -1207,7 +1232,8 @@ struct Engine {
             pso_ptr.emplace(name, it->second);
             return it->second;
         }
-        id<MTLFunction> f = [lib newFunctionWithName:[NSString stringWithUTF8String:name]];
+        id<MTLLibrary> src = std::strncmp(name,"nc_q4_dsa_",10)==0 ? q4_kv_lib : lib;
+        id<MTLFunction> f = [src newFunctionWithName:[NSString stringWithUTF8String:name]];
         if (!f) { fprintf(stderr, "missing kernel %s\n", name); exit(2); }
         NSError* ne = nil;
         id<MTLComputePipelineState> p = [dev newComputePipelineStateWithFunction:f error:&ne];
@@ -1695,7 +1721,7 @@ struct Engine {
         gemv_t(T_(pf + "wk.weight"), X, XH, 3072, KB, 256, T, false);
         gemv_t(T_(pf + "wv.weight"), X, XH, 3072, VB, 256, T, false);
         gemv(T_(pf + "indexer.wk.weight"), X, 0, 3072, IKR, 0, 128, T, false);
-        PSO_SET("nc_dsa_kv_write");
+        PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_kv_write" : "nc_dsa_kv_write");
         [E setBuffer:KB offset:0 atIndex:0];
         [E setBuffer:VB offset:0 atIndex:1];
         [E setBuffer:IKR offset:0 atIndex:2];
@@ -1743,7 +1769,7 @@ struct Engine {
                 q0 += bq;
             }
         }
-        PSO_SET("nc_dsa_attn");
+        PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_attn" : "nc_dsa_attn");
         [E setBuffer:QB offset:0 atIndex:0];
         [E setBuffer:kc[lid] offset:0 atIndex:1];
         [E setBuffer:vc[lid] offset:0 atIndex:2];
@@ -2280,7 +2306,7 @@ struct Engine {
         const FJob j4[4] = {{&fl.wq, fl.wq.fwht ? 1 : 0, oq, 4096}, {&fl.wk, fl.wk.fwht ? 1 : 0, ok, 256},
                             {&fl.wv, fl.wv.fwht ? 1 : 0, ov, 256}, {&fl.idx_wk, fl.idx_wk.fwht ? 1 : 0, oi, 128}};
         multi_gemv_arr(j4, 4, X, 0, 3072, XH, 3072, QKV, 0, T);
-        PSO_SET("nc_dsa_kv_write");
+        PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_kv_write" : "nc_dsa_kv_write");
         [E setBuffer:QKV offset:size_t(ok) * 4 atIndex:0];
         [E setBuffer:QKV offset:size_t(ov) * 4 atIndex:1];
         [E setBuffer:QKV offset:size_t(oi) * 4 atIndex:2];
@@ -2306,7 +2332,7 @@ struct Engine {
             dsa_select_buf(fl.ikc_b, T, pos0, QIW, 0, QIW, size_t(T) * 512 * 4);
         }
         const uint32_t nsplit = (T == 1) ? 32u : 16u;
-        PSO_SET("nc_dsa_attn_part");
+        PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_attn_part" : "nc_dsa_attn_part");
         [E setBuffer:QKV offset:0 atIndex:0];
         [E setBuffer:fl.kc_b offset:0 atIndex:1];
         [E setBuffer:fl.vc_b offset:0 atIndex:2];
@@ -3547,7 +3573,7 @@ struct Engine {
         auto child = std::make_unique<Engine>();
         auto& s = *child;
         s.weight_owner = this;
-        s.dev = dev; s.lib = lib;
+        s.dev = dev; s.lib = lib; s.q4_kv_lib = q4_kv_lib; s.dsa_kv_q4 = dsa_kv_q4;
         s.q = [dev newCommandQueue];
         if (!s.q) { err = "slot command queue allocation failed"; return {}; }
         // Shared immutable Metal resources and CPU descriptors only. Neither map
@@ -3637,7 +3663,7 @@ struct Engine {
                 sec3!=other.sec3 || sec4_chunks!=other.sec4_chunks || E8F!=other.E8F ||
                 ONES768!=other.ONES768 || mtp.sec1!=other.mtp.sec1 ||
                 mtp.sec3!=other.mtp.sec3 || mtp.sec4_chunks!=other.mtp.sec4_chunks ||
-                MTP_RES_MASK!=other.MTP_RES_MASK || maxctx!=other.maxctx) {
+                MTP_RES_MASK!=other.MTP_RES_MASK || maxctx!=other.maxctx || dsa_kv_q4!=other.dsa_kv_q4 || q4_kv_lib!=other.q4_kv_lib) {
                 err="execution slot weight/queue/context identity mismatch"; return false;
             }
             const auto weights=shared_handle_inventory(), a=writable_handle_inventory(), b=other.writable_handle_inventory();
@@ -4075,8 +4101,8 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         lq.cv.notify_all();
     });
     reader.detach();
-    printf("INFO engine=strata-nemochonk-serve-0 arch=nemochonk backend=metal gpus=1 blocks=%zu vocab=262144 chunk=%u vram_experts=14336/14336 mtp=%d spec=%s pack=%s images=%d\n",
-           eng.lids.size(), eng.TMAX, (spec_on && !spec_force_off) ? 1 : 0, (spec_on && !spec_force_off) ? "dmtp5-k1-greedy" : "off", pack_name.c_str(), vision&&vision_budget ? 1 : 0);
+    printf("INFO engine=strata-nemochonk-serve-0 arch=nemochonk backend=metal gpus=1 blocks=%zu vocab=262144 chunk=%u vram_experts=14336/14336 mtp=%d spec=%s pack=%s images=%d kv=%s indexer=fp16\n",
+           eng.lids.size(), eng.TMAX, (spec_on && !spec_force_off) ? 1 : 0, (spec_on && !spec_force_off) ? "dmtp5-k1-greedy" : "off", pack_name.c_str(), vision&&vision_budget ? 1 : 0, eng.dsa_kv_format());
     printf("READY %u stop\n", ctx);
     fflush(stdout);
     } else if (ready) { ready(); }
@@ -4497,8 +4523,8 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         fprintf(stderr,"native_multi_ready_gate actual=%llu reserve_including_vision=%llu limit=%llu allowed=%d\n",
             (unsigned long long)actual,(unsigned long long)reserve,(unsigned long long)limit,int(ready_safe));
         if(ready_safe) {
-            printf("INFO engine=strata-nemochonk-rid-1 arch=nemochonk backend=metal gpus=1 blocks=%zu vocab=262144 chunk=%u vram_experts=14336/14336 model_loads=1 device_row_batch=0 slots=%u mtp=%d spec=%s pack=%s images=%d vision_leases=1\n",
-                owner.lids.size(),owner.TMAX,count,spec?1:0,spec?"dmtp5-independent-unverified":"off",name.c_str(),vision&&vision_budget?1:0);
+            printf("INFO engine=strata-nemochonk-rid-1 arch=nemochonk backend=metal gpus=1 blocks=%zu vocab=262144 chunk=%u vram_experts=14336/14336 model_loads=1 device_row_batch=0 slots=%u mtp=%d spec=%s pack=%s images=%d vision_leases=1 kv=%s indexer=fp16\n",
+                owner.lids.size(),owner.TMAX,count,spec?1:0,spec?"dmtp5-independent-unverified":"off",name.c_str(),vision&&vision_budget?1:0,owner.dsa_kv_format());
             printf("READY %u stop multi=%u\n",ctx,count);fflush(stdout);
         }
     }
@@ -4723,6 +4749,7 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
 
 int main(int argc, char** argv) {
     std::string model, metallib, prompts, outf, mmproj;
+    bool dsa_kv_q4 = false;
     uint64_t vision_budget=0;
     int gen = 16;
     unsigned slot_probe = 0, serve_slots = 0;
@@ -4734,10 +4761,11 @@ int main(int argc, char** argv) {
         std::string a = argv[i];
         auto nx = [&]() { return std::string(argv[++i]); };
         if (a == "--version") { printf("strata-nemochonk %s (metal)\n", NEMOCHONK_VERSION); return 0; }
-        else if (a == "--help" || a == "-h") { printf("strata-nemochonk %s (metal)\nusage: strata-nemochonk --model PACK [--metallib LIB] (--serve | --prompts FILE) [--gen N] [--ctx N]\n  --serve  the line protocol of serve/server.py on stdin / stdout\n", NEMOCHONK_VERSION); return 0; }
+        else if (a == "--help" || a == "-h") { printf("strata-nemochonk %s (metal)\nusage: strata-nemochonk --model PACK [--metallib LIB] (--serve | --prompts FILE) [--gen N] [--ctx N] [--kv fp16|q4_0]\n  --serve  the line protocol of serve/server.py on stdin / stdout\n", NEMOCHONK_VERSION); return 0; }
         else if (a == "--slot-probe") { if (i+1>=argc) return 1; const auto n=nx(); if(n!="1"&&n!="2"&&n!="4") return 1; slot_probe=unsigned(atoi(n.c_str())); }
         else if (a == "--serve-slots") { if(i+1>=argc) return 1;const auto n=nx();if(n!="2"&&n!="4")return 1;serve_slots=unsigned(atoi(n.c_str())); }
         else if (a == "--slot-cap-gib") { if(i+1>=argc) return 1; const auto n=nx(); char* end=nullptr; const auto g=strtoull(n.c_str(),&end,10); if(!g||g>1024||!end||*end) return 1; slot_cap=g*ncslot::GIB; }
+        else if (a == "--kv") { if(i+1>=argc){fprintf(stderr,"--kv requires fp16 or q4_0\n");return 1;} const auto fmt=nx(); if(fmt=="fp16")dsa_kv_q4=false; else if(fmt=="q4_0"||fmt=="q4")dsa_kv_q4=true;else{fprintf(stderr,"unsupported Metal KV format: %s (expected fp16 or q4_0)\n",fmt.c_str());return 1;} }
         else if (a == "--model") model = nx();
         else if (a == "--metallib") metallib = nx();
         else if (a == "--mmproj") {if(i+1>=argc)return 2;mmproj=nx();}
@@ -4801,7 +4829,7 @@ int main(int argc, char** argv) {
         fprintf(stderr,"slot probe requires --prompts, explicit --slot-cap-gib, 2..64 generated tokens, and no serve/debug/benchmark mode\n"); return 1;
     }
     if (serve_slots && (!serve || slot_probe || !slot_cap || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000 || getenv("NC_PROF") || getenv("NC_SKIP") || getenv("NC_SKIPM"))) { fprintf(stderr,"explicit multislot requires clean --serve, explicit cap and no debug modes\n");return 1; }
-    Engine eng;
+    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;
     std::string err;
     NcPixtralSource vision;
     if(!mmproj.empty() && (!serve || !vision_budget || !vision.open_header(mmproj,err))){fprintf(stderr,"vision requires --serve, explicit budget, valid Pixtral GGUF: %s\n",err.c_str());return 2;}
@@ -4809,6 +4837,7 @@ int main(int argc, char** argv) {
     if (!eng.load(model, metallib, ctx, err)) { fprintf(stderr, "load failed: %s\n", err.c_str()); return 1; }
     if(vision.ready() && !eng.is_gguf){fprintf(stderr,"Pixtral GGUF vision requires GGUF text model\n");return 2;}
     fprintf(stderr, "loaded in %.2fs (device %s)\n", now_s() - t0, [[eng.dev name] UTF8String]);
+    fprintf(stderr,"[metal] DSA KV format=%s row_bytes=%zu indexer=fp16 indexer_row_bytes=256 context=%u\n",eng.dsa_kv_format(),eng.dsa_kv_row_bytes(),eng.maxctx);
     if (const char* e = getenv("NC_TS")) eng.force_ts = uint32_t(atoi(e));
     if (getenv("NC_CONC")) eng.conc = true;
     eng.max_blocks = max_blocks; eng.gemm_min_m = gemm_min; eng.fuse_max_t = fuse_max; eng.use_mps = !no_mps; eng.use_mpp = !no_mpp;
