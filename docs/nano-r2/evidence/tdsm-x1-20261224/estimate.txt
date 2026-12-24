@@ -1,0 +1,14 @@
+capture seen=143 recorded=64 omitted=79; greedy-path conditional estimate only
+sampler top_k=0 top_p=1 min_p=0.0050000000000000001
+all prompt=0 T=0.0 rows=64 alpha=0.265625000 min=0.000000000 max=1.000000000 nonzero=17
+all prompt=0 T=0.3 rows=64 alpha=0.261151920 min=0.000000000 max=1.000000000 nonzero=22
+all prompt=0 T=0.7 rows=64 alpha=0.228346844 min=0.000000000 max=1.000000000 nonzero=30
+all prompt=0 T=1.0 rows=64 alpha=0.201962307 min=0.000000000 max=1.000000000 nonzero=34
+prompt prompt=1 T=0.0 rows=51 alpha=0.254901961 min=0.000000000 max=1.000000000 nonzero=13
+prompt prompt=1 T=0.3 rows=51 alpha=0.257603295 min=0.000000000 max=1.000000000 nonzero=15
+prompt prompt=1 T=0.7 rows=51 alpha=0.235534094 min=0.000000000 max=1.000000000 nonzero=19
+prompt prompt=1 T=1.0 rows=51 alpha=0.213330245 min=0.000000000 max=1.000000000 nonzero=21
+prompt prompt=2 T=0.0 rows=13 alpha=0.307692308 min=0.000000000 max=1.000000000 nonzero=4
+prompt prompt=2 T=0.3 rows=13 alpha=0.275073448 min=0.000000000 max=1.000000000 nonzero=7
+prompt prompt=2 T=0.7 rows=13 alpha=0.200150708 min=0.000000000 max=0.982253783 nonzero=11
+prompt prompt=2 T=1.0 rows=13 alpha=0.157365011 min=0.000912629 max=0.935925430 nonzero=13
