@@ -1836,7 +1836,7 @@ kernel void nc_moe_dedup_small_xsv8(device const int* idx [[buffer(0)]], device 
     meta[0] = U;
 }
 
-template <uint code, uint CNT>
+template <uint code, uint CNT, uint CANONICAL=0u>
 inline void nc_dot2_multi_k(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
                             device const float* xbase, uint xstride, const thread uint* xidx,
                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1) {
@@ -1870,14 +1870,22 @@ inline void nc_dot2_multi_k(device const uchar* rp, device const uchar* sp, ulon
             for (uint c = 0u; c < CNT; ++c) {
                 device const float4* xp = (device const float4*)(xbase + ulong(xidx[c]) * xstride + sb * 256u + lane * 8u);
                 const float4 a = xp[0], b = xp[1];
-                acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
-                acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
+                if (CANONICAL == 1u) {
+                    acc0[c] += s0 * (w0[0] * a.x + w0[1] * a.y + w0[2] * a.z + w0[3] * a.w + w0[4] * b.x + w0[5] * b.y + w0[6] * b.z + w0[7] * b.w);
+                    acc1[c] += s1 * (w1[0] * a.x + w1[1] * a.y + w1[2] * a.z + w1[3] * a.w + w1[4] * b.x + w1[5] * b.y + w1[6] * b.z + w1[7] * b.w);
+                } else if (CANONICAL == 2u) {
+                    acc0[c] = fma(s0, dot(w0a, a) + dot(w0b, b), acc0[c]);
+                    acc1[c] = fma(s1, dot(w1a, a) + dot(w1b, b), acc1[c]);
+                } else {
+                    acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
+                    acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
+                }
             }
         }
     }
 }
 
-template <uint code, uint CNT>
+template <uint code, uint CNT, uint CANONICAL=0u>
 inline void nc_dot4_multi_k(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
                             device const float* xbase, uint xstride, const thread uint* xidx,
                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1,
@@ -1927,34 +1935,46 @@ inline void nc_dot4_multi_k(device const uchar* rp, device const uchar* sp, ulon
             for (uint c = 0u; c < CNT; ++c) {
                 device const float4* xp = (device const float4*)(xbase + ulong(xidx[c]) * xstride + sb * 256u + lane * 8u);
                 const float4 a = xp[0], b = xp[1];
-                acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
-                acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
-                acc2[c] += s2 * (dot(w2a, a) + dot(w2b, b));
-                acc3[c] += s3 * (dot(w3a, a) + dot(w3b, b));
+                if (CANONICAL == 1u) {
+                    acc0[c] += s0 * (w0[0] * a.x + w0[1] * a.y + w0[2] * a.z + w0[3] * a.w + w0[4] * b.x + w0[5] * b.y + w0[6] * b.z + w0[7] * b.w);
+                    acc1[c] += s1 * (w1[0] * a.x + w1[1] * a.y + w1[2] * a.z + w1[3] * a.w + w1[4] * b.x + w1[5] * b.y + w1[6] * b.z + w1[7] * b.w);
+                    acc2[c] += s2 * (w2[0] * a.x + w2[1] * a.y + w2[2] * a.z + w2[3] * a.w + w2[4] * b.x + w2[5] * b.y + w2[6] * b.z + w2[7] * b.w);
+                    acc3[c] += s3 * (w3[0] * a.x + w3[1] * a.y + w3[2] * a.z + w3[3] * a.w + w3[4] * b.x + w3[5] * b.y + w3[6] * b.z + w3[7] * b.w);
+                } else if (CANONICAL == 2u) {
+                    acc0[c] = fma(s0, dot(w0a, a) + dot(w0b, b), acc0[c]);
+                    acc1[c] = fma(s1, dot(w1a, a) + dot(w1b, b), acc1[c]);
+                    acc2[c] = fma(s2, dot(w2a, a) + dot(w2b, b), acc2[c]);
+                    acc3[c] = fma(s3, dot(w3a, a) + dot(w3b, b), acc3[c]);
+                } else {
+                    acc0[c] += s0 * (dot(w0a, a) + dot(w0b, b));
+                    acc1[c] += s1 * (dot(w1a, a) + dot(w1b, b));
+                    acc2[c] += s2 * (dot(w2a, a) + dot(w2b, b));
+                    acc3[c] += s3 * (dot(w3a, a) + dot(w3b, b));
+                }
             }
         }
     }
 }
 
-template <uint code>
+template <uint code, uint CANONICAL=0u>
 inline void nc_dot2_multi_t(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
                             device const float* xbase, uint xstride, uint cnt, const thread uint* xidx,
                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1) {
-    if (cnt == 1u) nc_dot2_multi_k<code, 1u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
-    else if (cnt == 2u) nc_dot2_multi_k<code, 2u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
-    else if (cnt == 3u) nc_dot2_multi_k<code, 3u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
-    else nc_dot2_multi_k<code, 4u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+    if (cnt == 1u) nc_dot2_multi_k<code, 1u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+    else if (cnt == 2u) nc_dot2_multi_k<code, 2u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+    else if (cnt == 3u) nc_dot2_multi_k<code, 3u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
+    else nc_dot2_multi_k<code, 4u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1);
 }
 
-template <uint code>
+template <uint code, uint CANONICAL=0u>
 inline void nc_dot4_multi_t(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
                             device const float* xbase, uint xstride, uint cnt, const thread uint* xidx,
                             uint lane, device const uchar* e8p, thread float* acc0, thread float* acc1,
                             thread float* acc2, thread float* acc3) {
-    if (cnt == 1u) nc_dot4_multi_k<code, 1u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
-    else if (cnt == 2u) nc_dot4_multi_k<code, 2u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
-    else if (cnt == 3u) nc_dot4_multi_k<code, 3u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
-    else nc_dot4_multi_k<code, 4u>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+    if (cnt == 1u) nc_dot4_multi_k<code, 1u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+    else if (cnt == 2u) nc_dot4_multi_k<code, 2u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+    else if (cnt == 3u) nc_dot4_multi_k<code, 3u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+    else nc_dot4_multi_k<code, 4u, CANONICAL>(rp, sp, rb, sbytes, nsb, xbase, xstride, xidx, lane, e8p, acc0, acc1, acc2, acc3);
 }
 
 // Fused deduplicated routed + shared MoE for T in {2, 3, 4} (verify).
@@ -4626,6 +4646,9 @@ template [[host_name("nc_gemv_q8_0_2")]] kernel void nc_gemv_q8_0<2>(device cons
 template [[host_name("nc_gemv_q8_0_3")]] kernel void nc_gemv_q8_0<3>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
 template [[host_name("nc_gemv_q8_0_4")]] kernel void nc_gemv_q8_0<4>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
 template [[host_name("nc_gemv_q8_0_8")]] kernel void nc_gemv_q8_0<8>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
+template [[host_name("nc_gemv_q8_0_5")]] kernel void nc_gemv_q8_0<5>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
+template [[host_name("nc_gemv_q8_0_6")]] kernel void nc_gemv_q8_0<6>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
+template [[host_name("nc_gemv_q8_0_7")]] kernel void nc_gemv_q8_0<7>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
 
 template <int NT>
 kernel void nc_gemv_rp_q4_3s(device const uchar* W [[buffer(0)]], device const float* x [[buffer(1)]],
@@ -4727,6 +4750,13 @@ template [[host_name("nc_gemv_gguf_3")]] kernel void nc_gemv_gguf<3>(device cons
 template [[host_name("nc_gemv_gguf_4")]] kernel void nc_gemv_gguf<4>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
 template [[host_name("nc_gemv_gguf_8")]] kernel void nc_gemv_gguf<8>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
 template [[host_name("nc_gemv_gguf_xsv8")]] kernel void nc_gemv_gguf<8, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_gemv_gguf_k0_1")]] kernel void nc_gemv_gguf<1, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_gemv_gguf_k0_2")]] kernel void nc_gemv_gguf<2, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_gemv_gguf_k0_3")]] kernel void nc_gemv_gguf<3, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_gemv_gguf_k0_4")]] kernel void nc_gemv_gguf<4, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_gemv_gguf_k0_5")]] kernel void nc_gemv_gguf<5, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_gemv_gguf_k0_6")]] kernel void nc_gemv_gguf<6, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_gemv_gguf_k0_7")]] kernel void nc_gemv_gguf<7, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
 
 template <int NT>
 kernel void nc_gemv_iq(device const uchar* W [[buffer(0)]], device const float* x [[buffer(1)]],
@@ -4820,6 +4850,13 @@ template [[host_name("nc_multi_gemv6_gguf_3")]] kernel void nc_multi_gemv6_gguf<
 template [[host_name("nc_multi_gemv6_gguf_4")]] kernel void nc_multi_gemv6_gguf<4>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
 template [[host_name("nc_multi_gemv6_gguf_8")]] kernel void nc_multi_gemv6_gguf<8>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
 template [[host_name("nc_multi_gemv6_gguf_xsv8")]] kernel void nc_multi_gemv6_gguf<8, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_gguf_k0_1")]] kernel void nc_multi_gemv6_gguf<1, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_gguf_k0_2")]] kernel void nc_multi_gemv6_gguf<2, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_gguf_k0_3")]] kernel void nc_multi_gemv6_gguf<3, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_gguf_k0_4")]] kernel void nc_multi_gemv6_gguf<4, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_gguf_k0_5")]] kernel void nc_multi_gemv6_gguf<5, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_gguf_k0_6")]] kernel void nc_multi_gemv6_gguf<6, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_gguf_k0_7")]] kernel void nc_multi_gemv6_gguf<7, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
 
 template <int NT>
 kernel void nc_multi_gemv6_iq(device const uchar* W [[buffer(0)]], device const float* x0 [[buffer(1)]],
@@ -5480,7 +5517,7 @@ kernel void nc_moe_fused_c(device const ExpertEntry* dir [[buffer(1)]],
     if (lane == 0u) y[ulong(q) * rows + row0] = s1 ? nc_relu2(s) : s;
 }
 
-template <uint CODE, bool XSV=false>
+template <uint CODE, bool XSV=false, bool CANONICAL=false, int SW=0>
 kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
                                  device const SmallExpGroup* groups [[buffer(2)]], device const uint* meta [[buffer(3)]],
                                  device const float* x_raw [[buffer(4)]], device const float* x_rot [[buffer(5)]],
@@ -5489,16 +5526,17 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
                                  device const float* shx [[buffer(10)]], device float* shy [[buffer(11)]],
                                  uint tgid [[threadgroup_position_in_grid]], uint sg [[simdgroup_index_in_threadgroup]],
                                  uint lane [[thread_index_in_simdgroup]]) {
-    if (p.T < 1u || p.T > (XSV ? 8u : 4u)) return;
+    if (p.T < 1u || p.T > (XSV ? 8u : 4u) || (SW != 0 && p.T != uint(SW))) return;
     const bool s1 = (p.stage == 1u);
     if (tgid >= p.nrouted) {
         const uint row0 = ((tgid - p.nrouted) * 4u + sg) * 2u;
         if (row0 >= p.sh_rows) return;
-        float a0[XSV ? 8 : 4] = {}, a1[XSV ? 8 : 4] = {};
-        if (XSV) {
+        constexpr int SH_NT = SW != 0 ? SW : (XSV ? 8 : 4);
+        float a0[SH_NT] = {}, a1[SH_NT] = {};
+        if constexpr (XSV) {
             // Host admits Q8_0 shared weights only. Same FMA path for ragged/full.
             if (p.sh_code != NC_Q8_0) return;
-            nc_row_dot2_t<NC_Q8_0, 8, true>(shw,row0,p.sh_rows,p.sh_K,e8p,lane,int(p.T),shx,p.sh_K,0u,a0,a1);
+            nc_row_dot2_t<NC_Q8_0, SH_NT, true>(shw,row0,p.sh_rows,p.sh_K,e8p,lane,int(p.T),shx,p.sh_K,0u,a0,a1);
         } else if (p.sh_code == NC_Q8_0) {
             if (p.T == 2u) nc_row_dot2_t<NC_Q8_0, 2>(shw, row0, p.sh_rows, p.sh_K, e8p, lane, 2, shx, p.sh_K, 0u, a0, a1);
             else if (p.T == 3u) nc_row_dot2_t<NC_Q8_0, 3>(shw, row0, p.sh_rows, p.sh_K, e8p, lane, 3, shx, p.sh_K, 0u, a0, a1);
@@ -5544,7 +5582,10 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
     };
     if (R == 4u) {
         float acc0[4], acc1[4], acc2[4], acc3[4];
-        nc_dot4_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+        if(CANONICAL) {
+            if(s1)nc_dot4_multi_t<CODE, 2u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+            else nc_dot4_multi_t<CODE, 1u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
+        } else nc_dot4_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1, acc2, acc3);
         for (uint c = 0u; c < grp.count; ++c) {
             const float v0 = simd_sum(acc0[c]), v1 = simd_sum(acc1[c]), v2 = simd_sum(acc2[c]), v3 = simd_sum(acc3[c]);
             if (lane == 0u) {
@@ -5556,7 +5597,10 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
         return;
     }
     float acc0[4], acc1[4];
-    nc_dot2_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
+    if(CANONICAL) {
+            if(s1)nc_dot2_multi_t<CODE, 2u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
+            else nc_dot2_multi_t<CODE, 1u>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
+        } else nc_dot2_multi_t<CODE>(rp, rp, rb, 0u, K >> 8, x_raw, K, grp.count, xidx, lane, e8p, acc0, acc1);
     for (uint c = 0u; c < grp.count; ++c) {
         const float v0 = simd_sum(acc0[c]), v1 = simd_sum(acc1[c]);
         if (lane == 0u) {
@@ -5658,6 +5702,40 @@ NC_INST_MOE_CODEC(35, "iq2s")
 NC_INST_MOE_CODEC(36, "iq3xxs")
 NC_INST_MOE_CODEC(37, "iq3s")
 template [[host_name("nc_moe_fused_dedup_xsv8_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_1_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 1>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_2_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 2>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_3_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 3>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_4_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 4>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_5_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 5>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_6_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 6>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_7_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 7>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_8_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, false, 8>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_xsv8_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_1_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 1>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_2_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 2>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_3_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 3>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_4_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 4>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_5_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 5>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_6_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 6>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_7_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 7>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_8_canonical_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true, true, 8>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
 template [[host_name("nc_moe_fused_dedup_xsv8_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_1_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 1>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_2_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 2>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_3_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 3>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_4_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 4>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_5_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 5>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_6_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 6>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_7_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 7>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_8_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, false, 8>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_xsv8_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_1_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 1>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_2_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 2>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_3_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 3>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_4_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 4>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_5_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 5>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_6_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 6>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_7_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 7>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_k0_8_canonical_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true, true, 8>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
 NC_INST_MOE_CODEC(38, "iq4xs")
 #undef NC_INST_MOE_CODEC

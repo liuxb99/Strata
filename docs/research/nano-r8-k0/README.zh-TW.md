@@ -1,0 +1,7 @@
+# K0 隔離研究：可逆三項消融
+基於 R8-1 c55db355（實機數值判定 FAIL，速度門檻未過）新隔離 source；原始 runtime source SHA 亦保留作 mask0 對照。此提交僅來源與測試設計；沒有模型/GPU/服務實測；未宣稱完整 C0–C7 驗收。
+- `NC_R8_K0_MASK` 1 W2 routed 使用真 deployed R2 ordered scalar；W1 R4 維持先前 microfixture 證實匹配之 group arithmetic。2 M exact1..8 projection, dense/shared; M8 generic, multi沿原 xsv8 symbol 不重複實例；4 DSA attention nsplit32，parts & merge same.
+- 1/2/4 分別測、再 7 合成；0 原 R8-1 true fixed NT8 diagnostic，非 production。mask7若已採樣任一 row 出現bitdiff，完成收據後 exit2，不能視為數值pass。所有mask的C0–C7尚需獨立完整 verifier：每層、KV/indexer/GDP、HROWS、短/長 context、mixed slot、DMTP off/on與取消回滾。
+- CLI 已限制 mask只可在 runtime ON x0-forward-r8，精確 shader SHA，禁止 FR1/FR2 override。Prefix及 sequential T1 reference不走K0；static literal PSO names 避免指標快取/dangling，原服務/正式flag不變。
+- Fixture width: synthetic previous routed validation + actual exact-width Q8/shared/multi + odd generic Q8, comparisons per-row T1 byte exact, guards. Fixture canonical: prior non-dyadic mixed canonical negative, recompiled new exact source. DSA: embedded Q4 same default language/fast_math off plus whole exact MSL merge, n9/16/2047/2048/2049 * m1/2/4/8, split32 batch vs sequential exact bytes and split16 difference negative. No model, no production service. These are proposed native tests, not yet run.
+- Source static check `python3 docs/research/nano-r8-k0/check-k0-source.py`; exact names and scope/capacity checks only. Host compile and GPU compile/test separately.

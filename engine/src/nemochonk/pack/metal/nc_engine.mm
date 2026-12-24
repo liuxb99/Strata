@@ -943,8 +943,8 @@ struct Engine {
                 opt.languageVersion=MTLLanguageVersion4_0;opt.fastMathEnabled=NO;opt.preprocessorMacros=@{};
                 lib=[dev newLibraryWithSource:source options:opt error:&ne];
                 if(!lib){err=std::string("R8 runtime MSL compile: ")+(ne?[[ne localizedDescription] UTF8String]:"?");return false;}
-                fprintf(stderr,"R8_RUNTIME_MSL_LOADED source_sha256=d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372 symbols=%lu language=4.0 fast_math=0 default_macros=1 offline_equivalence=NOT_VERIFIED\n",
-                        (unsigned long)[[lib functionNames] count]);
+                fprintf(stderr,"R8_RUNTIME_MSL_LOADED source_sha256=%s symbols=%lu language=4.0 fast_math=0 default_macros=1 offline_equivalence=NOT_VERIFIED\n",
+                        r8_runtime_msl_sha.c_str(), (unsigned long)[[lib functionNames] count]);
             }else lib = [dev newLibraryWithURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:metallib.c_str()]] error:&ne];
             if (!lib) { err = std::string("metallib: ") + (ne ? [[ne localizedDescription] UTF8String] : "?"); return false; }
             if (dsa_kv_q4) {
@@ -1437,6 +1437,25 @@ struct Engine {
         E = new_encoder();
     }
 
+    static const char* k0_q8_name(uint32_t m){
+        static constexpr const char* syms[]={"nc_gemv_q8_0_1","nc_gemv_q8_0_2","nc_gemv_q8_0_3","nc_gemv_q8_0_4","nc_gemv_q8_0_5","nc_gemv_q8_0_6","nc_gemv_q8_0_7","nc_gemv_q8_0_8"};
+        if(m<1||m>8){fprintf(stderr,"K0 width invalid\n");exit(2);}return syms[m-1];
+    }
+    static const char* k0_gguf_name(uint32_t m){
+        static constexpr const char* syms[]={"nc_gemv_gguf_k0_1","nc_gemv_gguf_k0_2","nc_gemv_gguf_k0_3","nc_gemv_gguf_k0_4","nc_gemv_gguf_k0_5","nc_gemv_gguf_k0_6","nc_gemv_gguf_k0_7","nc_gemv_gguf_xsv8"};
+        if(m<1||m>8){fprintf(stderr,"K0 width invalid\n");exit(2);}return syms[m-1];
+    }
+    static const char* k0_multi_name(uint32_t m){
+        static constexpr const char* syms[]={"nc_multi_gemv6_gguf_k0_1","nc_multi_gemv6_gguf_k0_2","nc_multi_gemv6_gguf_k0_3","nc_multi_gemv6_gguf_k0_4","nc_multi_gemv6_gguf_k0_5","nc_multi_gemv6_gguf_k0_6","nc_multi_gemv6_gguf_k0_7","nc_multi_gemv6_gguf_xsv8"};
+        if(m<1||m>8){fprintf(stderr,"K0 width invalid\n");exit(2);}return syms[m-1];
+    }
+    static const char* k0_moe_name(uint32_t m,bool c,bool iq3s){
+        static constexpr const char* syms[2][2][8]={
+          {{"nc_moe_fused_dedup_k0_1_iq3xxs","nc_moe_fused_dedup_k0_2_iq3xxs","nc_moe_fused_dedup_k0_3_iq3xxs","nc_moe_fused_dedup_k0_4_iq3xxs","nc_moe_fused_dedup_k0_5_iq3xxs","nc_moe_fused_dedup_k0_6_iq3xxs","nc_moe_fused_dedup_k0_7_iq3xxs","nc_moe_fused_dedup_k0_8_iq3xxs"},{"nc_moe_fused_dedup_k0_1_canonical_iq3xxs","nc_moe_fused_dedup_k0_2_canonical_iq3xxs","nc_moe_fused_dedup_k0_3_canonical_iq3xxs","nc_moe_fused_dedup_k0_4_canonical_iq3xxs","nc_moe_fused_dedup_k0_5_canonical_iq3xxs","nc_moe_fused_dedup_k0_6_canonical_iq3xxs","nc_moe_fused_dedup_k0_7_canonical_iq3xxs","nc_moe_fused_dedup_k0_8_canonical_iq3xxs"},},
+          {{"nc_moe_fused_dedup_k0_1_iq3s","nc_moe_fused_dedup_k0_2_iq3s","nc_moe_fused_dedup_k0_3_iq3s","nc_moe_fused_dedup_k0_4_iq3s","nc_moe_fused_dedup_k0_5_iq3s","nc_moe_fused_dedup_k0_6_iq3s","nc_moe_fused_dedup_k0_7_iq3s","nc_moe_fused_dedup_k0_8_iq3s"},{"nc_moe_fused_dedup_k0_1_canonical_iq3s","nc_moe_fused_dedup_k0_2_canonical_iq3s","nc_moe_fused_dedup_k0_3_canonical_iq3s","nc_moe_fused_dedup_k0_4_canonical_iq3s","nc_moe_fused_dedup_k0_5_canonical_iq3s","nc_moe_fused_dedup_k0_6_canonical_iq3s","nc_moe_fused_dedup_k0_7_canonical_iq3s","nc_moe_fused_dedup_k0_8_canonical_iq3s"},},
+        };
+        if(m<1||m>8){fprintf(stderr,"K0 MoE width invalid\n");exit(2);}return syms[iq3s][c][m-1];
+    }
     void gemv(const Tensor& w, id<MTLBuffer> x, size_t xoff, uint32_t ldx, id<MTLBuffer> y, size_t yoff, uint32_t ldy,
               uint32_t M, bool acc, bool exact = false) {
         if (xsv_nt8) {
@@ -1447,7 +1466,7 @@ struct Engine {
                 fprintf(stderr,"R8 XSV gemv unsupported shape/code\n");exit(2);
             }
             const bool q8=(w.code==MC_Q8_0 && !(w.rows&1u));
-            PSO_SET(q8 ? "nc_gemv_q8_0_8" : "nc_gemv_gguf_xsv8");
+            PSO_SET(k0_mask&2u ? (q8?k0_q8_name(M):k0_gguf_name(M)) : q8 ? "nc_gemv_q8_0_8" : "nc_gemv_gguf_xsv8");
             [E setBuffer:sec1 offset:w.off atIndex:0];[E setBuffer:x offset:xoff atIndex:1];[E setBuffer:y offset:yoff atIndex:2];
             GemvP p{w.rows,w.cols,ldx,ldy,M,acc?1u:0u,w.code,0};[E setBytes:&p length:sizeof(p) atIndex:3];
             if(!q8)[E setBuffer:E8F offset:0 atIndex:4];
@@ -1976,6 +1995,8 @@ struct Engine {
     // ================= fused decode / small-batch path (T <= fuse_max_t) =================
     uint32_t fuse_max_t = 8;
     bool xsv_nt8 = false; // R8 isolated target-only; never enabled by serve.
+    unsigned k0_mask = 0; // 1=canonical W2,2=exact width,4=canonical split; target only.
+    std::string r8_runtime_msl_sha;
     std::string r8_runtime_msl_text; // Exact pinned source, only populated by benchmark CLI guard.
     id<MTLBuffer> QKV = nil, MOEF = nil, QIW = nil, PACC = nil, PML = nil, SMGRP = nil, SMMETA = nil;
 
@@ -2193,7 +2214,7 @@ struct Engine {
 
     void multi_gemv_arr(const FJob* jobs, uint32_t njobs, id<MTLBuffer> x0, size_t x0off, uint32_t ldx0, id<MTLBuffer> x1, uint32_t ldx1,
                         id<MTLBuffer> y, size_t yoff, uint32_t M) {
-        const uint32_t nt = xsv_nt8 ? 8u : (M == 1) ? 1 : (M == 2) ? 2 : (M == 3) ? 3 : (M == 4) ? 4 : 8;
+        const uint32_t nt = xsv_nt8 ? ((k0_mask&2u)?M:8u) : (M == 1) ? 1 : (M == 2) ? 2 : (M == 3) ? 3 : (M == 4) ? 4 : 8;
         if(xsv_nt8){
             if(!is_gguf||!jobs||njobs<1||njobs>6||M<1||M>8||!x0||!y||yoff>[y length]||x0off>[x0 length]){
                 fprintf(stderr,"R8 XSV multi shape invalid\n");exit(2);}
@@ -2228,7 +2249,7 @@ struct Engine {
                 tiles += (j.rows + 7) / 8;
             }
             if(xsv_nt8 && (!is_gguf || !fast || M<1 || M>8)){fprintf(stderr,"R8 XSV multi GEMV unsupported\n");exit(2);}
-            const char* nm = xsv_nt8 ? "nc_multi_gemv6_gguf_xsv8" : fast
+            const char* nm = xsv_nt8 ? ((k0_mask&2u)?k0_multi_name(M):"nc_multi_gemv6_gguf_xsv8") : fast
                 ? ((nt == 1) ? "nc_multi_gemv6_gguf_1" : (nt == 2) ? "nc_multi_gemv6_gguf_2" : (nt == 3) ? "nc_multi_gemv6_gguf_3" : (nt == 4) ? "nc_multi_gemv6_gguf_4" : "nc_multi_gemv6_gguf_8")
                 : ((nt == 1) ? "nc_multi_gemv6_iq_1" : (nt == 2) ? "nc_multi_gemv6_iq_2" : (nt == 3) ? "nc_multi_gemv6_iq_3" : (nt == 4) ? "nc_multi_gemv6_iq_4" : "nc_multi_gemv6_iq_8");
             PSO_SET(nm);
@@ -2381,7 +2402,9 @@ struct Engine {
             multi_gemv_arr(j2, 2, X, 0, 3072, QIN, 3072, QIW, 0, T);
             dsa_select_buf(fl.ikc_b, T, pos0, QIW, 0, QIW, size_t(T) * 512 * 4);
         }
-        const uint32_t nsplit = (T == 1) ? 32u : 16u;
+        const uint32_t nsplit = (T == 1 || (k0_mask&4u)) ? 32u : 16u;
+        if(k0_mask&4u){const uint64_t rec=uint64_t(T)*nsplit*16u;
+            if(T<1||T>8||rec*256u*4u>[PACC length]||rec*2u*4u>[PML length]){fprintf(stderr,"K0 attention scratch invalid\n");exit(2);}}
         PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_attn_part" : "nc_dsa_attn_part");
         [E setBuffer:QKV offset:0 atIndex:0];
         [E setBuffer:fl.kc_b offset:0 atIndex:1];
@@ -2504,7 +2527,9 @@ struct Engine {
                     const char* spec_k = (is_gguf && !all_exp_repacked) ? gguf_exp_dedup_k(ecode) : nullptr;
                     if(xsv_nt8 && (!is_gguf || all_exp_repacked || (ecode!=MC_IQ3_XXS && ecode!=MC_IQ3_S) || sw.code!=MC_Q8_0)){
                         fprintf(stderr,"R8 XSV requires original IQ3 expert / Q8 shared codec\n");exit(2);}
-                    const char* fk = xsv_nt8 ? (ecode==MC_IQ3_XXS?"nc_moe_fused_dedup_xsv8_iq3xxs":"nc_moe_fused_dedup_xsv8_iq3s") : !is_gguf ? "nc_moe_fused_dedup"
+                    const char* fk = xsv_nt8 ? ((k0_mask&2u)?k0_moe_name(T,(k0_mask&1u)&&st==2,ecode==MC_IQ3_S):
+                        ((k0_mask&1u)&&st==2)?(ecode==MC_IQ3_XXS?"nc_moe_fused_dedup_xsv8_canonical_iq3xxs":"nc_moe_fused_dedup_xsv8_canonical_iq3s"):
+                        (ecode==MC_IQ3_XXS?"nc_moe_fused_dedup_xsv8_iq3xxs":"nc_moe_fused_dedup_xsv8_iq3s")) : !is_gguf ? "nc_moe_fused_dedup"
                         : spec_k ? spec_k
                         : ((all_exp_repacked && is_gguf_fast_code(sw.code)) ? "nc_moe_fused_dedup_rp" : "nc_moe_fused_dedup_iq");
                     PSO_SET(fk);
@@ -2634,12 +2659,12 @@ struct Engine {
                         gemv_act_rot(fl.ffn_w1, fl.ffn_w1.fwht ? XH : X, 3072, HDH, 12288, T);
                         gemv_t(fl.ffn_w2, HDH, HDH, 12288, UPD, 3072, T, false);
                     } else {
-                        const uint32_t nt = xsv_nt8 ? 8u : (T == 1) ? 1 : (T == 2) ? 2 : (T == 3) ? 3 : (T == 4) ? 4 : 8;
+                        const uint32_t nt = xsv_nt8 ? ((k0_mask&2u)?T:8u) : (T == 1) ? 1 : (T == 2) ? 2 : (T == 3) ? 3 : (T == 4) ? 4 : 8;
                         if(xsv_nt8 && (fl.ffn_w1.code != MC_Q8_0 || T>8)){fprintf(stderr,"R8 XSV dense unsupported\n");exit(2);}
                         const bool fast_ded = (nt <= 4u || xsv_nt8) && (fl.ffn_w1.code == MC_Q8_0 || fl.ffn_w1.code == MC_IQ4_XS || fl.ffn_w1.code == MC_RP_Q4_3S);
                         const char* nm = nullptr;
                         if (fast_ded) {
-                            if (fl.ffn_w1.code == MC_Q8_0) nm = xsv_nt8 ? "nc_gemv_q8_0_8" : (nt == 1) ? "nc_gemv_q8_0_1" : (nt == 2) ? "nc_gemv_q8_0_2" : (nt == 3) ? "nc_gemv_q8_0_3" : "nc_gemv_q8_0_4";
+                            if (fl.ffn_w1.code == MC_Q8_0) nm = xsv_nt8 ? ((k0_mask&2u)?k0_q8_name(T):"nc_gemv_q8_0_8") : (nt == 1) ? "nc_gemv_q8_0_1" : (nt == 2) ? "nc_gemv_q8_0_2" : (nt == 3) ? "nc_gemv_q8_0_3" : "nc_gemv_q8_0_4";
                             else if (fl.ffn_w1.code == MC_IQ4_XS) nm = (nt == 1) ? "nc_gemv_iq4xs_1" : (nt == 2) ? "nc_gemv_iq4xs_2" : (nt == 3) ? "nc_gemv_iq4xs_3" : "nc_gemv_iq4xs_4";
                             else nm = (nt == 1) ? "nc_gemv_rp_q4_3s_1" : (nt == 2) ? "nc_gemv_rp_q4_3s_2" : (nt == 3) ? "nc_gemv_rp_q4_3s_3" : "nc_gemv_rp_q4_3s_4";
                         } else {
@@ -3837,6 +3862,9 @@ static int bench_x0_forward_r8(Engine& eng) {
     }
     const char* mode=getenv("NC_R8_XSV_NT8");
     const bool candidate=mode && !strcmp(mode,"1");
+    const char* km=getenv("NC_R8_K0_MASK");
+    const unsigned k0=km?unsigned(km[0]-'0'):0u;
+    if(k0 && (!candidate || eng.r8_runtime_msl_text.empty() || eng.fr1!=4 || eng.fr2!=2)){fprintf(stderr,"K0 requires exact XSV runtime GGUF R4/R2\n");return 2;}
     if(candidate) {
         if(eng.all_exp_repacked || !eng.is_gguf){fprintf(stderr,"R8 XSV model codec unsupported\n");return 2;}
         for(const auto& fl:eng.flayers) {
@@ -3854,6 +3882,12 @@ static int bench_x0_forward_r8(Engine& eng) {
         // baseline and candidate have identical prefix/state preparation.
         for(const char* k:{"nc_gemv_q8_0_8","nc_gemv_gguf_xsv8","nc_multi_gemv6_gguf_xsv8","nc_route2_dedup_xsv8","nc_moe_fused_dedup_xsv8_iq3xxs","nc_moe_fused_dedup_xsv8_iq3s"})
             if(!eng.P(k)){fprintf(stderr,"R8 XSV shader unavailable\n");return 2;}
+        if(k0&1u)for(const char* k:{"nc_moe_fused_dedup_xsv8_canonical_iq3xxs","nc_moe_fused_dedup_xsv8_canonical_iq3s"})if(!eng.P(k))return 2;
+        if(k0&2u)for(unsigned t=1;t<=8;++t){
+            if(!eng.P(eng.k0_q8_name(t))||!eng.P(eng.k0_gguf_name(t))||!eng.P(eng.k0_multi_name(t)))return 2;
+            for(bool iq3s:{false,true}){if(!eng.P(eng.k0_moe_name(t,false,iq3s)))return 2;
+                if((k0&1u)&&!eng.P(eng.k0_moe_name(t,true,iq3s)))return 2;}
+        }
     }
     const Tensor& head = eng.t_lm_head;
     if (head.code != MC_Q8_0 || head.rows != 262144 || head.cols != 3072) {
@@ -3876,6 +3910,7 @@ static int bench_x0_forward_r8(Engine& eng) {
            "ctx=%u fuse_max=%u gemm_min=%u mps_min=%u\n",
            profile ? "stage-profile" : "timing",unsigned(!eng.r8_runtime_msl_text.empty()),unsigned(candidate),iters,warmup,(unsigned long long)logical_head_bytes,
            eng.maxctx,eng.fuse_max_t,eng.gemm_min_m,eng.mps_min_m);
+    if(km)printf("R8_K0_META mask=%u canonical_w2=%u exact_width=%u nsplit32=%u scope=target_only\n",k0,unsigned(bool(k0&1u)),unsigned(bool(k0&2u)),unsigned(bool(k0&4u)));
 
     // Golden T=1 sequence, with exactly the same IDs/positions and prefix state.
     eng.reset();
@@ -3895,14 +3930,15 @@ static int bench_x0_forward_r8(Engine& eng) {
     // Rotate cell order by round to balance transient cache/thermal order. Rebuild
     // the same short prefix outside the timed window; its KV positions overwrite
     // exactly context 0..7, and Engine::reset clears recurrent GDP state.
+    bool k0_exact=true;
     for (unsigned rep=0; rep<warmup+iters; ++rep) {
         for (unsigned lane=0; lane<8; ++lane) {
             const unsigned t=1+(lane+rep)%8;
             eng.rid_trace=0;
             eng.reset();
             memcpy([eng.IDS contents],prefix,sizeof(prefix));
-            eng.xsv_nt8=false;eng.run(8,0,0,0,false);
-            eng.xsv_nt8=candidate;
+            eng.xsv_nt8=false;eng.k0_mask=0;eng.run(8,0,0,0,false);
+            eng.xsv_nt8=candidate;eng.k0_mask=k0;
             if(candidate)memset([eng.SMMETA contents],0,[eng.SMMETA length]);
             memcpy([eng.IDS contents],targets,t*sizeof(unsigned));
             eng.pagg.clear(); eng.rid_trace_count=0;
@@ -3961,12 +3997,14 @@ static int bench_x0_forward_r8(Engine& eng) {
                 printf("X0_FINGERPRINT t=%u rep=%u logits_sha256=%s argmax_sha256=%s\n",
                        t,rep-warmup,digest(logits,size_t(n)*sizeof(float)).c_str(),
                        digest(argids.data(),argids.size()*sizeof(uint32_t)).c_str());
+                if(km&&bit_diffs)k0_exact=false;
                 if (nonfinite || !repeat_equal || argmax_diffs || (!candidate && t==1 && bit_diffs)) return 2;
             }
         }
     }
     fprintf(stderr,"R8_X0_TARGET_FORWARD_COMPLETE timing_only_for_T5_8=1 same_slot_only=1 batch_invariance=NOT_VERIFIED\n");
-    return 0;
+    if(km)fprintf(stderr,"R8_K0_COMPLETE mask=%u exact_sampled_rows=%u full_state=NOT_VERIFIED\n",k0,unsigned(k0_exact));
+    return (k0==7u&&!k0_exact)?2:0;
 }
 
 static void bench_matrix(Engine& eng, const std::string& name, uint32_t M, int iters) {
@@ -5690,9 +5728,14 @@ int main(int argc, char** argv) {
     if(xsv_mode && (bench_name!="x0-forward-r8" || (strcmp(xsv_mode,"0")&&strcmp(xsv_mode,"1")))){
         fprintf(stderr,"NC_R8_XSV_NT8 is isolated x0-forward-r8 only (0/1)\n");return 2;
     }
+    const char* km=getenv("NC_R8_K0_MASK");
+    if(km && (strlen(km)!=1 || km[0]<'0' || km[0]>'7' || bench_name!="x0-forward-r8" || !xsv_mode || strcmp(xsv_mode,"1") || r8_runtime_path.empty() || getenv("NC_FR1") || getenv("NC_FR2"))){fprintf(stderr,"K0 mask isolated runtime ON only, R4/R2 defaults\n");return 2;}
     const char* runtime_pin=getenv("NC_R8_XSV_MSL_SHA256");
     if(!r8_runtime_path.empty() || runtime_pin){
-        constexpr std::string_view expected="d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372";
+        constexpr std::string_view old="d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372";
+        constexpr std::string_view next="14b91e0e2c9367b289ad47e430e42436ebc1a26e76b9a2185c8a29af4aa62f0d";
+        const std::string_view expected=runtime_pin&&std::string_view(runtime_pin)==next?next:old;
+        if(km&&km[0]!='0'&&expected!=next){fprintf(stderr,"K0 requires new exact source SHA\n");return 2;}
         if(r8_runtime_path.empty()||!runtime_pin||std::string_view(runtime_pin)!=expected||bench_name!="x0-forward-r8"||
            !xsv_mode||metallib_explicit||getenv("NC_R8_XSV_METALLIB_SHA256")){
             fprintf(stderr,"R8 runtime MSL requires exact tested SHA pin, explicit x0 benchmark mode, no --metallib/offline pin\n");return 2;
@@ -5741,7 +5784,7 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.r8_runtime_msl_text=std::move(r8_runtime_text);
+    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.r8_runtime_msl_text=std::move(r8_runtime_text);if(runtime_pin)eng.r8_runtime_msl_sha=runtime_pin;
     std::string err;
     NcPixtralSource vision;
     if(!mmproj.empty() && (!serve || !vision_budget || !vision.open_header(mmproj,err))){fprintf(stderr,"vision requires --serve, explicit budget, valid Pixtral GGUF: %s\n",err.c_str());return 2;}
