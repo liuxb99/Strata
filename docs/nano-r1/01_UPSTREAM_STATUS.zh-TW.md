@@ -30,3 +30,8 @@ G0 收檔 SHA→G1 官方相同 binary/kernel 隔離 ABI、模型格式、tokeni
 
 ## 12:59 ODA 補掃結果
 使用者指出 DMTP5 同資料夾，補掃非 GGUF 格式後找到 `Nano-95B-A7B-DMTP5.strata`，1,075,544,064 bytes（1.002 GiB），與官方伴隨資產長度一致。首8 bytes STRATA\\0\\1（hex 5354524154410001），確認非 GGUF；僅檔名、長度、magic 已核實，不能視為雜湊、ABI 或實際配套 PASS。先等原 IQ3 單一傳輸完成，依序全檔 SHA 與格式核對、複製既有 DMTP5 至同 Nano 模型目錄，再驗證真實推理。不下載權重，不影響現役服務。
+
+## 13:37 權重收件及官方 DMTP5 檔案身分
+- IQ3：ODA 原始唯一傳輸 exit 0，40,598,237,632 bytes，2386.636 秒，源 unchanged；Mac 全 SHA256 `2d9689e414ba2432a4ad4d19a48f0599faa0e9b75b02c0ffb6ec72afac5c1c3c` 一致，校驗 70.46 秒，原接收 inode/size/mtime 同分區移至既有模型目錄。收件 PASS、推理 NOT_VERIFIED。
+- DMTP5：ODA 全 SHA256 `af6e03223b72cf7533fee38bd378751f35c94bb081b6051ea75d68ab227aa86a`，1,075,544,064 bytes，校驗 6.431 秒、exit0、源未變。與官方 b931 `terminal/strata_control/nemochonk_family.py:80` 長度及完整 SHA 精確相符。官方檔案身分 PASS；社群 IQ3 + DMTP5 runtime 仍 NOT_VERIFIED。Mac 接收未完成。
+- 傳輸期間整機 Swap 及 cumulative Swapout 明顯上升，未證因果。13:37:21 記憶體壓力 level1、Swap used 14109 MiB（較13:35下降）、連續85秒以上 Swapout 無新增、四槽262144 context idle/queue0、HTTP200；磁碟餘69 GiB。僅允許最後1.002 GiB資料傳輸，不是大型模型載入准入證據。保護現役服務。
