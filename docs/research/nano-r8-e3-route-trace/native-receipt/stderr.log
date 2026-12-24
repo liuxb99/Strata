@@ -1,0 +1,5 @@
+R8_RUNTIME_MSL_LOADED source_sha256=d37995da31c82cb9596a7ea696655031288e3299018f1f911939cb1ae6eb5372 symbols=184 language=4.0 fast_math=0 default_macros=1 offline_equivalence=NOT_VERIFIED
+[metal] weight-map main=shared-ro bytes=40598237632
+[metal] GGUF loaded: 40 blocks (28 MoE x 512 experts), trunk 5.07 GiB (0 repacked, fast=0), experts 0/56 repacked (0.00 GiB rp / 32.72 GiB raw, all_rp=0, ws=107.5 GiB) across 3 chunks in 0.56s
+loaded in 2.98s (device Apple M5 Max)
+[metal] DSA KV format=q4_0 row_bytes=144 indexer=fp16 indexer_row_bytes=256 context=4096

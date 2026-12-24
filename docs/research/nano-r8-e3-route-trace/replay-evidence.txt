@@ -1,0 +1,7 @@
++ PYTHONDONTWRITEBYTECODE=1 python3 test_parser.py
+PASS SYNTHETIC parser 1 positive/14 negatives; no actual model U measured
++ PYTHONDONTWRITEBYTECODE=1 python3 verify_e3.py native-receipt/stdout.log
+1d18e41139296f9b1b6b9d54b9e59ad85ae5653375a857ca0d770ecc432abe2b  -
+2987a280af63257da2f86a01635e34ce71fc680a87697cf8b0a04b9e062c2756  docs/research/nano-r8-e3-route-trace/test_parser.py
+84510690618aada6a2ce3eb5037e43e12818a364d0090f21328542cebe290eac  docs/research/nano-r8-e3-route-trace/verify_e3.py
+da570938a930738410e2c4296ab0ede142d126057509294cd449fd1d294705b9  docs/research/nano-r8-e3-route-trace/gguf-route-manifest.json
