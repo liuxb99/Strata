@@ -44,6 +44,7 @@
 #include "nc_slot_lifecycle.hpp"
 #include "nc_vision_retained.hpp"
 #include "nc_slot_row_abi.hpp"
+#include "nc_r8_e3_route_trace.hpp"
 #include "nc_q8_service_cohort.hpp"
 #include <memory>
 
@@ -1978,6 +1979,11 @@ struct Engine {
     bool xsv_nt8 = false; // R8 isolated target-only; never enabled by serve.
     std::string r8_runtime_msl_text; // Exact pinned source, only populated by benchmark CLI guard.
     id<MTLBuffer> QKV = nil, MOEF = nil, QIW = nil, PACC = nil, PML = nil, SMGRP = nil, SMMETA = nil;
+    // E3 only: one bounded diagnostic allocation, never bound to service slots.
+    id<MTLBuffer> r8_e3_trace=nil;
+    bool r8_e3_enabled=false;
+    std::array<bool,r8e3::Layers> r8_e3_seen{};
+
 
     // E8P + DeviceIqTables buffer (2048 B E8P at +0, 33952 B DeviceIqTables at +2048)
     id<MTLBuffer> E8F = nil;
@@ -2403,6 +2409,30 @@ struct Engine {
         gemv_t(fl.wo, ATT, ATTH, 4096, UPD, 3072, T, false);
     }
 
+    void r8_e3_snapshot(const FastLayer& fl,uint32_t T) {
+        if(!r8_e3_enabled)return;
+        if(!r8_e3_trace||!cur_cb||!E||prof||conc||!xsv_nt8||T!=r8e3::Rows||
+            fl.mslot<0||unsigned(fl.mslot)>=r8e3::Layers||r8_e3_seen[unsigned(fl.mslot)]||
+            IDX.length<sizeof(r8e3::Raw::idx)||WGT.length<sizeof(r8e3::Raw::w)||
+            SMGRP.length<sizeof(r8e3::Raw::groups)||SMMETA.length<sizeof(r8e3::Raw::meta)||
+            r8_e3_trace.length!=r8e3::TraceBytes||
+            IDX.hazardTrackingMode==MTLHazardTrackingModeUntracked||WGT.hazardTrackingMode==MTLHazardTrackingModeUntracked||
+            SMGRP.hazardTrackingMode==MTLHazardTrackingModeUntracked||SMMETA.hazardTrackingMode==MTLHazardTrackingModeUntracked){
+            fprintf(stderr,"E3 snapshot guard rejected; no output\n");exit(2);
+        }
+        const size_t off=size_t(fl.mslot)*sizeof(r8e3::Raw);
+        // Same serial command buffer, no CPU read or wait between layers.
+        [E endEncoding];E=nil;
+        auto blit=[cur_cb blitCommandEncoder];if(!blit){fprintf(stderr,"E3 blit encoder unavailable\n");exit(2);}
+        [blit copyFromBuffer:IDX sourceOffset:0 toBuffer:r8_e3_trace destinationOffset:off+offsetof(r8e3::Raw,idx) size:sizeof(r8e3::Raw::idx)];
+        [blit copyFromBuffer:WGT sourceOffset:0 toBuffer:r8_e3_trace destinationOffset:off+offsetof(r8e3::Raw,w) size:sizeof(r8e3::Raw::w)];
+        [blit copyFromBuffer:SMGRP sourceOffset:0 toBuffer:r8_e3_trace destinationOffset:off+offsetof(r8e3::Raw,groups) size:sizeof(r8e3::Raw::groups)];
+        [blit copyFromBuffer:SMMETA sourceOffset:0 toBuffer:r8_e3_trace destinationOffset:off+offsetof(r8e3::Raw,meta) size:sizeof(r8e3::Raw::meta)];
+        [blit endEncoding];
+        E=new_encoder();if(!E){fprintf(stderr,"E3 resume encoder unavailable\n");exit(2);}
+        r8_e3_seen[unsigned(fl.mslot)]=true;
+    }
+
     void fast_moe(const FastLayer& fl, uint32_t T, id<MTLBuffer> pre) {
         const int slot = fl.mslot;
         if (xs_ready) xs_ready = false;
@@ -2436,6 +2466,7 @@ struct Engine {
             set_u32(T, 10);
             set_u32(is_gguf ? 0u : 1u, 11);
             [E dispatchThreadgroups:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
+            r8_e3_snapshot(fl,T);
         } else if (is_gguf) {
             PSO_SET("nc_route2_norot");
             [E setBuffer:LG offset:lgoff atIndex:0];
@@ -3870,6 +3901,87 @@ static int bench_x0_forward_r8(Engine& eng) {
         unsigned char d[CC_SHA256_DIGEST_LENGTH];CC_SHA256(p,CC_LONG(bytes),d);
         const char*h="0123456789abcdef";std::string s;
         for(auto v:d){s.push_back(h[v>>4]);s.push_back(h[v&15]);}return s;};
+    if(getenv("NC_R8_E3_ROUTE_TRACE")){
+        const uint64_t cap=std::min<uint64_t>(85ull<<30,eng.effective_ws_bytes()),before=eng.dev.currentAllocatedSize;
+        constexpr uint64_t trace_cap=1ull<<20;
+        if(!candidate||profile||eng.r8_runtime_msl_text.empty()||!cap||before>=cap||trace_cap>cap-before)return 2;
+        eng.r8_e3_trace=[eng.dev newBufferWithLength:r8e3::TraceBytes
+            options:MTLResourceStorageModeShared|MTLResourceHazardTrackingModeTracked];
+        const uint64_t after=eng.dev.currentAllocatedSize;
+        if(!eng.r8_e3_trace||eng.r8_e3_trace.length!=r8e3::TraceBytes||
+           eng.r8_e3_trace.hazardTrackingMode==MTLHazardTrackingModeUntracked||after<before||after>cap||after-before>trace_cap)return 2;
+        printf("E3_META scope=same_slot_only t=8 pos0=8 layers=28 trace_bytes=%zu device_before=%llu device_after=%llu timing=NOT_MEASURED\n",
+            r8e3::TraceBytes,(unsigned long long)before,(unsigned long long)after);
+        auto known=[&](){return eng.cur_cb&&eng.cur_cb.status==MTLCommandBufferStatusCompleted&&!eng.cur_cb.error;};
+        auto forward=[&](bool snap){
+            eng.rid_trace=0;eng.reset();eng.r8_e3_enabled=false;eng.xsv_nt8=false;
+            memcpy([eng.IDS contents],prefix,sizeof(prefix));eng.run(8,0,0,0,false);
+            if(!known())return false;
+            eng.xsv_nt8=true;
+            memset([eng.SMMETA contents],0,[eng.SMMETA length]);
+            memcpy([eng.IDS contents],targets,sizeof(targets));
+            eng.r8_e3_enabled=snap;
+            if(snap){eng.r8_e3_seen.fill(false);memset(eng.r8_e3_trace.contents,0,eng.r8_e3_trace.length);}
+            eng.run(8,8,0,8,true);eng.r8_e3_enabled=false;
+            return known()&&!((const uint32_t*)[eng.SMMETA contents])[1];
+        };
+        if(!forward(false))return 2;
+        const size_t bytes=8ull*vocab*sizeof(float);
+        std::vector<float> baseline(8ull*vocab);
+        memcpy(baseline.data(),[eng.LOGITS contents],bytes);
+        // Historical actual c55 ON T8 repeated fingerprint; this diagnostic is
+        // explicitly pinned to that failed candidate, not a new precision gate.
+        constexpr const char* expected="c3f8b6d214c1550138fbf6875103fb1686dfdd92fce3fcf25804a3ca4ebeae0b";
+        if(digest(baseline.data(),bytes)!=expected){fprintf(stderr,"E3 c55 baseline fingerprint changed; no route evidence accepted\n");return 2;}
+        if(!forward(true)||memcmp(baseline.data(),[eng.LOGITS contents],bytes)||
+           !std::all_of(baseline.begin(),baseline.end(),[](float x){return std::isfinite(x);})||
+           !std::all_of(eng.r8_e3_seen.begin(),eng.r8_e3_seen.end(),[](bool x){return x;})){
+            fprintf(stderr,"E3 trace changed output or incomplete snapshot\n");return 2;
+        }
+        // Exact 28 layers only; inspect active group records, never stale suffix.
+        std::array<bool,r8e3::Layers> seen{};
+        std::array<r8e3::Stats,r8e3::Layers> validated{};
+        auto records=(const r8e3::Raw*)eng.r8_e3_trace.contents;
+        uint64_t logical=0,empty=0;unsigned layers=0;
+        for(const auto& fl:eng.flayers){
+            if(!fl.has_ffn||fl.is_dense_ffn)continue;
+            if(fl.mslot<0||unsigned(fl.mslot)>=r8e3::Layers||seen[unsigned(fl.mslot)])return 2;
+            unsigned m=unsigned(fl.mslot);seen[m]=true;
+            uint32_t code1=eng.moe_w1_code[m],code2=eng.moe_w2_code[m];
+            const auto&r=records[m];auto stats=r8e3::validate(r,code1,code2);
+            if(!stats){fprintf(stderr,"E3 malformed route layer=%d slot=%u\n",fl.lid,m);return 2;}
+            validated[m]=*stats;
+            ++layers;logical+=stats->logical_bytes;empty+=stats->empty_tgs;
+        }
+        if(layers!=r8e3::Layers)return 2;
+        for(const auto& fl:eng.flayers){
+            if(!fl.has_ffn||fl.is_dense_ffn)continue;
+            unsigned m=unsigned(fl.mslot);
+            uint32_t code1=eng.moe_w1_code[m],code2=eng.moe_w2_code[m];
+            const auto&r=records[m];const auto*stats=&validated[m];
+            printf("E3_LAYER lid=%d mslot=%u code1=%u code2=%u distinct=%u U=%u count1=%u count2=%u count3=%u count4=%u logical_bytes=%llu empty_tgs=%llu idx=",
+                fl.lid,m,code1,code2,stats->distinct,stats->groups,stats->counts[1],stats->counts[2],stats->counts[3],stats->counts[4],
+                (unsigned long long)stats->logical_bytes,(unsigned long long)stats->empty_tgs);
+            for(unsigned i=0;i<r8e3::Pairs;i++)printf("%s%u",i?",":"",r.idx[i]);
+            printf(" group=");
+            for(unsigned j=0;j<stats->groups;j++){
+                const auto&g=r.groups[j];printf("%s%u:",j?";":"",g.expert);
+                for(unsigned i=0;i<g.count;i++)printf("%s%u",i?",":"",g.q[i]);
+            }
+            printf(" weights_sha256=%s\n",digest(r.w,sizeof(r.w)).c_str());
+        }
+        std::array<uint32_t,8> argids{};
+        for(unsigned row=0;row<8;row++){
+            const float*p=baseline.data()+size_t(row)*vocab;
+            argids[row]=uint32_t(std::max_element(p,p+vocab)-p);
+            printf("E3_ROW row=%u logits_sha256=%s argmax_sha256=%s\n",row,
+                digest(p,vocab*sizeof(float)).c_str(),digest(&argids[row],sizeof(uint32_t)).c_str());
+        }
+        printf("E3_COMPLETE layers=%u logits_sha256=%s argmax_sha256=%s exact_instrumented=1 logical_bytes=%llu empty_tgs=%llu timing=NOT_MEASURED mixed_slots=NOT_VERIFIED\n",
+            layers,digest(baseline.data(),bytes).c_str(),digest(argids.data(),sizeof(argids)).c_str(),
+            (unsigned long long)logical,(unsigned long long)empty);
+        return 0;
+    }
     std::array<std::string,8> seq_logits_sha{},seq_argmax_sha{};
     uint64_t logical_head_bytes = uint64_t(head.rows) * (head.cols / 32u) * 34u;
     printf("X0_META mode=%s prefix=8 max_t=8 actual_pos0=8 runtime_msl=%u xsv_nt8=%u iters=%u warmup=%u head_q8_logical_bytes_per_forward=%llu "
@@ -5689,6 +5801,11 @@ int main(int argc, char** argv) {
     const char* xsv_mode=getenv("NC_R8_XSV_NT8");
     if(xsv_mode && (bench_name!="x0-forward-r8" || (strcmp(xsv_mode,"0")&&strcmp(xsv_mode,"1")))){
         fprintf(stderr,"NC_R8_XSV_NT8 is isolated x0-forward-r8 only (0/1)\n");return 2;
+    }
+    const char* e3=getenv("NC_R8_E3_ROUTE_TRACE");
+    if(e3&&(strcmp(e3,"1")||bench_name!="x0-forward-r8"||!xsv_mode||strcmp(xsv_mode,"1")||
+        r8_runtime_path.empty()||getenv("NC_PROF"))){
+        fprintf(stderr,"E3 requires isolated exact runtime XSV ON, no profiling\n");return 2;
     }
     const char* runtime_pin=getenv("NC_R8_XSV_MSL_SHA256");
     if(!r8_runtime_path.empty() || runtime_pin){
