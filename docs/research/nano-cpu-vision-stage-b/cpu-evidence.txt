@@ -1,0 +1,5 @@
+PASS production RidTable staged admission: capacity/full slots/duplicates/cancel/handoff/watermark
+PASS prepared CPU payload: exact multi-image ID10/13 expansion, row offsets/data; one move-only RID lease; blocked over-budget, cancellation before/after encoder, changed geometry/context; release after prefill or destruction
+PASS native RID leases/out-of-order/replay/stale STOP/slot isolation/strict input/shared vision staging lease
+PASS production terminal pending RID mailbox: ready/PP/DONE, ordinary text, broadcast error, stale drop, legacy unchanged
+PASS actual terminal coroutine: 4 occupied during CPU stage; ready/VCONT; active & ready cancel drains pending without fake slot; denied handoff fail-closed; legacy text
