@@ -1246,6 +1246,9 @@ class StrataEngine:
         if self.info.get("engine"):
             self.info["version"] = str(self.info["engine"])
         self.terminal_stages = read_engine_stage_log(log, log_start) if log else []
+        # Native receipt from this start only: configuration versus physical ownership.
+        from serve.server_parts.nano_weight_receipt import read_weight_receipt
+        self.nano_weight_receipt = read_weight_receipt(log, log_start) if self.nemochonk_engine else None
         self.info.pop("commit_warning", None)           # this start only: a restart that no longer warns clears it
         try:                                            # #1607: the engine's Windows commit-limit warning, for the Monitor and the app
             warned = commit_limit.commit_warning(start_log_text(log, log_start)) if log else None
@@ -9563,6 +9566,9 @@ def make_handler(svc: Service):
                             parse_qs(urlsplit(self.path).query).get("memory_ledger") == ["1"]):
                         from serve.server_parts.mac_memory_ledger import mac_memory_ledger
                         snapshot["memoryLedger"] = mac_memory_ledger()
+                        native_receipt = getattr(getattr(svc, "engine", None), "nano_weight_receipt", None)
+                        if snapshot["memoryLedger"] is not None and native_receipt is not None:
+                            snapshot["memoryLedger"] = dict(snapshot["memoryLedger"], nativeWeightReceipt=native_receipt)
                     self._json(200, snapshot)
                 return
             if path == "/v1/telemetry":

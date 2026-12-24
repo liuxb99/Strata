@@ -1,0 +1,19 @@
+Official commit: b931c30634583e5db46bb8ef95433b13d588c249
+engine/metal/src/mtl_rt.mm 34528b73d26c695050bfca3397afcd1a03a3134d
+engine/metal/src/gguf_lite.cpp 6ab9882ea4ba39f73fd2fba38a4101e143c2f2ac
+engine/metal/src/engine/window.cpp 5e79e21b8419106a72f1b9d7170def1f482b8229
+engine/metal/src/engine/stream.cpp 9f94a927acdaa9d08bd73005a3087087134df8e9
+engine/src/glimmer/glimmer_gguf.hpp ace7d478de465bd952b98c9d9bd5f7746a9db279
+engine/src/glimmer/metal/glimmer_metal_ctx.mm 331710772787e4648a973deabe673a7543f4a4ea
+engine/src/glimmer/metal/glimmer_metal_engine.mm fcbf31fd6bb707a66fe18b1383f046e20f4bcbbf
+engine/src/dsv41/ds4_model.cu 4a0debac54abc551fe76854de014b5fc9ecc8a3f
+engine/src/dsv41/ds4_os.hpp 4a59278d9c34eef55ebee6efc956a48738da5707
+engine/metal/src/dsv41/ds4_ctx.cpp 5d7984d4a46f7c92432e905f5ca23d3d2b352e69
+engine/src/hy4flash/metal/hy4_metal_main.cpp ee45d9799ff9c71838e32c3693850ea7c84d72ee
+engine/src/hy4flash/metal/hy4_metal_vision.h 185d3bbb35bb5ce3d73a5707a461aec7872e2e71
+engine/metal/src/hy4flash_gguf/model.cpp 82eaafe7d79c339fa7f4af7a81e8cd81872a5db7
+engine/metal/src/hy4flash_gguf/experts.cpp 40b914056ec7ef48ac972faf37e183b7e29bddc2
+engine/src/inkling2/metal/ink_metal_common.h df67a681e4143f2dc456941fffa115da6cdf2eb0
+engine/src/inkling2/metal/ink_metal_vision.h 4fd1d3774aee59411e428a9617de37498c46b659
+engine/src/ling32/metal/ling32_metal_main.cpp 69c3840769100901cafd60743420786951353bef
+engine/src/ling32/metal/ling32_metal_mtp.hpp 1654ee006d1653a733a61739edcaa235033d6225

@@ -181,6 +181,7 @@
       <section class="st-card terminal-memory-ledger" id="terminal-memory-ledger" aria-labelledby="terminal-memory-title">
         <div class="state-card__head"><h2 class="card-title" id="terminal-memory-title">Physical memory ledger</h2><time class="muted small" id="mon-mem-time" hidden></time></div>
         <p class="muted small">CPU and GPU share one physical memory pool. Do not add their readings together.</p>
+        <p class="muted small" id="mon-native-weight-receipt">Native Metal allocation, mapped virtual bytes and measured physical memory are separate. Live weight duplication is not verified.</p>
         <p class="muted small" id="mon-mem-availability">Physical partition not verified.</p>
         <div class="terminal-memory-ledger__stack" id="mon-mem-stack" role="img" aria-label="Physical memory partition" hidden></div>
         <dl class="terminal-memory-ledger__facts">

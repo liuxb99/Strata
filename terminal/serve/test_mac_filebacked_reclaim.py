@@ -387,6 +387,15 @@ class Route(unittest.TestCase):
             self.assertEqual(data["memoryLedger"], sample)
             self.assertEqual(set(data["memoryLedger"]), {"status", "totalBytes", "strictFreeBytes"})
             ledger.assert_called_once_with()
+            # A current-start native allocation receipt must stay distinct from physical bins.
+            from serve.server_parts.nano_weight_receipt import parse_weight_receipt
+            receipt = parse_weight_receipt("[metal] weight-map main=shared-ro bytes=40598237632\nnative_multi_ready_gate actual=63432654848 reserve_including_vision=10737418240 limit=91268055040 allowed=1\n")
+            self.svc.engine.nano_weight_receipt = receipt
+            code, data = get("/metrics?memory_ledger=1", "isolated-monitor-key")
+            self.assertEqual(code, 200)
+            self.assertEqual(data["memoryLedger"]["nativeWeightReceipt"], receipt)
+            self.assertIsNone(data["memoryLedger"]["nativeWeightReceipt"]["weightDuplicatePhysicalBytes"])
+            self.assertNotIn("nativeWeightReceipt", sample)
 
     def test_nano_reclaim_does_not_dispatch_without_api_key_or_allowed_caller(self):
         from unittest import mock

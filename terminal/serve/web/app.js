@@ -947,6 +947,16 @@ function renderTerminalMemoryLedger(sample) {
     clock.removeAttribute("datetime");
     clock.textContent = "";
   }
+  const receipt = sample?.nativeWeightReceipt;
+  const node = $("mon-native-weight-receipt");
+  const okBytes = n => Number.isSafeInteger(n) && n >= 0;
+  if (node) {
+    const m = receipt?.mappedWeights?.main, d = receipt?.mappedWeights?.dmtp5;
+    const mode = x => ["shared-ro", "private-rw"].includes(x?.mode) && okBytes(x?.mappedVirtualBytes) ? x.mode + " " + gib(x.mappedVirtualBytes) + " virtual" : "Unknown";
+    node.textContent = receipt?.status === "MEASURED_AT_READY" && receipt.nonAdditive === true && okBytes(receipt.metalAllocatedAtReadyBytes)
+      ? "Metal allocated at READY: " + gib(receipt.metalAllocatedAtReadyBytes) + "; main mapping: " + mode(m) + "; DMTP5: " + mode(d) + ". Actual weight resident and duplicate physical pages: not verified live. These views must not be added to physical memory."
+      : "Native Metal allocation, mapped virtual bytes and measured physical memory are separate. Live weight duplication is not verified.";
+  }
   const stack = $("mon-mem-stack");
   stack.hidden = !view.complete;
   stack.replaceChildren();
