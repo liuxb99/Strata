@@ -1,0 +1,50 @@
+3066cd015288d66ca5580bb559300cd354543b1d	2026-12-23	fix(monitor): no home-folder walk by default; cap walk entries (vnode recycling)
+5bedd05a7685944a3224e4a921e510422eab7819	2026-12-23	docs(monitor): R5 on-device acceptance and deploy steps
+2664139a46f401853a13e434dbd239661df6a8a9	2026-12-23	feat(monitor): R5 reclaim finds H3's leftover cache; admission beyond strict free
+b27831c86e8c8cf3867ab2c4cbd48bc2d36ad707	2026-12-23	fix(monitor): a failed launchctl list leaves the program alone; receipt vm tags
+8ecf09269b32fedb448919598d28982216fd02c9	2026-12-23	fix(monitor): idle reclaim leaves launchd jobs alone; test child ends with SIGTERM
+baf1075e56d141777fb6be7d616bc7e0c8dcbf71	2026-12-23	fix(monitor): idle check reads CPU time in nanoseconds, not mach ticks
+ea35286bbdad08dbe700935c372a92519b48c161	2026-12-23	feat(monitor): formal Reclaim releases idle known AI programs and clean file cache, no Director dependency
+2ffbf7026bfe50ab28ab5fd9d6ce0c9cec8f47ca	2026-12-23	feat(monitor): re-enable file-cache reclaim at the user's request, keep exact receipts
+817b855542a2bced1ba7bc0fd1683bd1a91c78f7	2026-12-23	記錄唯讀預覽與零回收的實際行為
+99c019d8940eb1f52a6a25bb28a58841d630c8b5	2026-12-23	解除唯讀記憶體預覽阻擋並如實顯示零回收
+6f14ac52a8768271d775f7b8ac23f0021b08f013	2026-12-23	解除唯讀記憶體預覽阻擋並如實顯示零回收
+c534931c820f47f7ae8c605e7b3273fb00159285	2026-12-23	解除唯讀記憶體預覽阻擋並如實顯示零回收
+b87f5e8fd00902c58cdc6219e34eeae5b0d8a688	2026-12-23	標明正式版本只提供已驗證的唯讀記憶體監控
+dcdc1c805786b1e5f1722b996692a7f54288474a	2026-12-23	保留觀測能力並強化回收安全與精確回執
+12f25674f8214eb9e789bc2a1340229c54f7afb4	2026-12-23	保留觀測能力並強化回收安全與精確回執
+43c561e874d09e96b4a6f54ca5da6ffd220c9959	2026-12-23	保留觀測能力並強化回收安全與精確回執
+6d5ca8d6e0350daf29f5190fe8b8a628b4e38aca	2026-12-23	保留觀測能力並強化回收安全與精確回執
+1eb7bb9f58fb07599eaa3f7ccc939cc8f8dd44cb	2026-12-23	保留觀測能力並強化回收安全與精確回執
+e2a655cbf61d05f277a4135e8b950751fa045f69	2026-12-23	回收 HTTP 入口未有本機授權時保持停用
+d62642b3d157471998e9a72a60975c407bf66069	2026-12-23	fix(monitor): reclaim census walks folders with bounded opens and uses the account's real home
+76113c2ec52ba24f3cff9677b058e6ba46069a76	2026-12-23	fix(monitor): file-cache census never opens privacy-protected paths; 1.5 s limit per open()
+7740ed216554aa72d7816cc198590bf8d168b5e4	2026-12-23	feat(monitor): Mac file-cache reclaim — preview and confirmed per-file drop of clean, unused cache
+388b556f4315778deb72148e57297796b1ce9074	2026-12-22	補登既有 Metal 資源歸屬診斷選項
+278fa8c6f1ea14fbc7f073e6c28f70cd71681355	2026-12-22	記錄現役 Monitor R3 實機部署與安全界線
+bc555e1bed03bd6fb64b36bbe20ec9025110f989	2026-12-22	Render the terminal memory ledger with existing DOM bindings
+471048f9e0d73e84dcfea73e2a28068acc7baef9	2026-12-22	Show aggregate physical memory in the terminal Monitor
+d43d324ebeccd56912e979255341b8498ba77e94	2026-12-22	在既有 Strata 終端監控加入 Mac 實體記憶體帳本
+3531a7c4895676581055266979ba22daa22a7009	2026-12-21	docs(metal): 補齊 R21 雙語兩小時實機記憶體驗收
+4c897b3c2bdbc567865ea5309c3dd42c3f1ea046	2026-12-21	docs(metal): 保存零重複 KV 實機初驗與回滾方案
+587f020af34acc5e9d689fb53adb2d55b62d1c45	2026-12-21	Metal: add measured exclusive-replacement admission mode
+aa8672d62e2753e06af9823d39e4168cf863dc15	2026-12-21	docs(metal): define isolated full-model causal acceptance and safety gates
+74159c0c075360b39a94b89ba70f6fa3169d32eb	2026-12-21	research(metal): fence checked snapshot sources to live owner and caller thread
+2ee11ac6c3d917ba41b9fc9b3a84f7e4dac3d27e	2026-12-21	research(metal): discriminate checked native snapshot layout
+6c9eb5906c305a22822b10f32c299729fd997c58	2026-12-21	research(metal): separate startup expert fills from request interval traffic
+2aef38bd388f65eeaf99677bf7fa4398d9df7c80	2026-12-21	research(metal): connect explicit native KV startup with physical memory gate
+3a7f17d019a710f03877fcc762c989a7f317cc94	2026-12-21	research(metal): validate homogeneous Window ownership before slot allocation
+6794c138e88e268c532b752cce66799632060bc1	2026-12-21	research(metal): honor logical context on padded native KV views
+93315f675865096b0c2661eb2d7939b36d07d840	2026-12-21	research(metal): reject generic graph capture and replay on native KV ownership
+6b7753be6442eabe9f5b18f2377ad79818951330	2026-12-20	test(metal): exercise checked native snapshots on bounded shared buffers
+ed9ee66e8e521a7501bff5c31e4d64472495ce3a	2026-12-20	research(metal): refuse generic paged compute on checked native KV views
+091de48c24cf08dbf28287808a02c497bb1dac5a	2026-12-20	research(metal): reject mismatched external KV Window and slot reentry
+2eeae2a59ab37fad8b50f34ee34b70004b9ebcea	2026-12-20	test(metal): leave expert capacity assertions optional when tracing is disabled
+2f34e966f65de8553b45a43d1c66706d781ea149	2026-12-20	fix(metal): retain auto expert cache grant during sized-slot packing
+ec86b1e4cc13794b46108271cf2866e92a0b2e4b	2026-12-20	research(metal): distinguish generic expert references from native cache usage
+22360d4af926a9af2b147d0a5463409a004723e4	2026-12-20	research(metal): validate native KV borrows and reject stale session owners
+d546b268051c58fe3ba288d2133e1c887b273839	2026-12-20	research(metal): separate optional generic KV backing from session metadata
+de482b7ea30b5fc91ff2a7658d810153b8e69205	2026-12-20	research(metal): trace native command-buffer owner lifetimes
+89bac503102b2d887fd68172e4978fbb379cf5bb	2026-12-20	research(metal): measure compatibility KV span access and cache initialization
+fd780f2e866f436dc9153e84b7e0b9f7a2bde654	2026-12-20	research(metal): classify native window shared roots without retaining them
+250fa1505c63e9d86fcdb541bd06a24e8f08bb68	2026-12-20	research(metal): add opt-in allocation ownership trace for compatibility sessions
