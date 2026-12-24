@@ -40,11 +40,13 @@ T8＝30.88 ms 中，頻寬型下限只有 **19.7 ms**（GEMV 類 4.44 GB＋路�
 | 3 | K2 共享專家移出＋並行去重 | 20.9～25.2 | 路由段 >1.25 ms/列 或分組不符 |
 | 決策 | T8 ≤23 → R8-2；23～27 → R8-2 但目標 ≥190；>27 → A 案 | | |
 
-## 待使用者決定
+## 使用者決策（2026-12-24 23:32 台北，全部同意）
 
-- **U-81B-1**：採用 T1-canonical 數值定義（verify 列改為與 T1 位元相同，今天 T2～4 的末位會改變）。
-- **U-81B-2**：以 04 的新停止線取代 R7 的「T8 > 30 ms 即停」。
-- **U-81B-3**：R8-1 候選源碼推上研究分支供審查（E2/E5 需要對照它）。
+- **U-81B-1 已同意**：verify T2～8 每列改用舊 T1 算式；允許 T2～4 末位改變，但須證明更符合 T1 語義（06 §2）。
+- **U-81B-2 已同意**：新停止線 ≤23 ms 進 R8-2（目標 ≥250 tok/s）、23～27 ms 繼續四路（≥190）、>27 ms 兩槽成對為保底、保留 T8 研究；只以正確性通過後的實測裁決。
+- **U-81B-3 已同意**：R8-1 候選推到隔離研究分支，不合 main、不部署。
+
+**完整實作計畫：`06_IMPLEMENTATION_PLAN.zh-TW.md`**（交小豆依序實測；Claude 持續審查與建模）。
 
 ## 文件
 
@@ -55,6 +57,7 @@ T8＝30.88 ms 中，頻寬型下限只有 **19.7 ms**（GEMV 類 4.44 GB＋路�
 | `03_NUMERICS_T1_CANONICAL.zh-TW.md` | 算式差異 A1～A6 與不增加讀取的修正 N1～N5 |
 | `04_TRACE_AB_PLAN.zh-TW.md` | 階段 0 量測、K0～K2、停止條件 |
 | `05_ALTERNATIVES.zh-TW.md` | A～E 架構比較 |
+| `06_IMPLEMENTATION_PLAN.zh-TW.md` | 已批准的完整實作計畫：正確性閘門 C0～C7、階段 0、K0／R81-F1／K1／K2、效能矩陣 M0～M8、停止線 |
 | `tools/r81b_ledger.py` | 讀 R8-0 profile log（本分支內）＋使用者回報時間；輸出 `evidence/r81b_ledger_output.txt` |
 | `proto/test_canonical_rows.cpp` | CPU 示意：列阻塞位元不變、其餘三種算式差異會動位元；輸出 `evidence/proto_canonical_output.txt` |
 | `proto/nc_gemv_q8_rb.metal.txt` | K1 kernel 草稿（**未編譯**） |
