@@ -62,6 +62,8 @@ DEFAULT_PROTECT = {
     "skip_prefixes": ["~/Library/", "~/.Trash/"],
     "spotlight": True,
     "learn": True,
+    # fbr_plan.py: files beside a file Strata uses, and every .gguf while Strata runs, are protected (class P)
+    "protect_gguf_while_strata_runs": True,
 }
 WALK_BUDGET_S = 30
 LEARN_MIN_BYTES = 256 << 20
@@ -192,7 +194,7 @@ class MacFileBackedReclaim:
             for x in user.get("skip_prefixes", []) or []:
                 if str(x) not in cfg["skip_prefixes"]:
                     cfg["skip_prefixes"].append(str(x))
-            for k in ("spotlight", "learn"):
+            for k in ("spotlight", "learn", "protect_gguf_while_strata_runs"):
                 if isinstance(user.get(k), bool):
                     cfg[k] = user[k]
             if isinstance(user.get("admission"), dict):
