@@ -1,0 +1,29 @@
+# Nano R1 — 官方 v0.2.41 基準與上游相容性清單
+核查：2026-12-24 12:54 Asia/Taipei；此為研究證據，不是產品驗收。使用者已確認以官方 v0.2.41 為基礎，保留 Fork 正式服務，等待 IQ3 接收與 SHA 核對後才進行隔離實測。
+
+## 凍結基準
+- [上游正式 release v0.2.41](https://github.com/Niko1221/Strata/releases/tag/v0.2.41)，上游 main/tag peeled `b931c30634583e5db46bb8ef95433b13d588c249`；tag object `5093a6d53e6080f672561fadfa55f790b116dedd`。
+- Fork main `3066cd015288d66ca5580bb559300cd354543b1d`，永久備份 tag STRATA-PRE-UPSTREAM-v1-20261224，分支 backup/pre-upstream-sync-20261224。整合帳本 research/upstream-sync-r1-20261224 @77658aa8；現行 Qwen4/8080 不切換。
+- 上游 4 heads：main、ci/intel-0178、hy4-flash-hpc、rel-02261e。另有外部 fork PR [#10138](https://github.com/Niko1221/Strata/pull/10138)，head 2e053c3dcf1224de9e33f34135e08a9252e2a86d，closed/unmerged；不能視為正式 Mac 功能。
+- 官方 Nano Metal 0.1.93 archive `strata-nemochonk-0.1.93-macos-arm64-metal.tar.gz` 1,917,944 bytes，SHA256 `a84d8286077541327d713df4436cd7a17225a0beaf4f25bdf2f6642a6ef9cdab`；下載隔離後對照 release digest PASS。
+- binary 740272 B SHA256 `88bc49ac1d2e11e9d8766c2bf5aad425e9d2b988e0e02ff77dbfd9a76b027647`；預編譯 nc_kernels.metallib 3480321 B SHA256 `3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba`；archive BUILD.json component digests 核對 PASS。BUILD.json commit 66fb513b227f 尚不能映射至公開 source commit，發布資產與 tag source 的逐位元對應及 ABI runtime NOT_VERIFIED。不得混用其他版本 metallib。
+
+## 逐項裁決
+| 項目 | 上游狀態 | 證據及尚缺 |
+|---|---|---|
+| IQ3 | PARTIAL | b931 `engine/src/nemochonk/pack/metal/nc_engine.mm:86–101,425–440,894–915` 與 nc_kernels.metal 已有 IQ3_XXS/type18、IQ3_S/type21、直接 GGUF mmap；相關 bd1947fdfd09ebde3c9ba57ef068a552bfff34ad/24d4db8ecf079b919ddeb66cbdcc8b25eb3fd81e。社群 GGUF managed import [#11048](https://github.com/Niko1221/Strata/issues/11048) 尚開放；官方 GSQ-RCO 分發未完成，不能用 .strata 或 Glimmer 成功替代本模型。 |
+| F16 小矩陣 | 原始碼 GAP；release runtime NOT_VERIFIED | b931 dtype switch 無 type1，unknown dtype fail closed；實際 ODA GGUF 有72個 3×3 HC mix F16，共1296 bytes。先用原版 binary 重現，不先重寫。既有隔離候選 cfcb9f71（未推送）僅 CPU及 ObjC++ compile 驗證，不代表模型可用。 |
+| Tekken-num3 | PARTIAL | 歷史 118729e32c2abbce2ba8b8a924caf3a3250673a4、4d881c26b230e15471bbd21718a2eada7c6c9429 有原生路徑相關修正；但 b931 `terminal/tools/strata_tokenizer.py:174–192` 與 `terminal/serve/test_nemochonk_tokenizer.py:186–190` 明確不認領 tekken-num3，測試要求 UnknownPreTokenizer。需分開驗證 native 與 managed tokenizer，不能聲稱已全解。 |
+| Pixtral | PARTIAL / Metal GAP | 上游 37cd3126、69db6d1、dc93621、640da9d、fac63f1 有 CPU/CUDA path；`terminal/serve/nemochonk_kind.py:189–194` Metal 明確移除 --vision/--vision-mode，`nemochonk_family.py:207–212` 無 Metal pictures；[#11042](https://github.com/Niko1221/Strata/pull/11042)、[#11043](https://github.com/Niko1221/Strata/pull/11043) 不是 Metal 驗收。 |
+| DMTP5 | PARTIAL | 官方 Metal --spec-pack 與 native kernel 已有；v0.2.35 官方歷史 M5Max128 單路報告 Ultra 73.7→87.1、Compact 78→90.6 tok/s，不是本社群權重實測。ODA已掃描清單未發現相同 Nano DMTP 配套；Qwen MTP 不混用。 |
+| 注意力、KV、多槽 | PARTIAL | Native DSA/GDP/MQA kernel 存在；官方 Metal PARALLEL_MAX=1，沒有本 Fork 四路或 base INT8 KV 驗收。DMTP INT8 ring 不等於 base KV。#11037/#11038/#10478/#10548 主要 NCX CUDA；[#11238](https://github.com/Niko1221/Strata/issues/11238) 128K CUDA cold prefill，不能推論 Metal。 |
+| 記憶體管理 | PARTIAL | ab73e9fe6a4863b8a73b7745bdae727f3dd2f900、8b9c89c034 已有 pack working-set 保護與 tier 需求修正；b931 GGUF 913–914 直接返回，須核對是否使用相同容量規劃，估計 base bytes 不能當作實測。#10643/#10644 對 M1 特定 NaN 修正不是 M5 IQ3 驗收。 |
+
+## 本地現有權重
+- 主模型 Nano-95B-A7B-Preview-Uncensored-IQ3_XXS.gguf；40,598,237,632 B；ODA 全檔 SHA256 2d9689e414ba2432a4ad4d19a48f0599faa0e9b75b02c0ffb6ec72afac5c1c3c；GGUFv3 nemochonk, 1048 tensors, 40 blocks, 3072 hidden, 262144 vocab, tokenizer pre=tekken-num3。單一傳輸 RUNNING，Mac SHA NOT_VERIFIED。
+- mmproj-NemoChonk-Nano-95B-A7B-BF16.gguf；3,375,478,720 B；SHA256 89b57b7d5c2a9b0085b7ea87cef42567d34dcf51c0918cce0d7f29bcd18fc4fd；雙端全檔 SHA PASS，已移入既有模型目錄。Pixtral clip/mmproj, 277 tensors, projection3072, vis2048, 30 layers。結構匹配不代表 Vision PASS。
+- 其餘 Q3_K_XL 不複製；Nano DMTP 配套尚未定位，NOT_VERIFIED。不下載/重重量化/展開全模型。
+
+## 驗收順序（目前均 NOT_VERIFIED，除上述資產及 SHA）
+G0 收檔 SHA→G1 官方相同 binary/kernel 隔離 ABI、模型格式、tokenizer；資源條件不足不載入。G2 最小單路文字，再依32K、64K、128K、256K逐級驗收。G3 現有 mmproj Vision，G4 DMTP5 配套才載入，測接受率/速度/一致性。G5 真正 2/4 槽與 int8/shared KV（不能用四進程冒充）；G6 Fork 模組級整合及自有功能防退化，持續保留正式 Qwen4 四槽256K；G7 新版低記憶體 H3 各階段與 Nano 共存、Reclaim R2/Director ownership/schema、動態 admission，128/256GB 分別報告，256GB 未上機就 NOT_VERIFIED；G8 獨立 reviewer、24h及正式切換另行安排。
+每一階段保存 SHA、ABI、命令、退出碼及日誌；禁止新權重下載、全量展開、覆蓋原始模型、強制重啟、主線推送或中斷8080。正常壓縮合理 Swap 可以，記憶體壓力/配置失敗/服務退化則停止研究程序。未實測不宣稱 PASS。
