@@ -1,0 +1,21 @@
+{
+  "scope": "standalone B synthetic only, selected allowlisted native lifecycle/CB trace lines; pseudonymized HTTP request and native PID (stream RID preserved)",
+  "restored_utc": "2026-12-24T13:48:37Z",
+  "source": "fbecabdf20615007f9bee098d3df1b9025e153a1",
+  "source_receipts": {
+    "overlap": {
+      "harness_exit": 0,
+      "raw_json_sha256": "ee75e4cdda873dcfcca213cbbe8458bef015317b56972da2241754215c61bd96",
+      "raw_trace_sha256": "a4273531ee15bba241e84ccb9942086a879878a047749a855839f72309b72dab",
+      "independent_review_sha256": "8e51de29dbe3c1a0e0fcd3b271e07bb58243a15ec26527fd7c700b5d531fcc1b",
+      "native_selected_lines": 1902
+    },
+    "queue": {
+      "harness_exit": 0,
+      "raw_json_sha256": "2d84c358b08567258092be72a1231342ae30f873467dd02a9cf4f5932ecb942a",
+      "raw_trace_sha256": "c0090bf7a5df85927f443d41eeba0075331a5c6b8007055919946925579de9c0",
+      "independent_review_sha256": "47e222276727c8299aaabf8e4ad6cdafbcc098b4b67f4f2aad6837ddcd40325a",
+      "native_selected_lines": 2810
+    }
+  }
+}

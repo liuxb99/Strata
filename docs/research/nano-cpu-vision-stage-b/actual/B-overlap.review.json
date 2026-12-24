@@ -1,0 +1,70 @@
+{
+  "scenario": "overlap",
+  "verdict": "PASS_SCOPED_NATIVE_LIFECYCLE_AND_COVERAGE",
+  "errors": [],
+  "traceSHA": "a4273531ee15bba241e84ccb9942086a879878a047749a855839f72309b72dab",
+  "samples": 50,
+  "minFree": 25332383744,
+  "processes": [
+    "SYNTHETIC_PROCESS_1"
+  ],
+  "detail": {
+    "cpu_ms": 13079.185000155121,
+    "visionGPU": "0",
+    "hostSlot": "0",
+    "nativeSlot": "0",
+    "rowBytes": 3219456,
+    "handoffDelay_ms": 159.029999980703,
+    "textCoverage": [
+      {
+        "rid": "4",
+        "full": true,
+        "ordered": true,
+        "overlapCB": 260,
+        "gpuUnion_s": 7.061828424455598,
+        "maxGap_ms": 65.44779194518924,
+        "prior_s": 0.10785045800730586,
+        "after_s": 9.519346291897818
+      },
+      {
+        "rid": "1",
+        "full": true,
+        "ordered": true,
+        "overlapCB": 257,
+        "gpuUnion_s": 6.861456502228975,
+        "maxGap_ms": 68.35079193115234,
+        "prior_s": 0.10769733297638595,
+        "after_s": 0.15824383380822837
+      },
+      {
+        "rid": "2",
+        "full": true,
+        "ordered": true,
+        "overlapCB": 275,
+        "gpuUnion_s": 6.967057291883975,
+        "maxGap_ms": 53.29966684803367,
+        "prior_s": 0.10748833301477134,
+        "after_s": 9.732416416984051
+      },
+      {
+        "rid": "3",
+        "full": true,
+        "ordered": true,
+        "overlapCB": 270,
+        "gpuUnion_s": 6.900823584292084,
+        "maxGap_ms": 52.415624959394336,
+        "prior_s": 0.10723070800304413,
+        "after_s": 9.73242629179731
+      }
+    ],
+    "dmptReceiptDuringCPU": 0,
+    "dmptPerRID": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0
+    },
+    "multiRIDVerifyGroupDuringCPU": 0,
+    "answerText": "NOT_RECORDED"
+  }
+}
