@@ -1,0 +1,21 @@
+K0_DSA n=9 m=1 split32_bitdiff=0 split16_bitdiff=0 split16_maxabs=0
+K0_DSA n=9 m=2 split32_bitdiff=0 split16_bitdiff=0 split16_maxabs=0
+K0_DSA n=9 m=4 split32_bitdiff=0 split16_bitdiff=0 split16_maxabs=0
+K0_DSA n=9 m=8 split32_bitdiff=0 split16_bitdiff=0 split16_maxabs=0
+K0_DSA n=16 m=1 split32_bitdiff=0 split16_bitdiff=0 split16_maxabs=0
+K0_DSA n=16 m=2 split32_bitdiff=0 split16_bitdiff=2212 split16_maxabs=1.49011612e-08
+K0_DSA n=16 m=4 split32_bitdiff=0 split16_bitdiff=8042 split16_maxabs=2.98023224e-08
+K0_DSA n=16 m=8 split32_bitdiff=0 split16_bitdiff=21025 split16_maxabs=3.7252903e-08
+K0_DSA n=2047 m=1 split32_bitdiff=0 split16_bitdiff=3797 split16_maxabs=5.12227416e-09
+K0_DSA n=2047 m=2 split32_bitdiff=0 split16_bitdiff=7468 split16_maxabs=5.12227416e-09
+K0_DSA n=2047 m=4 split32_bitdiff=0 split16_bitdiff=14704 split16_maxabs=5.12227416e-09
+K0_DSA n=2047 m=8 split32_bitdiff=0 split16_bitdiff=29456 split16_maxabs=6.05359674e-09
+K0_DSA n=2048 m=1 split32_bitdiff=0 split16_bitdiff=3638 split16_maxabs=4.65661287e-09
+K0_DSA n=2048 m=2 split32_bitdiff=0 split16_bitdiff=7214 split16_maxabs=5.12227416e-09
+K0_DSA n=2048 m=4 split32_bitdiff=0 split16_bitdiff=14464 split16_maxabs=5.12227416e-09
+K0_DSA n=2048 m=8 split32_bitdiff=0 split16_bitdiff=28841 split16_maxabs=5.3551048e-09
+K0_DSA n=2049 m=1 split32_bitdiff=0 split16_bitdiff=3625 split16_maxabs=3.7252903e-09
+K0_DSA n=2049 m=2 split32_bitdiff=0 split16_bitdiff=7287 split16_maxabs=4.19095159e-09
+K0_DSA n=2049 m=4 split32_bitdiff=0 split16_bitdiff=14548 split16_maxabs=4.65661287e-09
+K0_DSA n=2049 m=8 split32_bitdiff=0 split16_bitdiff=29039 split16_maxabs=5.12227416e-09
+PASS K0_DSA cases=20 negative_bits=195360 split32_batch_exact=1 guards=1 actual_context=9..2056 synthetic=1 model=0 service=0 long_context=NOT_VERIFIED
