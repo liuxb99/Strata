@@ -13,7 +13,7 @@ namespace strata::nemochonk {
 // Per-image wall / GPU fence counters. GPU durations are counted only when timestamps exist.
 struct NcPixtralTiming {
     double read_ms=0, expand_ms=0, copy_ms=0, wait_ms=0, gpu_ms=0, softmax_ms=0;
-    uint64_t commands=0,gpu_timestamps=0;
+    uint64_t commands=0,gpu_timestamps=0,gpu_softmax_tiles=0;
 };
 inline double pixtral_ms() {
     return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();

@@ -2,10 +2,13 @@
 #import <Metal/Metal.h>
 #import <MetalPerformanceShaders/MetalPerformanceShaders.h>
 #include "nc_pixtral_forward.hpp"
+#include "nc_pixtral_softmax.hpp"
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_NO_FAILURE_STRINGS
 #include "../../../../third_party/stb/stb_image.h"
 #include <memory>
+#include <cstdlib>
+#include <string_view>
 
 namespace strata::nemochonk {
 namespace {
@@ -13,7 +16,7 @@ namespace {
 // the stable softmax is shared-memory host math (same formula as upstream fallback).
 bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                const std::vector<float>& q,const std::vector<float>& k,const std::vector<float>& v,
-               std::vector<float>& out,std::string& err,const std::function<bool()>& stopped,NcPixtralTiming* timing) {
+               std::vector<float>& out,std::string& err,const std::function<bool()>& stopped,NcPixtralTiming* timing,id<MTLComputePipelineState> gpu_softmax) {
     constexpr uint32_t heads=16,hd=128,H=heads*hd,tile=128;
     if(q.size()!=size_t(N)*H||k.size()!=q.size()||v.size()!=q.size()) {err="Pixtral attention size mismatch";return false;}
     out.resize(q.size());
@@ -24,20 +27,27 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
         auto vb=[dev newBufferWithLength:size_t(N)*hd*4 options:opt];
         auto scores=[dev newBufferWithLength:size_t(std::min(tile,N))*N*4 options:opt];
         auto ob=[dev newBufferWithLength:size_t(std::min(tile,N))*hd*4 options:opt];
-        if(!qb||!kb||!vb||!scores||!ob){err="Pixtral attention allocation failed";return false;}
+        auto fault=gpu_softmax?[dev newBufferWithLength:sizeof(uint32_t) options:opt]:nil;
+        if(!qb||!kb||!vb||!scores||!ob||(gpu_softmax&&!fault)){err="Pixtral attention allocation failed";return false;}
         auto desc=[](uint32_t r,uint32_t c){return [MPSMatrixDescriptor matrixDescriptorWithRows:r columns:c rowBytes:size_t(c)*4 dataType:MPSDataTypeFloat32];};
-        auto dispatch=[&](MPSMatrix* a,MPSMatrix* b,MPSMatrix* c,bool tr,uint32_t m,uint32_t n,uint32_t inner,float scale) {
+        auto encode_mul=[&](id<MTLCommandBuffer> cb,MPSMatrix* a,MPSMatrix* b,MPSMatrix* c,bool tr,uint32_t m,uint32_t n,uint32_t inner,float scale) {
             auto mul=[[MPSMatrixMultiplication alloc] initWithDevice:dev transposeLeft:NO transposeRight:tr
                 resultRows:m resultColumns:n interiorColumns:inner alpha:scale beta:0.0];
-            auto cb=[queue commandBuffer];
             if(!mul||!cb||!a||!b||!c){err="Pixtral attention command setup failed";return false;}
             [mul encodeToCommandBuffer:cb leftMatrix:a rightMatrix:b resultMatrix:c];
+            return true;
+        };
+        auto fence=[&](id<MTLCommandBuffer> cb) {
             const double wait0=pixtral_ms();
             [cb commit];[cb waitUntilCompleted];
             if(timing){++timing->commands;timing->wait_ms+=pixtral_ms()-wait0;
                 if(cb.GPUStartTime>0&&cb.GPUEndTime>=cb.GPUStartTime){++timing->gpu_timestamps;timing->gpu_ms+=(cb.GPUEndTime-cb.GPUStartTime)*1000;}}
             if(cb.status!=MTLCommandBufferStatusCompleted){err="Pixtral attention Metal command failed";return false;}
             return true;
+        };
+        auto dispatch=[&](MPSMatrix* a,MPSMatrix* b,MPSMatrix* c,bool tr,uint32_t m,uint32_t n,uint32_t inner,float scale) {
+            auto cb=[queue commandBuffer];
+            return encode_mul(cb,a,b,c,tr,m,n,inner,scale)&&fence(cb);
         };
         for(uint32_t h=0;h<heads;++h) {
             for(uint32_t i=0;i<N;++i) {
@@ -55,19 +65,36 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                     auto qm=[[MPSMatrix alloc] initWithBuffer:qb offset:size_t(p)*hd*4 descriptor:desc(m,hd)];
                     auto sm=[[MPSMatrix alloc] initWithBuffer:scores descriptor:desc(m,N)];
                     auto om=[[MPSMatrix alloc] initWithBuffer:ob descriptor:desc(m,hd)];
-                    if(!dispatch(qm,km,sm,true,m,N,hd,1/std::sqrt(float(hd))))return false;
-                    if(stopped&&stopped()){err="stopped";return false;}
-                    const double softmax0=pixtral_ms();
-                    auto* sc=static_cast<float*>(scores.contents);
-                    for(uint32_t r=0;r<m;++r) {
-                        auto* row=sc+size_t(r)*N;
-                        float mx=-INFINITY;for(uint32_t c=0;c<N;++c){if(!std::isfinite(row[c])){err="Pixtral nonfinite attention";return false;}mx=std::max(mx,row[c]);}
-                        double total=0;for(uint32_t c=0;c<N;++c){row[c]=std::exp(row[c]-mx);total+=row[c];}
-                        if(!(total>0)||!std::isfinite(total)){err="Pixtral invalid softmax";return false;}
-                        for(uint32_t c=0;c<N;++c)row[c]/=float(total);
+                    if(gpu_softmax) {
+                        *static_cast<uint32_t*>(fault.contents)=0;
+                        auto cb=[queue commandBuffer];
+                        if(!encode_mul(cb,qm,km,sm,true,m,N,hd,1/std::sqrt(float(hd))))return false;
+                        auto encoder=[cb computeCommandEncoder];
+                        if(!encoder){err="Pixtral GPU softmax encoder failed";return false;}
+                        [encoder setComputePipelineState:gpu_softmax];
+                        [encoder setBuffer:scores offset:0 atIndex:0];
+                        [encoder setBuffer:fault offset:0 atIndex:1];
+                        [encoder setBytes:&N length:sizeof(N) atIndex:2];
+                        [encoder dispatchThreadgroups:MTLSizeMake(m,1,1) threadsPerThreadgroup:MTLSizeMake(256,1,1)];
+                        [encoder endEncoding];
+                        if(!encode_mul(cb,sm,vm,om,false,m,hd,N,1.0f)||!fence(cb))return false;
+                        if(*static_cast<const uint32_t*>(fault.contents)!=0){err="Pixtral invalid GPU softmax";return false;}
+                        if(timing)++timing->gpu_softmax_tiles;
+                    } else {
+                        if(!dispatch(qm,km,sm,true,m,N,hd,1/std::sqrt(float(hd))))return false;
+                        if(stopped&&stopped()){err="stopped";return false;}
+                        const double softmax0=pixtral_ms();
+                        auto* sc=static_cast<float*>(scores.contents);
+                        for(uint32_t r=0;r<m;++r) {
+                            auto* row=sc+size_t(r)*N;
+                            float mx=-INFINITY;for(uint32_t c=0;c<N;++c){if(!std::isfinite(row[c])){err="Pixtral nonfinite attention";return false;}mx=std::max(mx,row[c]);}
+                            double total=0;for(uint32_t c=0;c<N;++c){row[c]=std::exp(row[c]-mx);total+=row[c];}
+                            if(!(total>0)||!std::isfinite(total)){err="Pixtral invalid softmax";return false;}
+                            for(uint32_t c=0;c<N;++c)row[c]/=float(total);
+                        }
+                        if(timing)timing->softmax_ms+=pixtral_ms()-softmax0;
+                        if(!dispatch(sm,vm,om,false,m,hd,N,1.0f))return false;
                     }
-                    if(timing)timing->softmax_ms+=pixtral_ms()-softmax0;
-                    if(!dispatch(sm,vm,om,false,m,hd,N,1.0f))return false;
                     if(stopped&&stopped()){err="stopped";return false;}
                     auto* result=static_cast<const float*>(ob.contents);
                     for(uint32_t r=0;r<m;++r)
@@ -102,6 +129,26 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
     @autoreleasepool {
         @try {
             try {
+                id<MTLComputePipelineState> gpu_softmax=nil;
+                if(const char* enable=std::getenv("NC_PIXTRAL_GPU_SOFTMAX")) {
+                    if(std::string_view(enable)!="0"&&std::string_view(enable)!="1"){
+                        err="NC_PIXTRAL_GPU_SOFTMAX requires 0 or 1";return false;
+                    }
+                    if(std::string_view(enable)=="1"){
+                        NSError* ns_err=nil;
+                        MTLCompileOptions* opts=[[MTLCompileOptions alloc]init];opts.fastMathEnabled=NO;
+                        auto lib=[dev newLibraryWithSource:[NSString stringWithUTF8String:nc_pixtral_softmax_msl] options:opts error:&ns_err];
+                        if(!lib){err=std::string("Pixtral GPU softmax source: ")+(ns_err?[[ns_err localizedDescription] UTF8String]:"unknown");return false;}
+                        auto fn=[lib newFunctionWithName:@"nc_pixtral_softmax"];
+                        if(!fn){err="Pixtral GPU softmax missing function";return false;}
+                        gpu_softmax=[dev newComputePipelineStateWithFunction:fn error:&ns_err];
+                        if(!gpu_softmax||gpu_softmax.threadExecutionWidth!=32||gpu_softmax.maxTotalThreadsPerThreadgroup<256||
+                            gpu_softmax.staticThreadgroupMemoryLength>dev.maxThreadgroupMemoryLength) {
+                            err="Pixtral GPU softmax unsupported pipeline";return false;
+                        }
+                    }
+                }
+                if(stopped&&stopped()){err="stopped";return false;}
                 std::unique_ptr<uint8_t,decltype(&stbi_image_free)> rgb(stbi_load(image.c_str(),&w,&h,&ch,3),stbi_image_free);
                 if(!rgb){err="Pixtral image decode failed";return false;}
                 NcPixtralGeometry actual;
@@ -149,7 +196,7 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                     nc_mmproj_apply_2d_rope(q.data(),N,16,hd,cos.data(),sin.data());
                     nc_mmproj_apply_2d_rope(k.data(),N,16,hd,cos.data(),sin.data());
                     const double attn0=pixtral_ms();
-                    if(!attention(dev,queue,N,q,k,v,a,err,cancel,&timing)||!linear(bp+".attn_out.weight",a,N,p))return false;
+                    if(!attention(dev,queue,N,q,k,v,a,err,cancel,&timing,gpu_softmax)||!linear(bp+".attn_out.weight",a,N,p))return false;
                     const double attn_ms=pixtral_ms()-attn0;
                     for(size_t i=0;i<x.size();++i)x[i]+=p[i];
                     if(!source.header().read_tensor_f32(bp+".ln2.weight",norm,err))return false;
@@ -196,9 +243,9 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                 }
                 if(pos!=candidate.size()){err="Pixtral embedding count mismatch";return false;}
                 if(cancel())return false;
-                std::fprintf(stderr,"[metal pixtral timing] projector_ms=%.3f wall_ms=%.3f read_ms=%.3f expand_ms=%.3f copy_ms=%.3f wait_ms=%.3f gpu_ms=%.3f gpu_timestamps=%llu commands=%llu softmax_ms=%.3f\n",
+                std::fprintf(stderr,"[metal pixtral timing] projector_ms=%.3f wall_ms=%.3f read_ms=%.3f expand_ms=%.3f copy_ms=%.3f wait_ms=%.3f gpu_ms=%.3f gpu_timestamps=%llu commands=%llu softmax_ms=%.3f gpu_softmax_tiles=%llu\n",
                     pixtral_ms()-projector0,pixtral_ms()-begin,timing.read_ms,timing.expand_ms,timing.copy_ms,timing.wait_ms,timing.gpu_ms,
-                    (unsigned long long)timing.gpu_timestamps,(unsigned long long)timing.commands,timing.softmax_ms);
+                    (unsigned long long)timing.gpu_timestamps,(unsigned long long)timing.commands,timing.softmax_ms,(unsigned long long)timing.gpu_softmax_tiles);
                 milestone("encoder_complete");
                 embeds.swap(candidate);geometry=g;return true;
             }catch(const std::bad_alloc&){err="Pixtral host allocation failed";return false;}
