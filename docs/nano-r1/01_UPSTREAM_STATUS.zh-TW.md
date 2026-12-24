@@ -43,3 +43,11 @@ DMTP5 sender exit0，60.945s、ODA 原件不變；Mac 接收 1,075,544,064B，�
 - 官方原 binary `--help` exit0，strata-nemochonk 0.1.93 (metal)；未載模型。
 - 最小本機 Objective-C Metal library-only probe 調用與上游一致的 MTLCreateSystemDefaultDevice/newLibraryWithURL/newFunctionWithName；受限環境無device（exit3）如實記，核准的 native device 測試 exit0：Apple M5 Max，177 functions，nc_dequant_h、nc_dequant_f、nc_mtp_mqa_ring_part_i8、nc_gdp_step、nc_expert_s1 五個符號均 present；currentAllocatedSize 65,536→65,536 bytes。沒有 PSO 編譯、dispatch 或權重配置，不代表 kernel 數值/模型推理功能已驗。
 - 13:39–40 pressure1、swap used 14109MiB、swapouts135167578 無新增、8080 四槽262144 idle queue0。短時穩定不等於可安全同時載入額外40GB；此前傳輸期 Swapout 上升需保留證據。G0 PASS；G1 binary/help/signature/library-load 部分 PASS、模型格式與 tokenizer runtime NOT_VERIFIED。G2+維持 NOT_VERIFIED，現役不改。
+
+## 13:50 真實 GGUF 原生 C++ tokenizer 驗收
+從 b931 精確 Git blobs 取 `nc_gguf.hpp`、`nc_tekken.hpp`、`nc_tekken_unicode.hpp`，隔離 host-only clang++ C++17 編譯，直接打開已核 SHA 的40.60GB真實 GGUF，未映射/讀取模型張量 payload、未配置 GPU。使用官方 helper 而非重寫 tokenizer。原生 parser metadata open PASS：architecture nemochonk，pre=tekken-num3，1048 tensors，F32 518、F16 72、Q8 394、IQ3_XXS 56、IQ3_S 8。F16 原始 shape [3,3,1,1]（72筆，每18B，總1296B），HC mix 例如 blk.39.hc_ffn_mix.weight。注意：此 CPU reader 對64筆IQ3 descriptor nbytes=0，不能據此宣稱完整張量幾何已驗；Metal loader 有另外的 IQ3 幾何實作。
+`TekkenTokenizer::load_from_gguf` 實測 vocab262144, special1000；6個 encode_plain→decode byte-exact PASS、直接執行 exit0、量測一輪0.32秒。初次 time -l 因沙箱 sysctl 拒絕而退出1，非 tokenizer FAIL；直接執行 exit0如實記。英文、長數字、繁中、日文、混合數字及控制字元；精確 token IDs：
+- Hello world!: 21424,7451,1033
+- 20261224123456: 1806,21928,20590,9768,17635.
+完整 native / managed / 獨立參考逐 ID parity NOT_VERIFIED；native smoke PASS 不等同 managed 支援。b931 Metal CLI 服務輸入 token ID；terminal/serve/server.py:12012 捕獲 UnknownPreTokenizer，test_nemochonk_tokenizer.py:188–190 明確拒 tekken-num3。不能直接改 alias 掩蓋分詞差異。後續用既有可驗證同模型參考 tokenizer 對齊，不下載權重。
+13:48:54 Mac pressure1，Swap12394.62MiB、free約17.2GiB、swapouts135207905（較13:40增加40,327頁），Strata 4槽262144 正在 generating。未證額外95B記憶體安全，原生模型載入仍 NOT_VERIFIED，現役不動。CPU metadata smoke 完成後 swapout 無新增。
