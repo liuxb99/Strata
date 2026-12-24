@@ -1,0 +1,1 @@
+Host fixture exit=0, nc_engine.mm syntax exit=0; forward.mm syntax exit=0 after lifetime fix. Full build attempt interrupted by owner task (session exit130), no candidate engine binary; no GPU/model execution. nice setpriority denied; no retry.

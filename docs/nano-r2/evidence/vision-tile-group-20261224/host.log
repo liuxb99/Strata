@@ -1,0 +1,57 @@
+N=1 group=1 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=1 group=2 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=1 group=4 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=1 group=8 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=31 group=1 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=31 group=2 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=31 group=4 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=31 group=8 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=127 group=1 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=127 group=2 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=127 group=4 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=127 group=8 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=128 group=1 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=128 group=2 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=128 group=4 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=128 group=8 tiles=1 CB_per_head=1 extra_output=0 reserve_extra=0
+N=129 group=1 tiles=2 CB_per_head=2 extra_output=0 reserve_extra=0
+N=129 group=2 tiles=2 CB_per_head=1 extra_output=512 reserve_extra=67108864
+N=129 group=4 tiles=2 CB_per_head=1 extra_output=512 reserve_extra=67108864
+N=129 group=8 tiles=2 CB_per_head=1 extra_output=512 reserve_extra=67108864
+N=257 group=1 tiles=3 CB_per_head=3 extra_output=0 reserve_extra=0
+N=257 group=2 tiles=3 CB_per_head=2 extra_output=65536 reserve_extra=67108864
+N=257 group=4 tiles=3 CB_per_head=1 extra_output=66048 reserve_extra=134217728
+N=257 group=8 tiles=3 CB_per_head=1 extra_output=66048 reserve_extra=134217728
+N=1024 group=1 tiles=8 CB_per_head=8 extra_output=0 reserve_extra=0
+N=1024 group=2 tiles=8 CB_per_head=4 extra_output=65536 reserve_extra=67108864
+N=1024 group=4 tiles=8 CB_per_head=2 extra_output=196608 reserve_extra=201326592
+N=1024 group=8 tiles=8 CB_per_head=1 extra_output=458752 reserve_extra=469762048
+N=2000 group=1 tiles=16 CB_per_head=16 extra_output=0 reserve_extra=0
+N=2000 group=2 tiles=16 CB_per_head=8 extra_output=65536 reserve_extra=67108864
+N=2000 group=4 tiles=16 CB_per_head=4 extra_output=196608 reserve_extra=201326592
+N=2000 group=8 tiles=16 CB_per_head=2 extra_output=458752 reserve_extra=469762048
+N=5476 group=1 tiles=43 CB_per_head=43 extra_output=0 reserve_extra=0
+N=5476 group=2 tiles=43 CB_per_head=22 extra_output=65536 reserve_extra=67108864
+N=5476 group=4 tiles=43 CB_per_head=11 extra_output=196608 reserve_extra=201326592
+N=5476 group=8 tiles=43 CB_per_head=6 extra_output=458752 reserve_extra=469762048
+N=12100 group=1 tiles=95 CB_per_head=95 extra_output=0 reserve_extra=0
+N=12100 group=2 tiles=95 CB_per_head=48 extra_output=65536 reserve_extra=67108864
+N=12100 group=4 tiles=95 CB_per_head=24 extra_output=196608 reserve_extra=201326592
+N=12100 group=8 tiles=95 CB_per_head=12 extra_output=458752 reserve_extra=469762048
+IMAGE=448x448 N=1024 group=1 expected_vision_CB=9200 staging_required=328798208
+IMAGE=448x448 N=1024 group=2 expected_vision_CB=7280 staging_required=395972608
+IMAGE=448x448 N=1024 group=4 expected_vision_CB=6320 staging_required=530321408
+IMAGE=448x448 N=1024 group=8 expected_vision_CB=5840 staging_required=799019008
+IMAGE=560x700 N=2000 group=1 expected_vision_CB=13040 staging_required=572159232
+IMAGE=560x700 N=2000 group=2 expected_vision_CB=9200 staging_required=639333632
+IMAGE=560x700 N=2000 group=4 expected_vision_CB=7280 staging_required=773682432
+IMAGE=560x700 N=2000 group=8 expected_vision_CB=6320 staging_required=1042380032
+IMAGE=1024x1024 N=5476 group=1 expected_vision_CB=26000 staging_required=1438340480
+IMAGE=1024x1024 N=5476 group=2 expected_vision_CB=15920 staging_required=1505514880
+IMAGE=1024x1024 N=5476 group=4 expected_vision_CB=10640 staging_required=1639863680
+IMAGE=1024x1024 N=5476 group=8 expected_vision_CB=8240 staging_required=1908561280
+IMAGE=1540x1540 N=12100 group=1 expected_vision_CB=50960 staging_required=3089771072
+IMAGE=1540x1540 N=12100 group=2 expected_vision_CB=28400 staging_required=3156945472
+IMAGE=1540x1540 N=12100 group=4 expected_vision_CB=16880 staging_required=3291294272
+IMAGE=1540x1540 N=12100 group=8 expected_vision_CB=11120 staging_required=3559991872
+PASS CPU tile groups exact cover, bounds, env opt-in, sticky fault/cancel classification, budget; GPU NOT_VERIFIED

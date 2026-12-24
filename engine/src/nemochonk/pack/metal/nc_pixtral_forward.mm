@@ -16,24 +16,27 @@ namespace {
 // the stable softmax is shared-memory host math (same formula as upstream fallback).
 bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                const std::vector<float>& q,const std::vector<float>& k,const std::vector<float>& v,
-               std::vector<float>& out,std::string& err,const std::function<bool()>& stopped,NcPixtralTiming* timing,id<MTLComputePipelineState> gpu_softmax) {
+               std::vector<float>& out,std::string& err,const std::function<bool()>& stopped,NcPixtralTiming* timing,id<MTLComputePipelineState> gpu_softmax,uint32_t tile_group) {
     constexpr uint32_t heads=16,hd=128,H=heads*hd,tile=128;
     if(q.size()!=size_t(N)*H||k.size()!=q.size()||v.size()!=q.size()) {err="Pixtral attention size mismatch";return false;}
+    const auto group_plan=nc_pixtral_tile_group_plan(N,tile_group);
+    if(!group_plan||(tile_group>1&&!gpu_softmax)){err="Pixtral invalid attention group";return false;}
     out.resize(q.size());
     @autoreleasepool {
-        const auto opt=MTLResourceStorageModeShared;
+        const MTLResourceOptions opt=tile_group>1?(MTLResourceStorageModeShared|MTLResourceHazardTrackingModeTracked):MTLResourceStorageModeShared;
         auto qb=[dev newBufferWithLength:size_t(N)*hd*4 options:opt];
         auto kb=[dev newBufferWithLength:size_t(N)*hd*4 options:opt];
         auto vb=[dev newBufferWithLength:size_t(N)*hd*4 options:opt];
         auto scores=[dev newBufferWithLength:size_t(std::min(tile,N))*N*4 options:opt];
-        auto ob=[dev newBufferWithLength:size_t(std::min(tile,N))*hd*4 options:opt];
+        auto ob=[dev newBufferWithLength:group_plan->output_bytes options:opt];
         auto fault=gpu_softmax?[dev newBufferWithLength:sizeof(uint32_t) options:opt]:nil;
         if(!qb||!kb||!vb||!scores||!ob||(gpu_softmax&&!fault)){err="Pixtral attention allocation failed";return false;}
         auto desc=[](uint32_t r,uint32_t c){return [MPSMatrixDescriptor matrixDescriptorWithRows:r columns:c rowBytes:size_t(c)*4 dataType:MPSDataTypeFloat32];};
-        auto encode_mul=[&](id<MTLCommandBuffer> cb,MPSMatrix* a,MPSMatrix* b,MPSMatrix* c,bool tr,uint32_t m,uint32_t n,uint32_t inner,float scale) {
+        auto encode_mul=[&](id<MTLCommandBuffer> cb,MPSMatrix* a,MPSMatrix* b,MPSMatrix* c,bool tr,uint32_t m,uint32_t n,uint32_t inner,float scale,NSMutableArray* keep_alive=nil) {
             auto mul=[[MPSMatrixMultiplication alloc] initWithDevice:dev transposeLeft:NO transposeRight:tr
                 resultRows:m resultColumns:n interiorColumns:inner alpha:scale beta:0.0];
             if(!mul||!cb||!a||!b||!c){err="Pixtral attention command setup failed";return false;}
+            if(keep_alive)[keep_alive addObject:mul];
             [mul encodeToCommandBuffer:cb leftMatrix:a rightMatrix:b resultMatrix:c];
             return true;
         };
@@ -58,6 +61,68 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
             }
             auto km=[[MPSMatrix alloc] initWithBuffer:kb descriptor:desc(N,hd)];
             auto vm=[[MPSMatrix alloc] initWithBuffer:vb descriptor:desc(N,hd)];
+            if(tile_group>1) {
+                for(uint32_t p=0;p<N;) {
+                    if(stopped&&stopped()){err="stopped";return false;}
+                    @autoreleasepool {
+                        const auto span=nc_pixtral_tile_group_span(N,tile_group,p);
+                        if(!span){err="Pixtral invalid group span";return false;}
+                        *static_cast<uint32_t*>(fault.contents)=0; // sticky for this entire group
+                        auto cb=[queue commandBuffer];
+                        if(!cb){err="Pixtral GPU attention group allocation failed";return false;}
+                        NSMutableArray* keep_alive=[NSMutableArray arrayWithCapacity:5*span->tiles];
+                        if(!keep_alive){err="Pixtral attention group lifetime allocation failed";return false;}
+                        for(uint32_t local=0;local<span->rows;local+=tile) {
+                            // Cancellation while encoding discards an uncommitted CB; no GPU
+                            // resource is published. Once submitted, wait the entire group fence.
+                            if(stopped&&stopped()){err="stopped";return false;}
+                            const uint32_t m=std::min(tile,span->rows-local);
+                            auto qm=[[MPSMatrix alloc] initWithBuffer:qb offset:size_t(p+local)*hd*4 descriptor:desc(m,hd)];
+                            auto sm=[[MPSMatrix alloc] initWithBuffer:scores descriptor:desc(m,N)];
+                            // Disjoint output for every tile, but one tracked score buffer reused
+                            // only in sequence of QK -> softmax -> PV encoders on the same CB.
+                            auto om=[[MPSMatrix alloc] initWithBuffer:ob offset:size_t(local)*hd*4 descriptor:desc(m,hd)];
+                            if(!qm||!sm||!om){err="Pixtral attention group matrix allocation failed";return false;}
+                            [keep_alive addObject:qm];[keep_alive addObject:sm];[keep_alive addObject:om];
+                            if(!encode_mul(cb,qm,km,sm,true,m,N,hd,1/std::sqrt(float(hd)),keep_alive))return false;
+                            auto encoder=[cb computeCommandEncoder];
+                            if(!encoder){err="Pixtral GPU attention group softmax encoder failed";return false;}
+                            [encoder setComputePipelineState:gpu_softmax];
+                            [encoder setBuffer:scores offset:0 atIndex:0];
+                            [encoder setBuffer:fault offset:0 atIndex:1];
+                            [encoder setBytes:&N length:sizeof(N) atIndex:2];
+                            [encoder dispatchThreadgroups:MTLSizeMake(m,1,1) threadsPerThreadgroup:MTLSizeMake(256,1,1)];
+                            [encoder endEncoding];
+                            if(!encode_mul(cb,sm,vm,om,false,m,hd,N,1.0f,keep_alive))return false;
+                        }
+                        if(stopped&&stopped()){err="stopped";return false;}
+                        bool complete=false;
+                        @try { complete=fence(cb); }
+                        @finally {
+                            // For any exception between commit and fence, drain a submitted
+                            // command before allowing group wrappers to leave this scope.
+                            if(cb.status==MTLCommandBufferStatusCommitted||cb.status==MTLCommandBufferStatusScheduled)
+                                [cb waitUntilCompleted];
+                            // Explicit ARC use after the wait extends MPS wrapper lifetime.
+                            (void)[keep_alive count];
+                        }
+                        // Never dereference shared output or fault data until successful completion.
+                        const uint32_t bad=complete?*static_cast<const uint32_t*>(fault.contents):0;
+                        const auto outcome=nc_pixtral_group_outcome(complete,bad,complete&&!bad&&stopped&&stopped());
+                        if(outcome!=NcPixtralGroupOutcome::Publish){
+                            if(complete&&bad)err="Pixtral invalid GPU attention group";
+                            else if(outcome==NcPixtralGroupOutcome::Cancelled)err="stopped";
+                            return false;
+                        }
+                        if(timing){timing->gpu_softmax_tiles+=span->tiles;++timing->gpu_attention_groups;}
+                        auto* result=static_cast<const float*>(ob.contents);
+                        for(uint32_t r=0;r<span->rows;++r)
+                            std::memcpy(out.data()+size_t(p+r)*H+h*hd,result+size_t(r)*hd,hd*4);
+                        p+=span->rows;
+                    }
+                }
+                continue;
+            }
             for(uint32_t p=0;p<N;p+=tile) {
                 if(stopped&&stopped()){err="stopped";return false;}
                 @autoreleasepool {
@@ -79,7 +144,7 @@ bool attention(id<MTLDevice> dev,id<MTLCommandQueue> queue,uint32_t N,
                         [encoder endEncoding];
                         if(!encode_mul(cb,sm,vm,om,false,m,hd,N,1.0f)||!fence(cb))return false;
                         if(*static_cast<const uint32_t*>(fault.contents)!=0){err="Pixtral invalid GPU softmax";return false;}
-                        if(timing)++timing->gpu_softmax_tiles;
+                        if(timing){++timing->gpu_softmax_tiles;++timing->gpu_attention_groups;}
                     } else {
                         if(!dispatch(qm,km,sm,true,m,N,hd,1/std::sqrt(float(hd))))return false;
                         if(stopped&&stopped()){err="stopped";return false;}
@@ -124,7 +189,10 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
     NcPixtralTiming timing;
     int w=0,h=0,ch=0;
     NcPixtralGeometry g;NcPixtralForwardPlan plan;
-    if(!nc_pixtral_probe_file(image,w,h,g,err)||!nc_pixtral_forward_plan(g,w,h,budget,plan,err))return false;
+    uint32_t tile_group=1;
+    if(!nc_pixtral_group_from_env(tile_group,err))return false;
+    if(!nc_pixtral_probe_file(image,w,h,g,err)||!nc_pixtral_forward_plan(g,w,h,budget,plan,err,tile_group))return false;
+    if(tile_group>1)std::fprintf(stderr,"[metal pixtral group plan] group=%u extra_output=%llu extra_workspace_reserve=%llu required=%llu\n",tile_group,(unsigned long long)plan.group_extra_output,(unsigned long long)plan.group_extra_workspace_reserve,(unsigned long long)plan.required);
     if(stopped&&stopped()){err="stopped";return false;}
     @autoreleasepool {
         @try {
@@ -196,7 +264,7 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                     nc_mmproj_apply_2d_rope(q.data(),N,16,hd,cos.data(),sin.data());
                     nc_mmproj_apply_2d_rope(k.data(),N,16,hd,cos.data(),sin.data());
                     const double attn0=pixtral_ms();
-                    if(!attention(dev,queue,N,q,k,v,a,err,cancel,&timing,gpu_softmax)||!linear(bp+".attn_out.weight",a,N,p))return false;
+                    if(!attention(dev,queue,N,q,k,v,a,err,cancel,&timing,gpu_softmax,tile_group)||!linear(bp+".attn_out.weight",a,N,p))return false;
                     const double attn_ms=pixtral_ms()-attn0;
                     for(size_t i=0;i<x.size();++i)x[i]+=p[i];
                     if(!source.header().read_tensor_f32(bp+".ln2.weight",norm,err))return false;
@@ -243,9 +311,9 @@ bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string&
                 }
                 if(pos!=candidate.size()){err="Pixtral embedding count mismatch";return false;}
                 if(cancel())return false;
-                std::fprintf(stderr,"[metal pixtral timing] projector_ms=%.3f wall_ms=%.3f read_ms=%.3f expand_ms=%.3f copy_ms=%.3f wait_ms=%.3f gpu_ms=%.3f gpu_timestamps=%llu commands=%llu softmax_ms=%.3f gpu_softmax_tiles=%llu\n",
+                std::fprintf(stderr,"[metal pixtral timing] projector_ms=%.3f wall_ms=%.3f read_ms=%.3f expand_ms=%.3f copy_ms=%.3f wait_ms=%.3f gpu_ms=%.3f gpu_timestamps=%llu commands=%llu softmax_ms=%.3f gpu_softmax_tiles=%llu gpu_attention_groups=%llu tile_group=%u\n",
                     pixtral_ms()-projector0,pixtral_ms()-begin,timing.read_ms,timing.expand_ms,timing.copy_ms,timing.wait_ms,timing.gpu_ms,
-                    (unsigned long long)timing.gpu_timestamps,(unsigned long long)timing.commands,timing.softmax_ms,(unsigned long long)timing.gpu_softmax_tiles);
+                    (unsigned long long)timing.gpu_timestamps,(unsigned long long)timing.commands,timing.softmax_ms,(unsigned long long)timing.gpu_softmax_tiles,(unsigned long long)timing.gpu_attention_groups,tile_group);
                 milestone("encoder_complete");
                 embeds.swap(candidate);geometry=g;return true;
             }catch(const std::bad_alloc&){err="Pixtral host allocation failed";return false;}
