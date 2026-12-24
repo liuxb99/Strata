@@ -3500,6 +3500,7 @@ class StrataEngine:
                             try: live["vision_stage_ms"] = float(f[3])
                             except ValueError: pass
                         if f[2] == "released":
+                            print(f"[strata] vision RID {rid} released_fenced_ms={live.get('vision_stage_ms')}",flush=True)
                             vision_release()
                         if cancel.is_set():
                             return
@@ -3570,7 +3571,8 @@ class StrataEngine:
                             if line is None:
                                 break
                             end = time.monotonic() + wait_s
-                            if line.startswith(f"VSTAGE {rid} released") and vision_release is not None:
+                            if line.split()[:3] == ["VSTAGE",str(rid),"released"] and vision_release is not None:
+                                print(f"[strata] vision RID {rid} released_fenced_during_drain",flush=True)
                                 vision_release()
                             if line.startswith("DONE "):
                                 f = line.split()
