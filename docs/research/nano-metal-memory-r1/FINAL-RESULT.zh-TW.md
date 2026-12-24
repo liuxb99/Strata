@@ -21,7 +21,7 @@ R1 確認修復 Nano Metal 的**原始權重 COW 實體副本**，不是減配 M
 
 ## Swap來源與Qwen4
 
-15:24之前系統已有約4.64 GiB swap；16:25 4719.62 MiB，135266986 pages swapout；16:42 4741.44 MiB，135268382（1396 pages≈21.81 MiB新增）。此後原Q4啟動、單槽近滿256K、R1兩輪A/B與Qwen嘗試均未新增Swapout，B2結束4733.44 MiB，屬先前留下的swap而非R1持續換頁，不能從總量推回每個頁面歸屬。未purge、未強制清除Swap，歷史原始系統頁擁有者不能可靠逐筆辨認。現役模型映射的kernel swapped_pages均為0。
+15:24切換後首批樣本系統已有約4.64 GiB swap；16:25 4719.62 MiB，135266986 pages swapout；16:42 4741.44 MiB，135268382（1396 pages≈21.81 MiB新增）。此後原Q4啟動、單槽近滿256K、R1兩輪A/B與Qwen嘗試均未新增Swapout，B2結束4733.44 MiB，屬先前留下的swap而非R1持續換頁，不能從總量推回每個頁面歸屬。未purge、未強制清除Swap，歷史原始系統頁擁有者不能可靠逐筆辨認。現役模型映射的kernel swapped_pages均為0。
 
 Qwen4歷史映射主GGUF與MTP皆唯讀共享，dirty 0，即使舊77.9/80.1 GiB footprint亦同；沒有證據存在Nano式整份35 GiB COW副本。今日17:47新複驗啟動前原安全閘拒絕：raw free56.986 GiB，bounded credit24 GiB，conditional budget80.986 GiB，pressure1，swap4.622 GiB超過舊引擎限制≤2 GiB，native exit2，未載入Qwen模型。已安全恢復Nano R1；此輪Qwen新實測 NOT_VERIFIED，不繞過安全閘、不改正確已有映射。其他兼容/轉碼/arena可研究但不得視作確證權重副本，暫停R2–R5。
 
