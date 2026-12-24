@@ -1,0 +1,6 @@
+PASS exact original installed plist snapshot; profile differences: exe, explicit metallib path, mmproj Q8 path, append --serve-q8-head-cohort.
+PASS plist differences: config path, WorkingDirectory, PYTHONPATH, add NC_VISION_BACKEND=cpu NC_VISION_CPU_THREADS=4 NC_VISION_CPU_STAGE=1.
+PASS unchanged launch label/host/8080/auth/API key policies/HOME/XDG/FBR/old log paths/profile cwd/tokenizer/DMTP5/Q4KV/4x262144/85GiB.
+PASS terminal only server.py + engines.py differ; monitor_backend/_authorized/_authorized_telemetry/_reclaim_caller AST and reclaim module SHA unchanged.
+PASS tested combined host/terminal SHA match; no research cohort trace added; existing production trace unchanged.
+No service switch, no model copy or rehash, no secrets printed.

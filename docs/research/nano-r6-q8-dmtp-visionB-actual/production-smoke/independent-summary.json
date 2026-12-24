@@ -1,0 +1,91 @@
+{
+  "verification": "receipt integrity and synthetic objective truth; read-only no runtime",
+  "v2": {
+    "sha": "f9c11f93f4cff2819c00f803de4f4c2a04bd6afec34890514db5f7a3e720ac91",
+    "textTruth": 4,
+    "imageFieldTruth": 2,
+    "directOSSamples": 55,
+    "pressure": 1,
+    "swapout": 135268382,
+    "minFreeBytes": 24804933632,
+    "peakRunning": 5,
+    "visionTTFTms": 13114.027625,
+    "visionWallms": 13369.526083,
+    "cohortEvents": 34,
+    "nativeReducedHeadDispatchEvents": 19,
+    "nativeVisionStage": [
+      {
+        "rid": "10",
+        "slot": "-1",
+        "event": "lease_acquired",
+        "outcome": "ok"
+      },
+      {
+        "rid": "10",
+        "slot": "-1",
+        "event": "encoder_begin",
+        "outcome": "ok"
+      },
+      {
+        "rid": "10",
+        "slot": "-1",
+        "event": "encoder_cpu_complete",
+        "outcome": "ok"
+      },
+      {
+        "rid": "10",
+        "slot": "-1",
+        "event": "rows_retained",
+        "outcome": "ok"
+      },
+      {
+        "rid": "10",
+        "slot": "-1",
+        "event": "lease_released",
+        "outcome": "ok"
+      },
+      {
+        "rid": "10",
+        "slot": "0",
+        "event": "handoff",
+        "outcome": "ok"
+      },
+      {
+        "rid": "10",
+        "slot": "0",
+        "event": "prefill_begin",
+        "outcome": "ok"
+      },
+      {
+        "rid": "10",
+        "slot": "0",
+        "event": "rows_released",
+        "outcome": "ok"
+      },
+      {
+        "rid": "10",
+        "slot": "0",
+        "event": "decode_begin",
+        "outcome": "ok"
+      },
+      {
+        "rid": "10",
+        "slot": "0",
+        "event": "done",
+        "outcome": "stop"
+      }
+    ],
+    "drained": true
+  },
+  "v1": {
+    "sha": "632d5b7547e4c58950b36c09583ce507ddf9c3883a9ffe96f388258c378d414a",
+    "status": "FAIL_OR_PARTIAL",
+    "textTruth": 4,
+    "imageTruth": false,
+    "missingLedgerSamples": 1,
+    "totalSamples": 26,
+    "knownPressure": 1,
+    "knownSwapout": 135268382,
+    "drained": true
+  }
+}
