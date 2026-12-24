@@ -3959,8 +3959,8 @@ static int bench_x0_forward_r8(Engine& eng) {
             unsigned m=unsigned(fl.mslot);
             uint32_t code1=eng.moe_w1_code[m],code2=eng.moe_w2_code[m];
             const auto&r=records[m];const auto*stats=&validated[m];
-            printf("E3_LAYER lid=%d mslot=%u code1=%u code2=%u distinct=%u U=%u count1=%u count2=%u count3=%u count4=%u logical_bytes=%llu empty_tgs=%llu idx=",
-                fl.lid,m,code1,code2,stats->distinct,stats->groups,stats->counts[1],stats->counts[2],stats->counts[3],stats->counts[4],
+            printf("E3_LAYER lid=%d mslot=%u code1=%u code2=%u distinct=%u U=%u spill=%u weight_sum_min=%.9g weight_sum_max=%.9g count1=%u count2=%u count3=%u count4=%u logical_bytes=%llu empty_tgs=%llu idx=",
+                fl.lid,m,code1,code2,stats->distinct,stats->groups,stats->groups-stats->distinct,stats->weight_min,stats->weight_max,stats->counts[1],stats->counts[2],stats->counts[3],stats->counts[4],
                 (unsigned long long)stats->logical_bytes,(unsigned long long)stats->empty_tgs);
             for(unsigned i=0;i<r8e3::Pairs;i++)printf("%s%u",i?",":"",r.idx[i]);
             printf(" group=");

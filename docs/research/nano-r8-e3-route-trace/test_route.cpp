@@ -26,6 +26,7 @@ int main(){
     bad=a;bad.groups[0].count=5;assert(!validate(bad,36,37));
     bad=a;bad.w[0]=std::numeric_limits<float>::quiet_NaN();assert(!validate(bad,36,37));
     bad=a;bad.w[1]=-1;assert(!validate(bad,36,37));
+    bad=a;bad.w[0]=.1f;assert(!validate(bad,36,37));
     assert(!validate(a,0,37));
     printf("PASS E3 synthetic source-order spill, U20/80, route and malformed negative controls, trace_bytes=%zu\n",TraceBytes);
 }

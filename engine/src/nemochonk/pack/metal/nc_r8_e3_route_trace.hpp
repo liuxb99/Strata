@@ -12,7 +12,7 @@ struct Group{uint32_t expert,count,q[4];};
 struct Raw{uint32_t idx[Pairs];float w[Pairs];Group groups[Pairs];uint32_t meta[4];};
 static_assert(sizeof(Group)==24&&sizeof(Raw)==2576);
 constexpr std::size_t TraceBytes=Layers*sizeof(Raw);
-struct Stats{uint32_t distinct=0,groups=0;std::array<uint32_t,5> counts{};uint64_t logical_bytes=0,empty_tgs=0;};
+struct Stats{uint32_t distinct=0,groups=0;std::array<uint32_t,5> counts{};uint64_t logical_bytes=0,empty_tgs=0;double weight_min=4,weight_max=0;};
 inline std::optional<Stats> validate(const Raw&r,uint32_t code1,uint32_t code2){
     auto block=[](uint32_t c)->uint32_t{return c==36?98u:c==37?110u:0u;};
     uint32_t b1=block(code1),b2=block(code2),U=r.meta[0];
@@ -21,10 +21,19 @@ inline std::optional<Stats> validate(const Raw&r,uint32_t code1,uint32_t code2){
     std::array<Group,Pairs> expected{};
     std::array<bool,512> seen_row{};
     Stats s;
+    double sum=0;
     for(unsigned q=0;q<Pairs;q++){
-        if(q%10==0)seen_row.fill(false);
+        if(q%10==0){seen_row.fill(false);sum=0;}
         auto e=r.idx[q];if(e>=512||seen_row[e]||!std::isfinite(r.w[q])||r.w[q]<0)return {};
-        seen_row[e]=true;int f=latest[e];
+        seen_row[e]=true;sum+=r.w[q];
+        if(q%10==9){
+            // Native rscale=3.16f, sum is clamped to 1e-20. Require
+            // normalized rows for this diagnostic; pathological clamp rejects.
+            if(std::abs(sum-3.16)>1e-4)return {};
+            if(sum<s.weight_min)s.weight_min=sum;
+            if(sum>s.weight_max)s.weight_max=sum;
+        }
+        int f=latest[e];
         if(f<0||expected[unsigned(f)].count==4){
             if(f<0)++s.distinct;
             latest[e]=int(s.groups);
