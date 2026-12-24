@@ -25,3 +25,10 @@
 
 ## 未驗及保全
 原 Qwen4 正常停機後，正式 cache-only Reclaim 20檔觀察駐留減少35642081280B，strict Free淨+35644604416B、回收期間Swapout 0；其後原 Qwen4 回滾啟動仍被既有 Swap≤2 GiB safety gate 阻擋（4.64GiB），已如實記錄，原設定/模型/二進位不改。其他受保護程序未停止。暫未切正式主線或端口。Vision: 上游 Metal 明確無原生 Pixtral 接線，不能把 matching mmproj 檔宣稱執行 PASS；多槽真同步、工具呼叫、多題品質、長 DMTP、24h及 H3 共存均未驗。正式發布前須獨立審查及實機防退化。
+
+## 真實 Vision 與多客戶端對照
+隔離官方 HTTP /slots 實際只回一槽 n_ctx=262144。2 個與 4 個同時發起的獨立算術短請求皆 HTTP 200、答案 6/6 正確；兩批完成窗口約0.30秒及0.56秒，依次完成，沒有二／四槽真同步證據。此為 single-slot queue 功能 PASS，multi-slot GPU 並行 NOT_SUPPORTED，不能替代原 Qwen4 四槽。
+
+同一服務送入一個本機合成微小圖像，真實 HTTP 400：「engine does not read pictures over its serve line protocol yet」。相符 mmproj 原生 GGUF metadata 實測：architecture clip、projector pixtral、projection 3072、embedding 2048、FFN 6144、30 layers、16 heads、patch 14、merge 2、1540 image；277 tensor（65 F32、212 BF16）。只讀 header，未載 payload 或執行 image encoder。nc_mmproj.hpp 的 GGUF 原生實作依賴 CUDA/cuBLAS；ncx_vision_cpu.cpp 使用 .strata Pack 且 BF16 pack 展開至 FP32，不能直接當作 Mac Metal GGUF Vision、不能全量展開。後續採已有資料格式/張量映射與 Metal 原生有界 BF16 算子，不改模型。
+
+最小可重現：用 cfcb9f71 的 native host code 與原官方 metallib，NC_REPACK=0，原 GGUF；官方 native line protocol --serve --ctx 262144 --no-spec。測試短題用 Tekken encode_chat_v15(user, "", "low") 或已驗證官方 Jinja，送 GEN 64 temperature=0 seed=42 加真實 token IDs。DMTP 使用同樣參數移除 no-spec，明確指定匹配 --spec-pack，--draft-k 1。比較 T token序列及 DONE欄位，不以HTTP狀態代替品質；長輸入需保留結尾目標及真實 tokenizer 計數，勿把 READY 262144 冒稱滿 context。這些命令須在資源安全、未與其他大型模型同併、受控隔離的前提下執行。
