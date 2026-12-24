@@ -1,0 +1,2831 @@
+{
+  "first": {
+    "stamp": "2026-12-24T11:37:12.459Z",
+    "running": 0,
+    "queued": 0,
+    "vision": {
+      "waiting": 0,
+      "active": false,
+      "capacity": 1
+    },
+    "slots": [
+      {
+        "slot": 0,
+        "state": "idle"
+      },
+      {
+        "slot": 1,
+        "state": "idle"
+      },
+      {
+        "slot": 2,
+        "state": "idle"
+      },
+      {
+        "slot": 3,
+        "state": "idle"
+      }
+    ],
+    "free": 36103225344,
+    "swapout": 135268382,
+    "pressure": 1
+  },
+  "rows": [
+    {
+      "label": "image-A",
+      "http": 200,
+      "answer": "4217",
+      "finish": "stop",
+      "ms": 11194.374542,
+      "usage": {
+        "prompt_tokens": 534,
+        "completion_tokens": 3,
+        "total_tokens": 537,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "sha": "6fb6841e9dd801cc61f463df579f5ab9c962e3e3020c4d1886c4cdc19cbb35d3"
+    },
+    {
+      "label": "image-B",
+      "http": 200,
+      "answer": "STRATA 42",
+      "finish": "stop",
+      "ms": 18165.126999999997,
+      "usage": {
+        "prompt_tokens": 380,
+        "completion_tokens": 5,
+        "total_tokens": 385,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "sha": "8ce5152cfb9377dcbfa0591c4c9da4c5c18f02f4b6350fd5081b8b54291bfc6d"
+    },
+    {
+      "label": "text-1",
+      "http": 200,
+      "answer": "NANO-1",
+      "finish": "stop",
+      "ms": 506.60108399999996,
+      "usage": {
+        "prompt_tokens": 16,
+        "completion_tokens": 5,
+        "total_tokens": 21,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "sha": null
+    },
+    {
+      "label": "text-2",
+      "http": 200,
+      "answer": "NANO-2",
+      "finish": "stop",
+      "ms": 539.301166,
+      "usage": {
+        "prompt_tokens": 16,
+        "completion_tokens": 5,
+        "total_tokens": 21,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "sha": null
+    },
+    {
+      "label": "text-3",
+      "http": 200,
+      "answer": "NANO-3",
+      "finish": "stop",
+      "ms": 504.27562499999993,
+      "usage": {
+        "prompt_tokens": 16,
+        "completion_tokens": 5,
+        "total_tokens": 21,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "sha": null
+    },
+    {
+      "label": "queued-cancel",
+      "http": null,
+      "aborted": true,
+      "ms": 106.73533399999724,
+      "error": "AbortError"
+    },
+    {
+      "label": "anchor-image",
+      "http": 200,
+      "answer": "4217",
+      "finish": "stop",
+      "ms": 11171.014917,
+      "usage": {
+        "prompt_tokens": 534,
+        "completion_tokens": 3,
+        "total_tokens": 537,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "sha": "6fb6841e9dd801cc61f463df579f5ab9c962e3e3020c4d1886c4cdc19cbb35d3"
+    },
+    {
+      "label": "queue-cancel-observed",
+      "pass": true
+    },
+    {
+      "label": "active-cancel",
+      "http": null,
+      "aborted": true,
+      "ms": 106.13437499999782,
+      "error": "AbortError"
+    },
+    {
+      "label": "active-cancel-observed",
+      "pass": true
+    },
+    {
+      "label": "after-cancel",
+      "http": 200,
+      "answer": "4217",
+      "finish": "stop",
+      "ms": 10894.376041,
+      "usage": {
+        "prompt_tokens": 534,
+        "completion_tokens": 3,
+        "total_tokens": 537,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "service_tier": "standard"
+      },
+      "error": null,
+      "sha": "6fb6841e9dd801cc61f463df579f5ab9c962e3e3020c4d1886c4cdc19cbb35d3"
+    }
+  ],
+  "samples": [
+    {
+      "stamp": "2026-12-24T11:37:12.474Z",
+      "running": 0,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": false,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:12.978Z",
+      "running": 5,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "patch_complete"
+        },
+        {
+          "slot": 1,
+          "state": "reading"
+        },
+        {
+          "slot": 2,
+          "state": "reading"
+        },
+        {
+          "slot": 3,
+          "state": "reading"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:13.483Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:13.986Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:14.488Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:14.992Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:15.496Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:16.000Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:16.504Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:17.006Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:17.510Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:18.013Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:18.517Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:19.021Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:19.525Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:20.029Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:20.533Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:21.037Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:21.541Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:22.044Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 36103225344,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:22.560Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:23.064Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:23.568Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "prefill"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:24.072Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:24.576Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:25.080Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:25.584Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:26.088Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:26.590Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:27.093Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:27.597Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:28.102Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:28.606Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:29.107Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:29.611Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:30.115Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": false,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "prefill"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:30.620Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": false,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "slot": 1,
+          "state": "reading",
+          "vision_stage": "prefill"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:31.123Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "patch_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:31.624Z",
+      "running": 2,
+      "queued": 0,
+      "vision": {
+        "waiting": 1,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:32.128Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 35280470016,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:32.642Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:33.147Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:33.651Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:34.155Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:34.658Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:35.162Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:35.666Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:36.170Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:36.674Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:37.179Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:37.682Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:38.186Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:38.689Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:39.192Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:39.695Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:40.199Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:40.701Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:41.205Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": false,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "prefill"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:41.709Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": false,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "prefill"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:42.210Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "patch_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34880421888,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:42.724Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:43.229Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:43.732Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:44.236Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:44.739Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:45.244Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:45.747Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:46.249Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:46.752Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:47.255Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:47.757Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:48.259Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:48.764Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:49.267Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:49.771Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:50.274Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:50.776Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:51.281Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:51.782Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:52.287Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34659155968,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:52.802Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": true,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "layer_complete"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34733441024,
+      "swapout": 135268382,
+      "pressure": 1
+    },
+    {
+      "stamp": "2026-12-24T11:37:53.305Z",
+      "running": 1,
+      "queued": 0,
+      "vision": {
+        "waiting": 0,
+        "active": false,
+        "capacity": 1
+      },
+      "slots": [
+        {
+          "slot": 0,
+          "state": "reading",
+          "vision_stage": "prefill"
+        },
+        {
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "slot": 3,
+          "state": "idle"
+        }
+      ],
+      "free": 34733441024,
+      "swapout": 135268382,
+      "pressure": 1
+    }
+  ],
+  "safetyFailed": false
+}

@@ -1,0 +1,23 @@
+VISION_HOST_EVENT request=e4ad373ffcd4 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034557902091250 event=queued
+VISION_HOST_EVENT request=e4ad373ffcd4 gen=1 native_pid=67056 rid=1 host_slot=0 lease=0 mono_ns=2034557902182875 event=dispatch_attempt queue_ms=0.0
+VISION_HOST_EVENT request=e4ad373ffcd4 gen=1 native_pid=67056 rid=1 host_slot=0 lease=0 mono_ns=2034557902221791 event=sent
+VISION_HOST_EVENT request=27e183bd2b22 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034558098122708 event=queued
+VISION_HOST_EVENT request=27e183bd2b22 gen=1 native_pid=67056 rid=5 host_slot=1 lease=0 mono_ns=2034568556913583 event=dispatch_attempt queue_ms=10458.7
+VISION_HOST_EVENT request=27e183bd2b22 gen=1 native_pid=67056 rid=5 host_slot=1 lease=0 mono_ns=2034568556946583 event=sent
+VISION_HOST_EVENT request=e4ad373ffcd4 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034569079900208 event=request_return cancelled=0
+VISION_HOST_EVENT request=27e183bd2b22 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034576254165375 event=request_return cancelled=0
+VISION_HOST_EVENT request=987cfe845eb1 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034576260805166 event=queued
+VISION_HOST_EVENT request=987cfe845eb1 gen=1 native_pid=67056 rid=6 host_slot=0 lease=0 mono_ns=2034576260834041 event=dispatch_attempt queue_ms=0.0
+VISION_HOST_EVENT request=987cfe845eb1 gen=1 native_pid=67056 rid=6 host_slot=0 lease=0 mono_ns=2034576260845375 event=sent
+VISION_HOST_EVENT request=cbf4f3fead0e gen=1 rid=0 slot=-1 lease=0 mono_ns=2034576563987833 event=queued
+VISION_HOST_EVENT request=cbf4f3fead0e gen=1 rid=0 slot=-1 lease=0 mono_ns=2034577064755500 event=request_return cancelled=1
+VISION_HOST_EVENT request=cbf4f3fead0e gen=1 rid=0 slot=-1 lease=0 mono_ns=2034577064764375 event=unqueue
+VISION_HOST_EVENT request=987cfe845eb1 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034587425709666 event=request_return cancelled=0
+VISION_HOST_EVENT request=200c3b515eb4 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034587432574958 event=queued
+VISION_HOST_EVENT request=200c3b515eb4 gen=1 native_pid=67056 rid=7 host_slot=0 lease=0 mono_ns=2034587432599125 event=dispatch_attempt queue_ms=0.0
+VISION_HOST_EVENT request=200c3b515eb4 gen=1 native_pid=67056 rid=7 host_slot=0 lease=0 mono_ns=2034587432609333 event=sent
+VISION_HOST_EVENT request=200c3b515eb4 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034588140673125 event=request_return cancelled=1
+VISION_HOST_EVENT request=bf08498be2f6 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034588157803458 event=queued
+VISION_HOST_EVENT request=bf08498be2f6 gen=1 native_pid=67056 rid=8 host_slot=0 lease=0 mono_ns=2034588157838625 event=dispatch_attempt queue_ms=0.0
+VISION_HOST_EVENT request=bf08498be2f6 gen=1 native_pid=67056 rid=8 host_slot=0 lease=0 mono_ns=2034588157855916 event=sent
+VISION_HOST_EVENT request=bf08498be2f6 gen=1 rid=0 slot=-1 lease=0 mono_ns=2034599045731708 event=request_return cancelled=0
