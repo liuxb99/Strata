@@ -21,12 +21,13 @@ int main(int argc,char**argv) {
     if(!src.open_header(argv[1],err)){std::fprintf(stderr,"%s\n",err.c_str());return 3;}
     std::map<uint32_t,uint64_t> count,bytes;
     for(auto& [k,t]:src.header().tensors()){++count[t.gguf_type];bytes[t.gguf_type]+=t.nbytes;}
-    assert(count[0]==65 && count[30]==212 && count.size()==2);
-    assert(bytes[0]==72445952 && bytes[30]==3303014400);
+    const uint32_t matrix_type=src.q8()?8:30;
+    assert(count[0]==65 && count[matrix_type]==212 && count.size()==2);
+    assert(bytes[0]==72445952 && bytes[matrix_type]==(src.q8()?1754726400ull:3303014400ull));
     NcPixtralLinearPlan lp;
     const auto& t=*src.header().find("v.blk.0.ffn_up.weight");
     assert(nc_pixtral_linear_plan(t,36,128,32<<20,lp,err));
-    assert(lp.k==2048&&lp.n==6144&&lp.tile_n==128&&lp.raw_tile_bytes==524288&&lp.weight_tile_bytes==1048576);
+    assert(lp.k==2048&&lp.n==6144&&lp.tile_n==128&&lp.raw_tile_bytes==(src.q8()?278528u:524288u)&&lp.weight_tile_bytes==1048576);
     assert(!nc_pixtral_linear_plan(t,36,128,1<<20,lp,err));
     assert(!nc_pixtral_linear_plan(t,36,0,32<<20,lp,err));
     uint8_t bf[8]={0x80,0x3f,0x00,0xc0,0x00,0x00,0x01,0x00};
@@ -78,6 +79,6 @@ int main(int argc,char**argv) {
     assert(std::abs(rot[hd+64]-std::cos(1/std::pow(10000.0f,2.0f/128)))<1e-6);
     assert(std::abs(rot[2*hd+1]-std::sin(1.0f))<1e-6 && rot[2*hd+64]==1);
     for(int n=0;n<4;++n){double norm=0;for(int d=0;d<hd;++d)norm+=rot[n*hd+d]*rot[n*hd+d];assert(std::abs(norm-2)<1e-6);}
-    std::printf("PASS real metadata 277 tensors F32=65/BF16=212 (%llu/%llu B); PNG %dx%d -> %dx%d patch=%u merged=%u embeds=%u prompt=%u; geometry/normalization/2D-RoPE and malformed size controls PASS\n",
-        (unsigned long long)bytes[0],(unsigned long long)bytes[30],w,h,g.width,g.height,g.patch_count,g.merged_count,g.image_embeddings,g.prompt_positions);
+    std::printf("PASS real metadata 277 tensors F32=65/%s=212 (%llu/%llu B); PNG %dx%d -> %dx%d patch=%u merged=%u embeds=%u prompt=%u; geometry/normalization/2D-RoPE and malformed size controls PASS\n",
+        src.q8()?"Q8_0":"BF16",(unsigned long long)bytes[0],(unsigned long long)bytes[matrix_type],w,h,g.width,g.height,g.patch_count,g.merged_count,g.image_embeddings,g.prompt_positions);
 }

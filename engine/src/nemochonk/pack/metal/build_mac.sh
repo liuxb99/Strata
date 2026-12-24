@@ -69,7 +69,7 @@ clang++ -mcpu=apple-m1 -std=c++20 -O2 -fobjc-arc -x objective-c++ \
     -I"$ENGINE_ROOT/include" -I"$SCRIPT_DIR" -I"$ZSTD_DIR" \
     "$SCRIPT_DIR/nc_engine.mm" "$SCRIPT_DIR/nc_pixtral_linear.mm" "$SCRIPT_DIR/nc_pixtral_forward.mm" \
     -x none "$READER_OBJ" "$OBJ_DIR/zstd/"*.o \
-    -framework Metal -framework MetalPerformanceShaders -framework Foundation -lpthread \
+    -framework Metal -framework MetalPerformanceShaders -framework Foundation -framework Accelerate -lpthread \
     -o "$OUT_DIR/strata-nemochonk-metal"
 
 echo "built: $OUT_DIR/strata-nemochonk-metal (version $NC_VER) + nc_kernels.metallib"

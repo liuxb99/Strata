@@ -13,7 +13,8 @@ namespace strata::nemochonk {
 // Per-image wall / GPU fence counters. GPU durations are counted only when timestamps exist.
 struct NcPixtralTiming {
     double read_ms=0, expand_ms=0, copy_ms=0, wait_ms=0, gpu_ms=0, softmax_ms=0;
-    uint64_t commands=0,gpu_timestamps=0,gpu_softmax_tiles=0;
+    uint64_t commands=0,gpu_timestamps=0,gpu_softmax_tiles=0,cpu_parallel_softmax_tiles=0,cpu_gemm_tiles=0;
+    double cpu_gemm_ms=0;
 };
 inline double pixtral_ms() {
     return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -26,17 +27,18 @@ struct NcPixtralLinearPlan {
 
 inline bool nc_pixtral_linear_plan(const GgufTensorInfo& t,uint32_t m,uint32_t tile_n,
                                  uint64_t caller_budget,NcPixtralLinearPlan& p,std::string& err) {
-    if ((t.gguf_type!=0&&t.gguf_type!=30) || t.dims.size()!=2 ||
+    if ((t.gguf_type!=0&&t.gguf_type!=30&&t.gguf_type!=8) || t.dims.size()!=2 ||
          t.dims[0]<1 || t.dims[0]>8192 || t.dims[1]<1 || t.dims[1]>8192 ||
          !m || m>12100 || !tile_n || tile_n>256) {
         err="Pixtral unsupported linear geometry/type";return false;
     }
     const uint32_t k=uint32_t(t.dims[0]),n=uint32_t(t.dims[1]);tile_n=std::min(tile_n,n);
-    const uint64_t bytes=t.gguf_type==0?4:2;
-    if(t.nbytes!=uint64_t(k)*n*bytes){err="Pixtral linear tensor size mismatch";return false;}
+    if(t.gguf_type==8&&k%32){err="Pixtral Q8_0 requires complete row blocks";return false;}
+    const uint64_t bytes=t.gguf_type==0?uint64_t(k)*4:t.gguf_type==30?uint64_t(k)*2:uint64_t(k/32)*34;
+    if(t.nbytes!=uint64_t(n)*bytes){err="Pixtral linear tensor size mismatch";return false;}
     p.m=m;p.k=k;p.n=n;p.tile_n=tile_n;
     p.input_bytes=uint64_t(m)*k*4;p.output_bytes=uint64_t(m)*n*4;
-    p.weight_tile_bytes=uint64_t(tile_n)*k*4;p.raw_tile_bytes=t.gguf_type==30?uint64_t(tile_n)*k*2:0;
+    p.weight_tile_bytes=uint64_t(tile_n)*k*4;p.raw_tile_bytes=t.gguf_type==0?0:uint64_t(tile_n)*bytes;
     p.result_tile_bytes=uint64_t(m)*tile_n*4;
     // input vector held by caller + MTL input copy + full host output + reusable weight/raw/result tiles.
     // Other live vision tensors / resident LLM / MPS internal workspace must be reserved separately.

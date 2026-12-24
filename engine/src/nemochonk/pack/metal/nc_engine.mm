@@ -38,6 +38,7 @@
 #include "nc_gguf_hc.hpp"
 #include "nc_dsa_q4_msl.hpp"
 #include "nc_pixtral_forward.hpp"
+#include "nc_vision_backend.hpp"
 #include "nc_slot_lifecycle.hpp"
 #include "nc_vision_retained.hpp"
 #include "nc_slot_row_abi.hpp"
@@ -4040,7 +4041,7 @@ struct LineQueue {
 // IDSM; the last one is patched with the real next prompt token on resume), so a conversation that continues the cache
 // can go on drafting. Any request that does not keep the drafter in step (sampled, back-off) invalidates it.
 
-static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1, const NcPixtralSource* vision=nullptr,uint64_t vision_budget=0, LineQueue* inbox = nullptr,
+static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1, const NcPixtralSource* vision=nullptr,uint64_t vision_budget=0, ncslot::VisionBackendConfig vision_backend={}, LineQueue* inbox = nullptr,
                               std::function<void(const std::string&)> sink = {}, std::function<void()> ready = {}, std::mutex* vision_lease=nullptr,uint64_t multi_cap=0,std::function<uint64_t()> get_rid={},uint32_t slot_id=0,ncslot::VisionRetained* vision_retained=nullptr) {
     LineQueue& lq = inbox ? *inbox : *new LineQueue;  // outlives the detached reader thread (no destructor race at exit)
     auto output = [&](const char* fmt, auto... args) {
@@ -4216,10 +4217,10 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             const uint64_t ws=eng.effective_ws_bytes(), allocated=uint64_t(eng.dev.currentAllocatedSize);
             const uint64_t reserve=8*ncslot::GIB;
             auto vision_safe=[&](bool before){
-                if(!multi_cap) return true; // existing A2 solo behavior unchanged
+                if(!multi_cap && !vision_backend.cpu) return true; // legacy solo MPS unchanged; CPU uses pressure gate too
                 int pressure=0;size_t sz=sizeof(pressure);
                 if(sysctlbyname("kern.memorystatus_vm_pressure_level",&pressure,&sz,nullptr,0)!=0||sz!=sizeof(pressure)||pressure!=1)return false;
-                const uint64_t lim=std::min({multi_cap,ws,uint64_t([eng.dev recommendedMaxWorkingSetSize])});
+                const uint64_t lim=std::min({multi_cap?multi_cap:ws,ws,uint64_t([eng.dev recommendedMaxWorkingSetSize])});
                 const uint64_t now=uint64_t(eng.dev.currentAllocatedSize);
                 return lim>reserve && now<=lim-reserve && (!before||vision_budget<=lim-reserve-now);
             };
@@ -4241,13 +4242,19 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 if(id!=10){expanded.push_back(id);continue;}
                 if(held>=available){vision_err="vision request exceeds aggregate budget";failed=true;break;}
                 ImageSpan span{};NcPixtralGeometry g;
-                if(!nc_pixtral_mps_encode_file(*vision,image_paths[ip++],eng.dev,eng.q,available-held,span.rows,g,vision_err,[&](){
-                    if(lq.take_stop()){vision_cancelled=true;return true;}
+                const auto& path=image_paths[ip++];
+                auto stop_encoder=[&](){
+                    if(vision_cancelled || lq.take_stop()){vision_cancelled=true;return true;}
                     vision_pressure_denied=!vision_safe(false);
                     return vision_pressure_denied;
-                },[&](const char* stage,double){vision_progress(stage,(now_s()-vision_t0)*1e3);})) {
-                    failed=true;break;
-                }
+                };
+                auto progress_encoder=[&](const char* stage,double){vision_progress(stage,(now_s()-vision_t0)*1e3);};
+                // CPU backend does not receive a Metal device/queue. Both encoders return
+                // only after all their own work is completed; never fall back mid-request.
+                const bool encoded=vision_backend.cpu
+                    ? nc_pixtral_cpu_encode_file(*vision,path,available-held,vision_backend.threads,span.rows,g,vision_err,stop_encoder,progress_encoder)
+                    : nc_pixtral_mps_encode_file(*vision,path,eng.dev,eng.q,available-held,span.rows,g,vision_err,stop_encoder,progress_encoder);
+                if(!encoded || (vision_backend.cpu && stop_encoder())) { failed=true;break; }
                 if(span.rows.size()!=size_t(g.image_embeddings)*3072||g.prompt_positions>=ctx||
                    expanded.size()+g.prompt_positions>=ctx){vision_err="image embeddings exceed context";failed=true;break;}
                 held+=span.rows.size()*2;
@@ -4255,19 +4262,19 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 expanded.insert(expanded.end(),span.count,10);expanded.push_back(13);
                 image_spans.push_back(std::move(span));
             }
-            if(failed){if(vision_cancelled)vision_event("encoder_cancel_fenced","cancel");else if(vision_pressure_denied)vision_event("encoder_pressure_fenced","error");image_fail(vision_pressure_denied?"vision staging stopped by pressure/cap":vision_err);continue;}
+            if(failed){if(vision_cancelled)vision_event(vision_backend.cpu?"encoder_cancel_cpu_complete":"encoder_cancel_fenced","cancel");else if(vision_pressure_denied)vision_event(vision_backend.cpu?"encoder_pressure_cpu_complete":"encoder_pressure_fenced","error");image_fail(vision_pressure_denied?"vision staging stopped by pressure/cap":vision_err);continue;}
             if(expanded.size()!=expected){image_fail("image geometry changed after preflight");continue;}
-            // Encoder returned after every GPU command completed and all
-            // MPS staging was destroyed. Retain only request-owned BF16 rows,
-            // bounded across slots within the original shared vision budget.
-            vision_event("encoder_gpu_fence");
+            // Encoder returned after all work completed (CPU workers joined or
+            // MPS GPU fence). Retain only request-owned BF16 rows within the
+            // original aggregate shared vision budget. CPU has no GPU fence.
+            vision_event(vision_backend.cpu?"encoder_cpu_complete":"encoder_gpu_fence");
             if(!rows_lease.hold(held,vision_budget)){image_fail("aggregate retained image rows exceeded budget");continue;}
             vision_event("rows_retained","ok",held);
             ids.swap(expanded);
             release_staging();
             vision_event("prefill_begin");
             vision_progress("prefill",(now_s()-vision_t0)*1e3);
-            fprintf(stderr,"[metal pixtral] %zu images encoded in %.3fs, %u prompt positions, %llu embedding bytes\n", image_spans.size(),now_s()-vision_t0,uint32_t(ids.size()),(unsigned long long)held);
+            fprintf(stderr,"[%s pixtral] %zu images encoded in %.3fs, %u prompt positions, %llu embedding bytes\n", vision_backend.cpu?"cpu":"metal", image_spans.size(),now_s()-vision_t0,uint32_t(ids.size()),(unsigned long long)held);
         }
         const uint32_t n = uint32_t(ids.size());
         if (n == 0) { if(image_request)image_fail("empty prompt");else output("ERR empty prompt\n"); continue; }
@@ -4544,7 +4551,7 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
 // Experimental RID-tagged native multiple contexts, one process and weight
 // owner. This is independent native queues, never a fused per-layer row batch.
 static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,int eos_id,
-                         const std::string& name,bool spec,uint32_t k,const NcPixtralSource* vision,uint64_t vision_budget) {
+                         const std::string& name,bool spec,uint32_t k,const NcPixtralSource* vision,uint64_t vision_budget,ncslot::VisionBackendConfig vision_backend) {
     if(owner.maxctx!=ctx || owner.prof || owner.trace_f) return 1;
     spec=spec && !getenv("NC_SPEC_OFF");
     uint64_t bytes=0,lazy=0;
@@ -4583,7 +4590,7 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
     std::vector<std::thread> workers;
     for(unsigned i=0;i<count;++i) workers.emplace_back([&,i] {
         @autoreleasepool {
-            run_serve_protocol(*slots[i],ctx,eos_id,name,spec,k,vision,vision_budget,inbox[i].get(),
+            run_serve_protocol(*slots[i],ctx,eos_id,name,spec,k,vision,vision_budget,vision_backend,inbox[i].get(),
                 [&](const std::string& line) {
                     std::lock_guard<std::mutex> lock(m);
                     const uint64_t rid=leases.current(i);
@@ -4923,6 +4930,12 @@ int main(int argc, char** argv) {
     std::string err;
     NcPixtralSource vision;
     if(!mmproj.empty() && (!serve || !vision_budget || !vision.open_header(mmproj,err))){fprintf(stderr,"vision requires --serve, explicit budget, valid Pixtral GGUF: %s\n",err.c_str());return 2;}
+    ncslot::VisionBackendConfig vision_backend;
+    if(!ncslot::vision_backend_config(getenv("NC_VISION_BACKEND"),getenv("NC_VISION_CPU_THREADS"),vision.ready(),vision.q8(),vision_backend,err)){
+        fprintf(stderr,"vision backend rejected: %s\n",err.c_str());return 2;
+    }
+    if(vision.ready())fprintf(stderr,"[pixtral] backend=%s weights=%s cpu_threads=%u shared_budget=%llu\n",
+        vision_backend.cpu?"cpu":"mps",vision.q8()?"q8_0+f32":"bf16+f32",vision_backend.threads,(unsigned long long)vision_budget);
     double t0 = now_s();
     if (!eng.load(model, metallib, ctx, err)) { fprintf(stderr, "load failed: %s\n", err.c_str()); return 1; }
     if(vision.ready() && !eng.is_gguf){fprintf(stderr,"Pixtral GGUF vision requires GGUF text model\n");return 2;}
@@ -4941,8 +4954,8 @@ int main(int argc, char** argv) {
     if (!golden_in.empty()) { run_golden(eng, golden_in, golden_out); return 0; }
     if (!spec_pack.empty() && !eng.load_mtp(spec_pack, err)) { fprintf(stderr, "drafter load failed: %s\n", err.c_str()); return 1; }
     if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen);
-    if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u),vision.ready()?&vision:nullptr,vision_budget);
-    if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u), vision.ready()?&vision:nullptr, vision_budget);
+    if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u),vision.ready()?&vision:nullptr,vision_budget,vision_backend);
+    if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u), vision.ready()?&vision:nullptr, vision_budget,vision_backend);
     std::ifstream pf_file;
     if (!serve) pf_file.open(prompts);
     std::istream& pf = serve ? std::cin : static_cast<std::istream&>(pf_file);

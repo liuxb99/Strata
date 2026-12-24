@@ -34,5 +34,8 @@ bool nc_pixtral_probe_file(const std::string& image,int& w,int& h,NcPixtralGeome
 bool nc_pixtral_mps_encode_file(const NcPixtralSource& source,const std::string& image,
     id<MTLDevice> dev,id<MTLCommandQueue> queue,uint64_t budget,std::vector<uint16_t>& embeds,
     NcPixtralGeometry& geometry,std::string& err,const std::function<bool()>& stopped={},const std::function<void(const char*,double)>& progress={});
+bool nc_pixtral_cpu_encode_file(const NcPixtralSource& source,const std::string& image,uint64_t budget,unsigned threads,
+    std::vector<uint16_t>& embeds,NcPixtralGeometry& geometry,std::string& err,
+    const std::function<bool()>& stopped={},const std::function<void(const char*,double)>& progress={});
 }
 #endif
