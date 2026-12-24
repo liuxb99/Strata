@@ -145,7 +145,7 @@ NEMOCHONK_PATTERN = (
     r"|\s+(?!\S)"
     r"|\s+"
 )
-NEMOCHONK_PRES = ("nemochonk",)       # only the name Strata's own tokenizer directory writes: a GGUF's `tekken-*` pre names are NOT claimed (their digit rule has not been checked against this one)
+NEMOCHONK_PRES = ("nemochonk", "tekken-num3")  # exact community GGUF name: native Tekken token-ID parity; other names remain unsupported
 
 
 def _sequence_findall(patterns, text: str) -> list[str]:
