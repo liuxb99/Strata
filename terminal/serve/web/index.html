@@ -178,6 +178,54 @@
         </div>
       </section>
 
+      <section class="st-card terminal-memory-ledger" id="terminal-memory-ledger" aria-labelledby="terminal-memory-title">
+        <div class="state-card__head"><h2 class="card-title" id="terminal-memory-title">Physical memory ledger</h2><time class="muted small" id="mon-mem-time" hidden></time></div>
+        <p class="muted small">CPU and GPU share one physical memory pool. Do not add their readings together.</p>
+        <p class="muted small" id="mon-mem-availability">Physical partition not verified.</p>
+        <div class="terminal-memory-ledger__stack" id="mon-mem-stack" role="img" aria-label="Physical memory partition" hidden></div>
+        <dl class="terminal-memory-ledger__facts">
+          <div><dt>Physical total</dt><dd id="mon-mem-total">Unknown</dd></div>
+          <div><dt>Strict physical free</dt><dd id="mon-mem-free">Unknown</dd></div>
+          <div><dt>Wired</dt><dd id="mon-mem-wired">Unknown</dd></div>
+          <div><dt>Anonymous</dt><dd id="mon-mem-anonymous">Unknown</dd></div>
+          <div><dt>Compressed</dt><dd id="mon-mem-compressed">Unknown</dd></div>
+          <div><dt>File-backed</dt><dd id="mon-mem-file">Unknown</dd></div>
+          <div><dt>Other physical memory</dt><dd id="mon-mem-other">Unknown</dd></div>
+          <div><dt>Memory pressure level</dt><dd id="mon-mem-pressure">Unknown</dd></div>
+          <div><dt>Swap used</dt><dd id="mon-mem-swap">Unknown</dd></div>
+          <div><dt>Swap-out delta (page-equivalent)</dt><dd id="mon-mem-swapDelta">Unknown</dd></div>
+        </dl>
+        <h3 class="card-title">H3 memory readiness</h3>
+        <dl class="terminal-memory-ledger__facts">
+          <div><dt>Required strict physical free</dt><dd id="mon-mem-required">Unknown</dd></div>
+          <div><dt>Memory threshold</dt><dd id="mon-mem-gate">Unknown</dd></div>
+          <div><dt>Actual admission</dt><dd id="mon-mem-admission">Unknown</dd></div>
+        </dl>
+        <p class="muted small">Meeting the memory threshold does not grant permission to start H3.</p>
+        <h3 class="card-title">AI memory management</h3>
+        <dl class="terminal-memory-ledger__facts">
+          <div><dt>Unclassified file-backed memory</dt><dd id="mon-mem-unclassified">Unknown</dd></div>
+          <div><dt>Verified reclaimable memory</dt><dd id="mon-mem-verified">Unknown</dd></div>
+          <div><dt>Guaranteed additional capacity</dt><dd id="mon-mem-guaranteed">Unknown</dd></div>
+          <div><dt>Director approval</dt><dd id="mon-mem-action">Unknown</dd></div>
+        </dl>
+        <p class="muted small">File-backed memory is measured, not guaranteed reclaimable. Reclaim gives back memory only from known AI programs that are idle and from clean file cache that no process is using; Strata, its model and every protected program are left alone.</p>
+        <h3 class="card-title">File cache reclaim</h3>
+        <p class="muted small" id="mon-reclaim-status">Reclaim releases idle AI programs and clean, unused file cache. Preview only looks.</p>
+        <dl class="terminal-memory-ledger__facts" id="mon-reclaim-facts" hidden>
+          <div><dt>Clean unused cache</dt><dd id="mon-reclaim-candidate">Unknown</dd></div>
+          <div><dt>Gap to H3 threshold</dt><dd id="mon-reclaim-gap">Unknown</dd></div>
+          <div><dt>In use or protected</dt><dd id="mon-reclaim-kept">Unknown</dd></div>
+          <div><dt>Plan</dt><dd id="mon-reclaim-verdict">Unknown</dd></div>
+          <div><dt>H3 admission</dt><dd id="mon-reclaim-admission">Unknown</dd></div>
+        </dl>
+        <p class="muted small" id="mon-reclaim-result" hidden></p>
+        <div class="terminal-memory-reclaim__actions">
+          <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-preview">Preview reclaim</button>
+          <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-run">Reclaim</button>
+        </div>
+      </section>
+
       <div class="monitor-row">
         <div class="st-card ctx-card">
           <span class="card-title">Context fill</span>

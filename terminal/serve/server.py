@@ -9543,7 +9543,12 @@ def make_handler(svc: Service):
                     return
                 if self._authorized():
                     # the last 12 requests; `?requests=all` every one kept (the Monitor's "Show all", issue #35)
-                    self._json(200, svc.metrics(all_requests="requests=all" in self.path))
+                    snapshot = svc.metrics(all_requests="requests=all" in self.path)
+                    if (sys.platform == "darwin" and
+                            parse_qs(urlsplit(self.path).query).get("memory_ledger") == ["1"]):
+                        from serve.server_parts.mac_memory_ledger import mac_memory_ledger
+                        snapshot["memoryLedger"] = mac_memory_ledger()
+                    self._json(200, snapshot)
                 return
             if path == "/v1/telemetry":
                 if self._authorized_telemetry():
@@ -9884,6 +9889,23 @@ def make_handler(svc: Service):
             if path == "/config":
                 self._config_post()
                 return
+            if path in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim", "/mac-memory/reclaim/run", "/mac-memory/admission"):
+                # Memory reclaim (serve/server_parts/mac_filebacked_reclaim.py, idle_ai_reclaim.py): JSON from
+                # Strata's own page, from a caller whose identity is checked (API key, or this Mac / its tailnet)
+                if not self._own_page("memory can be reclaimed") or not self._reclaim_caller():
+                    return
+                try:
+                    body = json.loads(self._body() or b"{}")
+                except ValueError:
+                    self._json(400, {"error": {"message": "invalid JSON"}})
+                    return
+                from serve.server_parts.mac_filebacked_reclaim import mac_filebacked_reclaim
+                code, obj = (mac_filebacked_reclaim.plan() if path.endswith("/plan")
+                             else mac_filebacked_reclaim.admission_now(body) if path.endswith("/admission")
+                             else mac_filebacked_reclaim.run_all(body) if path.endswith("/run")
+                             else mac_filebacked_reclaim.reclaim(body))
+                self._json(code, obj)
+                return
             if path in ("/unload", "/load") and not self._control_body():
                 return
             # JSON from Strata's own page only, as /settings: else a plain form POST from any site unloads the model
@@ -10187,6 +10209,18 @@ def make_handler(svc: Service):
             if not complete:
                 self._json(400, {"error": {"message": "incomplete control request body"}})
             return complete
+
+        def _reclaim_caller(self) -> bool:
+            """Memory reclaim acts on this Mac, so the caller must be identified: with an API key configured,
+            _authorized() already checked it; a server without a key takes reclaim only from this Mac itself or from
+            a Tailscale address (whose device identity Tailscale has verified)."""
+            from serve.server_parts.mac_filebacked_reclaim import caller_allowed
+            if caller_allowed((self.client_address or ("",))[0], bool(svc.api_key)):
+                return True
+            self._json(401, {"error": {"type": "authentication_error",
+                                       "message": "memory reclaim needs an API key, or a request from this Mac or "
+                                                  "its tailnet"}})
+            return False
 
         def _own_page(self, what) -> bool:
             """Only JSON (a form or a "simple" cross-site request can't send it without a CORS preflight, which this

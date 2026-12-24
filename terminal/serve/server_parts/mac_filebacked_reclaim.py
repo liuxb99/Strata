@@ -1,0 +1,559 @@
+"""Opt-in reclaim of clean, unused file cache for the terminal Monitor (Darwin only). R4, R5.
+
+What it can do, and nothing else:
+  plan()    read-only. Builds fbr_census once (clang, cached by source hash), lists the page cache of every file mapped
+            by a readable process plus files under the configured scan folders, classifies them (serve/fbr/fbr_plan.py)
+            and keeps the eviction plan for PLAN_TTL seconds.
+  reclaim() drops the page cache of class-C files only (clean, mapped by no process, open by no process, not under a
+            protected or H3 prefix), one file at a time with msync(MS_INVALIDATE), up to the requested budget, through
+            serve/fbr/fbr_evict.c. Wired pages, dirty pages, file contents, processes and settings are never touched.
+            Strata's own model files are mapped by Strata, so they are never candidates.
+Every reclaim writes a receipt (JSONL) under the fbr home. No root, no purge, no signals, no sysctl writes.
+See docs/research/mac-filebacked-reclaim-r4 for the XNU sources and the on-device evidence.
+
+R5 (2026-12-23): the census looked only at files mapped by a running process and under ~/Movies, so the ~25 GiB of
+model weights an H3 run leaves in the file cache after it exits were never found (Reclaim released 0 GiB).  Files are
+now also found from: files seen in use by any program at an earlier census (learned.json), Spotlight's large files and
+the configured model_dirs.  A walk of the home folder (discover_roots) is off by default: on the Mac Studio it made
+macOS recycle vnodes and drop other files' cache, so a preview was not read-only.  The formal Reclaim's default goal is the H3 admission (mac_memory_admission.py): it
+drops only the gap to the job's need (plus a margin), oldest files first, not every clean file; goal "all" drops the
+whole clean unused pool as before.
+"""
+import datetime
+import hashlib
+import importlib.util
+import ipaddress
+import json
+import os
+import pathlib
+import pwd
+import re
+import subprocess
+import sys
+import threading
+import time
+
+try:
+    from serve.server_parts.mac_memory_admission import admission
+except ImportError:                                   # loaded by path (tests, tools)
+    from mac_memory_admission import admission
+
+SRC = pathlib.Path(__file__).resolve().parent.parent / "fbr"
+GIB = 1 << 30
+PLAN_TTL = 120
+DEFAULT_PROTECT = {
+    # Process-name substrings (case-insensitive). A file mapped or open by any of these is never a candidate.
+    "protected_process_names": ["strata", "chatgpt", "hermes", "parsec", "tailscale", "director", "rdc", "muse",
+                                "mmh3", "h3"],
+    "protected_path_prefixes": [],
+    "h3_warm_path_prefixes": [],
+    "never_evict_path_prefixes": [],
+    # Privacy-protected folders (Desktop, Documents, Downloads, Music, Pictures, Mail...) are never opened by the
+    # census even if listed: a background open() there can block on a privacy decision (2026-12-23 deploy record).
+    "scan_dirs": ["~/Movies"],
+    # R5: where else large cached files are looked for, in this order after scan_dirs.  model_dirs: AI model folders
+    # the person names; discover_roots: walked within the time limit, every skip_prefixes path left out.
+    # discover_roots is EMPTY by default (R5 on-device acceptance, 2026-12-23): walking the whole home folder (~810,000
+    # lstat calls) made macOS recycle vnodes at its kern.maxvnodes limit, and a recycled vnode loses its file cache -
+    # a 2 GiB control file went from 100 % to 0 % cached.  So a "read-only" preview dropped other files' cache with no
+    # budget, no protection list and no receipt.  Large files are found from learned.json and Spotlight instead.
+    "model_dirs": [],
+    "discover_roots": [],
+    "skip_prefixes": ["~/Library/", "~/.Trash/"],
+    "spotlight": True,
+    "learn": True,
+}
+WALK_BUDGET_S = 30
+LEARN_MIN_BYTES = 256 << 20
+LEARN_MAX = 500
+GOALS = ("h3", "all")
+LEASE = re.compile(r"[A-Za-z0-9._:-]{1,80}")
+RUN_CONFIRM = "RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE"
+TAILNET_V4 = ipaddress.ip_network("100.64.0.0/10")
+TAILNET_V6 = ipaddress.ip_network("fd7a:115c:a1e0::/48")
+
+
+def caller_allowed(addr, has_key):
+    """Memory reclaim acts on this Mac. With an API key configured the request already carried it; without one, only
+    this Mac itself or a Tailscale address (a device whose identity Tailscale has verified) may ask."""
+    if has_key:
+        return True
+    try:
+        ip = ipaddress.ip_address(str(addr).split("%")[0])
+    except ValueError:
+        return False
+    if getattr(ip, "ipv4_mapped", None):
+        ip = ip.ipv4_mapped
+    return ip.is_loopback or ip in TAILNET_V4 or ip in TAILNET_V6
+
+
+def real_home():
+    """The account's home from the password database. The service can run with HOME pointing elsewhere (Strata's
+    candidate/home), and "~" in the reclaim settings always means the person's own home folder."""
+    try:
+        return pwd.getpwuid(os.getuid()).pw_dir
+    except (KeyError, OSError):
+        return os.path.expanduser("~")
+
+
+def expand(path):
+    path = str(path)
+    return real_home() + path[1:] if path == "~" or path.startswith("~/") else path
+
+
+def default_home():
+    env = os.environ.get("STRATA_FBR_HOME")
+    return pathlib.Path(expand(env)) if env else pathlib.Path(real_home()) / "Library" / "Application Support" / "Strata" / "fbr"
+
+
+def _now_iso():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
+
+
+def reclaim_observation(lines):
+    """Report exact global counter deltas, never an attributed reclaim credit."""
+    unavailable = {
+        "measurementStatus": "NOT_VERIFIED",
+        "strictFreeBeforeBytes": None, "strictFreeAfterBytes": None,
+        "strictFreeDeltaBytes": None, "swapoutsDelta": None, "pressureAfter": None,
+        "verifiedReclaimedBytes": 0,
+    }
+    if not isinstance(lines, list) or any(not isinstance(x, dict) for x in lines):
+        return unavailable
+    before = [(i, x) for i, x in enumerate(lines) if x.get("type") == "vm" and x.get("tag") == "evict_before"]
+    after = [(i, x) for i, x in enumerate(lines) if x.get("type") == "vm" and x.get("tag") == "evict_after"]
+    ends = [(i, x) for i, x in enumerate(lines) if x.get("type") == "evict_end"]
+    if len(before) != 1 or len(after) != 1 or len(ends) != 1:
+        return unavailable
+    (bi, b), (ai, a), (ei, end) = before[0], after[0], ends[0]
+    if not bi < ai < ei:
+        return unavailable
+    if any(not bi < i < ai for i, x in enumerate(lines) if x.get("type") == "file"):
+        return unavailable
+    page = b.get("page")
+    if type(page) is not int or page not in (4096, 16384) or a.get("page") != page:
+        return unavailable
+    limit = (1 << 53) - 1
+    for v in (b, a):
+        if type(v.get("ok")) is not int or v["ok"] != 1:
+            return unavailable
+        if type(v.get("strict_free_pages")) is not int or not 0 <= v["strict_free_pages"] <= limit // page:
+            return unavailable
+        if type(v.get("swapouts")) is not int or not 0 <= v["swapouts"] <= limit:
+            return unavailable
+        if type(v.get("pressure")) is not int or v["pressure"] not in (1, 2, 4):
+            return unavailable
+    swap_delta = a["swapouts"] - b["swapouts"]
+    if swap_delta < 0 or type(end.get("swapouts_delta")) is not int or end["swapouts_delta"] != swap_delta:
+        return unavailable
+    free_before, free_after = b["strict_free_pages"] * page, a["strict_free_pages"] * page
+    return {
+        "measurementStatus": "MEASURED_UNATTRIBUTED",
+        "strictFreeBeforeBytes": free_before, "strictFreeAfterBytes": free_after,
+        "strictFreeDeltaBytes": free_after - free_before,
+        "swapoutsDelta": swap_delta, "pressureAfter": a["pressure"],
+        "verifiedReclaimedBytes": 0,
+    }
+
+
+class Busy(Exception):
+    pass
+
+
+class MacFileBackedReclaim:
+    def __init__(self, home=None, run=subprocess.run, clock=time.monotonic, platform=None):
+        self.home = pathlib.Path(home) if home else default_home()
+        self.run, self.clock = run, clock
+        self.platform = platform or sys.platform
+        self._lock = threading.Lock()
+        self._plan = None
+        self._planner = None
+        self._after_classes = None
+
+    # ---- helpers -------------------------------------------------------------------------------------------------
+    def _planner_module(self):
+        if self._planner is None:
+            spec = importlib.util.spec_from_file_location("strata_fbr_plan", SRC / "fbr_plan.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            self._planner = mod
+        return self._planner
+
+    def protect_config(self):
+        cfg = {k: list(v) if isinstance(v, list) else v for k, v in DEFAULT_PROTECT.items()}
+        path = self.home / "protect.json"
+        if path.is_file():
+            user = json.loads(path.read_text(encoding="utf-8"))
+            for k in ("protected_path_prefixes", "h3_warm_path_prefixes", "never_evict_path_prefixes", "scan_dirs",
+                      "model_dirs", "discover_roots"):
+                if isinstance(user.get(k), list):
+                    cfg[k] = [str(x) for x in user[k]]
+            # skip prefixes can be added to, never removed (they keep the walk out of app data)
+            for x in user.get("skip_prefixes", []) or []:
+                if str(x) not in cfg["skip_prefixes"]:
+                    cfg["skip_prefixes"].append(str(x))
+            for k in ("spotlight", "learn"):
+                if isinstance(user.get(k), bool):
+                    cfg[k] = user[k]
+            if isinstance(user.get("admission"), dict):
+                cfg["admission"] = {k: v for k, v in user["admission"].items()
+                                    if k in ("needBytes", "compressAllowanceBytes", "reclaimMarginBytes") and type(v) is int and v >= 0}
+            # protected process names can be added to, never removed
+            for n in user.get("protected_process_names", []) or []:
+                if str(n).lower() not in cfg["protected_process_names"]:
+                    cfg["protected_process_names"].append(str(n).lower())
+        for k in ("protected_path_prefixes", "h3_warm_path_prefixes", "never_evict_path_prefixes"):
+            cfg[k] = [expand(p) for p in cfg[k]]
+        for k in ("scan_dirs", "model_dirs", "discover_roots"):
+            cfg[k] = [d for d in (expand(p) for p in cfg[k]) if os.path.isdir(d)]
+        cfg["skip_prefixes"] = [expand(p) for p in cfg["skip_prefixes"]]
+        return cfg
+
+    # ---- R5: where the cached files are -------------------------------------------------------------------------
+    def _learned_path(self):
+        return self.home / "learned.json"
+
+    def _learned(self):
+        try:
+            d = json.loads(self._learned_path().read_text(encoding="utf-8"))
+            return d if isinstance(d, dict) and isinstance(d.get("files"), dict) else {"files": {}}
+        except (OSError, ValueError):
+            return {"files": {}}
+
+    def _learn(self, files):
+        """Remember large files seen in use by a program, or found cached and unused, so that a later census looks at
+        them again after that program has exited.  Paths only, kept under the fbr home on this Mac."""
+        d = self._learned()
+        now = int(time.time())
+        for f in files:
+            if f.get("resident_bytes", 0) < LEARN_MIN_BYTES and f.get("size", 0) < 4 * LEARN_MIN_BYTES:
+                continue
+            if not (f.get("users") or f.get("class") == "C"):
+                continue
+            names = sorted({(u.get("name") or "")[:40] for u in f.get("users") or []} - {""})[:4]
+            prev = d["files"].get(f["path"], {})
+            d["files"][f["path"]] = {"size": f.get("size", 0), "seen": now,
+                                     "by": names or prev.get("by", [])}
+        if len(d["files"]) > LEARN_MAX:
+            keep = sorted(d["files"].items(), key=lambda kv: -kv[1].get("seen", 0))[:LEARN_MAX]
+            d["files"] = dict(keep)
+        tmp = self._learned_path().with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, self._learned_path())
+
+    def _spotlight(self):
+        """Spotlight's large files (no file is opened).  Nothing when Spotlight is off or slow."""
+        try:
+            r = self.run(["/usr/bin/mdfind", "-0", "kMDItemFSSize >= 268435456"], capture_output=True, text=True,
+                         timeout=8)
+        except (OSError, subprocess.SubprocessError):
+            return []
+        if getattr(r, "returncode", 1) != 0:
+            return []
+        return [p for p in (r.stdout or "").split("\0") if p.startswith("/") and "\n" not in p][:5000]
+
+    def _binary(self, name):
+        src = SRC / f"{name}.c"
+        digest = hashlib.sha256(src.read_bytes() + (SRC / "fbr_common.h").read_bytes()).hexdigest()[:16]
+        out = self.home / "bin" / f"{name}-{digest}"
+        if not out.exists():
+            out.parent.mkdir(parents=True, exist_ok=True)
+            tmp = out.with_suffix(".tmp")
+            r = self.run(["/usr/bin/clang", "-O2", "-Wall", "-o", str(tmp), str(src)],
+                         capture_output=True, text=True, timeout=120)
+            if r.returncode != 0:
+                raise RuntimeError("build failed: " + (r.stderr or "")[-400:])
+            os.replace(tmp, out)
+        return str(out)
+
+    # ---- plan ----------------------------------------------------------------------------------------------------
+    def plan(self):
+        if self.platform != "darwin":
+            return 404, {"error": {"message": "file-cache reclaim is only available on macOS"}}
+        if not self._lock.acquire(blocking=False):
+            return 409, {"error": {"message": "a reclaim plan or reclaim is already running"}}
+        try:
+            return self._plan_locked()
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
+            return 500, {"error": {"message": f"plan failed: {e}"}}
+        finally:
+            self._lock.release()
+
+    def _plan_locked(self):
+        cfg = self.protect_config()
+        census_bin = self._binary("fbr_census")
+        run_dir = self.home / "last"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        args = [census_bin, "--min-mib", "1", "--budget-s", "60", "--walk-budget-s", str(WALK_BUDGET_S)]
+        named = list(self._learned()["files"]) if cfg.get("learn") else []
+        if cfg.get("spotlight"):
+            named += self._spotlight()
+        if named:
+            lst = run_dir / "named.txt"
+            lst.write_text("".join(p + "\n" for p in dict.fromkeys(named) if "\n" not in p), encoding="utf-8")
+            args += ["--files-from", str(lst)]
+        for prefix in cfg["skip_prefixes"]:
+            args += ["--skip-prefix", prefix]
+        for d in dict.fromkeys(cfg["scan_dirs"] + cfg["model_dirs"] + cfg["discover_roots"]):
+            args += ["--scan", d]
+        r = self.run(args, capture_output=True, text=True, timeout=90)
+        if r.returncode != 0:
+            return 500, {"error": {"message": "census failed: " + (r.stderr or "")[-300:]}}
+        census = run_dir / "census.jsonl"
+        census.write_text(r.stdout, encoding="utf-8")
+        P = self._planner_module()
+        vm, files, summary_line, _ = P.load(str(census))
+        summary, cands = P.plan(vm, files, cfg, P.H3_REQUIRED_BYTES, 2 * GIB)
+        if cfg.get("learn"):
+            try:
+                self._learn(files)
+            except OSError:
+                pass
+        plan_tsv = run_dir / "plan.tsv"
+        with open(plan_tsv, "w", encoding="utf-8") as out:
+            out.write("# dev\tino\tsize\tmtime_ns\tresident_bytes\tpath\n")
+            for f in cands:
+                if "\t" in f["path"] or "\n" in f["path"]:
+                    continue
+                out.write(f'{f["dev"]}\t{f["ino"]}\t{f["size"]}\t{f["mtime_ns"]}\t{f["resident_bytes"]}\t{f["path"]}\n')
+        candidate = sum(f["resident_bytes"] for f in cands)
+        plan_id = hashlib.sha256(r.stdout.encode()).hexdigest()[:16]
+        classes = summary.get("classes", {})
+        self._plan = {"id": plan_id, "at": self.clock(), "tsv": str(plan_tsv), "candidate": candidate,
+                      "pressure": (vm or {}).get("pressure"), "classes": classes, "vm": vm}
+        adm = admission(vm, classes, cfg.get("admission"))
+        return 200, {
+            "planId": plan_id, "observedAt": _now_iso(), "expiresInSeconds": PLAN_TTL,
+            "verdict": summary["verdict"], "strictFreeBytes": None if vm is None else vm["strict_free_pages"] * vm["page"],
+            "requiredStrictFreeBytes": P.H3_REQUIRED_BYTES,
+            "gapBytes": None if summary["gap_gib"] is None else max(0, P.H3_REQUIRED_BYTES - vm["strict_free_pages"] * vm["page"]),
+            "candidateBytes": candidate, "candidateFiles": len(cands),
+            "protectedBytes": sum(int(classes.get(k, {}).get("resident_gib", 0) * GIB) for k in ("P", "W")),
+            "inUseBytes": sum(int(classes.get(k, {}).get("resident_gib", 0) * GIB) for k in ("M", "B", "O")),
+            "dirtyBytes": int(classes.get("D", {}).get("resident_gib", 0) * GIB),
+            "unattributedBytes": None if not summary_line else int(summary_line.get("unattributed_gib", 0) * GIB),
+            "openTimeouts": None if not summary_line else summary_line.get("open_timeouts"),
+            "dirTimeouts": None if not summary_line else summary_line.get("dir_timeouts"),
+            "pressureLevel": (vm or {}).get("pressure"),
+            "topCandidates": [{"name": os.path.basename(f["path"]), "residentBytes": f["resident_bytes"]}
+                              for f in sorted(cands, key=lambda f: -f["resident_bytes"])[:8]],
+            "examinedFiles": None if not summary_line else summary_line.get("files"),
+            "namedFiles": None if not summary_line else summary_line.get("listed_files"),
+            "walkStoppedByTimeLimit": bool(summary_line and summary_line.get("walk_stopped_by_budget")),
+            "walkEntries": None if not summary_line else summary_line.get("walk_entries"),
+            "admission": adm,
+        }
+
+    # ---- reclaim -------------------------------------------------------------------------------------------------
+    def reclaim(self, body):
+        if self.platform != "darwin":
+            return 404, {"error": {"message": "file-cache reclaim is only available on macOS"}}
+        if not isinstance(body, dict) or body.get("confirm") != "RECLAIM_CLEAN_UNUSED_FILE_CACHE":
+            return 400, {"error": {"message": "confirm must be RECLAIM_CLEAN_UNUSED_FILE_CACHE"}}
+        lease = str(body.get("lease") or ("ui-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S")))
+        if not LEASE.fullmatch(lease):
+            return 400, {"error": {"message": "invalid lease"}}
+        budget = body.get("budgetBytes")
+        if not self._lock.acquire(blocking=False):
+            return 409, {"error": {"message": "a reclaim plan or reclaim is already running"}}
+        try:
+            plan = self._plan
+            if not plan or plan["id"] != body.get("planId"):
+                return 409, {"error": {"message": "plan unknown or replaced: preview again"}}
+            if self.clock() - plan["at"] > PLAN_TTL:
+                return 409, {"error": {"message": "plan expired: preview again"}}
+            if plan["pressure"] != 1:
+                return 409, {"error": {"message": "memory pressure was not normal when planned"}}
+            if type(budget) is not int or budget <= 0 or budget > plan["candidate"]:
+                return 400, {"error": {"message": "budgetBytes must be a positive integer no larger than the candidate pool"}}
+            self._plan = None                      # one reclaim per plan
+            return self._evict_locked(plan, budget, lease)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
+            return 500, {"error": {"message": f"reclaim failed: {e}"}}
+        finally:
+            self._lock.release()
+
+
+    def _evict_locked(self, plan, budget, lease):
+        evict_bin = self._binary("fbr_evict")
+        rdir = self.home / "receipts"
+        rdir.mkdir(parents=True, exist_ok=True)
+        receipt = rdir / f"{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}-{lease}.jsonl"
+        r = self.run([evict_bin, "--plan", plan["tsv"], "--budget-gib", f"{budget / GIB:.6f}", "--max-seconds", "120",
+                      "--receipt", str(receipt), "--execute", "--lease", lease],
+                     capture_output=True, text=True, timeout=180)
+        lines = [json.loads(x) for x in receipt.read_text(encoding="utf-8").splitlines() if x.strip()] if receipt.exists() else []
+        end = next((x for x in reversed(lines) if x.get("type") == "evict_end"), None)
+        if end is None:
+            return 500, {"error": {"message": "reclaim left no receipt: " + (r.stderr or "")[-300:]}}
+        files = [x for x in lines if x.get("type") == "file"]
+        observation = reclaim_observation(lines)
+        return 200, {
+            "lease": lease, "receipt": receipt.name, "stop": end["stop"], "observedAt": _now_iso(),
+            "filesInvalidated": sum(1 for x in files if x.get("action") == "INVALIDATED"),
+            "filesSkipped": sum(1 for x in files if x.get("action", "").startswith("SKIP")),
+            "freedByFileBytes": sum(x.get("freed_bytes", 0) for x in files),
+            "freedByFileMeaning": "FILE_MAPPING_RESIDENCY_NOT_NET_PHYSICAL_FREE",
+            **observation,
+            "aborted": end["stop"].startswith(("ABORT", "PRECHECK")),
+        }
+
+    # ---- one-shot Reclaim (the Monitor's button) ------------------------------------------------------------------
+    def _procs_snapshot(self):
+        r = self.run([self._binary("fbr_procs")], capture_output=True, text=True, timeout=30)
+        if r.returncode != 0:
+            raise RuntimeError("process snapshot failed: " + (r.stderr or "")[-200:])
+        vm, procs = None, []
+        for line in r.stdout.splitlines():
+            if not line.strip():
+                continue
+            x = json.loads(line)
+            if x.get("type") == "vm" and x.get("ok") == 1:
+                vm = x
+            elif x.get("type") == "proc":
+                procs.append(x)
+        return vm, procs
+
+    @staticmethod
+    def _free(vm):
+        return None if not vm else vm["strict_free_pages"] * vm["page"]
+
+    @staticmethod
+    def _strata_wired(procs):
+        """Strata's own wired bytes (its GPU keep-alive holds its Metal memory wired up to 120 s after a request)."""
+        w = [p.get("wired_bytes", 0) for p in procs
+             if "strata" in ((p.get("comm") or "") + " " + os.path.basename(p.get("path") or "")).lower()]
+        return max(w) if w else None
+
+    def admission_now(self, body=None):
+        """POST /mac-memory/admission: read-only.  The admission of a job (default H3) from a fresh VM sample and the
+        file-cache classes of the last census when it is under PLAN_TTL old, or of a new census when census is true."""
+        if self.platform != "darwin":
+            return 404, {"error": {"message": "memory admission is only available on macOS"}}
+        body = body if isinstance(body, dict) else {}
+        if not self._lock.acquire(blocking=False):
+            return 409, {"error": {"message": "a reclaim is already running"}}
+        try:
+            cfg = self.protect_config()
+            acfg = dict(cfg.get("admission") or {})
+            if type(body.get("needBytes")) is int and 0 < body["needBytes"] <= 1 << 40:
+                acfg["needBytes"] = body["needBytes"]
+            classes, age = None, None
+            if body.get("census") is True:
+                code, plan = self._plan_locked()
+                if code != 200:
+                    return code, plan
+            if self._plan and self.clock() - self._plan["at"] <= PLAN_TTL:
+                classes, age = self._plan.get("classes"), round(self.clock() - self._plan["at"], 1)
+            vm, procs = self._procs_snapshot()
+            out = admission(vm, classes, acfg, self._strata_wired(procs))
+            out["censusAgeS"] = age
+            out["observedAt"] = _now_iso()
+            return 200, out
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
+            return 500, {"error": {"message": f"admission failed: {e}"}}
+        finally:
+            self._lock.release()
+
+    def run_all(self, body, idle_factory=None):
+        """Release idle known AI programs, then drop clean unused file cache. Nothing safe to release: 0 bytes, 200.
+        goal "h3" (default): drop only what the H3 admission still needs (its gap on free + speculative + purgeable,
+        plus a margin), oldest files first; goal "all": the whole clean unused pool."""
+        if self.platform != "darwin":
+            return 404, {"error": {"message": "memory reclaim is only available on macOS"}}
+        if not isinstance(body, dict) or body.get("confirm") != RUN_CONFIRM:
+            return 400, {"error": {"message": f"confirm must be {RUN_CONFIRM}"}}
+        goal = body.get("goal", "h3")
+        if goal not in GOALS:
+            return 400, {"error": {"message": "goal must be h3 or all"}}
+        if not self._lock.acquire(blocking=False):
+            return 409, {"error": {"message": "a reclaim is already running"}}
+        t0 = self.clock()
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        lease = "run-" + stamp
+        log = []
+        adm_before = None
+        self._after_classes = None
+        try:
+            vm0, _ = self._procs_snapshot()
+            log.append({**(vm0 or {"ok": 0}), "type": "vm", "tag": "run_before"})
+            from serve.server_parts.idle_ai_reclaim import IdleAiReclaim
+            idle = (idle_factory or IdleAiReclaim)(snapshot=self._procs_snapshot, run=self.run)
+            cands, skipped, _, _ = idle.survey()
+            programs = []
+            for e in cands:
+                programs.append(IdleAiReclaim.public(idle.release(e)))
+                log.append({"type": "program", **programs[-1]})
+            for e in skipped:
+                log.append({"type": "program_skipped", **IdleAiReclaim.public(e)})
+            file_cache = {"candidateBytes": 0, "freedByFileBytes": 0, "filesInvalidated": 0, "stop": "NO_CANDIDATES"}
+            vm_mid, _ = self._procs_snapshot()
+            if not vm_mid or vm_mid.get("pressure") != 1:
+                file_cache["stop"] = "SKIPPED_PRESSURE_NOT_NORMAL"
+            else:
+                code, plan = self._plan_locked()
+                if code != 200:
+                    file_cache["stop"] = "PLAN_FAILED: " + plan.get("error", {}).get("message", "")[:200]
+                else:
+                    adm_before = plan.get("admission")
+                    budget = plan["candidateBytes"] if goal == "all" else (adm_before or {}).get("reclaimBudgetBytes", 0)
+                    file_cache["candidateBytes"] = plan["candidateBytes"]
+                    file_cache["budgetBytes"] = budget
+                    if plan["candidateBytes"] > 0 and budget <= 0:
+                        file_cache["stop"] = "NOT_NEEDED_FOR_GOAL"
+                    elif budget > 0:
+                        p = self._plan
+                        self._plan = None
+                        code, res = self._evict_locked(p, budget, lease)
+                        if code == 200:
+                            file_cache.update({k: res[k] for k in ("freedByFileBytes", "filesInvalidated", "stop", "receipt")})
+                        else:
+                            file_cache["stop"] = "EVICT_FAILED: " + res.get("error", {}).get("message", "")[:200]
+                        # the classes of that census, less what was dropped, for the admission after the run
+                        classes = dict(p.get("classes") or {})
+                        cc = dict(classes.get("C") or {})
+                        cc["resident_gib"] = max(0.0, float(cc.get("resident_gib", 0)) - file_cache["freedByFileBytes"] / GIB)
+                        classes["C"] = cc
+                        self._after_classes = classes
+            log.append({"type": "file_cache", **file_cache})
+            vm1, procs1 = self._procs_snapshot()
+            log.append({**(vm1 or {"ok": 0}), "type": "vm", "tag": "run_after"})
+            acfg = self.protect_config().get("admission")
+            after_classes = getattr(self, "_after_classes", None) or (self._plan or {}).get("classes")
+            self._after_classes = None
+            adm_after = admission(vm1, after_classes, acfg, self._strata_wired(procs1))
+            before, after = self._free(vm0), self._free(vm1)
+            released_programs = sum(p.get("releasedBytes", 0) for p in programs)
+            out = {
+                "lease": lease, "observedAt": _now_iso(), "elapsedS": round(self.clock() - t0, 2),
+                "strictFreeBeforeBytes": before, "strictFreeAfterBytes": after,
+                "strictFreeDeltaBytes": None if before is None or after is None else after - before,
+                "programsReleasedBytes": released_programs,
+                "fileCacheDroppedBytes": file_cache["freedByFileBytes"],
+                "releasedBytes": released_programs + file_cache["freedByFileBytes"],
+                "programs": programs,
+                "skipped": [{k: e[k] for k in ("label", "pid", "reason") if k in e} for e in skipped],
+                "fileCache": file_cache,
+                "swapoutsDelta": None if not vm0 or not vm1 else vm1["swapouts"] - vm0["swapouts"],
+                "pressureAfter": (vm1 or {}).get("pressure"),
+                "nothingToRelease": not programs and file_cache["freedByFileBytes"] == 0,
+                "goal": goal,
+                "admissionBefore": adm_before,
+                "admissionAfter": adm_after,
+            }
+            rdir = self.home / "receipts"
+            rdir.mkdir(parents=True, exist_ok=True)
+            receipt = rdir / f"{stamp}-{lease}.jsonl"
+            log.append({"type": "run_end", **{k: v for k, v in out.items()
+                                              if k not in ("programs", "skipped", "fileCache", "admissionBefore", "admissionAfter")}})
+            log.append({"type": "admission", "before": adm_before, "after": adm_after})
+            receipt.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in log), encoding="utf-8")
+            out["receipt"] = receipt.name
+            return 200, out
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
+            return 500, {"error": {"message": f"reclaim failed: {e}"}}
+        finally:
+            self._lock.release()
+
+
+mac_filebacked_reclaim = MacFileBackedReclaim()

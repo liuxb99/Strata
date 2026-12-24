@@ -808,3 +808,16 @@ body:has(#view-chat:not([hidden])) .st-toasts { top: calc(74px + env(safe-area-i
   .compact .st-header { padding-inline: 5px; }
   .compact .st-header__brand, .compact #pill { display: none; }
 }
+
+/* Aggregate physical memory on the existing Monitor tab. */
+.terminal-memory-ledger { padding: var(--st-s-4); }
+.terminal-memory-ledger__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--st-s-3); }
+.terminal-memory-ledger__facts dt { font-size: .82em; }
+.terminal-memory-ledger__facts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.terminal-memory-ledger__stack:not([hidden]) { display: flex; height: .65rem; border-radius: .35rem; overflow: hidden; background: #65748a; }
+.terminal-memory-ledger__stack span { flex: 0 0 auto; }
+.terminal-memory-ledger__stack [data-memory-kind="free"] { background: #258665; }
+.terminal-memory-ledger__stack [data-memory-kind="wired"] { background: #aa644d; }
+.terminal-memory-ledger__stack [data-memory-kind="anonymous"] { background: #7265ad; }
+.terminal-memory-ledger__stack [data-memory-kind="compressed"] { background: #ae791d; }
+.terminal-memory-ledger__stack [data-memory-kind="file"] { background: #3887ad; }
