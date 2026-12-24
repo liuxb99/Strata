@@ -1,0 +1,36 @@
+2026-12-24T11:41:11Z 84x84-mode0 rc=0
+[metal pixtral timing] projector_ms=192.061 wall_ms=1748.594 read_ms=127.081 expand_ms=141.592 copy_ms=20.234 wait_ms=1013.249 gpu_ms=216.894 gpu_timestamps=6320 commands=6320 softmax_ms=1.479 gpu_softmax_tiles=0
+BENCH_PASS shape=84x84 patches=36 embeddings=11 bytes=67584 wall_s=1.748636 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:41:14Z 84x84-mode1 rc=0
+[metal pixtral timing] projector_ms=16.553 wall_ms=1511.125 read_ms=127.207 expand_ms=142.076 copy_ms=20.067 wait_ms=1018.084 gpu_ms=272.373 gpu_timestamps=5840 commands=5840 softmax_ms=0.000 gpu_softmax_tiles=480
+BENCH_PASS shape=84x84 patches=36 embeddings=11 bytes=67584 wall_s=1.511157 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:41:18Z 448x448-mode1 rc=0
+[metal pixtral timing] projector_ms=24.937 wall_ms=3313.794 read_ms=123.723 expand_ms=141.476 copy_ms=406.174 wait_ms=1822.717 gpu_ms=600.812 gpu_timestamps=9200 commands=9200 softmax_ms=0.000 gpu_softmax_tiles=3840
+BENCH_PASS shape=448x448 patches=1024 embeddings=271 bytes=1665024 wall_s=3.313841 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:41:25Z 448x448-mode0 rc=0
+[metal pixtral timing] projector_ms=25.501 wall_ms=4844.537 read_ms=123.277 expand_ms=140.580 copy_ms=405.351 wait_ms=2332.174 gpu_ms=627.625 gpu_timestamps=13040 commands=13040 softmax_ms=999.943 gpu_softmax_tiles=0
+BENCH_PASS shape=448x448 patches=1024 embeddings=271 bytes=1665024 wall_s=4.844565 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:41:33Z 560x560-mode0 rc=0
+[metal pixtral timing] projector_ms=29.645 wall_ms=8070.408 read_ms=124.850 expand_ms=140.196 copy_ms=634.288 wait_ms=3412.125 gpu_ms=1009.336 gpu_timestamps=17840 commands=17840 softmax_ms=2478.113 gpu_softmax_tiles=0
+BENCH_PASS shape=560x560 patches=1600 embeddings=419 bytes=2574336 wall_s=8.070438 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:41:40Z 560x560-mode1 rc=0
+[metal pixtral timing] projector_ms=28.932 wall_ms=4998.746 read_ms=130.277 expand_ms=143.540 copy_ms=655.024 wait_ms=2816.883 gpu_ms=1217.162 gpu_timestamps=11600 commands=11600 softmax_ms=0.000 gpu_softmax_tiles=6240
+BENCH_PASS shape=560x560 patches=1600 embeddings=419 bytes=2574336 wall_s=4.998788 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:41:47Z 560x700-mode1 rc=0
+[metal pixtral timing] projector_ms=33.933 wall_ms=5685.715 read_ms=128.952 expand_ms=142.155 copy_ms=809.537 wait_ms=3084.841 gpu_ms=1288.597 gpu_timestamps=13040 commands=13040 softmax_ms=0.000 gpu_softmax_tiles=7680
+BENCH_PASS shape=560x700 patches=2000 embeddings=524 bytes=3219456 wall_s=5.685753 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:42:00Z 560x700-mode0 rc=0
+[metal pixtral timing] projector_ms=33.743 wall_ms=11316.483 read_ms=130.271 expand_ms=141.686 copy_ms=809.769 wait_ms=4364.106 gpu_ms=1491.706 gpu_timestamps=20720 commands=20720 softmax_ms=4229.228 gpu_softmax_tiles=0
+BENCH_PASS shape=560x700 patches=2000 embeddings=524 bytes=3219456 wall_s=11.316517 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:42:13Z 700x560-mode0 rc=0
+[metal pixtral timing] projector_ms=38.712 wall_ms=10661.788 read_ms=126.677 expand_ms=140.270 copy_ms=795.567 wait_ms=4224.138 gpu_ms=1381.915 gpu_timestamps=20720 commands=20720 softmax_ms=3808.699 gpu_softmax_tiles=0
+BENCH_PASS shape=700x560 patches=2000 embeddings=519 bytes=3188736 wall_s=10.661815 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:42:21Z 700x560-mode1 rc=0
+[metal pixtral timing] projector_ms=48.161 wall_ms=6433.533 read_ms=135.225 expand_ms=147.592 copy_ms=844.796 wait_ms=3715.542 gpu_ms=1886.239 gpu_timestamps=13040 commands=13040 softmax_ms=0.000 gpu_softmax_tiles=7680
+BENCH_PASS shape=700x560 patches=2000 embeddings=519 bytes=3188736 wall_s=6.433578 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:42:36Z 1024x1024-mode1 rc=0
+[metal pixtral timing] projector_ms=57.730 wall_ms=14187.483 read_ms=134.815 expand_ms=144.706 copy_ms=2219.362 wait_ms=7710.165 gpu_ms=3974.828 gpu_timestamps=26000 commands=26000 softmax_ms=0.000 gpu_softmax_tiles=20640
+BENCH_PASS shape=1036x1036 patches=5476 embeddings=1405 bytes=8632320 wall_s=14.187524 allocation_after=2818048 swapout_delta=0
+2026-12-24T11:43:26Z 1024x1024-mode0 rc=0
+[metal pixtral timing] projector_ms=55.201 wall_ms=48339.063 read_ms=135.162 expand_ms=144.457 copy_ms=2253.280 wait_ms=12948.517 gpu_ms=6361.999 gpu_timestamps=46640 commands=46640 softmax_ms=28666.080 gpu_softmax_tiles=0
+BENCH_PASS shape=1036x1036 patches=5476 embeddings=1405 bytes=8632320 wall_s=48.339103 allocation_after=2818048 swapout_delta=0
