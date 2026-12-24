@@ -622,7 +622,7 @@ inline void nc_row_dot_t(device const uchar* W, uint row, uint rows, uint K, dev
 }
 
 // Two adjacent output rows (row0, row0 + 1) sharing the same activation loads
-template <uint code, int NT>
+template <uint code, int NT, bool XSV=false>
 inline void nc_row_dot2_t(device const uchar* W, uint row0, uint rows, uint K, device const uchar* e8p, uint lane, int M,
                           device const float* x, uint ldx, uint t0, thread float* acc0, thread float* acc1) {
     const ulong rb = nc_row_bytes(code, K);
@@ -633,7 +633,7 @@ inline void nc_row_dot2_t(device const uchar* W, uint row0, uint rows, uint K, d
     device const uchar* sp1 = sp0 + sbytes;
     const uint nsb = K >> 8;
     const bool full = (int(t0) + NT <= M);
-    if (code == NC_S4 && full) {
+    if (code == NC_S4 && (full || XSV)) {
         const uint su = 2u + (lane >> 3);
         const uint po = 6u + (lane << 2);
         const uint xo = lane * 8u;
@@ -654,6 +654,7 @@ inline void nc_row_dot2_t(device const uchar* W, uint row0, uint rows, uint K, d
             const uint xbase_sb = sb * 256u + xo;
 #pragma clang loop unroll(full)
             for (int t = 0; t < NT; ++t) {
+                if (XSV && int(t0) + t >= M) continue;
                 device const float4* xp = (device const float4*)(x + ulong(t0 + uint(t)) * ldx + xbase_sb);
                 const float4 a = xp[0], b = xp[1];
                 const float4 xe = float4(a.x, a.z, b.x, b.z);
@@ -664,7 +665,7 @@ inline void nc_row_dot2_t(device const uchar* W, uint row0, uint rows, uint K, d
         }
         return;
     }
-    if (code == NC_RP_Q4_3S && full) {
+    if (code == NC_RP_Q4_3S && (full || XSV)) {
         const uint sc_sh = 4u * (lane >> 2);
         const uint po = lane * 4u;
         const uint xo = lane * 8u;
@@ -682,6 +683,7 @@ inline void nc_row_dot2_t(device const uchar* W, uint row0, uint rows, uint K, d
             const uint xbase_sb = sb * 256u + xo;
 #pragma clang loop unroll(full)
             for (int t = 0; t < NT; ++t) {
+                if (XSV && int(t0) + t >= M) continue;
                 device const float4* xp = (device const float4*)(x + ulong(t0 + uint(t)) * ldx + xbase_sb);
                 const float4 a = xp[0], b = xp[1];
                 const float4 xe = float4(a.x, a.z, b.x, b.z);
@@ -692,7 +694,7 @@ inline void nc_row_dot2_t(device const uchar* W, uint row0, uint rows, uint K, d
         }
         return;
     }
-    if (code == NC_Q8_0 && full) {
+    if (code == NC_Q8_0 && (full || XSV)) {
         const uint ib = lane >> 2, l = lane & 3u;
         const uint boff = ib * 34u;
         const uint qoff = 2u + l * 8u;
@@ -708,6 +710,7 @@ inline void nc_row_dot2_t(device const uchar* W, uint row0, uint rows, uint K, d
             const uint xbase_sb = sb * 256u + xo;
 #pragma clang loop unroll(full)
             for (int t = 0; t < NT; ++t) {
+                if (XSV && int(t0) + t >= M) continue;
                 device const float4* xp = (device const float4*)(x + ulong(t0 + uint(t)) * ldx + xbase_sb);
                 const float4 a = xp[0], b = xp[1];
                 acc0[t] = fma(d0, dot(w0a, a) + dot(w0b, b), acc0[t]);
@@ -1796,6 +1799,43 @@ kernel void nc_moe_dedup_small(device const int* idx [[buffer(0)]], device Small
     meta[0] = U;
 }
 
+// R8 direct group fixture / T<=8 spill, same group ABI.
+kernel void nc_moe_dedup_small_xsv8(device const int* idx [[buffer(0)]], device SmallExpGroup* groups [[buffer(1)]],
+                               device uint* meta [[buffer(2)]], constant uint& n [[buffer(3)]],
+                               uint tid [[thread_index_in_threadgroup]]) {
+    if (tid != 0u) return;
+    if (n < 1u || n > 80u) { meta[0]=0u;meta[1]=1u; return; }
+    threadgroup uint ge[80], gc[80], gq[80][4];
+    uint U = 0u;
+    for (uint i = 0u; i < n; ++i) {
+        if (idx[i] < 0 || idx[i] >= 512) {meta[0]=0u;meta[1]=1u;return;}
+        const uint e = uint(idx[i]);
+        uint found = U;
+        for (uint g = U; g > 0u; --g) {
+            if (ge[g-1u] == e) { found = g-1u; break; }
+        }
+        if (found == U || gc[found] == 4u) {
+            ge[U] = e;
+            gc[U] = 1u;
+            gq[U][0] = i; gq[U][1] = 0u; gq[U][2] = 0u; gq[U][3] = 0u;
+            ++U;
+        } else {
+            const uint c = gc[found];
+            gq[found][c] = i;
+            gc[found] = c + 1u;
+        }
+    }
+    for (uint g = 0u; g < U; ++g) {
+        groups[g].expert_id = ge[g];
+        groups[g].count = gc[g];
+        groups[g].q[0] = gq[g][0];
+        groups[g].q[1] = gq[g][1];
+        groups[g].q[2] = gq[g][2];
+        groups[g].q[3] = gq[g][3];
+    }
+    meta[0] = U;
+}
+
 template <uint code, uint CNT>
 inline void nc_dot2_multi_k(device const uchar* rp, device const uchar* sp, ulong rb, uint sbytes, uint nsb,
                             device const float* xbase, uint xstride, const thread uint* xidx,
@@ -2847,6 +2887,114 @@ kernel void nc_route2_dedup(device const float* rl [[buffer(0)]], device const f
                     groups[g].q[c] = i;
                     groups[g].count = c + 1u;
                 }
+            }
+        }
+        meta[0] = U;
+    }
+}
+
+// R8 isolated T=1..8 route. Legacy router remains byte-identical.
+kernel void nc_route2_dedup_xsv8(device const float* rl [[buffer(0)]], device const float* bias [[buffer(1)]],
+                            device int* idx [[buffer(2)]], device float* wout [[buffer(3)]],
+                            constant float& rscale [[buffer(4)]], device const float* zin [[buffer(5)]],
+                            device float* zinh [[buffer(6)]], constant uint& fixexp [[buffer(7)]],
+                            device SmallExpGroup* groups [[buffer(8)]], device uint* meta [[buffer(9)]],
+                            constant uint& T [[buffer(10)]], constant uint& want_h [[buffer(11)]],
+                            uint tid [[thread_index_in_threadgroup]],
+                            uint sg [[simdgroup_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]]) {
+    threadgroup int s_idx[80];
+    threadgroup float s_w[80];
+    threadgroup short slot_of[512];
+    threadgroup atomic_uint invalid;
+
+    if (T < 1u || T > 8u) { if (tid == 0u) {meta[0]=0u;meta[1]=1u;} return; }
+    if(tid==0u)atomic_store_explicit(&invalid,0u,memory_order_relaxed);
+    for (uint i = tid; i < 512u; i += 256u) slot_of[i] = -1;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    // Simdgroups 0..T-1 route tokens 0..T-1 in parallel (no barriers in top-10 loop)
+    if (sg < T) {
+        const uint t = sg;
+        float sv[16], sel[16];
+        for (uint i = 0u; i < 16u; ++i) {
+            const uint e = lane * 16u + i;
+            const float raw=rl[ulong(t)*512ul+e];
+            sv[i] = nc_sigmoid(raw);
+            sel[i] = sv[i] + bias[e];
+            if(!isfinite(raw)||!isfinite(bias[e])||!isfinite(sel[i]))atomic_fetch_or_explicit(&invalid,1u,memory_order_relaxed);
+        }
+        uint taken = 0u;
+        for (int r = 0; r < 10; ++r) {
+            float lm = -INFINITY, lsv = 0.0f;
+            int li = -1;
+            for (uint i = 0u; i < 16u; ++i)
+                if (((taken >> i) & 1u) == 0u && sel[i] > lm) {
+                    lm = sel[i];
+                    lsv = sv[i];
+                    li = int(i);
+                }
+            const float gm = simd_max(lm);
+            const uint cand = (lm == gm && li >= 0) ? (lane * 16u + uint(li)) : 100000u;
+            const uint gi = simd_min(cand);
+            if (gi >= 512u) {if(lane==0u)atomic_fetch_or_explicit(&invalid,1u,memory_order_relaxed);continue;}
+            if ((gi >> 4) == lane) {
+                const uint il = gi & 15u;
+                taken |= 1u << il;
+                s_idx[t * 10u + uint(r)] = (fixexp == 1u) ? r : (fixexp == 2u) ? 0 : int(gi);
+                s_w[t * 10u + uint(r)] = lsv;
+            }
+        }
+    }
+
+    // All 8 simdgroups cooperatively rotate T * 6 blocks of 128 floats (zin -> zinh) when FWHT is needed
+    if (want_h) {
+        for (uint blk = sg; blk < T * 6u; blk += 8u) {
+            const ulong o = ulong(blk) * 128ul + lane * 4u;
+            *(device float4*)(zinh + o) = nc_fwht128_sg(*(device const float4*)(zin + o), lane);
+        }
+    }
+
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    if(atomic_load_explicit(&invalid,memory_order_relaxed)){
+        // Sticky error for the entire forward; host clears once before target,
+        // then rejects before any output is consumed. Never index slot_of[bad].
+        if(tid==0u){meta[0]=0u;meta[1]=1u;}
+        for(uint i=tid;i<T*10u;i+=256u){idx[i]=0;wout[i]=0.0f;}
+        return;
+    }
+    // Simdgroups 0..T-1 write normalized weights + idx in parallel (lane 0..9)
+    if (sg < T) {
+        const uint t = sg;
+        const float wv = (lane < 10u) ? s_w[t * 10u + lane] : 0.0f;
+        const float sum = max(simd_sum(wv), 1e-20f);
+        if (lane < 10u) {
+            idx[t * 10u + lane] = s_idx[t * 10u + lane];
+            wout[t * 10u + lane] = wv / sum * rscale;
+        }
+    }
+
+    // Thread 0 performs O(n) deduplication (n <= 80) with O(1) slot_of[512] lookup
+    if (tid == 0u) {
+        const uint n = T * 10u;
+        uint U = 0u;
+        for (uint i = 0u; i < n; ++i) {
+            const uint e = uint(s_idx[i]);
+            const short f = slot_of[e];
+            if (f < 0 || groups[uint(f)].count == 4u) {
+                slot_of[e] = short(U);
+                groups[U].expert_id = e;
+                groups[U].count = 1u;
+                groups[U].q[0] = i;
+                groups[U].q[1] = 0u;
+                groups[U].q[2] = 0u;
+                groups[U].q[3] = 0u;
+                ++U;
+            } else {
+                const uint g = uint(f);
+                const uint c = groups[g].count;
+                groups[g].q[c] = i;
+                groups[g].count = c + 1u;
             }
         }
         meta[0] = U;
@@ -4453,6 +4601,7 @@ kernel void nc_gemv_q8_0(device const uchar* W [[buffer(0)]], device const float
         const uint xbase = sb * 256u + xo;
 #pragma clang loop unroll(full)
         for (int t = 0; t < NT; ++t) {
+            if (NT == 8 && t0 + uint(t) >= p.M) continue;
             device const float4* xp = (device const float4*)(x + ulong(t0 + uint(t)) * p.ldx + xbase);
             const float4 a = xp[0], b = xp[1];
             acc0[t] = fma(d0, dot(w0a, a) + dot(w0b, b), acc0[t]);
@@ -4476,6 +4625,7 @@ template [[host_name("nc_gemv_q8_0_1")]] kernel void nc_gemv_q8_0<1>(device cons
 template [[host_name("nc_gemv_q8_0_2")]] kernel void nc_gemv_q8_0<2>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
 template [[host_name("nc_gemv_q8_0_3")]] kernel void nc_gemv_q8_0<3>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
 template [[host_name("nc_gemv_q8_0_4")]] kernel void nc_gemv_q8_0<4>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
+template [[host_name("nc_gemv_q8_0_8")]] kernel void nc_gemv_q8_0<8>(device const uchar*, device const float*, device float*, constant GemvP&, uint2, uint, uint);
 
 template <int NT>
 kernel void nc_gemv_rp_q4_3s(device const uchar* W [[buffer(0)]], device const float* x [[buffer(1)]],
@@ -4536,7 +4686,7 @@ template [[host_name("nc_gemv_rp_q4_3s_4")]] kernel void nc_gemv_rp_q4_3s<4>(dev
 
 // ---- GGUF Fast (Zero-LUT Repacked) & Raw IQ GEMV / Multi-GEMV-6 / Act ----
 
-template <int NT>
+template <int NT, bool XSV=false>
 kernel void nc_gemv_gguf(device const uchar* W [[buffer(0)]], device const float* x [[buffer(1)]],
                          device float* y [[buffer(2)]], constant GemvP& p [[buffer(3)]],
                          device const uchar* e8p [[buffer(4)]], uint2 tg [[threadgroup_position_in_grid]],
@@ -4547,7 +4697,7 @@ kernel void nc_gemv_gguf(device const uchar* W [[buffer(0)]], device const float
     float acc0[NT], acc1[NT];
     for (int t = 0; t < NT; ++t) { acc0[t] = 0.0f; acc1[t] = 0.0f; }
     if (row0 + 1u < p.rows) {
-        NC_FOR_GGUF_FAST_CODE(p.code, nc_row_dot2_t<NCC, NT>(W, row0, p.rows, p.K, e8p, lane, int(p.M), x, p.ldx, t0, acc0, acc1);)
+        NC_FOR_GGUF_FAST_CODE(p.code, nc_row_dot2_t<NCC, NT, XSV>(W, row0, p.rows, p.K, e8p, lane, int(p.M), x, p.ldx, t0, acc0, acc1);)
         for (int t = 0; t < NT; ++t) { acc0[t] = simd_sum(acc0[t]); acc1[t] = simd_sum(acc1[t]); }
         if (lane == 0u) {
             for (int t = 0; t < NT; ++t) {
@@ -4576,6 +4726,7 @@ template [[host_name("nc_gemv_gguf_2")]] kernel void nc_gemv_gguf<2>(device cons
 template [[host_name("nc_gemv_gguf_3")]] kernel void nc_gemv_gguf<3>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
 template [[host_name("nc_gemv_gguf_4")]] kernel void nc_gemv_gguf<4>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
 template [[host_name("nc_gemv_gguf_8")]] kernel void nc_gemv_gguf<8>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_gemv_gguf_xsv8")]] kernel void nc_gemv_gguf<8, true>(device const uchar*, device const float*, device float*, constant GemvP&, device const uchar*, uint2, uint, uint);
 
 template <int NT>
 kernel void nc_gemv_iq(device const uchar* W [[buffer(0)]], device const float* x [[buffer(1)]],
@@ -4623,7 +4774,7 @@ struct MultiP6 {
     MJob jobs[6];
 };
 
-template <int NT>
+template <int NT, bool XSV=false>
 kernel void nc_multi_gemv6_gguf(device const uchar* W [[buffer(0)]], device const float* x0 [[buffer(1)]],
                                 device const float* x1 [[buffer(2)]], device float* y [[buffer(3)]],
                                 constant MultiP6& p [[buffer(4)]], device const uchar* e8p [[buffer(5)]],
@@ -4642,7 +4793,7 @@ kernel void nc_multi_gemv6_gguf(device const uchar* W [[buffer(0)]], device cons
     if (row0 + 1u < jb.rows) {
         float acc0[NT], acc1[NT];
         for (int t = 0; t < NT; ++t) { acc0[t] = 0.0f; acc1[t] = 0.0f; }
-        NC_FOR_GGUF_FAST_CODE(jb.code, nc_row_dot2_t<NCC, NT>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc0, acc1);)
+        NC_FOR_GGUF_FAST_CODE(jb.code, nc_row_dot2_t<NCC, NT, XSV>(base, row0, jb.rows, jb.K, e8p, lane, int(p.M), x, ldx, t0, acc0, acc1);)
         for (int t = 0; t < NT; ++t) { acc0[t] = simd_sum(acc0[t]); acc1[t] = simd_sum(acc1[t]); }
         if (lane == 0u) {
             for (int t = 0; t < NT; ++t) {
@@ -4668,6 +4819,7 @@ template [[host_name("nc_multi_gemv6_gguf_2")]] kernel void nc_multi_gemv6_gguf<
 template [[host_name("nc_multi_gemv6_gguf_3")]] kernel void nc_multi_gemv6_gguf<3>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
 template [[host_name("nc_multi_gemv6_gguf_4")]] kernel void nc_multi_gemv6_gguf<4>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
 template [[host_name("nc_multi_gemv6_gguf_8")]] kernel void nc_multi_gemv6_gguf<8>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
+template [[host_name("nc_multi_gemv6_gguf_xsv8")]] kernel void nc_multi_gemv6_gguf<8, true>(device const uchar*, device const float*, device const float*, device float*, constant MultiP6&, device const uchar*, uint2, uint, uint);
 
 template <int NT>
 kernel void nc_multi_gemv6_iq(device const uchar* W [[buffer(0)]], device const float* x0 [[buffer(1)]],
@@ -5328,7 +5480,7 @@ kernel void nc_moe_fused_c(device const ExpertEntry* dir [[buffer(1)]],
     if (lane == 0u) y[ulong(q) * rows + row0] = s1 ? nc_relu2(s) : s;
 }
 
-template <uint CODE>
+template <uint CODE, bool XSV=false>
 kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
                                  device const SmallExpGroup* groups [[buffer(2)]], device const uint* meta [[buffer(3)]],
                                  device const float* x_raw [[buffer(4)]], device const float* x_rot [[buffer(5)]],
@@ -5337,12 +5489,17 @@ kernel void nc_moe_fused_dedup_c(device const ExpertEntry* dir [[buffer(1)]],
                                  device const float* shx [[buffer(10)]], device float* shy [[buffer(11)]],
                                  uint tgid [[threadgroup_position_in_grid]], uint sg [[simdgroup_index_in_threadgroup]],
                                  uint lane [[thread_index_in_simdgroup]]) {
+    if (p.T < 1u || p.T > (XSV ? 8u : 4u)) return;
     const bool s1 = (p.stage == 1u);
     if (tgid >= p.nrouted) {
         const uint row0 = ((tgid - p.nrouted) * 4u + sg) * 2u;
         if (row0 >= p.sh_rows) return;
-        float a0[4] = {0.0f, 0.0f, 0.0f, 0.0f}, a1[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-        if (p.sh_code == NC_Q8_0) {
+        float a0[XSV ? 8 : 4] = {}, a1[XSV ? 8 : 4] = {};
+        if (XSV) {
+            // Host admits Q8_0 shared weights only. Same FMA path for ragged/full.
+            if (p.sh_code != NC_Q8_0) return;
+            nc_row_dot2_t<NC_Q8_0, 8, true>(shw,row0,p.sh_rows,p.sh_K,e8p,lane,int(p.T),shx,p.sh_K,0u,a0,a1);
+        } else if (p.sh_code == NC_Q8_0) {
             if (p.T == 2u) nc_row_dot2_t<NC_Q8_0, 2>(shw, row0, p.sh_rows, p.sh_K, e8p, lane, 2, shx, p.sh_K, 0u, a0, a1);
             else if (p.T == 3u) nc_row_dot2_t<NC_Q8_0, 3>(shw, row0, p.sh_rows, p.sh_K, e8p, lane, 3, shx, p.sh_K, 0u, a0, a1);
             else nc_row_dot2_t<NC_Q8_0, 4>(shw, row0, p.sh_rows, p.sh_K, e8p, lane, int(p.T), shx, p.sh_K, 0u, a0, a1);
@@ -5500,5 +5657,7 @@ NC_INST_MOE_CODEC(34, "iq2xs")
 NC_INST_MOE_CODEC(35, "iq2s")
 NC_INST_MOE_CODEC(36, "iq3xxs")
 NC_INST_MOE_CODEC(37, "iq3s")
+template [[host_name("nc_moe_fused_dedup_xsv8_iq3xxs")]] kernel void nc_moe_fused_dedup_c<36, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
+template [[host_name("nc_moe_fused_dedup_xsv8_iq3s")]] kernel void nc_moe_fused_dedup_c<37, true>(device const ExpertEntry*, device const SmallExpGroup*, device const uint*, device const float*, device const float*, device float*, constant FusedP&, device const uchar*, device const uchar*, device const float*, device float*, uint, uint, uint);
 NC_INST_MOE_CODEC(38, "iq4xs")
 #undef NC_INST_MOE_CODEC

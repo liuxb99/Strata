@@ -1428,6 +1428,21 @@ struct Engine {
 
     void gemv(const Tensor& w, id<MTLBuffer> x, size_t xoff, uint32_t ldx, id<MTLBuffer> y, size_t yoff, uint32_t ldy,
               uint32_t M, bool acc, bool exact = false) {
+        if (xsv_nt8) {
+            if (!is_gguf || !is_gguf_fast_code(w.code) || M<1 || M>8 || !w.rows || !w.cols || (w.cols%256u) || ldx<w.cols || ldy<w.rows ||
+                !x || !y || xoff>[x length] || yoff>[y length] ||
+                4ull*(uint64_t(M-1)*ldx+w.cols)>[x length]-xoff ||
+                4ull*(uint64_t(M-1)*ldy+w.rows)>[y length]-yoff) {
+                fprintf(stderr,"R8 XSV gemv unsupported shape/code\n");exit(2);
+            }
+            const bool q8=(w.code==MC_Q8_0 && !(w.rows&1u));
+            PSO_SET(q8 ? "nc_gemv_q8_0_8" : "nc_gemv_gguf_xsv8");
+            [E setBuffer:sec1 offset:w.off atIndex:0];[E setBuffer:x offset:xoff atIndex:1];[E setBuffer:y offset:yoff atIndex:2];
+            GemvP p{w.rows,w.cols,ldx,ldy,M,acc?1u:0u,w.code,0};[E setBytes:&p length:sizeof(p) atIndex:3];
+            if(!q8)[E setBuffer:E8F offset:0 atIndex:4];
+            [E dispatchThreadgroups:MTLSizeMake((w.rows+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
+            return;
+        }
         if (use_mps && exact && !acc && cur_cb && M >= mps_min_m && xoff == 0 && yoff == 0 && w.code != 0 && ldy == w.rows &&
             (w.cols % 256u) == 0u && size_t(w.rows) * w.cols <= 2000000ull) {
             mps_gemm_f32(w, x, ldx, y, M);
@@ -1949,6 +1964,7 @@ struct Engine {
 
     // ================= fused decode / small-batch path (T <= fuse_max_t) =================
     uint32_t fuse_max_t = 8;
+    bool xsv_nt8 = false; // R8 isolated target-only; never enabled by serve.
     id<MTLBuffer> QKV = nil, MOEF = nil, QIW = nil, PACC = nil, PML = nil, SMGRP = nil, SMMETA = nil;
 
     // E8P + DeviceIqTables buffer (2048 B E8P at +0, 33952 B DeviceIqTables at +2048)
@@ -2090,7 +2106,7 @@ struct Engine {
         QIW = nb(T * (512 + 4) * 4);
         PACC = nb(size_t(64) * 8 * 16 * 256 * 4);
         PML = nb(size_t(64) * 8 * 16 * 2 * 4);
-        SMGRP = nb(64 * 24);
+        SMGRP = nb(80 * 24);
         SMMETA = nb(16);
         build_fast_layers();
     }
@@ -2165,7 +2181,19 @@ struct Engine {
 
     void multi_gemv_arr(const FJob* jobs, uint32_t njobs, id<MTLBuffer> x0, size_t x0off, uint32_t ldx0, id<MTLBuffer> x1, uint32_t ldx1,
                         id<MTLBuffer> y, size_t yoff, uint32_t M) {
-        const uint32_t nt = (M == 1) ? 1 : (M == 2) ? 2 : (M == 3) ? 3 : (M == 4) ? 4 : 8;
+        const uint32_t nt = xsv_nt8 ? 8u : (M == 1) ? 1 : (M == 2) ? 2 : (M == 3) ? 3 : (M == 4) ? 4 : 8;
+        if(xsv_nt8){
+            if(!is_gguf||!jobs||njobs<1||njobs>6||M<1||M>8||!x0||!y||yoff>[y length]||x0off>[x0 length]){
+                fprintf(stderr,"R8 XSV multi shape invalid\n");exit(2);}
+            for(uint32_t i=0;i<njobs;++i){
+                const auto& j=jobs[i];const bool alt=j.xsel==1;
+                const id<MTLBuffer> xb=alt?x1:x0;const uint64_t xo=alt?0:x0off;const uint64_t ld=alt?ldx1:ldx0;
+                if(!j.w||j.xsel<0||j.xsel>1||!xb||!j.w->rows||!j.w->cols||(j.w->cols%256u)||ld<j.w->cols||
+                    j.ldy<j.w->rows||xo>[xb length]||4ull*(uint64_t(M-1)*ld+j.w->cols)>[xb length]-xo||
+                    4ull*(uint64_t(j.y_off)+uint64_t(M-1)*j.ldy+j.w->rows)>[y length]-yoff){
+                    fprintf(stderr,"R8 XSV multi job shape invalid\n");exit(2);}
+            }
+        }
         if (is_gguf || njobs > 4u) {
             MultiP6H p{};
             p.njobs = njobs; p.M = M; p.ldx0 = ldx0; p.ldx1 = ldx1;
@@ -2187,7 +2215,8 @@ struct Engine {
                 j.pad0 = jobs[i].act;
                 tiles += (j.rows + 7) / 8;
             }
-            const char* nm = fast
+            if(xsv_nt8 && (!is_gguf || !fast || M<1 || M>8)){fprintf(stderr,"R8 XSV multi GEMV unsupported\n");exit(2);}
+            const char* nm = xsv_nt8 ? "nc_multi_gemv6_gguf_xsv8" : fast
                 ? ((nt == 1) ? "nc_multi_gemv6_gguf_1" : (nt == 2) ? "nc_multi_gemv6_gguf_2" : (nt == 3) ? "nc_multi_gemv6_gguf_3" : (nt == 4) ? "nc_multi_gemv6_gguf_4" : "nc_multi_gemv6_gguf_8")
                 : ((nt == 1) ? "nc_multi_gemv6_iq_1" : (nt == 2) ? "nc_multi_gemv6_iq_2" : (nt == 3) ? "nc_multi_gemv6_iq_3" : (nt == 4) ? "nc_multi_gemv6_iq_4" : "nc_multi_gemv6_iq_8");
             PSO_SET(nm);
@@ -2378,9 +2407,9 @@ struct Engine {
             const FJob j2[2] = {{&gate, 0, 0, 512, 0u}, {&down, 0, T * 512, 768, 0u}};
             multi_gemv_arr(j2, 2, XS, 0, 3072, XS, 3072, MOEF, 0, T);
         }
-        const bool dedup_small = (T >= 2 && T <= 4 && fused_moe && !skm);
+        const bool dedup_small = ((xsv_nt8 ? (T>=1 && T<=8) : (T>=2 && T<=4)) && fused_moe && !skm);
         if (dedup_small) {
-            PSO_SET("nc_route2_dedup");
+            PSO_SET(xsv_nt8 ? "nc_route2_dedup_xsv8" : "nc_route2_dedup");
             [E setBuffer:LG offset:lgoff atIndex:0];
             [E setBuffer:sec1 offset:fl.rbias_off atIndex:1];
             [E setBuffer:IDX offset:0 atIndex:2];
@@ -2418,11 +2447,11 @@ struct Engine {
             set_u32(fix_exp, 7);
             [E dispatchThreadgroups:MTLSizeMake(T, 1, 1) threadsPerThreadgroup:MTLSizeMake(192, 1, 1)];
         }
-        if (T <= 4 && fused_moe && !skm) {
+        if ((T <= 4 || (xsv_nt8 && T<=8)) && fused_moe && !skm) {
             struct FusedPH { uint32_t stage, moe_slot, nrouted, T, sh_rows, sh_K, sh_code, R; };
             const size_t shoff = size_t(T) * 10 * 4096 * 4;
             id<MTLBuffer> s1_out = is_gguf ? AQ : HQ;
-            if (T == 1) {
+            if (T == 1 && !xsv_nt8) {
                 for (uint32_t st = 1; st <= 2; ++st) {
                     const Tensor& sw = (st == 1) ? sw1 : sw2;
                     const uint32_t ecode = is_gguf ? ((st == 1) ? moe_w1_code[size_t(slot)] : moe_w2_code[size_t(slot)]) : 0u;
@@ -2461,7 +2490,9 @@ struct Engine {
                     const Tensor& sw = (st == 1) ? sw1 : sw2;
                     const uint32_t ecode = is_gguf ? ((st == 1) ? moe_w1_code[size_t(slot)] : moe_w2_code[size_t(slot)]) : 0u;
                     const char* spec_k = (is_gguf && !all_exp_repacked) ? gguf_exp_dedup_k(ecode) : nullptr;
-                    const char* fk = !is_gguf ? "nc_moe_fused_dedup"
+                    if(xsv_nt8 && (!is_gguf || all_exp_repacked || (ecode!=MC_IQ3_XXS && ecode!=MC_IQ3_S) || sw.code!=MC_Q8_0)){
+                        fprintf(stderr,"R8 XSV requires original IQ3 expert / Q8 shared codec\n");exit(2);}
+                    const char* fk = xsv_nt8 ? (ecode==MC_IQ3_XXS?"nc_moe_fused_dedup_xsv8_iq3xxs":"nc_moe_fused_dedup_xsv8_iq3s") : !is_gguf ? "nc_moe_fused_dedup"
                         : spec_k ? spec_k
                         : ((all_exp_repacked && is_gguf_fast_code(sw.code)) ? "nc_moe_fused_dedup_rp" : "nc_moe_fused_dedup_iq");
                     PSO_SET(fk);
@@ -2591,11 +2622,12 @@ struct Engine {
                         gemv_act_rot(fl.ffn_w1, fl.ffn_w1.fwht ? XH : X, 3072, HDH, 12288, T);
                         gemv_t(fl.ffn_w2, HDH, HDH, 12288, UPD, 3072, T, false);
                     } else {
-                        const uint32_t nt = (T == 1) ? 1 : (T == 2) ? 2 : (T == 3) ? 3 : (T == 4) ? 4 : 8;
-                        const bool fast_ded = (nt <= 4u) && (fl.ffn_w1.code == MC_Q8_0 || fl.ffn_w1.code == MC_IQ4_XS || fl.ffn_w1.code == MC_RP_Q4_3S);
+                        const uint32_t nt = xsv_nt8 ? 8u : (T == 1) ? 1 : (T == 2) ? 2 : (T == 3) ? 3 : (T == 4) ? 4 : 8;
+                        if(xsv_nt8 && (fl.ffn_w1.code != MC_Q8_0 || T>8)){fprintf(stderr,"R8 XSV dense unsupported\n");exit(2);}
+                        const bool fast_ded = (nt <= 4u || xsv_nt8) && (fl.ffn_w1.code == MC_Q8_0 || fl.ffn_w1.code == MC_IQ4_XS || fl.ffn_w1.code == MC_RP_Q4_3S);
                         const char* nm = nullptr;
                         if (fast_ded) {
-                            if (fl.ffn_w1.code == MC_Q8_0) nm = (nt == 1) ? "nc_gemv_q8_0_1" : (nt == 2) ? "nc_gemv_q8_0_2" : (nt == 3) ? "nc_gemv_q8_0_3" : "nc_gemv_q8_0_4";
+                            if (fl.ffn_w1.code == MC_Q8_0) nm = xsv_nt8 ? "nc_gemv_q8_0_8" : (nt == 1) ? "nc_gemv_q8_0_1" : (nt == 2) ? "nc_gemv_q8_0_2" : (nt == 3) ? "nc_gemv_q8_0_3" : "nc_gemv_q8_0_4";
                             else if (fl.ffn_w1.code == MC_IQ4_XS) nm = (nt == 1) ? "nc_gemv_iq4xs_1" : (nt == 2) ? "nc_gemv_iq4xs_2" : (nt == 3) ? "nc_gemv_iq4xs_3" : "nc_gemv_iq4xs_4";
                             else nm = (nt == 1) ? "nc_gemv_rp_q4_3s_1" : (nt == 2) ? "nc_gemv_rp_q4_3s_2" : (nt == 3) ? "nc_gemv_rp_q4_3s_3" : "nc_gemv_rp_q4_3s_4";
                         } else {
@@ -3791,6 +3823,26 @@ static int bench_x0_forward_r8(Engine& eng) {
         eng.skip_a || eng.skip_m || eng.skip_h || eng.skm || eng.force_ts || eng.fix_exp || !eng.fused_moe || !eng.s1gen) {
         fprintf(stderr, "X0: requires unchanged full GGUF native routes and >=32 context\n"); return 2;
     }
+    const char* mode=getenv("NC_R8_XSV_NT8");
+    const bool candidate=mode && !strcmp(mode,"1");
+    if(candidate) {
+        if(eng.all_exp_repacked || !eng.is_gguf){fprintf(stderr,"R8 XSV model codec unsupported\n");return 2;}
+        for(const auto& fl:eng.flayers) {
+            if(!fl.has_ffn)continue;
+            if(fl.is_dense_ffn){
+                if(fl.ffn_w1.code!=MC_Q8_0||fl.ffn_w2.fwht||fl.ffn_w1.rows!=12288||fl.ffn_w1.cols!=3072||fl.ffn_w2.rows!=3072||fl.ffn_w2.cols!=12288){fprintf(stderr,"R8 XSV dense codec/shape unsupported\n");return 2;}
+            }else{
+                if(fl.mslot<0||size_t(fl.mslot)>=eng.moe_w1_code.size()||size_t(fl.mslot)>=eng.moe_w2_code.size()||
+                   fl.sh_w1.code!=MC_Q8_0||fl.sh_w2.code!=MC_Q8_0||fl.sh_w1.rows!=4096||fl.sh_w1.cols!=3072||fl.sh_w2.rows!=3072||fl.sh_w2.cols!=4096){fprintf(stderr,"R8 XSV shared expert unsupported\n");return 2;}
+                for(auto code:{eng.moe_w1_code[size_t(fl.mslot)],eng.moe_w2_code[size_t(fl.mslot)]})
+                    if(code!=MC_IQ3_XXS&&code!=MC_IQ3_S){fprintf(stderr,"R8 XSV expert codec unsupported\n");return 2;}
+            }
+        }
+        // No production path can set this flag. Old prefix stays off so
+        // baseline and candidate have identical prefix/state preparation.
+        for(const char* k:{"nc_gemv_q8_0_8","nc_gemv_gguf_xsv8","nc_multi_gemv6_gguf_xsv8","nc_route2_dedup_xsv8","nc_moe_fused_dedup_xsv8_iq3xxs","nc_moe_fused_dedup_xsv8_iq3s"})
+            if(!eng.P(k)){fprintf(stderr,"R8 XSV shader unavailable\n");return 2;}
+    }
     const Tensor& head = eng.t_lm_head;
     if (head.code != MC_Q8_0 || head.rows != 262144 || head.cols != 3072) {
         fprintf(stderr, "X0: expected genuine Nano Q8_0 head 262144x3072\n"); return 2;
@@ -3803,9 +3855,9 @@ static int bench_x0_forward_r8(Engine& eng) {
     std::vector<float> first[8];
     std::vector<float> sequential_ref(8u * vocab);
     uint64_t logical_head_bytes = uint64_t(head.rows) * (head.cols / 32u) * 34u;
-    printf("X0_META mode=%s prefix=8 max_t=8 xsv_nt8=0 iters=%u warmup=%u head_q8_logical_bytes_per_forward=%llu "
+    printf("X0_META mode=%s prefix=8 max_t=8 actual_pos0=8 xsv_nt8=%u iters=%u warmup=%u head_q8_logical_bytes_per_forward=%llu "
            "ctx=%u fuse_max=%u gemm_min=%u mps_min=%u\n",
-           profile ? "stage-profile" : "timing",iters,warmup,(unsigned long long)logical_head_bytes,
+           profile ? "stage-profile" : "timing",unsigned(candidate),iters,warmup,(unsigned long long)logical_head_bytes,
            eng.maxctx,eng.fuse_max_t,eng.gemm_min_m,eng.mps_min_m);
 
     // Golden T=1 sequence, with exactly the same IDs/positions and prefix state.
@@ -3827,7 +3879,9 @@ static int bench_x0_forward_r8(Engine& eng) {
             eng.rid_trace=0;
             eng.reset();
             memcpy([eng.IDS contents],prefix,sizeof(prefix));
-            eng.run(8,0,0,0,false);
+            eng.xsv_nt8=false;eng.run(8,0,0,0,false);
+            eng.xsv_nt8=candidate;
+            if(candidate)memset([eng.SMMETA contents],0,[eng.SMMETA length]);
             memcpy([eng.IDS contents],targets,t*sizeof(unsigned));
             eng.pagg.clear(); eng.rid_trace_count=0;
             eng.rid_trace=rep>=warmup ? 1+rep*8+lane : 0;
@@ -3836,6 +3890,7 @@ static int bench_x0_forward_r8(Engine& eng) {
             const double wait=eng.run(t,8,0,t,true);
             const double host_elapsed=now_s()-host0;
             eng.rid_trace=0;
+            if(candidate && ((const uint32_t*)[eng.SMMETA contents])[1]){fprintf(stderr,"R8 XSV invalid route, refusing output\n");return 2;}
             if (rep>=warmup) {
                 printf("X0_SAMPLE rid=%u t=%u rep=%u host_total_ms=%.8f host_commit_wait_ms=%.8f\n",
                        1+rep*8+lane,t,rep-warmup,host_elapsed*1000,wait*1000);
@@ -3864,11 +3919,11 @@ static int bench_x0_forward_r8(Engine& eng) {
                 }
                 printf("X0_PARITY t=%u rep=%u repeat_equal=%u bit_diffs=%u argmax_diffs=%u nonfinite=%u max_abs=%.9g\n",
                        t,rep-warmup,unsigned(repeat_equal),bit_diffs,argmax_diffs,nonfinite,max_abs);
-                if (nonfinite || !repeat_equal || (t==1 && bit_diffs)) return 2;
+                if (nonfinite || !repeat_equal || argmax_diffs || (!candidate && t==1 && bit_diffs)) return 2;
             }
         }
     }
-    fprintf(stderr,"R8_X0_TARGET_FORWARD_COMPLETE timing_only_for_T5_8=1\n");
+    fprintf(stderr,"R8_X0_TARGET_FORWARD_COMPLETE timing_only_for_T5_8=1 same_slot_only=1 batch_invariance=NOT_VERIFIED\n");
     return 0;
 }
 
@@ -5587,6 +5642,28 @@ int main(int argc, char** argv) {
         fprintf(stderr,"service Q8 cohort requires --serve --serve-slots 4, experimental plain subset only\n");return 1;
     }
     if (serve_slots && (!serve || slot_probe || !slot_cap || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000 || getenv("NC_PROF") || getenv("NC_SKIP") || getenv("NC_SKIPM"))) { fprintf(stderr,"explicit multislot requires clean --serve, explicit cap and no debug modes\n");return 1; }
+    const char* xsv_mode=getenv("NC_R8_XSV_NT8");
+    if(xsv_mode && (bench_name!="x0-forward-r8" || (strcmp(xsv_mode,"0")&&strcmp(xsv_mode,"1")))){
+        fprintf(stderr,"NC_R8_XSV_NT8 is isolated x0-forward-r8 only (0/1)\n");return 2;
+    }
+    if(xsv_mode && !strcmp(xsv_mode,"1")){
+        const char* pin=getenv("NC_R8_XSV_METALLIB_SHA256");
+        if(!pin||strlen(pin)!=64||std::string_view(pin)=="3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba"){
+            fprintf(stderr,"R8 XSV requires pinned new exact-source metallib; original official library rejected\n");return 2;
+        }
+        std::ifstream ms(metallib,std::ios::binary);if(!ms){fprintf(stderr,"R8 XSV metallib open failed\n");return 2;}
+        CC_SHA256_CTX sh;CC_SHA256_Init(&sh);std::array<char,65536> buf{};
+        uint64_t bytes=0;while(ms.read(buf.data(),buf.size())||ms.gcount()){
+            const auto n=ms.gcount();bytes+=uint64_t(n);
+            if(bytes>(256ull<<20)){fprintf(stderr,"R8 XSV metallib exceeds diagnostic bound\n");return 2;}
+            CC_SHA256_Update(&sh,buf.data(),CC_LONG(n));
+        }
+        if(!ms.eof()||ms.bad()||!bytes){fprintf(stderr,"R8 XSV metallib incomplete\n");return 2;}
+        unsigned char digest[CC_SHA256_DIGEST_LENGTH];CC_SHA256_Final(digest,&sh);
+        const char*h="0123456789abcdef";std::string actual;
+        for(auto k:digest){actual.push_back(h[k>>4]);actual.push_back(h[k&15]);}
+        if(actual!=pin){fprintf(stderr,"R8 XSV metallib SHA256 mismatch\n");return 2;}
+    }
     if (bench_name=="x0-forward-r8") {
         const char* ro=getenv("NC_MAP_RO");const char* repack=getenv("NC_REPACK");const char* tmax=getenv("NC_TMAX");
         if (serve || slot_probe || serve_slots || slot_cap || slot_cohort_head || slot_cohort_receipts || serve_q8_head_cohort ||
@@ -5595,7 +5672,7 @@ int main(int argc, char** argv) {
             gemm_min!=16 || fuse_max!=8 || no_mps || no_mpp || !ro || strcmp(ro,"1") || !repack || strcmp(repack,"0") ||
             !tmax || strcmp(tmax,"256") || getenv("NC_SKIP") || getenv("NC_SKIPM") || getenv("NC_TS") || getenv("NC_CONC") ||
             getenv("NC_DENSE_MPP") || getenv("NC_FIXEXP") || getenv("NC_NOFUSED") || getenv("NC_S1OLD") ||
-            getenv("NC_MAX_WS_GIB") || getenv("NC_R8_XSV_NT8") || getenv("NC_NOXS3") || getenv("NC_MV3") ||
+            getenv("NC_MAX_WS_GIB") || getenv("NC_NOXS3") || getenv("NC_MV3") ||
             getenv("NC_ER") || getenv("NC_FR1") || getenv("NC_FR2") || getenv("NC_FWR")) {
             fprintf(stderr,"R8 X0 requires isolated target-only Q4 ctx4096 TMAX256 NC_MAP_RO=1 NC_REPACK=0 --no-spec and unchanged paths\n");
             return 2;
