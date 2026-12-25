@@ -16,37 +16,37 @@
 | `tools/kv_err.py`、`tools/seed_corr.py` | 靜態數值模型（不用權重） |
 | `evidence/` | 上述工具輸出 |
 
-## 七個問題的結論
+## 七個問題的結論（已依獨立 reviewer 意見修訂）
 
 **1. 哪個模型較強？**
-Nano。公開證據一致：AA Intelligence Index 35.6 對 24.7、Terminal-Bench 32.8 對 21.2、capy-flash 私有 agentic 題 0.56 對 0.32（成對差 +0.24，信賴區間 +0.09～+0.40）。現役量化的保真度也差很多：Nano 4-bit 約 KLD 0.0016、Top-1 98.3%；Qwen4 UD-IQ4_XS 約 0.0532、91.8%。限制：兩者都沒有公開的中文長篇評測。
+整體是 Nano。AA Intelligence Index 35.6 對 24.7、Terminal-Bench 32.8 對 21.2、capy-flash 私有 agentic 題 0.56 對 0.32（成對差 +0.24，區間 +0.09～+0.40；但該測 Qwen4 未設 temperature 與 effort，有干擾）。量化保真度：Qwen4 UD-IQ4_XS 的 KLD 0.0532、Top-1 91.8%；Nano 的 4-bit 參考值 0.0016 / 98.3% 是 Unsloth UD-Q4_K_XL，**不是現役 MXFP4_MOE 檔**，Strata 自己的 KLD 尚未量測。兩者都沒有公開的中文長篇評測。
 
 **2. 哪個較適合 Hermes 長時間自主工作？**
-程式、工具呼叫與 agent 任務選 Nano。中文長篇創作兩者都沒有證據支持，且都有循環回報；Qwen4 有官方的 presence_penalty 可用，Nano 依官方不可用 penalty。建議 Nano 先完成 P0-2、P0-3 與 P1-4 的分篇策略再擔任長篇創作。
+程式、工具呼叫與 agent 任務選 Nano。中文長篇創作兩者都沒有證據支持，也都有循環回報；Qwen4 有官方 presence_penalty 可用，Nano 依官方不可用 penalty。Nano 要擔任長篇創作，先完成 P0 與分篇策略（P1-4）。
 
 **3. Nano 最可能的根因？**
-主要是模型原生：自我強化的重複機率，加上「分 10 篇、對仗工整」這種要求結構重複的任務，以及 DSA top-2048 檢索回饋與 GDP 有限狀態，使格式成為吸引子。Strata 端有一個確定的放大因子（無 seed 時固定 42，跨請求共用亂數序列），和一個可能更大的條件式因子（設定缺 `arch` 時改用 Qwen 的 top_p 0.95／top_k 20，現役是否觸發未確認）。**不是** KV 精度、不是 4×256K、不是 DMTP。
+**尚未定論。** 依可能性排序：(1) 任務本身要求 10 篇結構相同，加上對所有 LLM 都有的自我強化重複；(2) server／client 配置：缺 `arch` 時誤用 Qwen 採樣卡（現役未確認）、answer_room 提前收尾 thinking、server 自動補回歷史 thinking、Hermes 的參數；(3) 模型原生的中文長篇弱點與架構特性；(4) 未驗證的數值路徑，例如 latent norm 權重可能靜默變成全 1。已排除 DMTP 與 256K 本身；KV 精度與四槽降為次要但未完全排除。
 
 **4. Strata 與官方實作的實質差異？**
-(1) 接受非官方的 `reasoning_effort: none`；(2) 無 seed 時固定 42；(3) 缺 `arch` 時採樣卡錯誤，且啟動訊息不反映實際值；(4) 取樣只看前 2048 名；(5) KV 為 Q8_0（比官方 FP8 精確），indexer FP16（官方 FP8）；(6) DMTP 延伸到 5（只影響 greedy 速度）；(7) lm_head Q8_0（官方 BF16）；(8) GDP 卷積輸出保持 FP32（官方 BF16）。MoE 路由、Wide residual、GDP、DSA 的數學逐項一致。
+(1) 缺 `arch` 時採樣卡錯誤（thinking：top_k 20、top_p 0.95；none：T 0.7、top_p 0.8、top_k 20），啟動訊息不反映實際值；(2) 無 seed 時每個 GEN 固定 42，其他 Strata 引擎都是隨機；(3) server 自動補回 client 丟掉的歷史 thinking；(4) answer_room 在 max_tokens 內強制收尾 thinking 並注入一句英文；(5) 接受未對真實模型核對的 `none` 模式；(6) 取樣只看前 2048 名（只在 p_max < 0.098 時可能截）；(7) latent norm 找不到時靜默用全 1；(8) KV Q8_0、indexer FP16（官方 FP8；選擇集合可能不同）；(9) 停止條件只有 `</s>`；(10) DMTP5 與 Q8_0 lm_head 等次要差異。MoE 路由、Wide residual、GDP（decode 與 prefill）、DSA 的數學逐項一致。
 
 **5. 可由原始碼修正的？**
-P0-2（arch 缺省）、P0-3（隨機 seed）、P1-1（none 對應 low）、P2-1（候選上限）、P2-2（除錯開關防呆）、P2-4（Qwen4 取樣順序選項），以及可選的 P2-5 DRY 類抑制。全部不改權重、不動記憶體配置。
+P0-2（arch 缺省）、P0-3（每個 GEN 隨機 seed）、P0-4（latent norm 缺失時拒絕載入）、P1-5（長篇時的收尾與補回行為）、P2-1（候選上限）、P2-2（除錯開關防呆）、P2-4（Qwen4 取樣順序選項）、P3-5（停止條件）。全部不改權重、不動記憶體配置。
 
 **6. 屬於模型限制的？**
-自我強化重複、DSA 稀疏檢索回饋、GDP 有限狀態記不住細節、對 top_p 截斷敏感、官方禁止重複懲罰。中文長篇創作很可能是 Nano 的弱項之一，但幅度須 P1-3 的官方同題對照才能量化。
+可能的有：自我強化重複、對 top_p 截斷敏感、官方禁止重複懲罰、DSA 稀疏與 GDP 有限狀態。這些在官方 vLLM 也相同，是否就是本案主因要 P1-3 才能判斷。
 
 **7. 如何在保持 4×256K 下恢復原生品質？**
-保留 Q8_0 KV（已在 85 GiB 上限內）；修 P0-2、P0-3、P1-1；Hermes 不送 temperature 0、不送 none、不加 top_p；以 P1-2 對官方 vLLM 做 KLD 驗收；長篇改為大綱 + 分篇生成並帶禁用清單。以上都不改權重、不減槽、不降 context。
+保留 Q8_0 KV（已在 85 GiB 上限內）；先做 P0-1 只讀稽核，再修 P0-2～P0-4；Hermes 不送 temperature 0、不用 none、不加 top_p、給足 max_tokens；以 P1-2 對官方 vLLM 做 KLD 驗收、P1-3 對循環起點做 teacher-forced 對照；長篇改為大綱 + 分篇生成並帶禁用清單。以上都不改權重、不減槽、不降 context。
 
 ## 證據分類
 
 | 類別 | 項目 |
 |---|---|
-| 原始碼已證實的缺陷 | F-S1 arch 缺省改用 Qwen 卡（觸發未確認）、F-S2 固定 seed 42、`none` 非官方模式、`NC_FIXEXP` 可在 serve 生效、Qwen4 Metal 取樣順序 |
-| 數學 / 靜態模型 | Q8_0 KV 誤差約為官方 FP8 的 1/5；固定 seed 使同名次選擇機率 5.3% → 25.5%；GDP 有限狀態 |
-| 高信心推測 | 主因為模型原生的自我強化 + 結構重複任務；DSA 檢索回饋；中文長篇為 Nano 弱項 |
-| 未確認 | 現役設定的 `arch`、Hermes 實際送出的參數、是否分篇請求、2048 候選截斷的實際質量、Strata 對官方 vLLM 的 KLD |
+| 原始碼已證實的缺陷 | F-S2 固定 seed 42；F-S4 補回歷史 thinking；F-S5 answer_room 收尾；F-S1 arch 缺省（觸發未確認）；F-E1 latent norm 靜默全 1（觸發未確認）；`NC_FIXEXP` 可在 serve 生效；Qwen4 Metal 取樣順序 |
+| 數學 / 靜態模型 | i.i.d. 資料上 Q8_0 KV 比 FP8 精確 3–5 倍（有極大通道時不保證）；固定 seed 提高同名次選擇相關（倍數依分布而定）；候選上限只在 p_max < 0.098 時有作用 |
+| 推測 | 任務結構與自我強化為主要候選；DSA 檢索回饋；中文長篇為 Nano 弱項 |
+| 未確認 | 現役 `arch`、GGUF 張量名、Hermes 參數與 max_tokens、是否分篇、上游 #11118 正文、Strata 對官方 vLLM 的 KLD、四槽執行期隔離 |
 
 ## 與 R0 的關係
 
