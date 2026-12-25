@@ -1321,7 +1321,7 @@ function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept, ledge
   setMetric("ram", ramEstimate ? gb(ramEstimate.used) : null, ramEstimate ? `/ ${gb(ramEstimate.total, 0)} GiB` : "GiB",
             ramEstimate ? `${gb(ramEstimate.available)} GiB OS-est. available (not strict free)` : "");
   spark("sp-ram", h.ram_used, hw.ram_total);
-  const ratio = hw.ram_total > 0 && Number.isFinite(hw.ram_used) ? hw.ram_used / hw.ram_total : null;
+  const ratio = ramEstimate ? ramEstimate.used / ramEstimate.total : null;
   const meter = $("ram-meter");
   meter.hidden = ratio == null || !!$("sp-ram").querySelector(".line").getAttribute("d");
   $("sp-ram").style.display = meter.hidden ? "" : "none";
@@ -1364,7 +1364,7 @@ function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept, ledge
   $("slots-text").textContent = eng.expert_slots ? `${fmt(eng.expert_slots)} · ${gb(cacheBytes)} GB` : "–";
   $("slots-bar").style.width = `${expertsInVramPct(eng, hw)}%`;
   $("ram-text").textContent = ramEstimate ? `${gb(ramEstimate.used)} / ${gb(ramEstimate.total, 0)} GiB · ${gb(ramEstimate.available)} GiB OS-est. available` : "–";
-  const ramPct = percent(hw.ram_used, hw.ram_total) ?? 0;
+  const ramPct = ramEstimate ? percent(ramEstimate.used, ramEstimate.total) ?? 0 : 0;
   $("ram-bar").style.width = `${ramPct}%`;
   if (ramPct > 92) $("ram-progress").dataset.tone = "danger"; else delete $("ram-progress").dataset.tone;
   $("temp-text").textContent = hw.gpu_temp == null ? "–" : `${fmt(hw.gpu_temp)} °C`;
