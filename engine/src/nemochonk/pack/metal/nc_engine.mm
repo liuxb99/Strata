@@ -47,6 +47,7 @@
 #include "nc_slot_row_abi.hpp"
 #include "nc_r81_f1_multi_plan.hpp"
 #include "nc_q8_service_cohort.hpp"
+#include "nc_dmtp_history.hpp"
 #include <memory>
 
 namespace iqtab {
@@ -2528,6 +2529,9 @@ struct Engine {
     }
 
     void fast_gdp(const FastLayer& fl, uint32_t T) {
+        if (compact_dmtp_history() && hist_on && !nchist::history_write_legal(T,fl.gdp_i)) {
+            fprintf(stderr,"DMTP compact unsafe history write; no reuse\n"); exit(5);
+        }
         if (!fl.gdp_split) {
             gemv_t(fl.w_gdp_in, X, XH, 3072, PROJ, 18528, T, false);
         } else {
@@ -2892,6 +2896,7 @@ struct Engine {
         }
     }
     void encode_verify_epilog(uint32_t nlog) {
+        if (compact_dmtp_history() && nlog!=2) { fprintf(stderr,"DMTP compact invalid verify epilog rows; no reuse\n");exit(5); }
         copy_rows(X, 0, HROWS, 0, nlog * 3072 / 4);
         for (uint32_t r = 0; r < nlog; ++r) {
             PSO_SET("nc_argmax1");
@@ -2978,6 +2983,8 @@ struct Engine {
     bool save_h = false;      // prefill: keep the final-normed hidden rows of every token (for the drafter)
     bool spec_rows = false;   // verify: logits + argmax for every row, hidden rows copied to HROWS, GDP state history
     bool hist_on = false;
+    uint32_t dmtp_history_rows = nchist::default_rows;
+    bool compact_dmtp_history() const { return nchist::compact(dmtp_history_rows); }
 
     void swap_pack() {
         std::swap(sec1, mtp.sec1);
@@ -2992,6 +2999,24 @@ struct Engine {
 
     bool load_mtp(const std::string& path, std::string& err) {
         const double t0 = now_s();
+        if (compact_dmtp_history()) {
+            // The pinned source uses a fixed 32-layer history/restore ABI.
+            std::array<bool,nchist::layers> seen{};
+            if (!mxfp4_source || !is_gguf || TMAX<2 ||
+                !nchist::state_geometry(uint32_t(gdp_idx.size()),[RECALL length],[CONVALL length])) {
+                err="DMTP compact unsupported GDP/state geometry"; return false;
+            }
+            unsigned seen_count=0;
+            for(const auto& fl:flayers) if(fl.has_mix && fl.is_gdp) {
+                const int i=fl.gdp_i;
+                const auto it=gdp_idx.find(fl.lid);
+                if(i<0 || i>=int(nchist::layers) || seen[size_t(i)] || it==gdp_idx.end() || it->second!=i) {
+                    err="DMTP compact invalid or duplicate GDP index"; return false;
+                }
+                seen[size_t(i)]=true; ++seen_count;
+            }
+            if(seen_count!=nchist::layers) {err="DMTP compact incomplete GDP coverage"; return false;}
+        }
         if (!mtp_reader.open(path, err, true)) return false;
         const auto& h = mtp_reader.header();
         const uint64_t ws = effective_ws_bytes();
@@ -2999,7 +3024,7 @@ struct Engine {
         {
             const uint64_t mtp_pack_bytes = uint64_t(h.sections[1].byte_length) + uint64_t(h.sections[4].byte_length);
             const uint64_t mtp_scratch_bytes = uint64_t(TMAX) * (6144ull * 2ull + 3072ull * 4ull) * 4ull +
-                                               (size_t(8) * 32 * (196608 + 16896 * 3) * 4ull) + (32ull << 20);
+                                               nchist::total_bytes(dmtp_history_rows) + (32ull << 20);
             const uint64_t mtp_total = mtp_pack_bytes + mtp_scratch_bytes;
             if (ws > 0 && !getenv("NC_MTP_FORCE") && (tight_ws || est_base_bytes + mtp_total > (ws * 95ull) / 100ull)) {
                 fprintf(stderr,
@@ -3100,8 +3125,15 @@ struct Engine {
         const size_t T = TMAX;
         PAIR = nb(T * 6144 * 4); PAIRH = nb(T * 6144 * 4); U0 = nb(T * 3072 * 4); U1 = nb(T * 3072 * 4); HM = nb(T * 3072 * 4);
         HROWS = nb(16 * 3072 * 4); HFINP = nb(T * 3072 * 4); DLG = nb(32768 * 4); IDSM = nb(T * 4); MBUF = nb(16); DTOKS = nb(16 * 4);
-        RHIST = nb(size_t(8) * 32 * 196608 * 4);
-        CHIST = nb(size_t(8) * 32 * 16896 * 3 * 4);
+        RHIST = nb(size_t(nchist::recurrent_bytes(dmtp_history_rows)));
+        CHIST = nb(size_t(nchist::convolution_bytes(dmtp_history_rows)));
+        if (compact_dmtp_history() &&
+            (!RHIST || !CHIST || !MBUF || !nchist::history_geometry(dmtp_history_rows,[RHIST length],[CHIST length]))) {
+            err="DMTP compact history allocation/length mismatch"; return false;
+        }
+        if (compact_dmtp_history()) fprintf(stderr,"[metal] DMTP compact history rows=%u RHIST=%llu CHIST=%llu reduction=%llu bytes/slot (allocation, not RSS)\n",
+                dmtp_history_rows,(unsigned long long)[RHIST length],(unsigned long long)[CHIST length],
+                (unsigned long long)(nchist::total_bytes(nchist::default_rows)-nchist::total_bytes(dmtp_history_rows)));
         // Bounded symmetric-INT8 NoPE KV ring (~8.1 MiB @ 16K, replaces ~160 MiB @ 128K full FP16+indexer cache)
         MTP_KC = nb(size_t(mtp_W) * 256u);
         MTP_VC = nb(size_t(mtp_W) * 256u);
@@ -3601,6 +3633,13 @@ struct Engine {
     }
 
     void encode_restore_state() {
+        // MBUF is host-written only; previous speculative command buffer is
+        // completed before the caller enters this encoder. Check before dispatch.
+        if (compact_dmtp_history() &&
+            (!MBUF || ![MBUF contents] ||
+             !nchist::restore_legal(((const uint32_t*)[MBUF contents])[0]))) {
+            fprintf(stderr,"DMTP compact unexpected restore index; no reuse\n"); exit(5);
+        }
         PSO_SET("nc_restore_state");
         [E setBuffer:RHIST offset:0 atIndex:0];
         [E setBuffer:RECALL offset:0 atIndex:1];
@@ -3612,6 +3651,9 @@ struct Engine {
     }
 
     void encode_verify_batch(uint32_t k_actual, uint32_t pos) {
+        if (compact_dmtp_history() && !nchist::verify_legal(k_actual,pos,maxctx)) {
+            fprintf(stderr,"DMTP compact unsupported verify depth/context; no reuse\n"); exit(5);
+        }
         spec_rows = true;
         hist_on = true;
         encode_forward_fast(k_actual + 1u, pos, 0, k_actual + 1u, false);
@@ -3620,6 +3662,9 @@ struct Engine {
     }
 
     void encode_verify_prefix(uint32_t k_actual,uint32_t pos) {
+        if (compact_dmtp_history() && !nchist::verify_legal(k_actual,pos,maxctx)) {
+            fprintf(stderr,"DMTP compact unsupported prefix depth/context; no reuse\n"); exit(5);
+        }
         spec_rows=true;hist_on=true;
         encode_forward_fast(k_actual+1u,pos,0,0,false);
         spec_rows=false;hist_on=false;
@@ -3637,6 +3682,9 @@ struct Engine {
     // otherwise fuses catch-up + drafts + verify into a single zero-sync command buffer!
     uint32_t run_spec_round(uint32_t Tc, uint32_t Lm, uint32_t pos, uint32_t max_k, int eos_id = 2,
                             std::function<bool(uint32_t,uint32_t)> shared_verify={}) {
+        if (compact_dmtp_history() && !nchist::round_legal(Tc,Lm,pos,max_k,maxctx)) {
+            fprintf(stderr,"DMTP compact invalid round boundary; no reuse\n"); exit(5);
+        }
         max_k = std::max(1u, std::min(max_k, 3u));
         auto verify_encode=[&](uint32_t depth){if(shared_verify&&depth<3)encode_verify_prefix(depth,pos);else encode_verify_batch(depth,pos);};
         auto verify_done=[&](uint32_t depth)->uint32_t{
@@ -3902,7 +3950,7 @@ struct Engine {
         s.moe_w1_code = moe_w1_code; s.moe_w2_code = moe_w2_code;
         s.E8F = E8F; s.ONES768 = ONES768;
         s.is_gguf = is_gguf; s.all_exp_repacked = all_exp_repacked; s.all_trunk_fast = all_trunk_fast;
-        s.mtp = mtp; s.mtp_ok = mtp_ok; s.MTP_RES_MASK = MTP_RES_MASK; s.dh_slab_off = dh_slab_off; s.dh_ids_off = dh_ids_off;
+        s.mtp = mtp; s.mtp_ok = mtp_ok; s.dmtp_history_rows = dmtp_history_rows; s.MTP_RES_MASK = MTP_RES_MASK; s.dh_slab_off = dh_slab_off; s.dh_ids_off = dh_ids_off;
         s.mtp_hot_experts = mtp_hot_experts; s.mtp_topk = mtp_topk; s.mtp_router_mode = mtp_router_mode;
         s.mtp_W = mtp_W; s.mtp_need_rot = mtp_need_rot; s.mtp_use_proxy = mtp_use_proxy; s.mtp_dcut = mtp_dcut;
         s.TMAX = TMAX; s.maxctx = maxctx; s.scores_bq = scores_bq;
@@ -5835,7 +5883,7 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
 
 int main(int argc, char** argv) {
     std::string model, metallib, prompts, outf, mmproj, r8_runtime_path, r8_runtime_text;
-    bool metallib_explicit=false;
+    bool metallib_explicit=false, draft_k_exact_one=false;
     bool dsa_kv_q4 = false;
     uint64_t vision_budget=0;
     int gen = 16;
@@ -5888,7 +5936,7 @@ int main(int argc, char** argv) {
         else if (a == "--golden-out") golden_out = nx();
         else if (a == "--no-mpp") no_mpp = true;
         else if (a == "--spec-pack") spec_pack = nx();
-        else if (a == "--draft-k") draft_k = uint32_t(atoi(nx().c_str()));
+        else if (a == "--draft-k") { if(i+1>=argc)return 1;auto value=nx();draft_k_exact_one=(value=="1");draft_k=uint32_t(atoi(value.c_str())); }
     }
     if (serve && spec_pack.empty() && !no_spec && !getenv("NC_SPEC_OFF") && !model.empty()) {
         std::error_code ec;
@@ -5996,6 +6044,17 @@ int main(int argc, char** argv) {
         }
     }
     const char* mx_source=getenv("NC_MXFP4_METAL_SOURCE");
+    uint32_t dmtp_history_rows=nchist::default_rows;
+    if(!nchist::parse_rows(getenv("NC_DMTP_HISTORY_ROWS"),dmtp_history_rows)){
+        fprintf(stderr,"NC_DMTP_HISTORY_ROWS must be 8 or 2\n");return 2;
+    }
+    if(nchist::compact(dmtp_history_rows) &&
+       (!mx_source || !serve || !draft_k_exact_one || draft_k!=1 || spec_pack.empty() || no_spec ||
+        getenv("NC_SPEC_OFF") || slot_probe || !trace_path.empty() || !bench_name.empty() ||
+        !golden_in.empty() || !golden_out.empty() || !prompts.empty() || max_blocks!=1000 ||
+        getenv("NC_SKIP") || getenv("NC_SKIPM") || getenv("NC_CONC") || getenv("NC_PROF"))){
+        fprintf(stderr,"DMTP compact history requires pinned MXFP4 runtime, clean --serve, explicit --draft-k 1 and drafter pack\n");return 2;
+    }
     constexpr std::string_view mx_pin="9acd86651c5196df91a1c772b492e2fdf5a43e815cb72704dfc063043c490196";
     if(mx_source){
         const char* ro=getenv("NC_MAP_RO"); const char* rep=getenv("NC_REPACK");
@@ -6025,6 +6084,7 @@ int main(int argc, char** argv) {
     }
     Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.mxfp4_source=mx_source!=nullptr;
     eng.mxfp4_exact_chunks=mx_exact;eng.mxfp4_release_trunk=mx_release;eng.mxfp4_residency_audit=mx_audit;
+    eng.dmtp_history_rows=dmtp_history_rows;
     eng.r8_runtime_msl_text=std::move(r8_runtime_text);if(mx_source)eng.r8_runtime_msl_sha=mx_pin;else if(runtime_pin)eng.r8_runtime_msl_sha=runtime_pin;
     std::string err;
     NcPixtralSource vision;
@@ -6057,6 +6117,7 @@ int main(int argc, char** argv) {
     if (!bench_name.empty()) { bench_matrix(eng, bench_name, bench_m, 20); return 0; }
     if (!golden_in.empty()) { run_golden(eng, golden_in, golden_out); return 0; }
     if (!spec_pack.empty() && !eng.load_mtp(spec_pack, err)) { fprintf(stderr, "drafter load failed: %s\n", err.c_str()); return 1; }
+    if (eng.compact_dmtp_history() && !eng.mtp_ok) { fprintf(stderr,"DMTP compact requires active drafter; no silent fallback\n");return 2; }
     if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen, slot_cohort_head, slot_cohort_receipts);
     if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u),vision.ready()?&vision:nullptr,vision_budget,vision_backend,serve_q8_head_cohort,stage_cpu_vision);
     if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u), vision.ready()?&vision:nullptr, vision_budget,vision_backend);
