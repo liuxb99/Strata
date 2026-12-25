@@ -1,0 +1,5 @@
+# cloud: Linux 6.18.44-fc-v5705, Python 3.13.18, numpy 2.5.3, pypinyin 0.56.0, safetensors 0.8.0
+# BASALT_QS = jesdga95/basalt tools/quality_suite at cc49115 (unmodified score.py, MIT)
+# command: BASALT_QS=... python3 -m pytest -q docs/research/nano-longgen-r0/tests
+............                                                             [100%]
+12 passed in 3.26s

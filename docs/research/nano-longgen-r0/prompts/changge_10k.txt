@@ -1,0 +1,2 @@
+#meta {"kind":"poem","expect_parts":10,"expect_chars":10000}
+寫一篇10000字、分10篇、對仗工整的長歌行。

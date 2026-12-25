@@ -1,0 +1,6 @@
+[
+ {"name": "card",      "temperature": 1.0, "top_p": 1.0, "min_p": 0.005, "max_tokens": 20000},
+ {"name": "greedy",    "temperature": 0.0, "max_tokens": 20000},
+ {"name": "t07",       "temperature": 0.7, "top_p": 0.95, "min_p": 0.005, "max_tokens": 20000},
+ {"name": "hermes",    "temperature": null, "max_tokens": 20000, "_note": "replace with the exact sampling E0 finds in Hermes' request; null = server default (card)"}
+]
