@@ -4,11 +4,11 @@ import re
 import subprocess
 import threading
 import time
+from serve.server_parts.mac_memory_admission import capacity_view, H3_NEED_BYTES, H3_SWAP_LIMIT_BYTES, H3_SOURCE, LEGACY_H3_NEED_BYTES
 
 PAGE = 16384
 MAX_EXACT = (1 << 53) - 1
-REQUIRED = 2373718 * PAGE
-NATIVE_REQUIRED = 38890958976
+REQUIRED = H3_NEED_BYTES
 VM_HEADER = re.compile(r"Mach Virtual Memory Statistics: \(page size of (\d+) bytes\)", re.ASCII)
 COUNTER = re.compile(r"\s*([0-9]{1,16})\.\s*", re.ASCII)
 SWAP = re.compile(r"\bused\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*([KMG])\b", re.ASCII)
@@ -25,7 +25,7 @@ def scale(value, multiplier):
     return value * multiplier if value is not None and 0 <= value * multiplier <= MAX_EXACT else None
 
 
-def parse_ledger(raw, swap, pressure, total, timestamp, previous_swapouts):
+def parse_ledger(raw, swap, pressure, total, timestamp, previous_swapouts, policy=None):
     lines = raw.splitlines()
     headers = [m[1] for line in lines if (m := VM_HEADER.fullmatch(line))]
     page = int(headers[0]) if len(headers) == 1 and len(headers[0]) <= 8 else None
@@ -76,6 +76,20 @@ def parse_ledger(raw, swap, pressure, total, timestamp, previous_swapouts):
         swap_bytes = scale(int(float(swap_value[1]) * 1024 ** ("KMG".index(swap_value[2]) + 1) + .5), 1)
     pressure_level = int(pressure.strip()) if pressure.strip() in ("1", "2", "4") else None
     observed_file_backed = file_backed if total is not None and file_backed is not None and file_backed <= total else None
+    policy = policy or {}
+    if policy.get("strictFreeGate") is True:
+        need = policy.get("needBytes", LEGACY_H3_NEED_BYTES)
+        h3 = {"requiredStrictFreeBytes": need, "strictFreeBytes": strict,
+              "gapBytes": max(0, need - strict) if strict is not None else None,
+              "memoryGateStatus": "NOT_VERIFIED" if strict is None else "PASS" if strict >= need else "BLOCKED",
+              "admissionStatus": "NOT_VERIFIED", "requiredSource": "explicit legacy strict-free profile"}
+    else:
+        need = policy.get("needBytes", H3_NEED_BYTES)
+        h3 = capacity_view(available, swap_bytes, pressure_level, need, policy.get("maxSwapUsedBytes", H3_SWAP_LIMIT_BYTES))
+        h3 = {**h3, "requiredAvailableBytes": need, "requiredSource": H3_SOURCE,
+              "strictFreeBytes": strict,
+              "memoryGateStatus": "PASS" if h3["admit"] else "NOT_VERIFIED" if h3["verdict"] == "NOT_MEASURED" else "BLOCKED",
+              "admissionStatus": "NOT_VERIFIED"}
     return {
         "observedAt": timestamp, "status": "MEASURED" if other is not None else "NOT_VERIFIED",
         "pageSizeBytes": page, "totalBytes": total,
@@ -105,13 +119,7 @@ def parse_ledger(raw, swap, pressure, total, timestamp, previous_swapouts):
         },
         "processStatus": "NOT_VERIFIED", "processes": [], "reclaimableCandidatesBytes": None,
         "sources": SOURCES,
-        "h3": {
-            "requiredStrictFreeBytes": REQUIRED, "nativeRequiredStrictFreeBytes": NATIVE_REQUIRED,
-            "requiredSource": "AI-Movies-go Director native_video_capacity.go: 2373718 x 16384",
-            "strictFreeBytes": strict, "gapBytes": max(0, REQUIRED - strict) if strict is not None else None,
-            "memoryGateStatus": "NOT_VERIFIED" if strict is None else "PASS" if strict >= REQUIRED else "BLOCKED",
-            "admissionStatus": "NOT_VERIFIED",
-        },
+        "h3": h3,
     }
 
 
@@ -125,8 +133,9 @@ def read_native(*argv):
 
 class MacMemoryLedger:
     """Cache only inside the existing server; no poller, threads, or mutation."""
-    def __init__(self, read=read_native, monotonic=time.monotonic):
+    def __init__(self, read=read_native, monotonic=time.monotonic, policy_provider=None):
         self.read, self.monotonic = read, monotonic
+        self.policy_provider = policy_provider
         self._lock = threading.Lock()
         self._last = None
 
@@ -149,11 +158,20 @@ class MacMemoryLedger:
             pressure = self.read("/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level")
             stamp = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="milliseconds")
             delta_base = previous[1]["swapOutPages"] if previous is not None else None
-            sample = parse_ledger(raw, swap, pressure, total, stamp, delta_base)
+            try:
+                policy = self.policy_provider() if self.policy_provider else None
+            except (OSError, ValueError, TypeError):
+                policy = {"needBytes": 0}  # Invalid local policy must not imply READY.
+            sample = parse_ledger(raw, swap, pressure, total, stamp, delta_base, policy)
             self._last = (self.monotonic(), sample)
             return sample
         finally:
             self._lock.release()
 
 
-mac_memory_ledger = MacMemoryLedger()
+def current_capacity_policy():
+    from serve.server_parts.mac_filebacked_reclaim import mac_filebacked_reclaim
+    return mac_filebacked_reclaim.protect_config().get("admission") or {}
+
+
+mac_memory_ledger = MacMemoryLedger(policy_provider=current_capacity_policy)

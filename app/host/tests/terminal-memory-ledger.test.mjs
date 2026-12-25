@@ -35,7 +35,7 @@ test("existing terminal Monitor polls opted-in aggregate without adding a second
   assert.match(html, /<section class="view view--monitor"[\s\S]*?id="terminal-memory-ledger"/);
   assert.match(html, /<button[^>]*id="mon-reclaim-preview"[^>]*>Preview reclaim<\/button>/);
   assert.match(html, /<button[^>]*id="mon-reclaim-run">Reclaim<\/button>/);
-  assert.match(script, /fmtField\("admission", "Not verified"\)/);
+  assert.match(script, /fmtField\("admission", "Native admission not verified"\)/);
   assert.match(script, /fmtField\("action", "Not verified"\)/);
 });
 
@@ -100,7 +100,7 @@ test("terminal ledger renders data and clears the old DOM on a failed poll", () 
   assert.equal($("mon-mem-os-used").textContent, "90.00 GiB");
   assert.match($("mon-mem-availability").textContent, /128\.00 GiB = occupied .*85\.00 GiB \+ strict free 43\.00 GiB/);
   assert.equal($("mon-mem-gate").textContent, "Pass");
-  assert.equal($("mon-mem-admission").textContent, "Not verified");
+  assert.equal($("mon-mem-admission").textContent, "Native admission not verified");
   assert.equal($("mon-mem-guaranteed").textContent, "0.00 GiB");
   assert.equal($("mon-mem-time").dateTime, ordinary().observedAt);
   assert.equal($("mon-mem-stack").children.length, 6);

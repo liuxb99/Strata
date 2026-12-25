@@ -1,4 +1,4 @@
-"""Memory admission for a large GPU job beside a resident Strata (Darwin). R5. Pure arithmetic: no tool, no side effect.
+"""Memory admission for a large GPU job beside a resident Strata (Darwin). Default OS_AVAILABLE policy below; archived R5 explanation follows. Pure arithmetic.
 
 The old gate asked one thing: strict free (vm_stat "Pages free") >= the job's need (H3: 2373718 x 16 KiB = 36.22 GiB,
 AI-Movies-go native_video_capacity.go).  Strict free is the wrong single test on macOS: a page of clean file cache is
@@ -21,16 +21,21 @@ Sources, in the order a job would get them:
   reclaim     Reclaim's clean, unmapped, unopened files (msync MS_INVALIDATE)       (works below the floor too)
   compress    a bounded allowance of normal compression / swap, only while pressure is normal
 memoryVerdict: READY_NOW, READY_KERNEL_DROPS_CACHE, READY_AFTER_RECLAIM, READY_WITH_COMPRESSION, NOT_ENOUGH,
-BLOCKED_PRESSURE, NOT_MEASURED.  verdict: the same, unless strictFreeGate (default, because Director's preflight and
+BLOCKED_PRESSURE, NOT_MEASURED.  legacy verdict: the same, unless strictFreeGate (historical default, because Director's preflight and
 H3's own guard still read strict free): then READY_NOW needs strict free >= need, READY_AFTER_RECLAIM needs Reclaim's
 pool to close the strict gap, and otherwise NOT_ENOUGH_FOR_STRICT_GATE.  The figures are an admission model, not a promise: the job's own run decides, which is
 why the Monitor measures before, during and after it (docs/MAC-FILEBACKED-RECLAIM.zh-en.md, R5).
 """
 
 GIB = 1 << 30
-H3_NEED_BYTES = 2373718 * 16384               # AI-Movies-go native_video_capacity.go nativeVideoMinFreePages
+LEGACY_H3_NEED_BYTES = 2373718 * 16384
+# MAC-COEXIST-v1 C124 actual process lifetime peak 19.674702 GiB + native 8 GiB reserve,
+# rounded UP. This is a conservative capacity estimate, not a Nano+H3 live proof.
+H3_NEED_BYTES = 28 * GIB
+H3_SWAP_LIMIT_BYTES = 8 * GIB
+H3_SOURCE = "MAC-COEXIST-v1 C124 observed 19.674702 GiB + native 8 GiB reserve, rounded up"
 DEFAULTS = {
-    "needBytes": H3_NEED_BYTES,
+    "needBytes": LEGACY_H3_NEED_BYTES,
     "compressAllowanceBytes": 6 * GIB,          # physical memory the job may win by normal compression / swap
     "reclaimMarginBytes": 2 * GIB,              # Reclaim drops this much more than the computed gap
     "maxCompressorShare": 0.12,                 # no compression allowance once the compressor holds this share of RAM
@@ -59,7 +64,7 @@ def vm_bytes(vm):
     return out
 
 
-def admission(vm, classes=None, cfg=None, strata_wired_bytes=None):
+def legacy_admission(vm, classes=None, cfg=None, strata_wired_bytes=None):
     """vm: an fbr vm line.  classes: fbr_plan summary "classes" ({"C": {"resident_gib": ..}, ...}) from a census of
     this moment, or None when no census was taken (then nothing is counted from the file cache).  -> dict."""
     c = dict(DEFAULTS, **(cfg or {}))
@@ -133,3 +138,57 @@ def admission(vm, classes=None, cfg=None, strata_wired_bytes=None):
         out["note"] = ("Strata's Metal memory is wired (its GPU keep-alive holds it for up to 120 s after the last "
                        "request); it becomes compressible, not free, when that ends.")
     return out
+
+
+def capacity_view(available, swap_used, pressure, need=H3_NEED_BYTES, swap_limit=H3_SWAP_LIMIT_BYTES):
+    """Capacity estimate only. Swap is an independent ceiling, not additional RAM."""
+    valid = lambda n: type(n) is int and 0 <= n <= (1 << 53) - 1
+    measured = all(valid(x) for x in (available, swap_used, need, swap_limit)) and need > 0 and swap_limit > 0
+    result = {"capacityBasis": "OS_AVAILABLE", "needBytes": need, "osAvailableBytes": available,
+              "swapUsedBytes": swap_used, "swapLimitBytes": swap_limit,
+              "swapHeadroomBytes": max(0, swap_limit-swap_used) if measured else None,
+              "pressureLevel": pressure, "gapBytes": max(0, need-available) if measured else None}
+    if pressure in (2, 4):
+        verdict = "BLOCKED_PRESSURE"
+    elif pressure != 1 or not measured:
+        verdict = "NOT_MEASURED"
+    elif swap_used >= swap_limit:
+        verdict = "BLOCKED_SWAP_LIMIT"
+    elif available < need:
+        verdict = "NOT_ENOUGH"
+    else:
+        verdict = "READY_NOW"
+    return {**result, "verdict": verdict, "admit": verdict == "READY_NOW"}
+
+
+def admission(vm, classes=None, cfg=None, strata_wired_bytes=None):
+    """Default: OS available (free + inactive + speculative), no double counting.
+    The legacy strict-free policy remains explicit for archived callers/tests.
+    A candidate pool or potential compression never converts a shortfall to READY.
+    Actual admission still depends on the native runtime and service health.
+    """
+    cfg = cfg or {}
+    if cfg.get("strictFreeGate") is True:
+        return legacy_admission(vm, classes, cfg, strata_wired_bytes)
+    b = vm_bytes(vm)
+    available = None
+    if b is not None and all(b[k] is not None for k in ("strict_free", "inactive", "speculative", "total")):
+        n = b["strict_free"] + b["inactive"] + b["speculative"]
+        if 0 <= n <= b["total"]:
+            available = n
+    swap = vm.get("swap_used_bytes") if isinstance(vm, dict) and vm.get("swap_usage_ok") == 1 else None
+    v = capacity_view(available, swap, (b or {}).get("pressure"), cfg.get("needBytes", H3_NEED_BYTES),
+                      cfg.get("maxSwapUsedBytes", H3_SWAP_LIMIT_BYTES))
+    candidate = 0
+    if classes is not None:
+        candidate = max(0, int(float((classes.get("C") or {}).get("resident_gib", 0)) * GIB))
+    gap = v["gapBytes"]
+    # Candidate bytes may ALREADY be in inactive/available. Never add them to
+    # capacity. If short, suggest bounded reclamation then require remeasurement.
+    budget = min(candidate, gap + int(cfg.get("reclaimMarginBytes", 2 * GIB))) if v["verdict"] == "NOT_ENOUGH" and gap else 0
+    return {**v, "profile": cfg.get("profile", "h3"), "source": H3_SOURCE, "strictFreeGate": False,
+            "strictFreeBytes": (b or {}).get("strict_free"), "nowBytes": available,
+            "afterReclaimBytes": None, "kernelDropsBytes": 0, "compressAllowanceBytes": 0,
+            "reclaimCandidateBytes": candidate, "reclaimBudgetBytes": budget,
+            "shortBytes": gap, "memoryVerdict": v["verdict"], "censusTaken": classes is not None,
+            "nativeAdmissionStatus": "NOT_VERIFIED", "model": "OS available; swap ceiling, pressure; no additive cache estimates"}

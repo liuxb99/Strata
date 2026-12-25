@@ -897,11 +897,20 @@ function terminalMemoryLedger(sample) {
   const complete = sample?.status === "MEASURED" && total > 0 &&
     Object.values(parts).every(valid) && Object.values(parts).reduce((a, b) => a + b, 0) === total;
   const h3 = sample?.h3;
-  const required = valid(h3?.requiredStrictFreeBytes) && h3.requiredStrictFreeBytes > 0 ? h3.requiredStrictFreeBytes : null;
-  const gap = required !== null && parts.free !== null ? Math.max(0, required - parts.free) : null;
+  const osPolicy = h3?.capacityBasis === "OS_AVAILABLE";
+  const req = osPolicy ? h3?.requiredAvailableBytes : h3?.requiredStrictFreeBytes;
+  const required = valid(req) && req > 0 ? req : null;
+  const capacity = osPolicy ? sample?.osAvailableEstimateBytes : parts.free;
+  const gap = required !== null && valid(capacity) ? Math.max(0, required - capacity) : null;
   const met = gap === 0 ? "PASS" : "BLOCKED";
-  const gate = parts.free !== null && parts.free === h3?.strictFreeBytes && gap !== null && gap === h3?.gapBytes && met === h3?.memoryGateStatus
-    ? (parts.free >= required ? "Pass" : "Blocked") : "Not verified";
+  const osReady = osPolicy && valid(h3?.swapUsedBytes) && valid(h3?.swapLimitBytes) &&
+    h3.swapUsedBytes < h3.swapLimitBytes && h3.pressureLevel === 1;
+  const gate = osPolicy
+    ? (gap !== null && capacity === h3.osAvailableBytes && gap === h3.gapBytes &&
+       h3.memoryGateStatus === "PASS" && gap === 0 && osReady ? "Capacity ready" :
+       h3.memoryGateStatus === "BLOCKED" ? "Blocked" : "Not verified")
+    : (parts.free !== null && parts.free === h3?.strictFreeBytes && gap !== null && gap === h3?.gapBytes && met === h3?.memoryGateStatus
+      ? (parts.free >= required ? "Pass" : "Blocked") : "Not verified");
   const claim = sample?.fileBackedAssessment;
   const accounted = complete && claim?.status === "NOT_VERIFIED" &&
     claim.source === "DARWIN_VM_STAT_FILE_BACKED" &&
@@ -956,7 +965,12 @@ function renderTerminalMemoryLedger(sample, hw = null) {
   for (const key of ["required", "unclassified", "guaranteed", "swap", "swapDelta"]) fmtField(key, gib(view[key]));
   fmtField("pressure", view.pressure ?? "Unknown");
   fmtField("gate", view.gate);
-  fmtField("admission", "Not verified");
+  fmtField("admission", "Native admission not verified");
+  const h3 = sample?.h3;
+  const validH3Bytes = n => Number.isSafeInteger(n) && n >= 0;
+  fmtField("h3-swap-limit", validH3Bytes(h3?.swapLimitBytes) ? gib(h3.swapLimitBytes) : "Unknown");
+  fmtField("h3-swap-used", validH3Bytes(h3?.swapUsedBytes) ? gib(h3.swapUsedBytes) : "Unknown");
+  fmtField("h3-swap-room", validH3Bytes(h3?.swapHeadroomBytes) ? gib(h3.swapHeadroomBytes) : "Unknown");
   fmtField("verified", "Unknown");
   fmtField("action", "Not verified");
   fmtField("availability", view.complete ? `Physical total ${gib(view.total)} = occupied (including speculative pages) ${gib(view.total - view.parts.free)} + strict free ${gib(view.parts.free)}. Only Free, Wired, Anonymous, Compressed, File-backed and Other sum to total.` : "Physical partition not verified.");
@@ -1004,7 +1018,9 @@ function reclaimPlanView(plan) {
   if (!plan || typeof plan.planId !== "string" || !ok(plan.candidateBytes)) return null;
   const gap = ok(plan.gapBytes) ? plan.gapBytes : null;
   const want = gap === null ? 0 : gap > 0 ? gap + 2147483648 : plan.candidateBytes;
-  const budget = Math.min(plan.candidateBytes, want);
+  const budget = plan.capacityBasis === "OS_AVAILABLE"
+    ? Math.min(plan.candidateBytes, ok(plan.admission?.reclaimBudgetBytes) ? plan.admission.reclaimBudgetBytes : 0)
+    : Math.min(plan.candidateBytes, want);
   const kept = (ok(plan.protectedBytes) ? plan.protectedBytes : 0) + (ok(plan.inUseBytes) ? plan.inUseBytes : 0);
   const verdicts = {
     ALREADY_ABOVE_THRESHOLD: "H3 threshold already met",
@@ -1030,12 +1046,14 @@ function reclaimAdmissionText(a) {
     READY_NOW: "Ready now", READY_KERNEL_DROPS_CACHE: "Ready (macOS drops clean cache by itself)",
     READY_AFTER_RECLAIM: "Ready after Reclaim", READY_WITH_COMPRESSION: "Ready with normal compression",
     NOT_ENOUGH: "Not enough memory", NOT_ENOUGH_FOR_STRICT_GATE: "Not enough strict free for H3's own check",
-    BLOCKED_PRESSURE: "Blocked: memory pressure is not normal",
+    BLOCKED_PRESSURE: "Blocked: memory pressure is not normal", BLOCKED_SWAP_LIMIT: "Blocked: swap limit reached",
     NOT_MEASURED: "Not measured",
   };
   const head = words[a.verdict] || "Not measured";
   if (a.verdict === "NOT_MEASURED") return head;
   const short = Number.isSafeInteger(a.shortBytes) && a.shortBytes > 0 ? `, ${g(a.shortBytes)} short` : "";
+  if (a.capacityBasis === "OS_AVAILABLE")
+    return `${head}: needs ${g(a.needBytes)}; OS available ${g(a.osAvailableBytes)}; swap ${g(a.swapUsedBytes)} / ${g(a.swapLimitBytes)}${short}. Capacity estimate only; remeasure after Reclaim.`;
   return `${head}: needs ${g(a.needBytes)}; free now ${g(a.nowBytes)}, after Reclaim ${g(a.afterReclaimBytes)}${short}`;
 }
 

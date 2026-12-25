@@ -31,6 +31,7 @@ typedef struct {
              iogpu_wired_limit_mb; /* iogpu.wired_limit_mb (0 = the default limit) */
     int pressure; /* kern.memorystatus_vm_pressure_level: 1 normal, 2 warn, 4 critical, -1 unknown */
     int ok;
+    int swap_usage_ok;
 } fbr_vm_t;
 
 static inline double fbr_now(void) {
@@ -69,7 +70,7 @@ static inline void fbr_read_vm(fbr_vm_t *v) {
     fbr_sysctl_u64("vm.vm_page_filecache_min", &v->filecache_min);
     fbr_sysctl_u64("iogpu.wired_limit_mb", &v->iogpu_wired_limit_mb);
     struct xsw_usage sw; size_t swl = sizeof sw;
-    if (sysctlbyname("vm.swapusage", &sw, &swl, NULL, 0) == 0) v->swap_used = sw.xsu_used;
+    if (sysctlbyname("vm.swapusage", &sw, &swl, NULL, 0) == 0) { v->swap_used = sw.xsu_used; v->swap_usage_ok = 1; }
 }
 
 static inline void fbr_print_vm_json(FILE *f, const char *tag, const fbr_vm_t *v) {
@@ -80,7 +81,7 @@ static inline void fbr_print_vm_json(FILE *f, const char *tag, const fbr_vm_t *v
         "\"swap_used_gib\":%.3f,\"swapouts\":%llu,\"swapins\":%llu,\"compressions\":%llu,\"pageins\":%llu,"
         "\"pressure\":%d,\"strict_free_pages\":%llu,\"speculative_pages\":%llu,\"purgeable_pages\":%llu,"
         "\"file_backed_pages\":%llu,\"anonymous_pages\":%llu,\"wired_pages\":%llu,\"compressor_pages\":%llu,"
-        "\"inactive_pages\":%llu,\"filecache_min_pages\":%llu,\"iogpu_wired_limit_mb\":%llu,\"swap_used_bytes\":%llu}\n",
+        "\"inactive_pages\":%llu,\"filecache_min_pages\":%llu,\"iogpu_wired_limit_mb\":%llu,\"swap_used_bytes\":%llu,\"swap_usage_ok\":%d}\n",
         tag, v->ok, (unsigned long long)v->page, v->total / G, v->free * p / G, v->speculative * p / G,
         v->external * p / G, v->internal * p / G, v->wired * p / G, v->compressor * p / G,
         v->purgeable * p / G, v->active * p / G, v->inactive * p / G, v->swap_used / G,
@@ -89,7 +90,7 @@ static inline void fbr_print_vm_json(FILE *f, const char *tag, const fbr_vm_t *v
         (unsigned long long)v->free, (unsigned long long)v->speculative, (unsigned long long)v->purgeable,
         (unsigned long long)v->external, (unsigned long long)v->internal, (unsigned long long)v->wired,
         (unsigned long long)v->compressor, (unsigned long long)v->inactive, (unsigned long long)v->filecache_min,
-        (unsigned long long)v->iogpu_wired_limit_mb, (unsigned long long)v->swap_used);
+        (unsigned long long)v->iogpu_wired_limit_mb, (unsigned long long)v->swap_used, v->swap_usage_ok);
 }
 
 /* ---- process scan: which (dev,ino) are mapped or open-for-write, by whom ---- */

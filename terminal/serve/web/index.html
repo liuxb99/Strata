@@ -201,11 +201,14 @@
         </dl>
         <h3 class="card-title">H3 memory readiness</h3>
         <dl class="terminal-memory-ledger__facts">
-          <div><dt>Required strict physical free</dt><dd id="mon-mem-required">Unknown</dd></div>
+          <div><dt>Required OS available</dt><dd id="mon-mem-required">Unknown</dd></div>
           <div><dt>Memory threshold</dt><dd id="mon-mem-gate">Unknown</dd></div>
           <div><dt>Actual admission</dt><dd id="mon-mem-admission">Unknown</dd></div>
+          <div><dt>H3 Swap used</dt><dd id="mon-mem-h3-swap-used">Unknown</dd></div>
+          <div><dt>H3 Swap ceiling</dt><dd id="mon-mem-h3-swap-limit">Unknown</dd></div>
+          <div><dt>H3 Swap headroom (not RAM)</dt><dd id="mon-mem-h3-swap-room">Unknown</dd></div>
         </dl>
-        <p class="muted small">Meeting the memory threshold does not grant permission to start H3.</p>
+        <p class="muted small">H3 capacity uses the same OS available estimate and a separate Swap ceiling. Meeting the estimate does not grant permission to start H3; native allocation, service health and runtime safety remain independent.</p>
         <h3 class="card-title">AI memory management</h3>
         <dl class="terminal-memory-ledger__facts">
           <div><dt>Unclassified file-backed memory</dt><dd id="mon-mem-unclassified">Unknown</dd></div>

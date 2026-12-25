@@ -1,7 +1,7 @@
 """R5 admission model with the numbers measured on the 128 GB Mac Studio (2026-12-23)."""
 import unittest
 
-from serve.server_parts.mac_memory_admission import GIB, H3_NEED_BYTES, admission
+from serve.server_parts.mac_memory_admission import GIB, LEGACY_H3_NEED_BYTES as H3_NEED_BYTES, legacy_admission as admission, admission as os_admission, H3_NEED_BYTES as OS_NEED
 
 PAGE = 16384
 
@@ -67,6 +67,33 @@ class AdmissionTest(unittest.TestCase):
 
     def test_need_is_configurable(self):
         self.assertEqual(admission(vm(30), None, {"needBytes": 20 * GIB})["verdict"], "READY_NOW")
+
+
+class OSAdmissionTest(unittest.TestCase):
+    def test_available_not_strict_free_or_cache_sum(self):
+        v = vm(13, spec=.2, fb=16.5, wired=60)
+        v.update(inactive_pages=24*GIB//PAGE, swap_used_bytes=4*GIB, swap_usage_ok=1)
+        a = os_admission(v, cls(C=24, P=47))
+        self.assertEqual(a["needBytes"], OS_NEED)
+        self.assertEqual(a["verdict"], "READY_NOW")
+        self.assertEqual(a["osAvailableBytes"], (v["strict_free_pages"]+v["speculative_pages"]+v["inactive_pages"])*PAGE)
+        self.assertEqual(a["reclaimBudgetBytes"], 0)
+        self.assertIsNone(a["afterReclaimBytes"])
+        self.assertEqual(a["nativeAdmissionStatus"], "NOT_VERIFIED")
+        v["inactive_pages"] = 0
+        self.assertEqual(os_admission(v, cls(C=40))["verdict"], "NOT_ENOUGH")
+
+    def test_swap_ceiling_and_missing_evidence(self):
+        v = vm(15)
+        v.update(swap_used_bytes=8*GIB, swap_usage_ok=1)
+        self.assertEqual(os_admission(v)["verdict"], "BLOCKED_SWAP_LIMIT")
+        v["swap_usage_ok"] = 0
+        self.assertEqual(os_admission(v)["verdict"], "NOT_MEASURED")
+        v.update(swap_usage_ok=1, swap_used_bytes=0, pressure=2)
+        self.assertEqual(os_admission(v)["verdict"], "BLOCKED_PRESSURE")
+        v["pressure"] = 1
+        del v["inactive_pages"]
+        self.assertEqual(os_admission(v)["verdict"], "NOT_MEASURED")
 
 
 if __name__ == "__main__":

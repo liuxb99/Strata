@@ -35,10 +35,10 @@ import threading
 import time
 
 try:
-    from serve.server_parts.mac_memory_admission import admission
+    from serve.server_parts.mac_memory_admission import admission, H3_NEED_BYTES, LEGACY_H3_NEED_BYTES
     from serve.server_parts import reclaim_verdict, memory_census
 except ImportError:                                   # loaded by path (tests, tools)
-    from mac_memory_admission import admission
+    from mac_memory_admission import admission, H3_NEED_BYTES, LEGACY_H3_NEED_BYTES
     import reclaim_verdict
     import memory_census
 
@@ -252,7 +252,7 @@ class MacFileBackedReclaim:
                     cfg[k] = user[k]
             if isinstance(user.get("admission"), dict):
                 cfg["admission"] = {k: v for k, v in user["admission"].items()
-                                    if k in ("needBytes", "compressAllowanceBytes", "reclaimMarginBytes") and type(v) is int and v >= 0}
+                                    if k in ("needBytes", "compressAllowanceBytes", "reclaimMarginBytes", "maxSwapUsedBytes") and type(v) is int and v >= 0}
                 if isinstance(user["admission"].get("strictFreeGate"), bool):
                     cfg["admission"]["strictFreeGate"] = user["admission"]["strictFreeGate"]
             # protected process names can be added to, never removed
@@ -368,7 +368,9 @@ class MacFileBackedReclaim:
         census.write_text(r.stdout, encoding="utf-8")
         P = self._planner_module()
         vm, files, summary_line, _ = P.load(str(census))
-        summary, cands = P.plan(vm, files, cfg, P.H3_REQUIRED_BYTES, 2 * GIB)
+        acfg = cfg.get("admission") or {}
+        threshold = acfg.get("needBytes", LEGACY_H3_NEED_BYTES if acfg.get("strictFreeGate") else H3_NEED_BYTES)
+        summary, cands = P.plan(vm, files, cfg, threshold, 2 * GIB)
         # R2: the per-class view of the same census for the Monitor (no paths, no pids)
         anon = None
         for line in r.stdout.splitlines():
@@ -401,9 +403,15 @@ class MacFileBackedReclaim:
         adm = admission(vm, classes, cfg.get("admission"))
         return 200, {
             "planId": plan_id, "observedAt": _now_iso(), "expiresInSeconds": PLAN_TTL,
-            "verdict": summary["verdict"], "strictFreeBytes": None if vm is None else vm["strict_free_pages"] * vm["page"],
-            "requiredStrictFreeBytes": P.H3_REQUIRED_BYTES,
-            "gapBytes": None if summary["gap_gib"] is None else max(0, P.H3_REQUIRED_BYTES - vm["strict_free_pages"] * vm["page"]),
+            "verdict": summary["verdict"] if adm.get("strictFreeGate") else (
+                "ALREADY_ABOVE_THRESHOLD" if adm["verdict"] == "READY_NOW" else
+                "BLOCKED_PRESSURE_NOT_NORMAL" if adm["verdict"] == "BLOCKED_PRESSURE" else
+                "INSUFFICIENT_CLEAN_UNUSED_POOL" if adm["verdict"] == "NOT_ENOUGH" else "NOT_VERIFIED_NO_VM_SAMPLE"),
+            "strictFreeBytes": None if vm is None else vm["strict_free_pages"] * vm["page"],
+            "requiredStrictFreeBytes": adm["needBytes"] if adm.get("strictFreeGate") else None,
+            "requiredAvailableBytes": adm.get("needBytes") if not adm.get("strictFreeGate") else None,
+            "capacityBasis": adm.get("capacityBasis"),
+            "gapBytes": (None if summary["gap_gib"] is None else max(0, adm["needBytes"] - vm["strict_free_pages"] * vm["page"])) if adm.get("strictFreeGate") else adm.get("gapBytes"),
             "candidateBytes": candidate, "candidateFiles": len(cands),
             "protectedBytes": sum(int(classes.get(k, {}).get("resident_gib", 0) * GIB) for k in ("P", "W")),
             "inUseBytes": sum(int(classes.get(k, {}).get("resident_gib", 0) * GIB) for k in ("M", "B", "O")),

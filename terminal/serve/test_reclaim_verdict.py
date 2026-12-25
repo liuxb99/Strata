@@ -113,6 +113,7 @@ class RunReceiptTest(unittest.TestCase):
     def make(self, fake):
         self.now = [1_000_000.0]
         self.r = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=fake, platform="darwin", wall=lambda: self.now[0])
+        (self.r.home / "protect.json").write_text(json.dumps({"admission":{"strictFreeGate":True}}))
         return self.r
 
     def rows(self, name):

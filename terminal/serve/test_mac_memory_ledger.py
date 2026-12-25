@@ -64,6 +64,18 @@ class MacMemoryLedgerTest(unittest.TestCase):
         self.assertEqual(result["accountingChecks"]["pageableIdentityDeltaBytes"], -PAGE)
         self.assertEqual(result["accountingChecks"]["osEstimateStatus"], "NOT_VERIFIED")
 
+    def test_shared_capacity_policy(self):
+        result = parse_ledger(SMALL, "used = 1.50M", "1", PAGE*1000, "now", 25,
+                              {"needBytes": 400*PAGE,"maxSwapUsedBytes": 2*1024*1024})
+        self.assertEqual(result["h3"]["memoryGateStatus"],"PASS")
+        self.assertEqual(result["h3"]["requiredAvailableBytes"],400*PAGE)
+        self.assertEqual(result["h3"]["swapLimitBytes"],2*1024*1024)
+        self.assertEqual(result["h3"]["admissionStatus"],"NOT_VERIFIED")
+        result = parse_ledger(SMALL, "used = 1.50M", "1", PAGE*1000, "now", 25,
+                              {"needBytes":400*PAGE,"maxSwapUsedBytes":1024*1024})
+        self.assertEqual(result["h3"]["memoryGateStatus"],"BLOCKED")
+        self.assertEqual(result["h3"]["verdict"],"BLOCKED_SWAP_LIMIT")
+
     def test_cumulative_reset_has_no_swap_delta(self):
         self.assertIsNone(self.read(SMALL.replace("Swapouts: 30.", "Swapouts: 1."))["swapOutDeltaBytes"])
 

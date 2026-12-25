@@ -103,6 +103,7 @@ class ReclaimTest(unittest.TestCase):
     def make(self, fake, now=None):
         self.tmp = tempfile.mkdtemp()
         self.now = now or [100.0]
+        (pathlib.Path(self.tmp) / "protect.json").write_text(json.dumps({"admission":{"strictFreeGate":True}}))
         return MacFileBackedReclaim(home=self.tmp, run=fake, clock=lambda: self.now[0], platform="darwin")
 
     def test_plan_excludes_strata_and_sizes_budget(self):
@@ -191,9 +192,26 @@ def quick_idle(**kw):
     return IdleAiReclaim(sleep=lambda s: None, **kw)
 
 
+class OSPlanTest(unittest.TestCase):
+    def test_default_available_no_reclaim_when_os_estimate_fits(self):
+        lines = [json.loads(x) for x in census(13.28).splitlines()]
+        lines[0].update(total_gib=128, inactive_pages=24*GIB//PAGE,
+                        speculative_pages=GIB//5//PAGE, swap_usage_ok=1, swap_used_bytes=4*GIB)
+        r = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=Fake("\n".join(map(json.dumps,lines))+"\n"), platform="darwin")
+        code, plan = r.plan()
+        self.assertEqual(code, 200)
+        self.assertEqual(plan["requiredAvailableBytes"], 28*GIB)
+        self.assertEqual(plan["gapBytes"], 0)
+        self.assertEqual(plan["admission"]["verdict"], "READY_NOW")
+        self.assertEqual(plan["admission"]["reclaimBudgetBytes"], 0)
+        self.assertGreater(plan["candidateBytes"], 0)
+        self.assertIsNone(plan["requiredStrictFreeBytes"])
+
+
 class RunAllTest(unittest.TestCase):
     def make(self, fake):
         self.r = MacFileBackedReclaim(home=tempfile.mkdtemp(), run=fake, platform="darwin")
+        (self.r.home / "protect.json").write_text(json.dumps({"admission":{"strictFreeGate":True}}))
         return self.r
 
     def test_run_drops_file_cache_and_reports_measured_numbers(self):
