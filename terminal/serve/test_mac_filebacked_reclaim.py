@@ -366,6 +366,9 @@ class Route(unittest.TestCase):
             code, res = self.post("/mac-memory/reclaim/run", json.dumps({"confirm": "no"}).encode(),
                                   {"Content-Type": "application/json"})
             self.assertEqual(code, 400, res)
+            code, res = self.post("/mac-memory/reclaim/finalize", json.dumps({"receipt": "../etc.jsonl"}).encode(),
+                                  {"Content-Type": "application/json"})
+            self.assertEqual(code, 400, res)                    # R2: only a run receipt's own name
             code, res = self.post("/mac-memory/admission", b"{}", {"Content-Type": "application/json"})
             self.assertEqual(code, 200, res)
             self.assertIn("verdict", res)
