@@ -224,8 +224,9 @@ struct Engine {
     id<MTLLibrary> lib = nil;
     id<MTLLibrary> q4_kv_lib = nil;
     bool dsa_kv_q4 = false;
-    size_t dsa_kv_row_bytes() const { return dsa_kv_q4 ? 144u : 512u; }
-    const char* dsa_kv_format() const { return dsa_kv_q4 ? "q4_0" : "fp16"; }
+    bool dsa_kv_q8 = false;
+    size_t dsa_kv_row_bytes() const { return dsa_kv_q8 ? 272u : dsa_kv_q4 ? 144u : 512u; }
+    const char* dsa_kv_format() const { return dsa_kv_q8 ? "q8_0" : dsa_kv_q4 ? "q4_0" : "fp16"; }
     std::map<std::string, id<MTLComputePipelineState>> pso;
     std::unordered_map<const char*, id<MTLComputePipelineState>> pso_ptr;
 
@@ -1107,12 +1108,13 @@ struct Engine {
                         r8_runtime_msl_sha.c_str(), (unsigned long)[[lib functionNames] count]);
             }else lib = [dev newLibraryWithURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:metallib.c_str()]] error:&ne];
             if (!lib) { err = std::string("metallib: ") + (ne ? [[ne localizedDescription] UTF8String] : "?"); return false; }
-            if (dsa_kv_q4) {
+            if (dsa_kv_q4 || dsa_kv_q8) {
                 MTLCompileOptions* opt = [[MTLCompileOptions alloc] init];
                 opt.fastMathEnabled = NO;
+                if(dsa_kv_q8) opt.preprocessorMacros=@{@"NC_DSA_Q8":@1};
                 q4_kv_lib = [dev newLibraryWithSource:[NSString stringWithUTF8String:nc_dsa_q4_msl] options:opt error:&ne];
                 if (!q4_kv_lib) { err = std::string("Q4 KV Metal source: ") + (ne ? [[ne localizedDescription] UTF8String] : "?"); return false; }
-                const char* kernels[] = {"nc_q4_dsa_kv_write", "nc_q4_dsa_attn", "nc_q4_dsa_attn_part"};
+                const char* kernels[] = {dsa_kv_q8?"nc_q8_dsa_kv_write":"nc_q4_dsa_kv_write", dsa_kv_q8?"nc_q8_dsa_attn":"nc_q4_dsa_attn", dsa_kv_q8?"nc_q8_dsa_attn_part":"nc_q4_dsa_attn_part"};
                 const unsigned tg[] = {256,512,512};
                 for (unsigned i=0;i<3;++i) {
                     id<MTLFunction> fn = [q4_kv_lib newFunctionWithName:[NSString stringWithUTF8String:kernels[i]]];
@@ -1147,7 +1149,7 @@ struct Engine {
             return load_gguf(path,err);
         }
         if(mxfp4_source){err="MXFP4 source requires GGUF";return false;}
-        if (dsa_kv_q4) { err = "experimental Metal Q4 KV currently supports native GGUF only"; return false; }
+        if (dsa_kv_q4 || dsa_kv_q8) { err = "Metal quantized KV currently supports native GGUF only"; return false; }
         if (!reader.open(path, err, /*metadata_only=*/true)) return false;
         const auto& h = reader.header();
         auto wrap = [&](int sid, id<MTLBuffer> __strong& out) -> bool {
@@ -1416,7 +1418,7 @@ struct Engine {
             pso_ptr.emplace(name, it->second);
             return it->second;
         }
-        id<MTLLibrary> src = std::strncmp(name,"nc_q4_dsa_",10)==0 ? q4_kv_lib : lib;
+        id<MTLLibrary> src = (std::strncmp(name,"nc_q4_dsa_",10)==0 || std::strncmp(name,"nc_q8_dsa_",10)==0) ? q4_kv_lib : lib;
         id<MTLFunction> f = [src newFunctionWithName:[NSString stringWithUTF8String:name]];
         if (!f) { fprintf(stderr, "missing kernel %s\n", name); exit(2); }
         NSError* ne = nil;
@@ -1943,7 +1945,7 @@ struct Engine {
         gemv_t(T_(pf + "wk.weight"), X, XH, 3072, KB, 256, T, false);
         gemv_t(T_(pf + "wv.weight"), X, XH, 3072, VB, 256, T, false);
         gemv(T_(pf + "indexer.wk.weight"), X, 0, 3072, IKR, 0, 128, T, false);
-        PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_kv_write" : "nc_dsa_kv_write");
+        PSO_SET(dsa_kv_q8 ? "nc_q8_dsa_kv_write" : dsa_kv_q4 ? "nc_q4_dsa_kv_write" : "nc_dsa_kv_write");
         [E setBuffer:KB offset:0 atIndex:0];
         [E setBuffer:VB offset:0 atIndex:1];
         [E setBuffer:IKR offset:0 atIndex:2];
@@ -1991,7 +1993,7 @@ struct Engine {
                 q0 += bq;
             }
         }
-        PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_attn" : "nc_dsa_attn");
+        PSO_SET(dsa_kv_q8 ? "nc_q8_dsa_attn" : dsa_kv_q4 ? "nc_q4_dsa_attn" : "nc_dsa_attn");
         [E setBuffer:QB offset:0 atIndex:0];
         [E setBuffer:kc[lid] offset:0 atIndex:1];
         [E setBuffer:vc[lid] offset:0 atIndex:2];
@@ -2566,7 +2568,7 @@ struct Engine {
         const FJob j4[4] = {{&fl.wq, fl.wq.fwht ? 1 : 0, oq, 4096}, {&fl.wk, fl.wk.fwht ? 1 : 0, ok, 256},
                             {&fl.wv, fl.wv.fwht ? 1 : 0, ov, 256}, {&fl.idx_wk, fl.idx_wk.fwht ? 1 : 0, oi, 128}};
         multi_gemv_arr(j4, 4, X, 0, 3072, XH, 3072, QKV, 0, T);
-        PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_kv_write" : "nc_dsa_kv_write");
+        PSO_SET(dsa_kv_q8 ? "nc_q8_dsa_kv_write" : dsa_kv_q4 ? "nc_q4_dsa_kv_write" : "nc_dsa_kv_write");
         [E setBuffer:QKV offset:size_t(ok) * 4 atIndex:0];
         [E setBuffer:QKV offset:size_t(ov) * 4 atIndex:1];
         [E setBuffer:QKV offset:size_t(oi) * 4 atIndex:2];
@@ -2594,7 +2596,7 @@ struct Engine {
         const uint32_t nsplit = (T == 1 || (k0_mask&4u)) ? 32u : 16u;
         if(k0_mask&4u){const uint64_t rec=uint64_t(T)*nsplit*16u;
             if(T<1||T>8||rec*256u*4u>[PACC length]||rec*2u*4u>[PML length]){fprintf(stderr,"K0 attention scratch invalid\n");exit(2);}}
-        PSO_SET(dsa_kv_q4 ? "nc_q4_dsa_attn_part" : "nc_dsa_attn_part");
+        PSO_SET(dsa_kv_q8 ? "nc_q8_dsa_attn_part" : dsa_kv_q4 ? "nc_q4_dsa_attn_part" : "nc_dsa_attn_part");
         [E setBuffer:QKV offset:0 atIndex:0];
         [E setBuffer:fl.kc_b offset:0 atIndex:1];
         [E setBuffer:fl.vc_b offset:0 atIndex:2];
@@ -3891,7 +3893,7 @@ struct Engine {
         auto child = std::make_unique<Engine>();
         auto& s = *child;
         s.weight_owner = this;
-        s.dev = dev; s.lib = lib; s.q4_kv_lib = q4_kv_lib; s.dsa_kv_q4 = dsa_kv_q4;
+        s.dev = dev; s.lib = lib; s.q4_kv_lib = q4_kv_lib; s.dsa_kv_q4 = dsa_kv_q4; s.dsa_kv_q8 = dsa_kv_q8;
         s.q = [dev newCommandQueue];
         if (!s.q) { err = "slot command queue allocation failed"; return {}; }
         // Shared immutable Metal resources and CPU descriptors only. Neither map
@@ -3981,7 +3983,7 @@ struct Engine {
                 sec3!=other.sec3 || sec4_chunks!=other.sec4_chunks || E8F!=other.E8F ||
                 ONES768!=other.ONES768 || mtp.sec1!=other.mtp.sec1 ||
                 mtp.sec3!=other.mtp.sec3 || mtp.sec4_chunks!=other.mtp.sec4_chunks ||
-                MTP_RES_MASK!=other.MTP_RES_MASK || maxctx!=other.maxctx || dsa_kv_q4!=other.dsa_kv_q4 || q4_kv_lib!=other.q4_kv_lib) {
+                MTP_RES_MASK!=other.MTP_RES_MASK || maxctx!=other.maxctx || dsa_kv_q4!=other.dsa_kv_q4 || dsa_kv_q8!=other.dsa_kv_q8 || q4_kv_lib!=other.q4_kv_lib) {
                 err="execution slot weight/queue/context identity mismatch"; return false;
             }
             const auto weights=shared_handle_inventory(), a=writable_handle_inventory(), b=other.writable_handle_inventory();
@@ -5837,6 +5839,7 @@ int main(int argc, char** argv) {
     std::string model, metallib, prompts, outf, mmproj, r8_runtime_path, r8_runtime_text;
     bool metallib_explicit=false;
     bool dsa_kv_q4 = false;
+    bool dsa_kv_q8 = false;
     uint64_t vision_budget=0;
     int gen = 16;
     unsigned slot_probe = 0, serve_slots = 0;
@@ -5849,14 +5852,14 @@ int main(int argc, char** argv) {
         std::string a = argv[i];
         auto nx = [&]() { return std::string(argv[++i]); };
         if (a == "--version") { printf("strata-nemochonk %s (metal)\n", NEMOCHONK_VERSION); return 0; }
-        else if (a == "--help" || a == "-h") { printf("strata-nemochonk %s (metal)\nusage: strata-nemochonk --model PACK [--metallib LIB] (--serve | --prompts FILE) [--gen N] [--ctx N] [--kv fp16|q4_0]\n  --serve  the line protocol of serve/server.py on stdin / stdout\n", NEMOCHONK_VERSION); return 0; }
+        else if (a == "--help" || a == "-h") { printf("strata-nemochonk %s (metal)\nusage: strata-nemochonk --model PACK [--metallib LIB] (--serve | --prompts FILE) [--gen N] [--ctx N] [--kv fp16|q8_0|q4_0]\n  --serve  the line protocol of serve/server.py on stdin / stdout\n", NEMOCHONK_VERSION); return 0; }
         else if (a == "--slot-probe") { if (i+1>=argc) return 1; const auto n=nx(); if(n!="1"&&n!="2"&&n!="4") return 1; slot_probe=unsigned(atoi(n.c_str())); }
         else if (a == "--slot-cohort-q8-head") slot_cohort_head=true;
         else if (a == "--slot-cohort-receipts") slot_cohort_receipts=true;
         else if (a == "--serve-q8-head-cohort") serve_q8_head_cohort=true;
         else if (a == "--serve-slots") { if(i+1>=argc) return 1;const auto n=nx();if(n!="2"&&n!="4")return 1;serve_slots=unsigned(atoi(n.c_str())); }
         else if (a == "--slot-cap-gib") { if(i+1>=argc) return 1; const auto n=nx(); char* end=nullptr; const auto g=strtoull(n.c_str(),&end,10); if(!g||g>1024||!end||*end) return 1; slot_cap=g*ncslot::GIB; }
-        else if (a == "--kv") { if(i+1>=argc){fprintf(stderr,"--kv requires fp16 or q4_0\n");return 1;} const auto fmt=nx(); if(fmt=="fp16")dsa_kv_q4=false; else if(fmt=="q4_0"||fmt=="q4")dsa_kv_q4=true;else{fprintf(stderr,"unsupported Metal KV format: %s (expected fp16 or q4_0)\n",fmt.c_str());return 1;} }
+        else if (a == "--kv") { if(i+1>=argc){fprintf(stderr,"--kv requires fp16, q8_0 or q4_0\n");return 1;} const auto fmt=nx(); dsa_kv_q4=false; dsa_kv_q8=false; if(fmt=="fp16"){} else if(fmt=="q4_0"||fmt=="q4")dsa_kv_q4=true; else if(fmt=="q8_0"||fmt=="q8")dsa_kv_q8=true;else{fprintf(stderr,"unsupported Metal KV format: %s (expected fp16, q8_0 or q4_0)\n",fmt.c_str());return 1;} }
         else if (a == "--model") model = nx();
         else if (a == "--metallib") {if(i+1>=argc)return 2;metallib=nx();metallib_explicit=true;}
         else if (a == "--r8-runtime-msl") {if(i+1>=argc||!r8_runtime_path.empty())return 2;r8_runtime_path=nx();if(r8_runtime_path.empty())return 2;}
@@ -6023,7 +6026,7 @@ int main(int argc, char** argv) {
        !mxflag("NC_MXFP4_RESIDENCY_AUDIT",mx_audit)||(mx_release&&!mx_exact)){
         fprintf(stderr,"MXFP4 memory opts require exact pinned MXFP4, strict 0/1; source release requires exact chunks\n");return 2;
     }
-    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.mxfp4_source=mx_source!=nullptr;
+    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.dsa_kv_q8 = dsa_kv_q8;eng.mxfp4_source=mx_source!=nullptr;
     eng.mxfp4_exact_chunks=mx_exact;eng.mxfp4_release_trunk=mx_release;eng.mxfp4_residency_audit=mx_audit;
     eng.r8_runtime_msl_text=std::move(r8_runtime_text);if(mx_source)eng.r8_runtime_msl_sha=mx_pin;else if(runtime_pin)eng.r8_runtime_msl_sha=runtime_pin;
     std::string err;

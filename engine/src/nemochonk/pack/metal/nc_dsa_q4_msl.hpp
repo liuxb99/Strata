@@ -5,6 +5,32 @@ static constexpr const char* nc_dsa_q4_msl = R"MSL(
 using namespace metal;
 // Nano CUDA c09449a6a block ABI. Metal source input is F32, rounded to the
 // same FP16 cache boundary as legacy Metal before quantization.
+#if defined(NC_DSA_Q8)
+#define nc_q4_dsa_kv_write nc_q8_dsa_kv_write
+#define nc_q4_dsa_attn nc_q8_dsa_attn
+#define nc_q4_dsa_attn_part nc_q8_dsa_attn_part
+#define NC_KV_ROW 272u
+#define NC_KV_BLOCK 34u
+inline void nc_q4_write(device const float* src,device uchar* dst,uint tid,uint lane) {
+    float x=float(half(src[tid]));
+    float a=simd_max(abs(x));
+    float d=a*(1.0f/127.0f);
+    float id=a>0.0f ? 127.0f/a : 0.0f;
+    int q=clamp(int(rint(x*id)),-127,127);
+    if(lane==0) {
+        ushort bits=as_type<ushort>(half(d));
+        dst[0]=uchar(bits & 255);dst[1]=uchar(bits>>8);
+    }
+    dst[2+lane]=as_type<uchar>(char(q));
+}
+inline float nc_q4_get(device const uchar* row,uint i) {
+    device const uchar* b=row+(i>>5)*NC_KV_BLOCK;
+    ushort bits=ushort(b[0]) | ushort(ushort(b[1])<<8);
+    return float(as_type<half>(bits))*float(as_type<char>(b[2+(i&31u)]));
+}
+#else
+#define NC_KV_ROW 144u
+#define NC_KV_BLOCK 18u
 inline void nc_q4_write(device const float* src,device uchar* dst,uint tid,uint lane) {
     float x=float(half(src[tid]));
     float a=simd_max(abs(x));
@@ -26,6 +52,7 @@ inline float nc_q4_get(device const uchar* row,uint i) {
     uint q=j<16u ? pkt&15u : pkt>>4;
     return float(as_type<half>(bits))*float(int(q)-8);
 }
+#endif
 inline float4 nc_q4_get4(device const uchar* row,uint i) {
     return float4(nc_q4_get(row,i),nc_q4_get(row,i+1),nc_q4_get(row,i+2),nc_q4_get(row,i+3));
 }
@@ -50,8 +77,8 @@ kernel void nc_q4_dsa_kv_write(device const float* k [[buffer(0)]], device const
                             uint tid [[thread_index_in_threadgroup]]) {
     threadgroup float sm[8];
     const ulong pos = ulong(pos0) + t;
-    nc_q4_write(k+ulong(t)*256,kc+pos*144u+(tid>>5)*18u,tid,tid&31u);
-    nc_q4_write(v+ulong(t)*256,vc+pos*144u+(tid>>5)*18u,tid,tid&31u);
+    nc_q4_write(k+ulong(t)*256,kc+pos*NC_KV_ROW+(tid>>5)*NC_KV_BLOCK,tid,tid&31u);
+    nc_q4_write(v+ulong(t)*256,vc+pos*NC_KV_ROW+(tid>>5)*NC_KV_BLOCK,tid,tid&31u);
     float x = (tid < 128u) ? ikraw[ulong(t) * 128 + tid] : 0.0f;
     const float mu = nc_tg_sum(x, sm, tid, 256) * (1.0f / 128.0f);
     const float d = (tid < 128u) ? (x - mu) : 0.0f;
@@ -83,10 +110,10 @@ kernel void nc_q4_dsa_attn(device const float* q [[buffer(0)]], device const uch
         for (uint g = 0; g < 4u; ++g) {
             const uint ii = min(i + g, cnt - 1u);
             const uint kj = use_sel ? uint(sel[ulong(t) * 2048 + ii]) : ii;
-            device const uchar* kp = kc+ulong(kj)*144u;
+            device const uchar* kp = kc+ulong(kj)*NC_KV_ROW;
             const float4 k0 = nc_q4_get4(kp,lane*8u), k1 = nc_q4_get4(kp,lane*8u+4u);
             dd[g] = qv[0] * k0.x + qv[1] * k0.y + qv[2] * k0.z + qv[3] * k0.w + qv[4] * k1.x + qv[5] * k1.y + qv[6] * k1.z + qv[7] * k1.w;
-            device const uchar* vp = vc+ulong(kj)*144u;
+            device const uchar* vp = vc+ulong(kj)*NC_KV_ROW;
             v0[g] = nc_q4_get4(vp,lane*8u);
             v1[g] = nc_q4_get4(vp,lane*8u+4u);
         }
@@ -141,10 +168,10 @@ kernel void nc_q4_dsa_attn_part(device const float* q [[buffer(0)]], device cons
         const uint count = min(BK, hi - base);
         if (ld_r < count) {
             const uint kj = use_sel ? uint(sel[ulong(t) * 2048 + base + ld_r]) : (base + ld_r);
-            *(threadgroup float4*)(&sm_k[ld_r][ld_c]) = nc_q4_get4(kc+ulong(kj)*144u,ld_c);
-            *(threadgroup float4*)(&sm_k[ld_r][128u + ld_c]) = nc_q4_get4(kc+ulong(kj)*144u,128u + ld_c);
-            *(threadgroup float4*)(&sm_v[ld_r][ld_c]) = nc_q4_get4(vc+ulong(kj)*144u,ld_c);
-            *(threadgroup float4*)(&sm_v[ld_r][128u + ld_c]) = nc_q4_get4(vc+ulong(kj)*144u,128u + ld_c);
+            *(threadgroup float4*)(&sm_k[ld_r][ld_c]) = nc_q4_get4(kc+ulong(kj)*NC_KV_ROW,ld_c);
+            *(threadgroup float4*)(&sm_k[ld_r][128u + ld_c]) = nc_q4_get4(kc+ulong(kj)*NC_KV_ROW,128u + ld_c);
+            *(threadgroup float4*)(&sm_v[ld_r][ld_c]) = nc_q4_get4(vc+ulong(kj)*NC_KV_ROW,ld_c);
+            *(threadgroup float4*)(&sm_v[ld_r][128u + ld_c]) = nc_q4_get4(vc+ulong(kj)*NC_KV_ROW,128u + ld_c);
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
         for (uint r = 0u; r < count; ++r) {
