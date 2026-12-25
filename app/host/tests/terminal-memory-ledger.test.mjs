@@ -82,11 +82,16 @@ test("terminal ledger renders data and clears the old DOM on a failed poll", () 
     document: {createElement: () => ({dataset: {}, style: {}})},
     tab: "monitor", lastMetrics: {memoryLedger: ordinary()},
   };
-  const {renderTerminalMemoryLedger, clearTerminalMemoryLedger} = runInNewContext(
-    script.slice(start, range) + "\n({renderTerminalMemoryLedger, clearTerminalMemoryLedger});", sandbox);
-  renderTerminalMemoryLedger(sandbox.lastMetrics.memoryLedger);
+  const {renderTerminalMemoryLedger, clearTerminalMemoryLedger, systemRamEstimate} = runInNewContext(
+    script.slice(start, range) + "\n({renderTerminalMemoryLedger, clearTerminalMemoryLedger, systemRamEstimate});", sandbox);
+  assert.equal(systemRamEstimate({ram_total:137438953472,ram_used:96828620800}).available,40610332672);
+  assert.equal(systemRamEstimate({ram_total:128*GiB,ram_used:129*GiB}),null);
+  assert.equal(systemRamEstimate({ram_total:128*GiB}),null);
+  renderTerminalMemoryLedger(sandbox.lastMetrics.memoryLedger, {ram_total:128*GiB,ram_used:90*GiB});
   assert.equal($("mon-mem-total").textContent, "128.00 GiB");
   assert.equal($("mon-mem-free").textContent, "43.00 GiB");
+  assert.equal($("mon-mem-os-available").textContent, "38.00 GiB");
+  assert.equal($("mon-mem-os-used").textContent, "90.00 GiB");
   assert.match($("mon-mem-availability").textContent, /128\.00 GiB = occupied .*85\.00 GiB \+ strict free 43\.00 GiB/);
   assert.equal($("mon-mem-gate").textContent, "Pass");
   assert.equal($("mon-mem-admission").textContent, "Not verified");
@@ -97,6 +102,7 @@ test("terminal ledger renders data and clears the old DOM on a failed poll", () 
   clearTerminalMemoryLedger();
   assert.equal(sandbox.lastMetrics.memoryLedger, null);
   assert.equal($("mon-mem-total").textContent, "Unknown");
+  assert.equal($("mon-mem-os-available").textContent, "Unknown");
   assert.equal($("mon-mem-availability").textContent, "Physical partition not verified.");
   assert.equal($("mon-mem-gate").textContent, "Not verified");
   assert.equal($("mon-mem-time").hidden, true);

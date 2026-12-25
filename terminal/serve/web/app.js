@@ -313,7 +313,7 @@ const METRICS = [
   {key: "pcie", label: "PCIe", icon: "link", unit: "", series: "gpu_pcie_rx_mb", tone: "info"},
   {key: "cpu", label: "CPU", icon: "cpu", unit: "%", series: "cpu", max: 100},
   {key: "disk", label: "Disk read", icon: "disk", unit: "MB/s", series: "disk_read_mb", tone: "info"},
-  {key: "ram", label: "System RAM", icon: "memory", unit: "GB"},
+  {key: "ram", label: "System RAM (OS estimate)", icon: "memory", unit: "GiB", hint: "Used = physical total minus the OS available estimate; it is not the complement of strict physical free."},
 ];
 function chart(id, tone = "") {
   return `<svg class="st-metric__spark" id="sp-${id}" viewBox="0 0 100 32" preserveAspectRatio="none" data-tone="${tone}" aria-hidden="true">
@@ -674,7 +674,7 @@ function render(m) {
   if (tab === "monitor") renderMonitor(live, hw, st, eng, h, last, m.requests || [], m.totals, m.requests_kept);
   if (tab === "monitor") {
     renderConvCache(m.conversation_cache);
-    renderTerminalMemoryLedger(m.memoryLedger);
+    renderTerminalMemoryLedger(m.memoryLedger, hw);
     if (m.memoryCensus !== undefined) renderMemoryCensus(m.memoryCensus);
   }
   if (tab === "about") renderAbout(eng, hw, st);
@@ -925,12 +925,23 @@ function clearTerminalMemoryLedger() {
   if (tab === "monitor") renderTerminalMemoryLedger(null);
 }
 
-function renderTerminalMemoryLedger(sample) {
+// System RAM telemetry uses total - OS available, not total - strict physical free.
+function systemRamEstimate(hw) {
+  const total = hw?.ram_total, used = hw?.ram_used;
+  return Number.isSafeInteger(total) && total > 0 && Number.isSafeInteger(used) &&
+    used >= 0 && used <= total ? {total, used, available: total - used} : null;
+}
+function renderTerminalMemoryLedger(sample, hw = null) {
   const view = terminalMemoryLedger(sample);
   const gib = n => n === null ? "Unknown" : n < 10737418 && n > 0
     ? `${fmt(n / 1048576, 2)} MiB` : `${fmt(n / 1073741824, 2)} GiB`;
   const fmtField = (key, value) => { $("mon-mem-" + key).textContent = String(value); };
   fmtField("total", gib(view.total));
+  const estimate = systemRamEstimate(hw);
+  fmtField("os-available", estimate && estimate.total === view.total
+    ? gib(estimate.available) : "Unknown");
+  fmtField("os-used", estimate && estimate.total === view.total
+    ? gib(estimate.used) : "Unknown");
   for (const [kind, bytes] of Object.entries(view.parts)) fmtField(kind, gib(bytes));
   for (const key of ["required", "unclassified", "guaranteed", "swap", "swapDelta"]) fmtField(key, gib(view[key]));
   fmtField("pressure", view.pressure ?? "Unknown");
@@ -938,7 +949,7 @@ function renderTerminalMemoryLedger(sample) {
   fmtField("admission", "Not verified");
   fmtField("verified", "Unknown");
   fmtField("action", "Not verified");
-  fmtField("availability", view.complete ? `Physical total ${gib(view.total)} = occupied (including speculative pages) ${gib(view.total - view.parts.free)} + strict free ${gib(view.parts.free)}. Only the six physical buckets below sum to total.` : "Physical partition not verified.");
+  fmtField("availability", view.complete ? `Physical total ${gib(view.total)} = occupied (including speculative pages) ${gib(view.total - view.parts.free)} + strict free ${gib(view.parts.free)}. Only Free, Wired, Anonymous, Compressed, File-backed and Other sum to total.` : "Physical partition not verified.");
   const clock = $("mon-mem-time");
   clock.hidden = view.observedAt === null;
   if (view.observedAt !== null) {
@@ -1292,8 +1303,9 @@ function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
               hw.disk_write_mb == null ? "" : `write ${fmt(hw.disk_write_mb, 1)} MB/s`);
   }
   spark("sp-disk", h.disk_read_mb);
-  setMetric("ram", hw.ram_used == null ? null : gb(hw.ram_used), hw.ram_total ? `/ ${gb(hw.ram_total, 0)} GB` : "GB",
-            hw.ram_total && hw.ram_used != null ? `${fmt(100 * hw.ram_used / hw.ram_total)}% used` : "");
+  const ramEstimate = systemRamEstimate(hw);
+  setMetric("ram", ramEstimate ? gb(ramEstimate.used) : null, ramEstimate ? `/ ${gb(ramEstimate.total, 0)} GiB` : "GiB",
+            ramEstimate ? `${gb(ramEstimate.available)} GiB OS-est. available (not strict free)` : "");
   spark("sp-ram", h.ram_used, hw.ram_total);
   const ratio = hw.ram_total > 0 && Number.isFinite(hw.ram_used) ? hw.ram_used / hw.ram_total : null;
   const meter = $("ram-meter");
@@ -1337,7 +1349,7 @@ function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
   const cacheBytes = (eng.expert_cache_mib || 0) * 1048576;
   $("slots-text").textContent = eng.expert_slots ? `${fmt(eng.expert_slots)} · ${gb(cacheBytes)} GB` : "–";
   $("slots-bar").style.width = `${expertsInVramPct(eng, hw)}%`;
-  $("ram-text").textContent = hw.ram_total ? `${gb(hw.ram_used)} / ${gb(hw.ram_total, 0)} GB` : "–";
+  $("ram-text").textContent = ramEstimate ? `${gb(ramEstimate.used)} / ${gb(ramEstimate.total, 0)} GiB · ${gb(ramEstimate.available)} GiB OS-est. available` : "–";
   const ramPct = percent(hw.ram_used, hw.ram_total) ?? 0;
   $("ram-bar").style.width = `${ramPct}%`;
   if (ramPct > 92) $("ram-progress").dataset.tone = "danger"; else delete $("ram-progress").dataset.tone;
