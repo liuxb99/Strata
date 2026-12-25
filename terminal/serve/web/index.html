@@ -225,10 +225,10 @@
           <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-preview">Preview reclaim</button>
           <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-run">Reclaim</button>
         </div>
-        <h3 class="card-title">File cache by owner</h3>
+        <h3 class="card-title">File residency by owner (non-additive)</h3>
         <p class="muted small" id="mon-census-status">No count yet. Counting reads which files hold the page cache; it releases nothing.</p>
         <table class="terminal-memory-census" id="mon-census-table" hidden>
-          <thead><tr><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Resident</th><th scope="col">Files</th><th scope="col">Reclaim</th></tr></thead>
+          <thead><tr><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Resident (may be Wired)</th><th scope="col">Files</th><th scope="col">Reclaim candidate</th></tr></thead>
           <tbody id="mon-census-body"></tbody>
         </table>
         <p class="muted small" id="mon-census-models" hidden></p>

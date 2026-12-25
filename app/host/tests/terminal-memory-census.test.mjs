@@ -27,7 +27,7 @@ function dom() {
 }
 
 const census = {
-  ageS: 30, sampleState: "UNKNOWN",
+  ageS: 30, sampleState: "UNKNOWN", fileBackedBytes: 16 * GiB,
   classes: [
     {class: "ACTIVE_MODEL", state: "active", residentBytes: 44 * GiB, files: 2, reclaimable: false,
      models: [{name: "nano-00001-of-00002.gguf", owner: "Strata", state: "active", residentBytes: 37 * GiB}]},
@@ -51,10 +51,10 @@ test("rows per non-empty class, models by file name, unattributed shown as an in
   render(census);
   assert.equal(els["mon-census-table"].hidden, false);
   const rows = els["mon-census-body"].children.map((tr) => tr.children.map((td) => td.textContent));
-  assert.deepEqual(rows.map((r) => r[0]), ["Model in use", "Model nobody uses", "Could not open (at least)"]);
-  assert.deepEqual(rows[1], ["Model nobody uses", "idle", "4.00 GiB", "1", "yes"]);
+  assert.deepEqual(rows.map((r) => r[0]), ["Model protected or mapped", "Unused model candidate", "Could not open (at least)"]);
+  assert.deepEqual(rows[1], ["Unused model candidate", "idle", "4.00 GiB", "1", "yes"]);
   assert.match(els["mon-census-models"].textContent, /nano-00001-of-00002\.gguf \(Strata, in use\): 37\.00 GiB/);
-  assert.match(els["mon-census-coverage"].textContent, /Not attributed: 2\.00 GiB to 9\.00 GiB/);
+  assert.match(els["mon-census-coverage"].textContent, /Pageable File-backed unattributed interval: 2\.00 GiB to 9\.00 GiB/);
   assert.match(els["mon-census-coverage"].textContent, /242 of 765/);
 });
 
@@ -64,4 +64,35 @@ test("no census hides the table", () => {
   render(null);
   assert.equal(els["mon-census-table"].hidden, true);
   assert.equal(els["mon-census-coverage"].hidden, true);
+});
+
+test("resident census above pageable bucket is explicitly non-additive", () => {
+  const {els, render} = dom();
+  render(census);
+  const t = els["mon-census-coverage"].textContent;
+  assert.match(t, /Counted file residency: 49\.00 GiB/);
+  assert.match(t, /pageable File-backed at census start: 16\.00 GiB/);
+  assert.match(t, /Non-additive excess: 33\.00 GiB/);
+  assert.match(t, /Physical owner partition: NOT_VERIFIED/);
+  assert.match(t, /Never add this table to the physical ledger/);
+  assert.match(els["mon-census-status"].textContent, /Sample state: UNKNOWN/);
+});
+test("missing or smaller counts do not invent a disjoint owner balance", () => {
+  const {els, render} = dom();
+  render({...census, fileBackedBytes: 61 * GiB});
+  assert.match(els["mon-census-coverage"].textContent, /does not establish a physical remainder/);
+  render({...census, fileBackedBytes: null});
+  assert.match(els["mon-census-coverage"].textContent, /Census totals not verified/);
+  assert.doesNotMatch(els["mon-census-coverage"].textContent, /Non-additive excess/);
+});
+
+test("real Mac 15:30 accounting counters show excess, not free RAM", () => {
+  const {els, render} = dom();
+  render({...census, fileBackedBytes: 17705959424, ageS: 200.8,
+    classes: [{class:"ACTIVE_MODEL",state:"active",residentBytes:53278375936,files:1,reclaimable:false}]});
+  const t = els["mon-census-coverage"].textContent;
+  assert.match(t, /49\.62 GiB; pageable File-backed at census start: 16\.49 GiB/);
+  assert.match(t, /Non-additive excess: 33\.13 GiB/);
+  assert.match(t, /not additional occupied RAM or an exact Wired attribution/);
+  assert.match(els["mon-census-status"].textContent, /3\.3 min ago/);
 });

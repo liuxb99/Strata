@@ -63,7 +63,7 @@ test("absent or inconsistent data remain unknown and never inflate admission", (
 
 test("terminal ledger renders data and clears the old DOM on a failed poll", () => {
   const attrs = new Map();
-  const elements = new Map([...html.matchAll(/id="(mon-mem-[^"]+)"/g)].map(([, id]) => [id, {
+  const elements = new Map([...html.matchAll(/id="(mon-mem-[^"]+|mon-native-weight-receipt)"/g)].map(([, id]) => [id, {
     textContent: "", hidden: false, children: [],
     dateTime: "",
     removeAttribute(key) { attrs.set(key, "removed"); },
@@ -87,6 +87,7 @@ test("terminal ledger renders data and clears the old DOM on a failed poll", () 
   renderTerminalMemoryLedger(sandbox.lastMetrics.memoryLedger);
   assert.equal($("mon-mem-total").textContent, "128.00 GiB");
   assert.equal($("mon-mem-free").textContent, "43.00 GiB");
+  assert.match($("mon-mem-availability").textContent, /128\.00 GiB = occupied .*85\.00 GiB \+ strict free 43\.00 GiB/);
   assert.equal($("mon-mem-gate").textContent, "Pass");
   assert.equal($("mon-mem-admission").textContent, "Not verified");
   assert.equal($("mon-mem-guaranteed").textContent, "0.00 GiB");
@@ -96,6 +97,7 @@ test("terminal ledger renders data and clears the old DOM on a failed poll", () 
   clearTerminalMemoryLedger();
   assert.equal(sandbox.lastMetrics.memoryLedger, null);
   assert.equal($("mon-mem-total").textContent, "Unknown");
+  assert.equal($("mon-mem-availability").textContent, "Physical partition not verified.");
   assert.equal($("mon-mem-gate").textContent, "Not verified");
   assert.equal($("mon-mem-time").hidden, true);
   assert.equal(attrs.get("datetime"), "removed");

@@ -938,7 +938,7 @@ function renderTerminalMemoryLedger(sample) {
   fmtField("admission", "Not verified");
   fmtField("verified", "Unknown");
   fmtField("action", "Not verified");
-  fmtField("availability", view.complete ? "" : "Physical partition not verified.");
+  fmtField("availability", view.complete ? `Physical total ${gib(view.total)} = occupied (including speculative pages) ${gib(view.total - view.parts.free)} + strict free ${gib(view.parts.free)}. Only the six physical buckets below sum to total.` : "Physical partition not verified.");
   const clock = $("mon-mem-time");
   clock.hidden = view.observedAt === null;
   if (view.observedAt !== null) {
@@ -1028,7 +1028,7 @@ function reclaimGiB(n) { return n === null || n === undefined ? "Unknown" : `${f
 // R2: the newest file-cache census by owner class (GET metrics?memory_ledger=1 -> memoryCensus, POST mac-memory/census).
 // Names are file names only, never folders or process ids; every value is written with textContent.
 const CENSUS_LABELS = {
-  ACTIVE_MODEL: "Model in use", IDLE_MODEL: "Model nobody uses", GENERAL_CACHE: "Other unused cache",
+  ACTIVE_MODEL: "Model protected or mapped", IDLE_MODEL: "Unused model candidate", GENERAL_CACHE: "Other unused cache",
   OTHER_ACTIVE: "Mapped by other programs", OPEN_RO: "Open in a program", WRITE_OPEN: "Being written",
   DIRTY: "Not yet saved to disk", PROTECTED: "Protected", H3_WARM: "Kept for H3", SYSTEM: "System files",
   REGION_ONLY: "Could not open (at least)",
@@ -1058,16 +1058,26 @@ function renderMemoryCensus(c) {
   $("mon-census-models").textContent = models.length ? `Models: ${models.join("; ")}` : "";
   $("mon-census-models").hidden = !models.length;
   const u = c.unattributed || {}, cv = c.coverage || {};
-  const una = u.lowBytes == null ? "unknown" : u.lowBytes === u.highBytes ? reclaimGiB(u.lowBytes)
+  const una = u.lowBytes == null || u.highBytes == null ? "unknown" : u.lowBytes === u.highBytes ? reclaimGiB(u.lowBytes)
             : `${reclaimGiB(u.lowBytes)} to ${reclaimGiB(u.highBytes)}`;
+  const validBytes = n => Number.isSafeInteger(n) && n >= 0;
+  const counted = c.classes.every(k => validBytes(k.residentBytes))
+    ? c.classes.reduce((sum, k) => sum + k.residentBytes, 0) : null;
+  const comparable = validBytes(counted) && validBytes(c.fileBackedBytes);
+  const censusBalance = comparable
+    ? `Counted file residency: ${reclaimGiB(counted)}; pageable File-backed at census start: ${reclaimGiB(c.fileBackedBytes)}. ` +
+      (counted > c.fileBackedBytes
+        ? `Non-additive excess: ${reclaimGiB(counted - c.fileBackedBytes)} (not additional occupied RAM or an exact Wired attribution). `
+        : "A smaller census count does not establish a physical remainder. ")
+    : "Census totals not verified. ";
   $("mon-census-coverage").textContent =
-    `Not attributed: ${una}. Programs not readable: ${cv.programsDenied ?? "?"} of ${cv.programsTotal ?? "?"}. ` +
+    censusBalance + `Pageable File-backed unattributed interval: ${una}. Programs not readable: ${cv.programsDenied ?? "?"} of ${cv.programsTotal ?? "?"}. ` +
     `Files that could not be opened: ${cv.openErrors ?? "?"}` +
     (cv.regionOnlyBytes ? ` (at least ${reclaimGiB(cv.regionOnlyBytes)} from their mappings)` : "") +
-    `. Reclaim candidates: ${reclaimGiB(c.candidates?.bytes)}. Pages Metal pins while the GPU works count as Wired, ` +
-    "so this view and the ledger above can differ by tens of GiB without anything being freed.";
+    `. Reclaim candidates (estimated, not released): ${reclaimGiB(c.candidates?.bytes)}. ` +
+    "Physical owner partition: NOT_VERIFIED. File residency includes pages that may be Wired; samples may differ in time. Never add this table to the physical ledger.";
   $("mon-census-coverage").hidden = false;
-  $("mon-census-status").textContent = `Counted ${c.ageS == null ? "" : `${fmt(c.ageS / 60, 1)} min ago`}. Nothing was released.`;
+  $("mon-census-status").textContent = `Counted ${c.ageS == null ? "" : `${fmt(c.ageS / 60, 1)} min ago`}. Sample state: ${c.sampleState || "UNKNOWN"}. Separate snapshot; nothing was released.`;
 }
 
 async function runCensus() {
