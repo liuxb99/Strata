@@ -78,6 +78,7 @@ enum : uint32_t {
     MC_RP_Q3      = 43,
     MC_RP_Q4_3S   = 44,
     MC_RP_Q4_3XXS = 45,
+    MC_GGUF_MXFP4 = 46, // GGML type 39, 17 bytes per 32 values; NOT native CODEC_MXFP4
     MC_BF16       = 100,
     MC_F32        = 101,
 };
@@ -109,6 +110,7 @@ static uint32_t gguf_type_to_metal_code(uint32_t gt) {
         case 23: return MC_IQ4_XS;
         case 29: return MC_IQ1_M;
         case 30: return MC_BF16;
+        case 39: return MC_GGUF_MXFP4;
         default: return 0;
     }
 }
@@ -124,6 +126,7 @@ static uint32_t metal_code_sbb(uint32_t c) {
         case MC_IQ4_XS:     return 136;
         case MC_Q4_K:       return 144;
         case MC_Q8_0:       return 272;
+        case MC_GGUF_MXFP4: return 136;
         case MC_RP_Q2:      return 80;
         case MC_RP_Q3:      return 108;
         case MC_RP_Q4_3S:   return 136;
@@ -136,6 +139,7 @@ static uint64_t metal_matrix_bytes(uint32_t c, uint64_t rows, uint64_t cols) {
     if (c == MC_F32)  return rows * cols * 4ull;
     if (c == MC_BF16) return rows * cols * 2ull;
     if (c == MC_Q8_0) return rows * (cols / 32ull) * 34ull;
+    if (c == MC_GGUF_MXFP4) return cols % 32ull ? 0ull : rows * (cols / 32ull) * 17ull;
     const uint32_t sbb = metal_code_sbb(c);
     return sbb ? rows * (cols / 256ull) * uint64_t(sbb) : 0ull;
 }
@@ -227,6 +231,10 @@ struct Engine {
     NemoChonkPackReader reader;
     uint8_t* map = nullptr;
     size_t map_len = 0;
+    dev_t map_device = 0;
+    ino_t map_inode = 0;
+    // Declared before GPU buffers so the additional mmap outlives their destruction.
+    std::shared_ptr<uint8_t> gguf_shard2;
     id<MTLBuffer> sec1 = nil, sec3 = nil;
     std::vector<id<MTLBuffer>> sec4_chunks;
     uint64_t sec1_off = 0;
@@ -369,104 +377,182 @@ struct Engine {
         }
     }
 
-    bool load_gguf(std::string& err) {
+    bool load_gguf(const std::string& path, std::string& err) {
         is_gguf = true;
         const double t0 = now_s();
-        uint64_t pos = 0;
-        auto need = [&](uint64_t n) -> bool {
-            if (pos + n > map_len) { err = "gguf truncated"; return false; }
-            return true;
-        };
-        auto r32 = [&](uint32_t& out) -> bool { if (!need(4)) return false; out = rd32_le(map + pos); pos += 4; return true; };
-        auto r64 = [&](uint64_t& out) -> bool { if (!need(8)) return false; out = rd64_le(map + pos); pos += 8; return true; };
-        auto rstr = [&](std::string& out) -> bool {
-            uint64_t len = 0;
-            if (!r64(len) || !need(len)) return false;
-            out.assign(reinterpret_cast<const char*>(map + pos), size_t(len));
-            pos += len;
-            return true;
-        };
-        std::function<bool(uint32_t)> skip_val = [&](uint32_t vt) -> bool {
-            switch (vt) {
-                case 0: case 1: case 7: return need(1) && ((pos += 1), true);
-                case 2: case 3: return need(2) && ((pos += 2), true);
-                case 4: case 5: case 6: return need(4) && ((pos += 4), true);
-                case 10: case 11: case 12: return need(8) && ((pos += 8), true);
-                case 8: { uint64_t len = 0; if (!r64(len) || !need(len)) return false; pos += len; return true; }
-                case 9: {
-                    uint32_t et = 0; uint64_t cnt = 0;
-                    if (!r32(et) || !r64(cnt)) return false;
-                    if (et == 0 || et == 1 || et == 7) { if (!need(cnt)) return false; pos += cnt; return true; }
-                    if (et == 2 || et == 3) { if (!need(cnt * 2)) return false; pos += cnt * 2; return true; }
-                    if (et == 4 || et == 5 || et == 6) { if (!need(cnt * 4)) return false; pos += cnt * 4; return true; }
-                    if (et == 10 || et == 11 || et == 12) { if (!need(cnt * 8)) return false; pos += cnt * 8; return true; }
-                    for (uint64_t i = 0; i < cnt; ++i) if (!skip_val(et)) return false;
-                    return true;
-                }
-                default: err = "gguf unknown kv type " + std::to_string(vt); return false;
-            }
-        };
-
-        pos = 4;  // past "GGUF"
-        uint32_t ver = 0;
-        uint64_t ntens = 0, nkv = 0;
-        if (!r32(ver) || !r64(ntens) || !r64(nkv)) return false;
-        if (ver != 2 && ver != 3) { err = "unsupported gguf version " + std::to_string(ver); return false; }
-
-        uint64_t alignment = 32;
-        int n_blocks = 40, n_experts = 512;
-        std::string arch;
-        for (uint64_t i = 0; i < nkv; ++i) {
-            std::string k; uint32_t vt = 0;
-            if (!rstr(k) || !r32(vt)) return false;
-            if (k == "general.architecture" && vt == 8) { if (!rstr(arch)) return false; continue; }
-            if (k == "general.alignment" && (vt == 4 || vt == 5)) { uint32_t v = 0; if (!r32(v)) return false; if (v) alignment = v; continue; }
-            if (k == "nemochonk.block_count" && (vt == 4 || vt == 5)) { uint32_t v = 0; if (!r32(v)) return false; n_blocks = int(v); continue; }
-            if (k == "nemochonk.expert_count" && (vt == 4 || vt == 5)) { uint32_t v = 0; if (!r32(v)) return false; n_experts = int(v); continue; }
-            if (!skip_val(vt)) return false;
-        }
-        if (arch != "nemochonk") { err = "gguf general.architecture is not nemochonk (got '" + arch + "')"; return false; }
-
         struct RawT {
             std::string name;
             std::vector<uint64_t> dims;
-            uint32_t gtype = 0, code = 0;
+            uint32_t gtype = 0, code = 0, shard = 0;
             uint64_t rel_off = 0, off = 0, bytes = 0;
+            uint8_t* base = nullptr;
+            uint64_t file_len = 0;
         };
-        std::vector<RawT> raws(static_cast<size_t>(ntens));
+        std::vector<RawT> raws;
         std::unordered_map<std::string, int> rmap;
-        rmap.reserve(size_t(ntens) * 2);
-        for (uint64_t i = 0; i < ntens; ++i) {
-            RawT& t = raws[size_t(i)];
-            uint32_t nd = 0;
-            if (!rstr(t.name) || !r32(nd)) return false;
-            t.dims.resize(nd);
-            for (uint32_t d = 0; d < nd; ++d) if (!r64(t.dims[d])) return false;
-            if (!r32(t.gtype) || !r64(t.rel_off)) return false;
-            t.code = gguf_type_to_metal_code(t.gtype);
-            rmap[t.name] = int(i);
-        }
-        const uint64_t data_start = ((pos + alignment - 1) / alignment) * alignment;
-        for (auto& t : raws) {
-            if (data_start > map_len || t.rel_off > map_len - data_start) {
-                err = "gguf tensor " + t.name + " exceeds file size"; return false;
-            }
-            t.off = data_start + t.rel_off;
-            if (t.gtype == 1) {
-                if (!nc_metal_hc_f16_shape(t.name, t.dims, n_blocks)) {
-                    err = "unsupported gguf F16 tensor or invalid HC shape for " + t.name; return false;
+        int n_blocks = 40, n_experts = 512;
+        uint64_t expected_total = 0, expected_shards = 1;
+        auto bad = [&](const std::string& what) -> bool { err = "GGUF: " + what; return false; };
+        auto parse = [&](uint8_t* base, uint64_t len, uint32_t shard) -> bool {
+            const uint64_t header_limit = std::min<uint64_t>(len, 64ull << 20);
+            uint64_t pos = 0;
+            auto need = [&](uint64_t n) -> bool {
+                if (pos > header_limit || n > header_limit - pos) return bad("truncated/oversized header");
+                return true;
+            };
+            auto r32 = [&](uint32_t& out) -> bool { if (!need(4)) return false; out = rd32_le(base + pos); pos += 4; return true; };
+            auto r64 = [&](uint64_t& out) -> bool { if (!need(8)) return false; out = rd64_le(base + pos); pos += 8; return true; };
+            auto rstr = [&](std::string& out) -> bool {
+                uint64_t n = 0;
+                if (!r64(n) || !need(n)) return false;
+                out.assign(reinterpret_cast<const char*>(base + pos), size_t(n)); pos += n; return true;
+            };
+            auto skip_bytes = [&](uint64_t count, uint64_t stride) -> bool {
+                if (count > UINT64_MAX / stride || !need(count * stride)) return false;
+                pos += count * stride; return true;
+            };
+            auto scalar_bytes = [](uint32_t t) -> uint64_t {
+                switch(t) {
+                    case 0: case 1: case 7: return 1;
+                    case 2: case 3: return 2;
+                    case 4: case 5: case 6: return 4;
+                    case 10: case 11: case 12: return 8;
+                    default: return 0;
                 }
-                t.bytes = 18;
-                if (t.bytes > map_len - t.off) { err = "gguf tensor " + t.name + " exceeds file size"; return false; }
-                continue;  // host-only: never assign a Metal codec to this F16 tensor
+            };
+            auto skip_string = [&]() -> bool { uint64_t n = 0; return r64(n) && skip_bytes(n, 1); };
+            auto skip_val = [&](uint32_t vt) -> bool {
+                if (uint64_t width = scalar_bytes(vt)) return skip_bytes(1, width);
+                if (vt == 8) return skip_string();
+                if (vt != 9) return bad("unknown KV type");
+                uint32_t et = 0; uint64_t cnt = 0;
+                if (!r32(et) || !r64(cnt)) return false;
+                if (uint64_t width = scalar_bytes(et)) return skip_bytes(cnt, width);
+                if (et != 8 || cnt > (header_limit - pos) / 8) return bad("unsupported or oversized KV array");
+                for (uint64_t i = 0; i < cnt; ++i) if (!skip_string()) return false;
+                return true;
+            };
+            if (!need(4) || memcmp(base, "GGUF", 4)) return bad("bad shard magic");
+            pos = 4;
+            uint32_t ver = 0; uint64_t ntens = 0, nkv = 0;
+            if (!r32(ver) || !r64(ntens) || !r64(nkv)) return false;
+            if ((ver != 2 && ver != 3) || (shard && ver != 3)) return bad("unsupported GGUF version");
+            if (!ntens || ntens > 65536 || nkv > 65536) return bad("invalid header counts");
+            uint64_t alignment = 32, sn = UINT64_MAX, sc = UINT64_MAX, st = UINT64_MAX;
+            std::string arch;
+            std::unordered_map<std::string, bool> keys;
+            auto read_split = [&](uint32_t vt, uint64_t& value) -> bool {
+                if (vt == 2) { if (!need(2)) return false; value = uint64_t(base[pos]) | (uint64_t(base[pos+1]) << 8); pos += 2; return true; }
+                if (vt == 4 || vt == 5) { uint32_t v=0; if (!r32(v)) return false; value=v; return true; }
+                return bad("invalid split metadata type");
+            };
+            for (uint64_t i=0; i<nkv; ++i) {
+                std::string k; uint32_t vt=0;
+                if (!rstr(k) || !r32(vt)) return false;
+                if (!keys.emplace(k,true).second) return bad("duplicate metadata key " + k);
+                if (k == "general.architecture") { if (vt != 8 || !rstr(arch)) return bad("invalid architecture metadata"); continue; }
+                if (k == "general.alignment" || k == "nemochonk.block_count" || k == "nemochonk.expert_count") {
+                    uint32_t v=0; if ((vt!=4 && vt!=5) || !r32(v)) return bad("invalid numeric metadata " + k);
+                    if (k=="general.alignment") alignment=v;
+                    else if (k=="nemochonk.block_count") { if (v!=40) return bad("unsupported block count"); n_blocks=int(v); }
+                    else { if(v!=512) return bad("unsupported expert count"); n_experts=int(v); }
+                    continue;
+                }
+                if (k == "split.no") { if (vt!=2 || !read_split(vt,sn)) return bad("invalid split.no"); continue; }
+                if (k == "split.count") { if (vt!=2 || !read_split(vt,sc)) return bad("invalid split.count"); continue; }
+                if (k == "split.tensors.count") { if (vt!=5 || !read_split(vt,st)) return bad("invalid split.tensors.count"); continue; }
+                // Secondary shard must not silently override tokenizer/model metadata.
+                if (shard) return bad("unexpected secondary metadata key " + k);
+                if (!skip_val(vt)) return false;
             }
-            if (t.code == 0) { err = "unsupported gguf dtype " + std::to_string(t.gtype) + " for " + t.name; return false; }
-            const uint64_t cols = t.dims.empty() ? 1 : t.dims[0];
-            uint64_t rows = 1;
-            for (size_t d = 1; d < t.dims.size(); ++d) rows *= t.dims[d];
-            t.bytes = metal_matrix_bytes(t.code, rows, cols);
-            if (t.off + t.bytes > map_len) { err = "gguf tensor " + t.name + " exceeds file size"; return false; }
+            if (alignment < 1 || alignment > 4096 || (alignment & (alignment-1))) return bad("invalid alignment");
+            if ((!shard && arch != "nemochonk") || (shard && !arch.empty() && arch != "nemochonk"))
+                return bad("architecture mismatch");
+            const bool split = sn != UINT64_MAX || sc != UINT64_MAX || st != UINT64_MAX;
+            if (split) {
+                if (ver!=3 || sn!=shard || sc!=2 || st!=1048 || ntens>=st) return bad("unsupported/mismatched two-shard metadata");
+                if (!shard) { expected_shards=sc; expected_total=st; }
+                else if (sc!=expected_shards || st!=expected_total) return bad("split manifest mismatch");
+            } else {
+                if (shard) return bad("secondary missing split metadata");
+                expected_total=ntens;
+            }
+            const size_t first=raws.size();
+            if (ntens > expected_total-first) return bad("tensor count exceeds manifest");
+            raws.resize(first+size_t(ntens));
+            for (size_t i=first; i<raws.size(); ++i) {
+                auto& t=raws[i]; uint32_t nd=0;
+                if (!rstr(t.name) || !r32(nd) || t.name.empty() || nd<1 || nd>4) return bad("invalid tensor descriptor");
+                t.dims.resize(nd);
+                for(auto& d:t.dims) if (!r64(d) || !d || d>UINT32_MAX) return bad("invalid tensor dimension");
+                if (!r32(t.gtype) || !r64(t.rel_off)) return false;
+                if (!rmap.emplace(t.name,int(i)).second) return bad("duplicate tensor " + t.name);
+                t.code=gguf_type_to_metal_code(t.gtype); t.shard=shard; t.base=base; t.file_len=len;
+            }
+            const uint64_t data_start=(pos+alignment-1)&~(alignment-1);
+            std::vector<const RawT*> ordered;
+            for (size_t i=first; i<raws.size(); ++i) {
+                auto& t=raws[i];
+                if (data_start>len || t.rel_off>len-data_start || t.rel_off%alignment) return bad("invalid tensor offset: " + t.name);
+                t.off=data_start+t.rel_off;
+                if (t.gtype==1) {
+                    if (!nc_metal_hc_f16_shape(t.name,t.dims,n_blocks)) return bad("unsupported F16 tensor/HC shape: " + t.name);
+                    t.bytes=18;
+                } else {
+                    if (!t.code) return bad("unsupported dtype: " + t.name);
+                    const uint64_t cols=t.dims[0];
+                    uint64_t rows=1;
+                    for(size_t d=1; d<t.dims.size(); ++d) {
+                        if (rows>UINT64_MAX/t.dims[d]) return bad("shape overflow: " + t.name);
+                        rows*=t.dims[d];
+                    }
+                    uint64_t block=256, stride=metal_code_sbb(t.code);
+                    if (t.code==MC_F32) { block=1; stride=4; }
+                    else if (t.code==MC_BF16) { block=1; stride=2; }
+                    else if (t.code==MC_Q8_0) { block=32; stride=34; }
+                    else if(t.code==MC_GGUF_MXFP4) { block=32; stride=17; }
+                    if (!stride || cols%block || cols/block>UINT64_MAX/stride ||
+                            rows>UINT64_MAX/((cols/block)*stride)) return bad("invalid tensor byte geometry: " + t.name);
+                    t.bytes=rows*(cols/block)*stride;
+                    if (t.code==MC_GGUF_MXFP4) {
+                        const auto ends = [&](const std::string& suffix) { return t.name.size()>=suffix.size() && t.name.compare(t.name.size()-suffix.size(),suffix.size(),suffix)==0; };
+                        const bool up=ends(".ffn_up_exps.weight");
+                        const bool down=ends(".ffn_down_exps.weight");
+                        if ((!up&&!down) || (t.dims.size()!=3 && !(t.dims.size()==4 && t.dims[3]==1)) || t.dims[2]!=512 ||
+                                (up && (cols!=768 || t.dims[1]!=4096)) ||
+                                (down && (cols!=4096 || t.dims[1]!=768))) return bad("unsupported MXFP4 expert shape: " + t.name);
+                    }
+                }
+                if (!t.bytes || t.bytes>len-t.off) return bad("tensor exceeds file: " + t.name);
+                ordered.push_back(&t);
+            }
+            std::sort(ordered.begin(),ordered.end(),[](const RawT* a,const RawT* b){return a->off<b->off;});
+            uint64_t last=data_start;
+            for(const auto* t:ordered){ if(t->off<last) return bad("overlapping tensor: " + t->name); last=t->off+t->bytes; }
+            return true;
+        };
+        if(!parse(map,map_len,0)) return false;
+        if(expected_shards==2) {
+            const std::string suffix="-00001-of-00002.gguf";
+            if(path.size()<suffix.size() || path.compare(path.size()-suffix.size(),suffix.size(),suffix)!=0) return bad("open first named shard");
+            const std::string path2=path.substr(0,path.size()-suffix.size())+"-00002-of-00002.gguf";
+            int fd=::open(path2.c_str(),O_RDONLY);
+            if(fd<0) return bad("missing second shard");
+            struct stat st{};
+            // Check file identities, not merely names, to reject duplicate/aliased shard files.
+            if(fstat(fd,&st)!=0 || !S_ISREG(st.st_mode) || st.st_size<=0 ||
+               (st.st_dev==map_device && st.st_ino==map_inode)) { ::close(fd); return bad("invalid or aliased second shard"); }
+            const size_t n=size_t(st.st_size);
+            void* addr=mmap(nullptr,n,PROT_READ,MAP_SHARED,fd,0); ::close(fd);
+            if(addr==MAP_FAILED) return bad("second shard mmap failed");
+            gguf_shard2=std::shared_ptr<uint8_t>((uint8_t*)addr,[n](uint8_t* m){munmap(m,n);});
+            if(!parse(gguf_shard2.get(),n,1)) return false;
+            fprintf(stderr,"[metal] weight-map shard=2 shared-ro bytes=%zu\n",n);
         }
+        if(raws.size()!=expected_total) return bad("incomplete tensor manifest");
+        const bool has_mxfp4=std::any_of(raws.begin(),raws.end(),[](const RawT& t){return t.code==MC_GGUF_MXFP4;});
+        if(has_mxfp4 != mxfp4_source) return bad("MXFP4 GGUF requires exact pinned MXFP4 Metal source (and vice versa)");
+        if(has_mxfp4 && expected_shards!=2) return bad("MXFP4 candidate requires paired shards");
         auto find_raw = [&](const std::string& n) -> const RawT* {
             auto it = rmap.find(n);
             return it == rmap.end() ? nullptr : &raws[size_t(it->second)];
@@ -491,6 +577,7 @@ struct Engine {
             uint32_t rows = 0, cols = 0;
             uint32_t src_code = 0, dst_code = 0;
             uint64_t src_off = 0, src_bytes = 0, dst_off = 0, dst_bytes = 0;
+            const uint8_t* src_base = nullptr;
             bool perm_hh = false;
             int perm_H = 0, perm_nhh = 0, perm_D = 0;
             std::vector<uint8_t> synth;
@@ -512,6 +599,7 @@ struct Engine {
             const uint32_t rp = (allow_repack && repack_trunk && (it.cols & 255u) == 0u) ? repack_target_code(r->code) : 0u;
             it.dst_code = rp ? rp : r->code;
             it.src_off = r->off;
+            it.src_base = r->base;
             it.src_bytes = r->bytes;
             it.dst_bytes = rp ? metal_matrix_bytes(rp, it.rows, it.cols) : r->bytes;
             it.dst_off = sec1_cursor;
@@ -536,12 +624,12 @@ struct Engine {
             std::vector<uint8_t> buf(12);
             float d3[3];
             if (r->gtype == 1) {
-                if (!nc_metal_hc_f16_diag(map + r->off, r->bytes, d3)) {
+                if (!nc_metal_hc_f16_diag(r->base + r->off, r->bytes, d3)) {
                     err = "bad F16 hc_mix for " + dst_name; return false;
                 }
             } else {
                 if (r->code != MC_F32 || r->bytes < 36) { err = "bad hc_mix for " + dst_name; return false; }
-                const float* m = reinterpret_cast<const float*>(map + r->off);
+                const float* m = reinterpret_cast<const float*>(r->base + r->off);
                 d3[0] = m[0]; d3[1] = m[4]; d3[2] = m[8];
             }
             memcpy(buf.data(), d3, 12);
@@ -577,7 +665,7 @@ struct Engine {
                 if (const RawT* sa = find_raw(bp + "ssm_a.weight")) {
                     if (sa->code != MC_F32 || sa->bytes != 24 * 4) { err = "bad ssm_a in " + bp; return false; }
                     std::vector<uint8_t> alog_buf(24 * 4);
-                    const float* saf = reinterpret_cast<const float*>(map + sa->off);
+                    const float* saf = reinterpret_cast<const float*>(sa->base + sa->off);
                     float* alf = reinterpret_cast<float*>(alog_buf.data());
                     for (int h = 0; h < 24; ++h) alf[h] = (saf[h] < 0.0f) ? std::log(-saf[h]) : saf[h];
                     plan_synth(lp + "attention.decay.A_log", MC_F32, 1, 24, std::move(alog_buf));
@@ -589,7 +677,7 @@ struct Engine {
                     const RawT* cv = find_raw(bp + "ssm_conv1d.weight");
                     if (!cv || cv->code != MC_F32 || cv->bytes != 16896ull * 4 * 4) { err = "bad ssm_conv1d in " + bp; return false; }
                     std::vector<uint8_t> cv_buf(cv->bytes);
-                    const uint8_t* cvs = map + cv->off;
+                    const uint8_t* cvs = cv->base + cv->off;
                     constexpr size_t cv_rb = 16;
                     memcpy(cv_buf.data(), cvs, 3072 * cv_rb);
                     for (int h = 0; h < 24; ++h) {
@@ -688,7 +776,7 @@ struct Engine {
             }
             const bool need_rp = (it.dst_code != it.src_code);
             uint8_t* copy_dst = need_rp ? (stage_ptr + stage_cur) : (sec1_ptr + it.dst_off);
-            const uint8_t* src = map + it.src_off;
+            const uint8_t* src = it.src_base + it.src_off;
             if (it.perm_hh) {
                 const size_t rb = size_t(metal_matrix_bytes(it.src_code, 1, it.cols));
                 for (int h = 0; h < it.perm_H; ++h) {
@@ -729,7 +817,7 @@ struct Engine {
         const uint64_t dev_max = uint64_t([dev maxBufferLength]);
         const uint64_t ws = uint64_t([dev recommendedMaxWorkingSetSize]);
         auto align_up_page = [&](uint64_t v) -> uint64_t { return ((v + page - 1) / page) * page; };
-        const uint64_t map_aligned_end = align_up_page(map_len);
+
 
         struct ExpTensorPlan {
             int slot;
@@ -760,6 +848,7 @@ struct Engine {
                 ep.dst_code = r->code;
                 ep.per_exp_raw = pe_raw; ep.per_exp_dst = pe_raw;
                 ep.dst_total = pe_raw * uint64_t(n_experts);
+                if (!pe_raw || ep.dst_total != r->bytes || (r->dims.size()!=3 && !(r->dims.size()==4 && r->dims[3]==1)) || r->dims[0]!=cols || r->dims[1]!=rows || r->dims[2]!=uint64_t(n_experts)) { err="GGUF expert geometry mismatch: "+r->name; return false; }
                 ep.prio = repack_priority(r->code);
                 ep.do_repack = false; ep.chunk_id = -1; ep.chunk_off = 0;
                 tot_raw_exp += pe_raw * uint64_t(n_experts);
@@ -830,9 +919,9 @@ struct Engine {
                 auto& ep = eplans[pi];
                 ep.chunk_id = cid;
                 const uint64_t p_beg = (ep.raw->off / page) * page;
-                const uint64_t p_end = std::min(map_aligned_end, align_up_page(ep.raw->off + ep.raw->bytes));
+                const uint64_t p_end = std::min(align_up_page(ep.raw->file_len), align_up_page(ep.raw->off + ep.raw->bytes));
                 const uint64_t rel = ep.raw->off - p_beg;
-                id<MTLBuffer> src_wrap = [dev newBufferWithBytesNoCopy:map + p_beg length:size_t(p_end - p_beg)
+                id<MTLBuffer> src_wrap = [dev newBufferWithBytesNoCopy:ep.raw->base + p_beg length:size_t(p_end - p_beg)
                                                                options:MTLResourceStorageModeShared deallocator:nil];
                 if (!src_wrap) { err = "newBufferWithBytesNoCopy failed during GGUF expert repack"; return false; }
                 const uint32_t nsb = uint32_t((uint64_t(n_experts) * 4096ull * 768ull) >> 8);
@@ -846,7 +935,7 @@ struct Engine {
                     [E dispatchThreads:MTLSizeMake(nsb, 1, 1) threadsPerThreadgroup:MTLSizeMake(256, 1, 1)];
                 });
                 src_wrap = nil;
-                madvise(map + p_beg, size_t(p_end - p_beg), MADV_DONTNEED);
+                madvise(ep.raw->base + p_beg, size_t(p_end - p_beg), MADV_DONTNEED);
                 repacked_exp_bytes += ep.dst_total;
                 ++n_exp_tensors_repacked;
             }
@@ -855,22 +944,29 @@ struct Engine {
         // 2) Zero-copy mmap any remaining non-repacked expert tensors into page-aligned chunks
         std::vector<size_t> raw_idxs;
         for (size_t i = 0; i < eplans.size(); ++i) if (!eplans[i].do_repack) raw_idxs.push_back(i);
-        std::sort(raw_idxs.begin(), raw_idxs.end(), [&](size_t a, size_t b) { return eplans[a].raw->off < eplans[b].raw->off; });
+        std::sort(raw_idxs.begin(), raw_idxs.end(), [&](size_t a, size_t b) {
+            const auto* x=eplans[a].raw; const auto* y=eplans[b].raw;
+            return x->shard==y->shard ? x->off<y->off : x->shard<y->shard;
+        });
         size_t rpos = 0;
         while (rpos < raw_idxs.size()) {
-            const uint64_t c_start = (eplans[raw_idxs[rpos]].raw->off / page) * page;
-            uint64_t c_end = std::min(map_aligned_end, align_up_page(eplans[raw_idxs[rpos]].raw->off + eplans[raw_idxs[rpos]].raw->bytes));
+            const RawT* first_raw=eplans[raw_idxs[rpos]].raw;
+            const uint64_t map_aligned_end=align_up_page(first_raw->file_len);
+            const uint64_t c_start=(first_raw->off/page)*page;
+            uint64_t c_end=std::min(map_aligned_end,align_up_page(first_raw->off+first_raw->bytes));
+            if(c_end-c_start>raw_chunk_cap) { err="GGUF expert exceeds mapping cap"; return false; }
             const int cid = int(sec4_chunks.size());
             size_t r0 = rpos++;
             while (rpos < raw_idxs.size()) {
                 const RawT* r = eplans[raw_idxs[rpos]].raw;
+                if(r->shard!=first_raw->shard) break; // never wrap a range spanning two mappings
                 const uint64_t need_end = std::min(map_aligned_end, align_up_page(r->off + r->bytes));
                 const uint64_t cand_end = std::max(c_end, need_end);
                 if (cand_end - c_start > raw_chunk_cap) break;
                 c_end = cand_end;
                 ++rpos;
             }
-            id<MTLBuffer> buf = [dev newBufferWithBytesNoCopy:map + c_start length:size_t(c_end - c_start)
+            id<MTLBuffer> buf = [dev newBufferWithBytesNoCopy:first_raw->base + c_start length:size_t(c_end - c_start)
                                                       options:MTLResourceStorageModeShared deallocator:nil];
             if (!buf) { err = "newBufferWithBytesNoCopy failed for GGUF raw expert chunk"; return false; }
             sec4_chunks.push_back(buf);
@@ -971,10 +1067,13 @@ struct Engine {
         int fd = ::open(path.c_str(), O_RDONLY);
         if (fd < 0) { err = "cannot open pack"; return false; }
         struct stat st {};
-        fstat(fd, &st);
+        if (fstat(fd,&st)!=0 || !S_ISREG(st.st_mode) || st.st_size<=0) { ::close(fd); err="invalid weight file"; return false; }
         map_len = size_t(st.st_size);
+        map_device=st.st_dev; map_inode=st.st_ino;
         const char* map_ro_env = getenv("NC_MAP_RO");
-        const bool map_ro = map_ro_env && strcmp(map_ro_env, "1") == 0;
+        const std::string split_suffix="-00001-of-00002.gguf";
+        const bool named_split=path.size()>=split_suffix.size() && path.compare(path.size()-split_suffix.size(),split_suffix.size(),split_suffix)==0;
+        const bool map_ro = named_split || (map_ro_env && strcmp(map_ro_env, "1") == 0);
         void* p = mmap(nullptr, map_len, map_ro ? PROT_READ : (PROT_READ | PROT_WRITE),
                        map_ro ? MAP_SHARED : MAP_PRIVATE, fd, 0);
         fprintf(stderr, "[metal] weight-map main=%s bytes=%zu\n", map_ro ? "shared-ro" : "private-rw", map_len);
@@ -982,8 +1081,9 @@ struct Engine {
         if (p == MAP_FAILED) { err = "mmap failed"; return false; }
         map = (uint8_t*)p;
         if (map_len >= 32 && memcmp(map, "GGUF", 4) == 0) {
-            return load_gguf(err);
+            return load_gguf(path,err);
         }
+        if(mxfp4_source){err="MXFP4 source requires GGUF";return false;}
         if (dsa_kv_q4) { err = "experimental Metal Q4 KV currently supports native GGUF only"; return false; }
         if (!reader.open(path, err, /*metadata_only=*/true)) return false;
         const auto& h = reader.header();
@@ -2003,6 +2103,7 @@ struct Engine {
     unsigned k0_mask = 0; // 1=canonical W2,2=exact width,4=canonical split; target only.
     bool r81_f1_q8_multi=false,r81_f1_probe=false;
     uint64_t r81_f1_eligible=0,r81_f1_take=0,r81_f1_mixed=0,r81_f1_guard_fallback=0;
+    bool mxfp4_source = false; // Dedicated pinned GGUF MXFP4 source, not R8 benchmark.
     std::string r8_runtime_msl_sha;
     std::string r8_runtime_msl_text; // Exact pinned source, only populated by benchmark CLI guard.
     id<MTLBuffer> QKV = nil, MOEF = nil, QIW = nil, PACC = nil, PML = nil, SMGRP = nil, SMMETA = nil;
@@ -5830,7 +5931,26 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.r8_runtime_msl_text=std::move(r8_runtime_text);if(runtime_pin)eng.r8_runtime_msl_sha=runtime_pin;
+    const char* mx_source=getenv("NC_MXFP4_METAL_SOURCE");
+    constexpr std::string_view mx_pin="9acd86651c5196df91a1c772b492e2fdf5a43e815cb72704dfc063043c490196";
+    if(mx_source){
+        const char* ro=getenv("NC_MAP_RO"); const char* rep=getenv("NC_REPACK");
+        if(!*mx_source||!r8_runtime_path.empty()||runtime_pin||xsv_mode||km||f1||!bench_name.empty()||
+           !ro||strcmp(ro,"1")||!rep||strcmp(rep,"0")||getenv("NC_SKIP")||getenv("NC_SKIPM")){
+            fprintf(stderr,"MXFP4 runtime requires pinned source, NC_MAP_RO=1, NC_REPACK=0, no R8/debug modes\n");return 2;
+        }
+        std::error_code ec;
+        if(!std::filesystem::is_regular_file(mx_source,ec)){fprintf(stderr,"MXFP4 source type rejected\n");return 2;}
+        std::ifstream ms(mx_source,std::ios::binary|std::ios::ate);
+        const auto n=ms.tellg();if(n<=0||n>std::streamoff(1ull<<20)){fprintf(stderr,"MXFP4 source size gate\n");return 2;}
+        r8_runtime_text.resize(size_t(n));ms.seekg(0);
+        if(!ms.read(r8_runtime_text.data(),n)||ms.peek()!=std::char_traits<char>::eof()||ms.bad())return 2;
+        unsigned char digest[CC_SHA256_DIGEST_LENGTH];CC_SHA256(r8_runtime_text.data(),CC_LONG(r8_runtime_text.size()),digest);
+        const char*h="0123456789abcdef";std::string actual;for(auto c:digest){actual.push_back(h[c>>4]);actual.push_back(h[c&15]);}
+        if(actual!=mx_pin){fprintf(stderr,"MXFP4 source SHA mismatch\n");return 2;}
+    }
+    Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.mxfp4_source=mx_source!=nullptr;
+    eng.r8_runtime_msl_text=std::move(r8_runtime_text);if(mx_source)eng.r8_runtime_msl_sha=mx_pin;else if(runtime_pin)eng.r8_runtime_msl_sha=runtime_pin;
     std::string err;
     NcPixtralSource vision;
     if(!mmproj.empty() && (!serve || !vision_budget || !vision.open_header(mmproj,err))){fprintf(stderr,"vision requires --serve, explicit budget, valid Pixtral GGUF: %s\n",err.c_str());return 2;}

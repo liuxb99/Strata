@@ -37,6 +37,12 @@ constant uint NC_S3 = 3, NC_S4 = 4, NC_S6 = 6, NC_E8P = 7, NC_S8 = 8, NC_MX = 9,
 constant uint NC_IQ1_M = 32, NC_IQ2_XXS = 33, NC_IQ2_XS = 34, NC_IQ2_S = 35;
 constant uint NC_IQ3_XXS = 36, NC_IQ3_S = 37, NC_IQ4_XS = 38, NC_Q4_K = 39, NC_Q8_0 = 40;
 constant uint NC_RP_Q2 = 42, NC_RP_Q3 = 43, NC_RP_Q4_3S = 44, NC_RP_Q4_3XXS = 45;
+// Raw GGUF type 39 (block_mxfp4) is not the native .strata split-plane codec 9.
+constant uint NC_GGUF_MXFP4 = 46;
+constant float NC_GGUF_MXFP4_E2M1_X2[16] = {
+    0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f, 12.0f,
+    0.0f, -1.0f, -2.0f, -3.0f, -4.0f, -6.0f, -8.0f, -12.0f
+};
 
 // Cleanroom device-memory IQ codebook table stored at offset +2048 inside E8F (100% L1/L2 resident)
 struct DeviceIqTables {
@@ -82,6 +88,7 @@ inline uint nc_sbb(uint code) {
         case 43: return 108;
         case 44: return 136;
         case 45: return 136;
+        case 46: return 136;  // eight independent 17-byte GGUF blocks per 256 weights
         default: return 0;
     }
 }
@@ -89,6 +96,7 @@ inline uint nc_sbb(uint code) {
 // bytes per matrix row of K weights (plane 0 only for MXFP4)
 inline ulong nc_row_bytes(uint code, uint K) {
     if (code == NC_MX) return K >> 1;
+    if (code == NC_GGUF_MXFP4) return ulong(K >> 5) * 17ul;
     if (code == NC_BF16) return ulong(K) * 2;
     if (code == NC_F32) return ulong(K) * 4;
     return ulong(K >> 8) * nc_sbb(code);
@@ -142,6 +150,22 @@ inline float nc_dec8t(device const uchar* rp, device const uchar* sp, uint sb, u
             w[2 * j + 1] = float(as_type<half>(ushort(((n1 & 7u) << 9) | ((n1 & 8u) << 12))));
         }
         return sc;
+    }
+    if (code == NC_GGUF_MXFP4) {
+        // GGML block_mxfp4: one E8M0 byte and 16 packed E2M1 bytes.
+        // Low nibbles cover values 0..15, high nibbles values 16..31.
+        // Each SIMD lane decodes eight contiguous weights. Four lanes share a
+        // block; use byte loads because its 17-byte stride is not aligned.
+        device const uchar* blk = rp + (ulong(sb) * 8ul + (lane >> 2)) * 17ul;
+        const uint e = uint(blk[0]);
+        const uint ebits = (e < 2u) ? (0x00200000u << e) : ((e - 1u) << 23);
+        const uint off = (lane & 1u) * 8u;
+        const uint shift = (lane & 2u) * 2u;
+        for (uint j = 0u; j < 8u; ++j) {
+            w[j] = NC_GGUF_MXFP4_E2M1_X2[(uint(blk[1u + off + j]) >> shift) & 15u];
+        }
+        // Exact GGML_E8M0_TO_FP32_HALF, paired with doubled E2M1 table.
+        return as_type<float>(ebits);
     }
     if (code == NC_BF16) {
         device const ushort* q = (device const ushort*)(rp + ulong(sb * 256u + idx0) * 2);
@@ -451,6 +475,7 @@ inline float nc_dec8e(uint code, device const uchar* rp, device const uchar* sp,
         case 43: return nc_dec8t<43>(rp, sp, sb, lane, e8p, w);
         case 44: return nc_dec8t<44>(rp, sp, sb, lane, e8p, w);
         case 45: return nc_dec8t<45>(rp, sp, sb, lane, e8p, w);
+        case 46: return nc_dec8t<46>(rp, sp, sb, lane, e8p, w);
         case 100: return nc_dec8t<100>(rp, sp, sb, lane, e8p, w);
         case 101: return nc_dec8t<101>(rp, sp, sb, lane, e8p, w);
         default: return nc_dec8t<8>(rp, sp, sb, lane, e8p, w);
@@ -501,6 +526,7 @@ inline float nc_dec8e(uint code, device const uchar* rp, device const uchar* sp,
         case 36: { constexpr uint NCC = 36; __VA_ARGS__ } break; \
         case 37: { constexpr uint NCC = 37; __VA_ARGS__ } break; \
         case 38: { constexpr uint NCC = 38; __VA_ARGS__ } break; \
+        case 46: { constexpr uint NCC = 46; __VA_ARGS__ } break; \
         default: { constexpr uint NCC = 39; __VA_ARGS__ } break; \
     }
 
@@ -532,6 +558,7 @@ inline float nc_dec8e(uint code, device const uchar* rp, device const uchar* sp,
         case 43: { constexpr uint NCC = 43; __VA_ARGS__ } break;  \
         case 44: { constexpr uint NCC = 44; __VA_ARGS__ } break;  \
         case 45: { constexpr uint NCC = 45; __VA_ARGS__ } break;  \
+        case 46: { constexpr uint NCC = 46; __VA_ARGS__ } break;  \
         case 100: { constexpr uint NCC = 100; __VA_ARGS__ } break;\
         default: { constexpr uint NCC = 101; __VA_ARGS__ } break; \
     }
@@ -556,6 +583,7 @@ inline float nc_dec8e(uint code, device const uchar* rp, device const uchar* sp,
         case 43: { constexpr uint NCC = 43; __VA_ARGS__ } break;  \
         case 44: { constexpr uint NCC = 44; __VA_ARGS__ } break;  \
         case 45: { constexpr uint NCC = 45; __VA_ARGS__ } break;  \
+        case 46: { constexpr uint NCC = 46; __VA_ARGS__ } break;  \
         case 100: { constexpr uint NCC = 100; __VA_ARGS__ } break;\
         case 101: { constexpr uint NCC = 101; __VA_ARGS__ } break;\
         default: { constexpr uint NCC = 8; __VA_ARGS__ } break;   \
