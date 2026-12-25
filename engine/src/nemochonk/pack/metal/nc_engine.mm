@@ -37,6 +37,7 @@
 
 #include "strata/nemochonk/nemochonk_file.hpp"
 #include "nc_gguf_hc.hpp"
+#include "nc_mxfp4_ranges.hpp"
 #include "nc_dsa_q4_msl.hpp"
 #include "nc_pixtral_forward.hpp"
 #include "nc_vision_backend.hpp"
@@ -392,6 +393,9 @@ struct Engine {
         std::unordered_map<std::string, int> rmap;
         int n_blocks = 40, n_experts = 512;
         uint64_t expected_total = 0, expected_shards = 1;
+        struct ShardGeometry { uint8_t* base=nullptr; uint64_t length=0, data_start=0; };
+        std::array<ShardGeometry,2> shard_geometry{};
+        std::array<std::vector<nc_mxmem::Range>,2> raw_chunk_spans{};
         auto bad = [&](const std::string& what) -> bool { err = "GGUF: " + what; return false; };
         auto parse = [&](uint8_t* base, uint64_t len, uint32_t shard) -> bool {
             const uint64_t header_limit = std::min<uint64_t>(len, 64ull << 20);
@@ -490,6 +494,8 @@ struct Engine {
                 t.code=gguf_type_to_metal_code(t.gtype); t.shard=shard; t.base=base; t.file_len=len;
             }
             const uint64_t data_start=(pos+alignment-1)&~(alignment-1);
+            if(shard>=shard_geometry.size()||data_start>len)return bad("invalid shard data geometry");
+            shard_geometry[shard]={base,len,data_start};
             std::vector<const RawT*> ordered;
             for (size_t i=first; i<raws.size(); ++i) {
                 auto& t=raws[i];
@@ -962,6 +968,8 @@ struct Engine {
                 if(r->shard!=first_raw->shard) break; // never wrap a range spanning two mappings
                 const uint64_t need_end = std::min(map_aligned_end, align_up_page(r->off + r->bytes));
                 const uint64_t cand_end = std::max(c_end, need_end);
+                const uint64_t r_beg=(r->off/page)*page;
+                if (mxfp4_exact_chunks && !nc_mxmem::join(c_start,c_end,r_beg,need_end,raw_chunk_cap,true)) break;
                 if (cand_end - c_start > raw_chunk_cap) break;
                 c_end = cand_end;
                 ++rpos;
@@ -970,6 +978,7 @@ struct Engine {
                                                       options:MTLResourceStorageModeShared deallocator:nil];
             if (!buf) { err = "newBufferWithBytesNoCopy failed for GGUF raw expert chunk"; return false; }
             sec4_chunks.push_back(buf);
+            if(mxfp4_exact_chunks || mxfp4_residency_audit)raw_chunk_spans[first_raw->shard].push_back({c_start,c_end});
             if (@available(macOS 15.0, *)) { if (resset) [resset addAllocation:buf]; }
             for (size_t k = r0; k < rpos; ++k) {
                 auto& ep = eplans[raw_idxs[k]];
@@ -1016,6 +1025,60 @@ struct Engine {
         if (is_gguf && !getenv("NC_FR1")) fr1 = 4u;
         if (!alloc_scratch(err)) return false;
         alloc_fast();
+        // Optional paired read-only MXFP4 GGUF research only. Keep header,
+        // partial boundary pages and every raw expert view intact. No writes.
+        if(mxfp4_exact_chunks || mxfp4_residency_audit){
+            uint64_t covered=0;
+            struct ReleasePlan {
+                ShardGeometry geom;
+                std::vector<nc_mxmem::Range> uncovered;
+                uint64_t wrapped=0,eligible=0,before=0,dirty=0;
+            };
+            std::array<ReleasePlan,2> plans{};
+            auto measure=[&](const ShardGeometry& g,nc_mxmem::Range r,uint64_t& resident,uint64_t& modified){
+                constexpr uint64_t window=1ull<<30;
+                for(uint64_t pos=r.begin;pos<r.end;){
+                    uint64_t n=std::min(window,r.end-pos);
+                    std::vector<char> states(size_t(n/page),0);
+                    if(mincore(g.base+pos,size_t(n),states.data())!=0)return false;
+                    for(unsigned char c:states){resident+=(c&MINCORE_INCORE)?page:0;
+                        modified+=(c&(MINCORE_MODIFIED|MINCORE_MODIFIED_OTHER))?page:0;}
+                    pos+=n;
+                }
+                return true;
+            };
+            // All shards must pass planning and modified-page gate BEFORE
+            // invalidating any source page.
+            for(unsigned sh=0;sh<expected_shards;++sh){
+                auto& p=plans[sh];p.geom=shard_geometry[sh];
+                const auto& spans=raw_chunk_spans[sh];
+                if(!p.geom.base||spans.empty()||!nc_mxmem::uncovered(p.geom.data_start,p.geom.length,page,spans,p.uncovered))
+                    return bad("MXFP4 invalid source-release spans");
+                for(auto r:spans)p.wrapped+=r.end-r.begin;
+                covered+=p.wrapped;
+                for(auto r:p.uncovered)p.eligible+=r.end-r.begin;
+                if(mxfp4_residency_audit||mxfp4_release_trunk){
+                    for(auto r:p.uncovered)if(!measure(p.geom,r,p.before,p.dirty))return bad("MXFP4 mincore before failed");
+                    if(mxfp4_release_trunk&&p.dirty!=0)return bad("MXFP4 source release refused: modified pages");
+                }
+            }
+            if(mxfp4_release_trunk){
+                if(repack_env!=0||!mxfp4_source||!mxfp4_exact_chunks)return bad("MXFP4 unsafe release mode");
+                for(unsigned sh=0;sh<expected_shards;++sh)
+                    for(auto r:plans[sh].uncovered)
+                        if(msync(plans[sh].geom.base+r.begin,size_t(r.end-r.begin),MS_INVALIDATE)!=0)
+                            return bad("MXFP4 source release failed");
+            }
+            if(mxfp4_residency_audit||mxfp4_release_trunk){
+                for(unsigned sh=0;sh<expected_shards;++sh){
+                    const auto& p=plans[sh];uint64_t after=0,dirty_after=0;
+                    for(auto r:p.uncovered)if(!measure(p.geom,r,after,dirty_after))return bad("MXFP4 mincore after failed");
+                    if(mxfp4_release_trunk&&dirty_after!=0)return bad("MXFP4 source release observed modified pages");
+                    fprintf(stderr,"MXFP4_SOURCE_SPANS shard=%u chunks=%zu wrapped_bytes=%llu eligible_full_pages_bytes=%llu resident_before=%llu resident_after=%llu modified_before=%llu modified_after=%llu invalidate_requested=%d\n",sh,raw_chunk_spans[sh].size(),(unsigned long long)p.wrapped,(unsigned long long)p.eligible,(unsigned long long)p.before,(unsigned long long)after,(unsigned long long)p.dirty,(unsigned long long)dirty_after,int(mxfp4_release_trunk));
+                }
+            }
+            fprintf(stderr,"MXFP4_CHUNK_PLAN exact=%d chunks=%zu mapped_bytes=%llu expert_payload_bytes=%llu\n",int(mxfp4_exact_chunks),sec4_chunks.size(),(unsigned long long)covered,(unsigned long long)tot_raw_exp);
+        }
         if (resset) {
             [resset commit];
             [resset requestResidency];
@@ -2104,6 +2167,7 @@ struct Engine {
     bool r81_f1_q8_multi=false,r81_f1_probe=false;
     uint64_t r81_f1_eligible=0,r81_f1_take=0,r81_f1_mixed=0,r81_f1_guard_fallback=0;
     bool mxfp4_source = false; // Dedicated pinned GGUF MXFP4 source, not R8 benchmark.
+    bool mxfp4_exact_chunks = false, mxfp4_release_trunk = false, mxfp4_residency_audit = false;
     std::string r8_runtime_msl_sha;
     std::string r8_runtime_msl_text; // Exact pinned source, only populated by benchmark CLI guard.
     id<MTLBuffer> QKV = nil, MOEF = nil, QIW = nil, PACC = nil, PML = nil, SMGRP = nil, SMMETA = nil;
@@ -5949,7 +6013,18 @@ int main(int argc, char** argv) {
         const char*h="0123456789abcdef";std::string actual;for(auto c:digest){actual.push_back(h[c>>4]);actual.push_back(h[c&15]);}
         if(actual!=mx_pin){fprintf(stderr,"MXFP4 source SHA mismatch\n");return 2;}
     }
+    bool mx_exact=false,mx_release=false,mx_audit=false;
+    auto mxflag=[&](const char* name,bool& value){
+        const char* v=getenv(name); if(!v)return true;
+        if(strcmp(v,"0")&&strcmp(v,"1"))return false;
+        value=!strcmp(v,"1");return !value||mx_source;
+    };
+    if(!mxflag("NC_MXFP4_EXACT_CHUNKS",mx_exact)||!mxflag("NC_MXFP4_TRUNK_SRC_RELEASE",mx_release)||
+       !mxflag("NC_MXFP4_RESIDENCY_AUDIT",mx_audit)||(mx_release&&!mx_exact)){
+        fprintf(stderr,"MXFP4 memory opts require exact pinned MXFP4, strict 0/1; source release requires exact chunks\n");return 2;
+    }
     Engine eng; eng.dsa_kv_q4 = dsa_kv_q4;eng.mxfp4_source=mx_source!=nullptr;
+    eng.mxfp4_exact_chunks=mx_exact;eng.mxfp4_release_trunk=mx_release;eng.mxfp4_residency_audit=mx_audit;
     eng.r8_runtime_msl_text=std::move(r8_runtime_text);if(mx_source)eng.r8_runtime_msl_sha=mx_pin;else if(runtime_pin)eng.r8_runtime_msl_sha=runtime_pin;
     std::string err;
     NcPixtralSource vision;

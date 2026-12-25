@@ -1,0 +1,152 @@
+[
+  {
+    "arm": "A0",
+    "ready_metal_B": 76143673344,
+    "ready_free_GiB": 13.1727,
+    "post_free_GiB": 12.1778,
+    "total_text_s": 2.278758,
+    "vision_s": 13.497772,
+    "active_slots": 4,
+    "message_sha256": [
+      "1b9e37e95dffe7694167546196edf1d536b468f341e3c6a7ca510f6a44ef21e0",
+      "a2f73a3c5ba0c869025323cb9e68726ff8fbf75a33bf336be24d2819a8e774cd",
+      "cf670508881e1316609e58086e70ecdf834591ab3f71aa7bbcd94577b03e9891",
+      "3cc82567942825a5a0f4f54a7d9152999369dfb098285117a076eaa3b317f4b1",
+      "e928b4d6537b62b4f24ada50e9ebf84d5101a6187228353d10edc190bbbbf68a"
+    ],
+    "drafts": 81,
+    "offered": 130,
+    "samples": 53,
+    "pressure_levels": [
+      1
+    ],
+    "swapouts": [
+      135268382
+    ]
+  },
+  {
+    "arm": "B1",
+    "ready_metal_B": 73283436544,
+    "ready_free_GiB": 13.1981,
+    "post_free_GiB": 12.343,
+    "total_text_s": 2.171823,
+    "vision_s": 13.359972,
+    "active_slots": 4,
+    "message_sha256": [
+      "1b9e37e95dffe7694167546196edf1d536b468f341e3c6a7ca510f6a44ef21e0",
+      "a2f73a3c5ba0c869025323cb9e68726ff8fbf75a33bf336be24d2819a8e774cd",
+      "cf670508881e1316609e58086e70ecdf834591ab3f71aa7bbcd94577b03e9891",
+      "3cc82567942825a5a0f4f54a7d9152999369dfb098285117a076eaa3b317f4b1",
+      "e928b4d6537b62b4f24ada50e9ebf84d5101a6187228353d10edc190bbbbf68a"
+    ],
+    "drafts": 81,
+    "offered": 130,
+    "samples": 52,
+    "pressure_levels": [
+      1
+    ],
+    "swapouts": [
+      135268382
+    ]
+  },
+  {
+    "arm": "C1",
+    "ready_metal_B": 73283436544,
+    "ready_free_GiB": 18.3772,
+    "post_free_GiB": 17.388,
+    "total_text_s": 2.188584,
+    "vision_s": 13.383718,
+    "active_slots": 4,
+    "message_sha256": [
+      "1b9e37e95dffe7694167546196edf1d536b468f341e3c6a7ca510f6a44ef21e0",
+      "a2f73a3c5ba0c869025323cb9e68726ff8fbf75a33bf336be24d2819a8e774cd",
+      "cf670508881e1316609e58086e70ecdf834591ab3f71aa7bbcd94577b03e9891",
+      "3cc82567942825a5a0f4f54a7d9152999369dfb098285117a076eaa3b317f4b1",
+      "e928b4d6537b62b4f24ada50e9ebf84d5101a6187228353d10edc190bbbbf68a"
+    ],
+    "drafts": 81,
+    "offered": 130,
+    "samples": 53,
+    "pressure_levels": [
+      1
+    ],
+    "swapouts": [
+      135268382
+    ]
+  },
+  {
+    "arm": "C2",
+    "ready_metal_B": 73283436544,
+    "ready_free_GiB": 18.3651,
+    "post_free_GiB": 17.367,
+    "total_text_s": 2.165279,
+    "vision_s": 13.613159,
+    "active_slots": 4,
+    "message_sha256": [
+      "1b9e37e95dffe7694167546196edf1d536b468f341e3c6a7ca510f6a44ef21e0",
+      "a2f73a3c5ba0c869025323cb9e68726ff8fbf75a33bf336be24d2819a8e774cd",
+      "cf670508881e1316609e58086e70ecdf834591ab3f71aa7bbcd94577b03e9891",
+      "3cc82567942825a5a0f4f54a7d9152999369dfb098285117a076eaa3b317f4b1",
+      "e928b4d6537b62b4f24ada50e9ebf84d5101a6187228353d10edc190bbbbf68a"
+    ],
+    "drafts": 81,
+    "offered": 130,
+    "samples": 62,
+    "pressure_levels": [
+      1
+    ],
+    "swapouts": [
+      135268382
+    ]
+  },
+  {
+    "arm": "B2",
+    "ready_metal_B": 73283436544,
+    "ready_free_GiB": 12.9659,
+    "post_free_GiB": 11.8237,
+    "total_text_s": 2.188103,
+    "vision_s": 13.410084,
+    "active_slots": 4,
+    "message_sha256": [
+      "1b9e37e95dffe7694167546196edf1d536b468f341e3c6a7ca510f6a44ef21e0",
+      "a2f73a3c5ba0c869025323cb9e68726ff8fbf75a33bf336be24d2819a8e774cd",
+      "cf670508881e1316609e58086e70ecdf834591ab3f71aa7bbcd94577b03e9891",
+      "3cc82567942825a5a0f4f54a7d9152999369dfb098285117a076eaa3b317f4b1",
+      "e928b4d6537b62b4f24ada50e9ebf84d5101a6187228353d10edc190bbbbf68a"
+    ],
+    "drafts": 81,
+    "offered": 130,
+    "samples": 61,
+    "pressure_levels": [
+      1
+    ],
+    "swapouts": [
+      135268382
+    ]
+  },
+  {
+    "arm": "A1",
+    "ready_metal_B": 76143673344,
+    "ready_free_GiB": 12.6703,
+    "post_free_GiB": 11.8218,
+    "total_text_s": 2.146233,
+    "vision_s": 13.546624,
+    "active_slots": 4,
+    "message_sha256": [
+      "1b9e37e95dffe7694167546196edf1d536b468f341e3c6a7ca510f6a44ef21e0",
+      "a2f73a3c5ba0c869025323cb9e68726ff8fbf75a33bf336be24d2819a8e774cd",
+      "cf670508881e1316609e58086e70ecdf834591ab3f71aa7bbcd94577b03e9891",
+      "3cc82567942825a5a0f4f54a7d9152999369dfb098285117a076eaa3b317f4b1",
+      "e928b4d6537b62b4f24ada50e9ebf84d5101a6187228353d10edc190bbbbf68a"
+    ],
+    "drafts": 81,
+    "offered": 130,
+    "samples": 53,
+    "pressure_levels": [
+      1
+    ],
+    "swapouts": [
+      135268382
+    ]
+  }
+]
