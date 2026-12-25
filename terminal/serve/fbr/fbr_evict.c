@@ -74,7 +74,7 @@ static const char *invalidate_bounded(int fd, off_t size, uint64_t page,
             *last_scan = fbr_now(); *since_scan = 0;
             long k = fbr_uses_find(uses, (unsigned)original->st_dev, original->st_ino);
             for (long j=k;j>=0 && (size_t)j<uses->n && uses->v[j].dev==(unsigned)original->st_dev && uses->v[j].ino==original->st_ino;j++) {
-                if (uses->v[j].mapped || uses->v[j].write_open) { *stop="ABORT_FILE_IN_USE"; goto finish; }
+                if (uses->v[j].pid != getpid()) { *stop="ABORT_FILE_IN_USE"; goto finish; }
             }
             fbr_read_vm(&v);
             if (!v.ok || v.pressure != 1) { *stop="ABORT_PRESSURE"; break; }
@@ -160,7 +160,8 @@ int main(int argc, char **argv) {
         if (!act) { long k = fbr_uses_find(&U, dev, ino);
             for (long j = k; j >= 0 && (size_t)j < U.n && U.v[j].dev == dev && U.v[j].ino == ino; j++) {
                 if (U.v[j].mapped) { act = "SKIP_MAPPED_BY_PROCESS"; break; }
-                if (U.v[j].write_open) { act = "SKIP_OPEN_FOR_WRITE"; break; } } }
+                if (U.v[j].write_open) { act = "SKIP_OPEN_FOR_WRITE"; break; }
+                if (U.v[j].pid != getpid()) { act = "SKIP_OPEN_FOR_READ"; break; } } }
         int fd = -1, after_valid = 0; struct stat st; uint64_t res0 = 0, mod0 = 0, res1 = 0, mod1 = 0, file_freed = 0, req_before = requested; double tf = fbr_now();
         if (!act) { fd = fbr_open_timed(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 1500); if (fd < 0) act = "SKIP_OPEN_FAILED"; }
         if (!act && (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || (unsigned)st.st_dev != dev || st.st_ino != ino ||

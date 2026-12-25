@@ -29,6 +29,7 @@ import pathlib
 import pwd
 import re
 import subprocess
+import stat
 import sys
 import threading
 import time
@@ -172,6 +173,41 @@ def reclaim_observation(lines):
     }
 
 
+# The acceptance switch is local operator configuration, never an HTTP parameter.
+# It narrows the normal planner to one exclusively created, private 4 GiB fixture.
+# Missing, changed, or ambiguous identity must not fall back to general reclaim.
+ACCEPTANCE_BYTES = 4 * GIB
+
+def acceptance_fixture(home):
+    manifest = pathlib.Path(home) / "acceptance-fixture.json"
+    st = manifest.lstat()
+    if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o077 or st.st_nlink != 1 or st.st_size > 4096:
+        raise ValueError("invalid private acceptance manifest")
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or set(data) != {"path", "dev", "ino", "size", "mtime_ns"}:
+        raise ValueError("invalid acceptance manifest fields")
+    if not isinstance(data["path"], str) or any(type(data[k]) is not int for k in ("dev", "ino", "size", "mtime_ns")):
+        raise ValueError("invalid acceptance manifest identity")
+    target = pathlib.Path(data["path"])
+    movies = pathlib.Path(real_home()) / "Movies"
+    if (target.parent.parent != movies or not re.fullmatch(r"strata-r2-fixture-[A-Za-z0-9]{8,32}", target.parent.name)
+            or target.name != "r2-fixture-4g.bin" or target.resolve(strict=True) != target or data["size"] != ACCEPTANCE_BYTES):
+        raise ValueError("acceptance fixture is outside the private test scope")
+    parent = target.parent.lstat()
+    actual = target.lstat()
+    if (not stat.S_ISDIR(parent.st_mode) or parent.st_uid != os.getuid() or parent.st_mode & 0o077
+            or not stat.S_ISREG(actual.st_mode) or actual.st_uid != os.getuid() or actual.st_mode & 0o077 or actual.st_nlink != 1
+            or (actual.st_dev, actual.st_ino, actual.st_size, actual.st_mtime_ns) != tuple(data[k] for k in ("dev", "ino", "size", "mtime_ns"))):
+        raise ValueError("acceptance fixture identity changed")
+    return data
+
+def acceptance_candidates(cands, scope):
+    keys = ("path", "dev", "ino", "size", "mtime_ns")
+    matches = [f for f in cands if all(f.get(k) == scope[k] for k in keys)]
+    if len(matches) != 1:
+        return []
+    return matches
+
 class Busy(Exception):
     pass
 
@@ -185,6 +221,7 @@ class MacFileBackedReclaim:
         self._plan = None
         self._planner = None
         self._after_classes = None
+        self._acceptance_only = os.environ.get("STRATA_FBR_ACCEPTANCE_ONLY") == "1"
 
     # ---- helpers -------------------------------------------------------------------------------------------------
     def _planner_module(self):
@@ -302,6 +339,9 @@ class MacFileBackedReclaim:
 
     def _plan_locked(self):
         cfg = self.protect_config()
+        scope = acceptance_fixture(self.home) if self._acceptance_only else None
+        if scope:
+            cfg = {**cfg, "scan_dirs": [], "model_dirs": [], "discover_roots": [], "learn": False, "spotlight": False}
         census_bin = self._binary("fbr_census")
         run_dir = self.home / "last"
         run_dir.mkdir(parents=True, exist_ok=True)
@@ -309,6 +349,8 @@ class MacFileBackedReclaim:
         named = list(self._learned()["files"]) if cfg.get("learn") else []
         if cfg.get("spotlight"):
             named += self._spotlight()
+        if scope:
+            named = [scope["path"]]
         if named:
             lst = run_dir / "named.txt"
             lst.write_text("".join(p + "\n" for p in dict.fromkeys(named) if "\n" not in p), encoding="utf-8")
@@ -325,6 +367,9 @@ class MacFileBackedReclaim:
         P = self._planner_module()
         vm, files, summary_line, _ = P.load(str(census))
         summary, cands = P.plan(vm, files, cfg, P.H3_REQUIRED_BYTES, 2 * GIB)
+        if scope:
+            cands = acceptance_candidates(cands, scope)
+            summary["classes"]["C"] = {"files": len(cands), "resident_gib": sum(f["resident_bytes"] for f in cands) / GIB}
         if cfg.get("learn"):
             try:
                 self._learn(files)
@@ -396,6 +441,14 @@ class MacFileBackedReclaim:
 
 
     def _evict_locked(self, plan, budget, lease):
+        if self._acceptance_only:
+            scope = acceptance_fixture(self.home)
+            rows = [line for line in pathlib.Path(plan["tsv"]).read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
+            if len(rows) != 1 or not 0 < budget <= ACCEPTANCE_BYTES:
+                return 409, {"error": {"message": "acceptance plan not uniquely scoped"}}
+            cols = rows[0].split("\t")
+            if len(cols) != 6 or cols[:4] != [str(scope[k]) for k in ("dev", "ino", "size", "mtime_ns")] or cols[5] != scope["path"]:
+                return 409, {"error": {"message": "acceptance plan identity changed"}}
         evict_bin = self._binary("fbr_evict")
         rdir = self.home / "receipts"
         rdir.mkdir(parents=True, exist_ok=True)
@@ -502,6 +555,8 @@ class MacFileBackedReclaim:
         release_programs = body.get("releasePrograms", True)
         if type(release_programs) is not bool:
             return 400, {"error": {"message": "releasePrograms must be true or false"}}
+        if self._acceptance_only and (goal not in ("control", "all") or (goal == "all" and (release_programs or cap != ACCEPTANCE_BYTES))):
+            return 409, {"error": {"message": "acceptance only: control or fixture-limited all"}}
         if not self._lock.acquire(blocking=False):
             return 409, {"error": {"message": "a reclaim is already running"}}
         t0 = self.clock()
