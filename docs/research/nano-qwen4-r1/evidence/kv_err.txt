@@ -1,0 +1,6 @@
+gauss      Q4_0          relRMS= 8.594%  logit_err_rms=0.0869 (logit std 1.011, ratio 8.59%)
+gauss      Q8_0          relRMS= 0.536%  logit_err_rms=0.0053 (logit std 0.993, ratio 0.54%)
+gauss      FP8E4M3/g128  relRMS= 2.652%  logit_err_rms=0.0264 (logit std 0.994, ratio 2.65%)
+student-t3 Q4_0          relRMS=12.692%  logit_err_rms=0.2220 (logit std 1.745, ratio 12.72%)
+student-t3 Q8_0          relRMS= 0.856%  logit_err_rms=0.0149 (logit std 1.730, ratio 0.86%)
+student-t3 FP8E4M3/g128  relRMS= 2.614%  logit_err_rms=0.0455 (logit std 1.743, ratio 2.61%)

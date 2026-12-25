@@ -1,0 +1,1 @@
+P(same rank chosen) with shared u-stream: 0.255; with independent seeds: 0.053
