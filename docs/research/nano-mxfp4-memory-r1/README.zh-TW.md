@@ -45,6 +45,7 @@ P3 被 S1+S2 取代：兩者最後都是「專家 44.625＋trunk 一份」，但
 | `03_OPTIONS_RANKED.zh-TW.md` | 各措施的節省、精度、速度、風險排序 |
 | `04_FIX_PLAN.zh-TW.md` | 每項的具體程式位置與修改草案（未編譯、未套用） |
 | `05_AB_ACCEPTANCE.zh-TW.md` | 單變數 A/B 驗收、量測口徑、停止線 |
+| `06_UI_RECONCILE.zh-TW.md` | 帳本與介面四種 free 的對帳、Wired 分類轉換的更正（12-25 補） |
 | `mxfp4_mem_ledger.py` | 帳本算術；`--check` 自我檢查 PASS |
 
 ## 4. 需要你決定

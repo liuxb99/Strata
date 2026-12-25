@@ -47,7 +47,7 @@ IQ3 的同一段邏輯相同（只差分片條件），所以 IQ3 也有 chunk �
 - 建立：561–566（容量 256）。加入者：`nb()` 配置的所有 owner buffer（1295）、raw 專家 chunk（973）、DMTP 的 no-copy（2968）。
 - `requestResidency`：1021、3099/3120（DMTP proxy 後再 commit 一次）。
 - 子槽：`make_execution_slot`（3815–3880）新建 queue，**沒有** `addResidencySet`；`s.nb()` 因 `s.resset==nil` 不加入集合。子槽的權重常駐依賴 `useResource`。
-- 觀察：wired 只 4.59 GiB，而 chunk 跨度 47.29 GiB，所以 no-copy 檔案頁並沒有整批被計為 wired。它們被 GPU 使用時是否可被核心收回、收回後 GPU 如何重新取得，Apple 未公開；本報告不對此下結論（NOT_VERIFIED）。這也是 S2 只釋放「確定沒有任何 no-copy buffer 涵蓋」的頁的原因。
+- ~~觀察：wired 只 4.59 GiB，而 chunk 跨度 47.29 GiB，所以 no-copy 檔案頁並沒有整批被計為 wired。~~ [更正 2026-12-25：Census v2 實機取樣顯示 GPU 釘住期間模型頁會改計 Wired（最高約 70.5 GiB），見 06 §B。]它們被 GPU 使用時是否可被核心收回、收回後 GPU 如何重新取得，Apple 未公開；本報告不對此下結論（NOT_VERIFIED）。這也是 S2 只釋放「確定沒有任何 no-copy buffer 涵蓋」的頁的原因。
 
 ## E. 每槽配置
 
