@@ -43,6 +43,13 @@
 #include "nc_vision_backend.hpp"
 #include "nc_cpu_vision_prepared.hpp"
 #include "nc_slot_lifecycle.hpp"
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+#include "nc_prefill_row_bank.hpp"
+#include "nc_prefill_registry.hpp"
+#include "nc_prefill_static_plan.hpp"
+#include "nc_prefill_probe_args.hpp"
+#include <crt_externs.h>
+#endif
 #include "nc_vision_retained.hpp"
 #include "nc_slot_row_abi.hpp"
 #include "nc_r81_f1_multi_plan.hpp"
@@ -303,6 +310,26 @@ struct Engine {
 
     // scratch
     uint32_t TMAX = getenv("NC_TMAX") ? uint32_t(atoi(getenv("NC_TMAX"))) : 4096u;
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+    // 0 means original engine path. Bound by reviewed bank adapter only.
+    uint32_t prefill_active_rows=0;
+    bool p1_native_poisoned=false;
+    bool p1_allocation_only=false; // static candidate has no inference authorization
+    uint64_t p1_encoder_calls=0; // probe counts actual compute encoder entry; no GPU requests added
+    ncprefill::Identity p1_init_staging{}; // actual load_mtp transient, non-owning receipt
+    ncprefill::Inventory p1_retained_init; // only exact known staging still retained by original set
+    bool prefill_rows_fit(uint32_t rows,uint32_t pos) const {
+        const auto cap=prefill_active_rows?prefill_active_rows:TMAX;
+        return cap>=16&&cap<=TMAX&&rows&&rows<=cap&&pos<=maxctx&&rows<=maxctx-pos;
+    }
+    void require_prefill_rows(uint32_t rows,uint32_t pos,const char* op) const {
+        if(p1_native_poisoned||p1_allocation_only||(prefill_active_rows&&!prefill_rows_fit(rows,pos))){
+            fprintf(stderr,"P1 row capacity blocked op=%s rows=%u cap=%u\n",op,rows,prefill_active_rows);
+            // Research only: fail safe rather than continue undersized dispatch.
+            exit(5);
+        }
+    }
+#endif
     uint32_t maxctx = 32768;
     uint32_t scores_bq = 256u;
     uint64_t est_base_bytes = 0;
@@ -1454,6 +1481,10 @@ struct Engine {
         for (id<MTLBuffer> b : mtp.sec4_chunks) [enc useResource:b usage:MTLResourceUsageRead];
     }
     id<MTLComputeCommandEncoder> new_encoder() {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        if(p1_native_poisoned||p1_allocation_only){fprintf(stderr,"P1 poisoned/allocation-only; no GPU encoder\n");exit(5);}
+        ++p1_encoder_calls;
+#endif
         id<MTLComputeCommandEncoder> enc = conc ? [cur_cb computeCommandEncoderWithDispatchType:MTLDispatchTypeConcurrent] : [cur_cb computeCommandEncoder];
         mark_sec4_used(enc);
         return enc;
@@ -1776,6 +1807,10 @@ struct Engine {
 
     // ---- one forward pass over T tokens at positions pos0.. ; logits for rows [lrow0, lrow0 + nlog) ----
     void encode_forward(uint32_t T, uint32_t pos0, uint32_t lrow0, uint32_t nlog, bool want_argmax, bool preembedded=false) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        require_prefill_rows(T,pos0,"forward");
+        if(prefill_active_rows&&(lrow0>T||nlog>T-lrow0||nlog>8))exit(5);
+#endif
         // embedding
         if (!preembedded) {
             const Tensor& te = T_("tok_embeddings.weight");
@@ -2818,6 +2853,10 @@ struct Engine {
     }
 
     void encode_forward_fast(uint32_t T, uint32_t pos0, uint32_t lrow0, uint32_t nlog, bool want_argmax) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        require_prefill_rows(T,pos0,"forward-fast");
+        if(prefill_active_rows&&(lrow0>T||nlog>T-lrow0||nlog>8))exit(5);
+#endif
         {
             PSO_SET("nc_embed");
             [E setBuffer:sec1 offset:t_embed.off atIndex:0];
@@ -2892,6 +2931,9 @@ struct Engine {
         }
     }
     void encode_verify_epilog(uint32_t nlog) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        if(prefill_active_rows&&(!nlog||nlog>4||nlog>prefill_active_rows))exit(5);
+#endif
         copy_rows(X, 0, HROWS, 0, nlog * 3072 / 4);
         for (uint32_t r = 0; r < nlog; ++r) {
             PSO_SET("nc_argmax1");
@@ -3159,6 +3201,9 @@ struct Engine {
             int32_t* dv = (int32_t*)[PROXY_DVOCAB contents];
             for (uint32_t i = PROXY_BASE; i < PROXY_ROWS; ++i) dv[i] = -1;
             id<MTLBuffer> base_buf = nb(size_t(PROXY_BASE) * 4u);
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+            p1_init_staging=p1_identity(base_buf);
+#endif
             memcpy([base_buf contents], base_toks.data(), size_t(PROXY_BASE) * 4u);
             if (resset) { [resset commit]; [resset requestResidency]; }
 
@@ -3284,6 +3329,11 @@ struct Engine {
     // Fast Partial-MTP layer on T pairs (embed(IDSM[i]), hidden row i of hbuf) at ring positions pos0 .. -> HM [T,3072]
     // Uses indexer-free symmetric-INT8 NoPE MQA ring (W_mtp) + Hot-64 MXFP4 top-K ShortcutMoE.
     void encode_mtp(uint32_t T, uint32_t pos0, id<MTLBuffer> hbuf, size_t hoff, bool commit_ring = true) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        require_prefill_rows(T,pos0,"mtp");
+        if(prefill_active_rows&&(!hbuf||hoff>[hbuf length]||
+            uint64_t(T)*3072*4>[hbuf length]-hoff))exit(5);
+#endif
         {
             const Tensor& te = T_("tok_embeddings.weight");
             PSO_SET("nc_embed");
@@ -3612,6 +3662,10 @@ struct Engine {
     }
 
     void encode_verify_batch(uint32_t k_actual, uint32_t pos) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        if(prefill_active_rows&&(k_actual<1||k_actual>3))exit(5);
+        require_prefill_rows(k_actual+1u,pos,"verify");
+#endif
         spec_rows = true;
         hist_on = true;
         encode_forward_fast(k_actual + 1u, pos, 0, k_actual + 1u, false);
@@ -3620,6 +3674,10 @@ struct Engine {
     }
 
     void encode_verify_prefix(uint32_t k_actual,uint32_t pos) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        if(prefill_active_rows&&(k_actual<1||k_actual>3))exit(5);
+        require_prefill_rows(k_actual+1u,pos,"verify-prefix");
+#endif
         spec_rows=true;hist_on=true;
         encode_forward_fast(k_actual+1u,pos,0,0,false);
         spec_rows=false;hist_on=false;
@@ -3637,6 +3695,10 @@ struct Engine {
     // otherwise fuses catch-up + drafts + verify into a single zero-sync command buffer!
     uint32_t run_spec_round(uint32_t Tc, uint32_t Lm, uint32_t pos, uint32_t max_k, int eos_id = 2,
                             std::function<bool(uint32_t,uint32_t)> shared_verify={}) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        if(prefill_active_rows||p1_native_poisoned||p1_allocation_only){require_prefill_rows(Tc,Lm,"draft-catchup");
+            require_prefill_rows(std::max(1u,std::min(max_k,3u))+1u,pos,"draft-verify");}
+#endif
         max_k = std::max(1u, std::min(max_k, 3u));
         auto verify_encode=[&](uint32_t depth){if(shared_verify&&depth<3)encode_verify_prefix(depth,pos);else encode_verify_batch(depth,pos);};
         auto verify_done=[&](uint32_t depth)->uint32_t{
@@ -3786,6 +3848,9 @@ struct Engine {
     // GGUF Pixtral rows follow nc_embed: [T,3,3072], identical unrotated image
     // embedding on all three streams. Use the synchronized general forward only.
     bool run_image_rows(const uint16_t* rows,uint32_t T,uint32_t pos,std::string& err) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        if(p1_native_poisoned||p1_allocation_only||(prefill_active_rows&&!prefill_rows_fit(T,pos))){err="P1 image row capacity blocked";return false;}
+#endif
         if(!rows||!T||T>TMAX||pos>maxctx||T>maxctx-pos||
             size_t(T)*3*3072*4>Sa.length){err="Pixtral embedding span outside Metal scratch/context";return false;}
         auto* out=static_cast<float*>(Sa.contents);
@@ -3800,6 +3865,10 @@ struct Engine {
 
     // run one forward pass synchronously
     double run(uint32_t T, uint32_t pos0, uint32_t lrow0, uint32_t nlog, bool want_argmax) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        require_prefill_rows(T,pos0,"run");
+        if(prefill_active_rows&&(lrow0>T||nlog>T-lrow0||nlog>8))exit(5);
+#endif
         @autoreleasepool {
             cur_cb = [q commandBuffer];
             E = new_encoder();
@@ -3842,6 +3911,247 @@ struct Engine {
     F(PROXY_DVOCAB) F(PROXY_CODES) F(PROXY_SCALES) F(PROXY_XROT) F(PROXY_XH) F(PROXY_XSUM) F(PROXY_TM) \
     F(PROXY_TZ) F(PROXY_CVAL) F(PROXY_CROW) F(PROXY_OUT) F(PROXY_CTX_ROWS) F(PROXY_CTX_TOKS)
 
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+    using P1MetalBank=ncprefill::Bank<id<MTLBuffer>>;
+    static ncprefill::Identity p1_identity(id<MTLBuffer> b) {
+        if(!b)return {};
+        return {reinterpret_cast<uintptr_t>((__bridge const void*)b),
+                reinterpret_cast<uintptr_t>([b contents]),uint64_t([b length])};
+    }
+    // Source-only native capture of the existing immutable and writable lists.
+    // Actual opaque private resources without contents are rejected by P1 audit.
+    // This is not a physical-residency measurement.
+    ncprefill::Inventory p1_weight_inventory() const {
+        ncprefill::Inventory out;
+        auto add=[&](id<MTLBuffer> b){if(b)out.push_back(p1_identity(b));};
+        add(sec1);add(sec2);add(sec3);add(E8F);add(ONES768);add(mtp.sec1);add(mtp.sec3);add(MTP_RES_MASK);
+        for(auto b:sec4_chunks)add(b);
+        for(auto b:mtp.sec4_chunks)add(b);
+        return out;
+    }
+    ncprefill::Inventory p1_storage_inventory() const {
+        auto out=p1_weight_inventory();
+        auto add=[&](id<MTLBuffer> b){if(b)out.push_back(p1_identity(b));};
+#define NC_P1_ID(B) add(B);
+        NC_SLOT_MAIN(NC_P1_ID)
+        NC_SLOT_MTP(NC_P1_ID)
+        NC_SLOT_PROXY(NC_P1_ID)
+        NC_P1_ID(XHH) NC_P1_ID(WHH) NC_P1_ID(WHF)
+#undef NC_P1_ID
+        for(const auto& [lid,b]:kc){add(b);add(vc.at(lid));add(ikc.at(lid));}
+        for(auto b:on_boundary)add(b);
+        out.insert(out.end(),p1_retained_init.begin(),p1_retained_init.end());
+        return out;
+    }
+    // Actual native row-only factory, callable only on a freshly constructed
+    // non-owner child (existing nb() semantics, no residency mutation).
+    // The isolated caller must charge exact bytes and actual device/OS cap
+    // before calling; no default or production call site is enabled.
+    std::optional<P1MetalBank> make_p1_row_bank_candidate(uint32_t rows,const ncprefill::Inventory& other,
+                                                          uint64_t cap,uint64_t reserve) {
+        if(!weight_owner||resset||!dev||E||final_a||
+           (cur_cb&&[cur_cb status]!=MTLCommandBufferStatusCompleted)||!lifecycle.available()||
+           !request_state.cached.empty()||request_state.drafter.valid||
+           !is_gguf||!mxfp4_source||!mxfp4_exact_chunks||!mxfp4_release_trunk||!dsa_kv_q4||!mtp_ok||maxctx!=262144||TMAX!=2048||
+           (rows!=ncprefill::kPrivateRows&&rows!=TMAX)||
+           ([dev supportsFamily:MTLGPUFamilyApple7]&&![dev supportsFamily:MTLGPUFamilyApple8]))return {};
+        const auto l=ncprefill::layout(rows,maxctx,mtp_ok,use_mps,mps_min_m);
+        if(!l||cap!=85*ncslot::GIB||reserve<10*ncslot::GIB)return {};
+        const auto bytes=ncprefill::charged(*l,uint64_t(getpagesize()));
+        const uint64_t before=uint64_t([dev currentAllocatedSize]);
+        const uint64_t limit=std::min({cap,effective_ws_bytes(),uint64_t([dev recommendedMaxWorkingSetSize])});
+        uint64_t prospective=0;
+        if(!bytes||!ncslot::add(before,*bytes,prospective)||!ncslot::add(prospective,reserve,prospective)||
+           prospective>limit)return {};
+        auto excluded=other;
+        auto self=p1_storage_inventory();
+        auto parent=weight_owner->p1_storage_inventory();
+        excluded.insert(excluded.end(),self.begin(),self.end());
+        excluded.insert(excluded.end(),parent.begin(),parent.end());
+        auto bank=ncprefill::allocate_bank<id<MTLBuffer>>(*l,excluded,
+            [&](ncprefill::Field,uint64_t bytes){return nb(size_t(bytes));},p1_identity);
+        if(!bank)return {};
+        const uint64_t after=uint64_t([dev currentAllocatedSize]);
+        if(after<before||after-before>*bytes||!ncslot::add(after,reserve,prospective)||prospective>limit)return {};
+        return bank;
+    }
+    // Exact original owner handles captured as the existing full bank#0.
+    // Only missing lazy MPS fields are allocated; no original row copied.
+    // Requires a pristine non-owner allocation child from the same owner.
+    std::optional<P1MetalBank> p1_complete_owner_bank0(Engine& allocator,const ncprefill::StaticPlan& plan) {
+        if(weight_owner||p1_native_poisoned||prefill_active_rows||E||final_a||
+           (cur_cb&&[cur_cb status]!=MTLCommandBufferStatusCompleted)||!lifecycle.available()||
+           !request_state.cached.empty()||request_state.drafter.valid||
+           allocator.weight_owner!=this||allocator.resset||allocator.E||allocator.final_a||
+           (allocator.cur_cb&&[allocator.cur_cb status]!=MTLCommandBufferStatusCompleted)||
+           !allocator.lifecycle.available()||allocator.prefill_active_rows!=ncprefill::kPrivateRows||!allocator.p1_allocation_only||
+           allocator.dev!=dev||allocator.maxctx!=maxctx||allocator.TMAX!=TMAX||
+           allocator.mxfp4_exact_chunks!=mxfp4_exact_chunks||allocator.mxfp4_release_trunk!=mxfp4_release_trunk||
+           allocator.mxfp4_residency_audit!=mxfp4_residency_audit||
+           allocator.p1_permanent_geometry()!=p1_permanent_geometry())return {};
+        const auto l=ncprefill::layout(TMAX,maxctx,mtp_ok,use_mps,mps_min_m);
+        if(!l||ncprefill::charged(*l,uint64_t(getpagesize()))!=std::optional<uint64_t>(plan.full))return {};
+        P1MetalBank bank{*l};
+#define NC_P1_ADOPT_CAPTURE(B,expr) bank.handle[size_t(ncprefill::Field::B)]=B;
+        NC_PREFILL_MAIN_ROW(NC_P1_ADOPT_CAPTURE)
+        NC_PREFILL_MTP_ROW(NC_P1_ADOPT_CAPTURE)
+        NC_PREFILL_MPS_ROW(NC_P1_ADOPT_CAPTURE)
+#undef NC_P1_ADOPT_CAPTURE
+        uint64_t added=0;
+        for(size_t i=0;i<ncprefill::kCount;i++){
+            const auto n=l->bytes[i];
+            if(!n){if(bank.handle[i])return {};continue;}
+            if(!bank.handle[i]){
+                if(i!=size_t(ncprefill::Field::XHH)&&i!=size_t(ncprefill::Field::WHH)&&i!=size_t(ncprefill::Field::WHF))return {};
+                uint64_t charged=0;
+                if(!ncslot::page_bytes(n,uint64_t(getpagesize()),charged)||!ncslot::add(added,charged,added)||
+                   added>plan.owner_lazy)return {};
+                // Existing pristine child nb() does not touch owner's resset.
+                bank.handle[i]=allocator.nb(size_t(n));
+                if(!bank.handle[i]||!ncprefill::actual_static_admitted(plan,uint64_t([dev currentAllocatedSize])))return {};
+            }
+            bank.ids[i]=p1_identity(bank.handle[i]);
+            if(!ncprefill::valid(bank.ids[i])||bank.ids[i].bytes!=n)return {};
+        }
+        if(added!=plan.owner_lazy||!ncprefill::recapture(bank,{},p1_identity))return {};
+        return bank;
+    }
+    bool p1_row_capture_matches(const P1MetalBank& bank) const {
+        if(prefill_active_rows!=bank.geometry.rows||scores_bq!=bank.geometry.scores_bq||
+           maxctx!=bank.geometry.physical_context)return false;
+        std::array<ncprefill::Identity,ncprefill::kCount> actual{};
+#define NC_P1_ROW_CAPTURE(B,expr) actual[size_t(ncprefill::Field::B)]=p1_identity(B);
+        NC_PREFILL_MAIN_ROW(NC_P1_ROW_CAPTURE)
+        NC_PREFILL_MTP_ROW(NC_P1_ROW_CAPTURE)
+        NC_PREFILL_MPS_ROW(NC_P1_ROW_CAPTURE)
+#undef NC_P1_ROW_CAPTURE
+        return actual==bank.ids&&ncprefill::recapture(bank,{},p1_identity);
+    }
+    // Actual named permanent inventory, not a caller-supplied list. The
+    // native registry must still be assembled for *all four* physical slots
+    // and all global mutable coordinator/Vision resources under controller m.
+    ncprefill::PermanentGeometry p1_permanent_geometry() const {
+        static_assert(sizeof(MtpProxyResultH)==16);
+        return {TMAX,maxctx,uint32_t(gdp_idx.size()),mtp_W,mtp_ok,PROXY_DVOCAB!=nil,8,false}; // S1/S2 base P4 OFF
+    }
+    std::optional<ncprefill::PermanentRecord> p1_permanent_capture() const {
+        if(kc.size()!=8||vc.size()!=8||ikc.size()!=8)return {};
+        ncprefill::PermanentRecord out{};
+        out.main={p1_identity(IDS),p1_identity(LOGITS),p1_identity(PV),p1_identity(PI),p1_identity(OUTTOK),
+            p1_identity(MCNT),p1_identity(MCUR),p1_identity(MOFF),p1_identity(MMETA),p1_identity(CONVALL),
+            p1_identity(RECALL),p1_identity(PACC),p1_identity(PML),p1_identity(SMGRP),p1_identity(SMMETA)};
+        if(mtp_ok)out.mtp={p1_identity(HROWS),p1_identity(DLG),p1_identity(IDSM),p1_identity(MBUF),p1_identity(DTOKS),
+            p1_identity(RHIST),p1_identity(CHIST),p1_identity(MTP_KC),p1_identity(MTP_VC),p1_identity(MTP_KS),p1_identity(MTP_VS)};
+        if(PROXY_DVOCAB)out.proxy={p1_identity(PROXY_DVOCAB),p1_identity(PROXY_CODES),p1_identity(PROXY_SCALES),
+            p1_identity(PROXY_XROT),p1_identity(PROXY_XH),p1_identity(PROXY_XSUM),p1_identity(PROXY_TM),
+            p1_identity(PROXY_TZ),p1_identity(PROXY_CVAL),p1_identity(PROXY_CROW),p1_identity(PROXY_OUT),
+            p1_identity(PROXY_CTX_ROWS),p1_identity(PROXY_CTX_TOKS)};
+        size_t j=0;
+        for(const auto& [lid,b]:kc){
+            if(lid<0||lid>=40||!vc.count(lid)||!ikc.count(lid))return {};
+            out.dsa[j++]={uint32_t(lid),p1_identity(b),p1_identity(vc.at(lid)),p1_identity(ikc.at(lid))};
+        }
+        for(auto b:on_boundary)out.extras.push_back(p1_identity(b));
+        const auto* owner=weight_owner?weight_owner:this;
+        std::array<uint32_t,ncprefill::kDsaLayers> lids{};
+        if(owner->kc.size()!=lids.size())return {};
+        j=0;for(const auto& [lid,b]:owner->kc){(void)b;lids[j++]=uint32_t(lid);}
+        if(!ncprefill::permanent_inventory(out,p1_permanent_geometry(),lids))return {};
+        return out;
+    }
+    std::optional<ncprefill::SlotRecord> p1_capture_small_slot(unsigned physical_slot,uint64_t rid,uint64_t gen) const {
+        if(physical_slot>=4||prefill_active_rows!=ncprefill::kPrivateRows||TMAX!=2048||maxctx!=262144||
+           !is_gguf||!mxfp4_source||!mxfp4_exact_chunks||!mxfp4_release_trunk||!dsa_kv_q4||!mtp_ok||E||final_a||
+           (cur_cb&&[cur_cb status]!=MTLCommandBufferStatusCompleted))return {};
+        const auto l=ncprefill::layout(prefill_active_rows,maxctx,mtp_ok,use_mps,mps_min_m);
+        const auto permanent=p1_permanent_capture();
+        if(!l||!permanent||scores_bq!=l->scores_bq)return {};
+        ncprefill::BankRecord small{uint64_t(p1_identity(Sa).object),*l,{}};
+#define NC_P1_SLOT_CAPTURE(B,expr) small.fields[size_t(ncprefill::Field::B)]=p1_identity(B);
+        NC_PREFILL_MAIN_ROW(NC_P1_SLOT_CAPTURE)
+        NC_PREFILL_MTP_ROW(NC_P1_SLOT_CAPTURE)
+        NC_PREFILL_MPS_ROW(NC_P1_SLOT_CAPTURE)
+#undef NC_P1_SLOT_CAPTURE
+        if(!ncprefill::valid_record(small))return {};
+        const auto* owner=weight_owner?weight_owner:this;
+        auto weights=p1_weight_inventory();
+        if(weights!=owner->p1_weight_inventory())return {};
+        return ncprefill::SlotRecord{physical_slot,uint64_t(reinterpret_cast<uintptr_t>(owner)),rid,gen,
+            small,*permanent,p1_permanent_geometry(),std::move(weights)};
+    }
+    // Initial owner transition only, no requests/CB submissions, no dynamic
+    // authority. Caller retains both banks and all sibling owners throughout.
+    // Any error after changing the residency set poisons owner; never fallback.
+    bool p1_install_owner_small(const P1MetalBank& bank0,const P1MetalBank& small,
+        const ncprefill::Registry& registry,const p1::Pool& pool,const ncprefill::StaticPlan& plan) {
+        if(weight_owner||p1_native_poisoned||prefill_active_rows||E||final_a||
+           (cur_cb&&[cur_cb status]!=MTLCommandBufferStatusCompleted)||!lifecycle.available()||
+           !request_state.cached.empty()||request_state.drafter.valid||!resset||
+           registry.owner!=uint64_t(reinterpret_cast<uintptr_t>(this))||
+           !ncprefill::audit_registry(registry,pool)||!registry.large[0]||
+           *registry.large[0]!=ncprefill::record(bank0)||registry.slots[0].small!=ncprefill::record(small)||
+           !ncprefill::actual_static_admitted(plan,uint64_t([dev currentAllocatedSize])))return false;
+        std::array<id<MTLBuffer>,ncprefill::kCount> original{};
+#define NC_P1_OLD(B,expr) original[size_t(ncprefill::Field::B)]=B;
+        NC_PREFILL_MAIN_ROW(NC_P1_OLD)
+        NC_PREFILL_MTP_ROW(NC_P1_OLD)
+        NC_PREFILL_MPS_ROW(NC_P1_OLD)
+#undef NC_P1_OLD
+        // Every present original field must be the exact adopted handle; only
+        // the three lazy MPS fields may previously have been absent.
+        for(size_t i=0;i<original.size();i++){
+            if(original[i]&&p1_identity(original[i])!=bank0.ids[i])return false;
+            if(!original[i]&&bank0.handle[i]&&i!=size_t(ncprefill::Field::XHH)&&
+                i!=size_t(ncprefill::Field::WHH)&&i!=size_t(ncprefill::Field::WHF))return false;
+        }
+        if(@available(macOS 15.0,*)){
+            auto resident_ids=[&](){
+                ncprefill::ObjectIDs ids;
+                for(id<MTLAllocation> b in [resset allAllocations])
+                    ids.push_back(reinterpret_cast<uintptr_t>((__bridge const void*)b));
+                return ids;
+            };
+            const auto before=resident_ids();
+            ncprefill::ObjectIDs remove,add;
+            for(auto b:original)if(b){
+                // Exact old owner row allocations must be present before removal.
+                if(![resset containsAllocation:b])return false;
+                remove.push_back(p1_identity(b).object);
+            }
+            for(auto b:small.handle)if(b){
+                if([resset containsAllocation:b])return false;
+                add.push_back(p1_identity(b).object);
+            }
+            const auto expected=ncprefill::residency_transition(before,remove,add);
+            if(!expected)return false;
+            // No new GPU fence: owner initialization completed synchronously;
+            // standalone probe clears the completed initialization CB reference.
+            // Child queues are pristine/unsubmitted.
+            // Do not release bank0 storage; this only removes stale residency refs.
+            p1_allocation_only=true; // sticky until a separately reviewed native runtime integration
+            for(auto b:original)if(b)[resset removeAllocation:b];
+            for(auto b:small.handle)if(b)[resset addAllocation:b];
+            [resset commit];
+            auto after=resident_ids();
+            if(!ncprefill::sorted_unique(after)||after!=*expected){p1_native_poisoned=true;return false;}
+            for(auto b:bank0.handle)if(b&&[resset containsAllocation:b]){p1_native_poisoned=true;return false;}
+            for(auto b:small.handle)if(b&&![resset containsAllocation:b]){p1_native_poisoned=true;return false;}
+        }else return false;
+        // Only now install exact private T16 row handles. Persistent state and
+        // weight mappings are not touched. Both banks remain externally retained.
+#define NC_P1_INSTALL(B,expr) B=small.handle[size_t(ncprefill::Field::B)];
+        NC_PREFILL_MAIN_ROW(NC_P1_INSTALL)
+        NC_PREFILL_MTP_ROW(NC_P1_INSTALL)
+        NC_PREFILL_MPS_ROW(NC_P1_INSTALL)
+#undef NC_P1_INSTALL
+        scores_bq=small.geometry.scores_bq;prefill_active_rows=small.geometry.rows;
+        if(!p1_row_capture_matches(small)||!p1_capture_small_slot(0,0,0)||
+           !ncprefill::actual_static_admitted(plan,uint64_t([dev currentAllocatedSize]))){
+            p1_native_poisoned=true;return false;
+        }
+        return true;
+    }
+#endif
     bool execution_slot_bytes(uint64_t& slot, uint64_t& existing_lazy, std::string& err) const {
         slot = existing_lazy = 0;
         const uint64_t page = uint64_t(getpagesize());
@@ -3868,6 +4178,12 @@ struct Engine {
         // is mandatory and a native allocation/OS pressure gate remains needed.
         const uint64_t lazy[3] = {uint64_t(TMAX)*12288*2, 116000000ull, 8000000ull};
         id<MTLBuffer> now[3] = {XHH, WHH, WHF};
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        if(prefill_active_rows&&prefill_active_rows<mps_min_m){
+            if(XHH||WHH||WHF){err="P1 small bank unexpectedly owns MPS scratch";return false;}
+            return true; // T16 cannot reach original MPS threshold; no erased actual allocations
+        }
+#endif
         if (use_mps) for (unsigned i=0; i<3; ++i) {
             if (!charge(now[i] ? uint64_t([now[i] length]) : lazy[i], slot) ||
                 (!now[i] && !charge(lazy[i], existing_lazy))) {
@@ -3876,7 +4192,11 @@ struct Engine {
         }
         return true;
     }
-    std::unique_ptr<Engine> make_execution_slot(std::string& err) {
+    std::unique_ptr<Engine> make_execution_slot(std::string& err
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        ,bool isolated_small_prefill=false,uint64_t p1_cap=0,uint64_t p1_reserve=0
+#endif
+        ) {
         if (weight_owner || !request_state.cached.empty() || request_state.drafter.valid ||
             !lifecycle.available() || E || (cur_cb && [cur_cb status] != MTLCommandBufferStatusCompleted) ||
             proxy_ctx_prompt_used || proxy_ctx_reply_cursor || !proxy_pend_rows.empty() || !proxy_pend_toks.empty() ||
@@ -3888,6 +4208,31 @@ struct Engine {
         if ([dev supportsFamily:MTLGPUFamilyApple7] && ![dev supportsFamily:MTLGPUFamilyApple8]) {
             err = "multi-slot execution budget unverified on Apple7"; return {};
         }
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        uint64_t p1_child_bytes=0,p1_before=0,p1_lazy=0;
+        if(isolated_small_prefill){
+            // Predict actual child allocation by replacing only row-bank bytes
+            // in the original complete slot ledger; never reduce 85GiB/reserve.
+            if(p1_cap!=85*ncslot::GIB||p1_reserve<10*ncslot::GIB||
+               !is_gguf||!mxfp4_source||!mxfp4_exact_chunks||!mxfp4_release_trunk||!dsa_kv_q4||!mtp_ok||maxctx!=262144||TMAX!=2048){
+                err="P1 exact isolated configuration denied";return {};
+            }
+            uint64_t old_slot=0;
+            if(!execution_slot_bytes(old_slot,p1_lazy,err))return {};
+            const auto large=ncprefill::layout(TMAX,maxctx,mtp_ok,use_mps,mps_min_m);
+            const auto small=ncprefill::layout(ncprefill::kPrivateRows,maxctx,mtp_ok,use_mps,mps_min_m);
+            const auto large_bytes=large?ncprefill::charged(*large,uint64_t(getpagesize())):std::nullopt;
+            const auto small_bytes=small?ncprefill::charged(*small,uint64_t(getpagesize())):std::nullopt;
+            if(!large_bytes||!small_bytes||old_slot<*large_bytes||
+               !ncslot::add(old_slot-*large_bytes,*small_bytes,p1_child_bytes)){
+                err="P1 child capacity ledger failed";return {};
+            }
+            p1_before=uint64_t([dev currentAllocatedSize]);
+            const ncslot::Admission gate{p1_before,p1_child_bytes,p1_lazy,p1_cap,
+                std::min(effective_ws_bytes(),uint64_t([dev recommendedMaxWorkingSetSize])),p1_reserve,2};
+            if(!ncslot::admitted_total(gate)){err="P1 child capacity admission denied";return {};}
+        }
+#endif
         auto child = std::make_unique<Engine>();
         auto& s = *child;
         s.weight_owner = this;
@@ -3914,7 +4259,32 @@ struct Engine {
         s.xs_fuse=xs_fuse; s.mv3_on=mv3_on; s.rb_mpp=rb_mpp; s.gs8=gs8; s.fuse_wr=fuse_wr;
         s.half_act=half_act; s.s1gen=s1gen; s.fused_moe=fused_moe; s.fix_exp=fix_exp; s.conc=conc;
         s.skip_e=skip_e; s.skip_g=skip_g; s.skip_a=skip_a; s.skip_m=skip_m; s.skip_h=skip_h; s.skm=skm;
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        std::optional<P1MetalBank> p1_small;
+        if(isolated_small_prefill){
+            s.mxfp4_source=mxfp4_source;
+            s.mxfp4_exact_chunks=mxfp4_exact_chunks;s.mxfp4_release_trunk=mxfp4_release_trunk;
+            s.mxfp4_residency_audit=mxfp4_residency_audit;
+            // No eager cloned full-size row allocations. This factory has no
+            // service/CLI call site; exact budget/registry proof is future caller.
+            p1_small=s.make_p1_row_bank_candidate(ncprefill::kPrivateRows,{},p1_cap,p1_reserve);
+            if(!p1_small){err="P1 isolated small row bank allocation denied";return {};}
+        }
+#endif
         auto fresh = [&](id<MTLBuffer> src, id<MTLBuffer> __strong& dst, const char* name) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+            if(p1_small){
+                const auto field=ncprefill::field_named(name);
+                if(field){
+                    const size_t i=size_t(*field);
+                    if(!p1_small->geometry.bytes[i]||!p1_small->handle[i]||
+                       p1_identity(p1_small->handle[i])!=p1_small->ids[i]){
+                        err=std::string("P1 small row handle mismatch: ")+name;return false;
+                    }
+                    dst=p1_small->handle[i];return true;
+                }
+            }
+#endif
             if (!src || !(dst = s.nb([src length])) || dst == src) {
                 err = std::string("slot allocation failed: ") + name; return false;
             }
@@ -3931,7 +4301,11 @@ struct Engine {
         for (auto& fl : s.flayers) {
             if (fl.kc_b) { fl.kc_b=s.kc.at(fl.lid); fl.vc_b=s.vc.at(fl.lid); fl.ikc_b=s.ikc.at(fl.lid); }
         }
-        if (use_mps) {
+        if (use_mps
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+            &&!p1_small
+#endif
+            ) {
             s.XHH = s.nb(XHH ? [XHH length] : size_t(TMAX)*12288*2);
             s.WHH = s.nb(WHH ? [WHH length] : 116000000ull);
             s.WHF = s.nb(WHF ? [WHF length] : 8000000ull);
@@ -3946,6 +4320,42 @@ struct Engine {
             memcpy([s.PROXY_SCALES contents],[PROXY_SCALES contents],[PROXY_SCALES length]);
             s.proxy_in_sub = proxy_in_sub; s.proxy_ctx_ids = proxy_ctx_ids;
         }
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        if(p1_small){
+            s.scores_bq=p1_small->geometry.scores_bq;
+            s.prefill_active_rows=p1_small->geometry.rows; // real T16 cap now installed
+            s.p1_allocation_only=true; // never enter inference from this dormant factory
+            const uint64_t after=uint64_t([dev currentAllocatedSize]);
+            uint64_t post=0;
+            const auto limit=std::min({p1_cap,effective_ws_bytes(),uint64_t([dev recommendedMaxWorkingSetSize])});
+            if(after<p1_before||after-p1_before>p1_child_bytes||!ncslot::add(after,p1_lazy,post)||
+               !ncslot::add(post,p1_reserve,post)||post>limit){
+                err="P1 actual child allocation exceeds admission";return {};
+            }
+            if(s.prefill_active_rows!=ncprefill::kPrivateRows||s.TMAX!=TMAX||
+               s.maxctx!=maxctx||s.mxfp4_source!=mxfp4_source||s.dsa_kv_q4!=dsa_kv_q4||
+               s.mxfp4_exact_chunks!=mxfp4_exact_chunks||s.mxfp4_release_trunk!=mxfp4_release_trunk||
+               s.mxfp4_residency_audit!=mxfp4_residency_audit||
+               s.mtp_ok!=mtp_ok||s.use_mps!=use_mps||s.mps_min_m!=mps_min_m||
+               s.p1_permanent_geometry()!=p1_permanent_geometry()||
+               !s.p1_row_capture_matches(*p1_small)||!s.audit_execution_slot(*this,err)||
+               !audit_execution_slot(s,err)){
+                if(err.empty())err="P1 small row bank native identity audit failed";
+                return {}; // unsubmitted child, no GPU state or borrowed owner references
+            }
+            const auto perm=s.p1_permanent_capture();
+            std::array<uint32_t,ncprefill::kDsaLayers> dsa{};
+            if(kc.size()!=dsa.size()||!perm){err="P1 private role capture failed";return {};}
+            size_t j=0;for(const auto& [lid,b]:kc){(void)b;dsa[j++]=uint32_t(lid);}
+            auto native_private=ncprefill::permanent_inventory(*perm,s.p1_permanent_geometry(),dsa);
+            if(!native_private){err="P1 private role inventory failed";return {};}
+            const auto rows=p1_small->inventory();
+            native_private->insert(native_private->end(),rows.begin(),rows.end());
+            if(!ncprefill::audit(*native_private,p1_storage_inventory())){
+                err="P1 private/row storage overlaps existing owner";return {};
+            }
+        }
+#endif
         s.reset();
         return child;
     }
@@ -4016,6 +4426,262 @@ struct Engine {
 #undef NC_SLOT_PROXY
 };
 
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+// Isolated initial allocation-only candidate. No CLI/serve/worker call site,
+// no GPU dispatch, no Director control or dynamic resize. Caller MUST prove
+// exclusive approved model owner and normal actual OS resources first.
+struct P1StaticCandidate {
+    ncprefill::StaticPlan plan{};
+    std::array<std::unique_ptr<Engine>,3> children;
+    std::optional<Engine::P1MetalBank> owner_small;
+    std::array<std::optional<Engine::P1MetalBank>,4> banks;
+    std::unique_ptr<p1::Pool> pool;
+    ncprefill::Registry registry{};
+    bool ready=false,poisoned=false;
+};
+[[maybe_unused]] static std::unique_ptr<P1StaticCandidate>
+build_p1_static_candidate(Engine& owner,unsigned P,uint64_t cap,uint64_t reserve,std::string& err) {
+    if(!p1::valid_count(P)||owner.weight_owner||owner.p1_native_poisoned||owner.prefill_active_rows||
+       owner.E||owner.final_a||(owner.cur_cb&&[owner.cur_cb status]!=MTLCommandBufferStatusCompleted)||
+       !owner.lifecycle.available()||!owner.request_state.cached.empty()||owner.request_state.drafter.valid||
+       !owner.is_gguf||!owner.mxfp4_source||!owner.mxfp4_exact_chunks||!owner.mxfp4_release_trunk||!owner.dsa_kv_q4||!owner.mtp_ok||
+       owner.maxctx!=262144||owner.TMAX!=2048)return {};
+    uint64_t old_slot=0,owner_lazy=0;
+    if(!owner.execution_slot_bytes(old_slot,owner_lazy,err))return {};
+    const auto ls=ncprefill::layout(ncprefill::kPrivateRows,owner.maxctx,owner.mtp_ok,owner.use_mps,owner.mps_min_m);
+    const auto lf=ncprefill::layout(owner.TMAX,owner.maxctx,owner.mtp_ok,owner.use_mps,owner.mps_min_m);
+    if(!ls||!lf)return {};
+    const auto small=ncprefill::charged(*ls,uint64_t(getpagesize()));
+    const auto full=ncprefill::charged(*lf,uint64_t(getpagesize()));
+    const uint64_t initial=uint64_t([owner.dev currentAllocatedSize]);
+    const uint64_t recommended=std::min(owner.effective_ws_bytes(),uint64_t([owner.dev recommendedMaxWorkingSetSize]));
+    const auto plan=(small&&full)?ncprefill::static_plan(P,initial,old_slot,owner_lazy,*small,*full,cap,recommended,reserve):std::nullopt;
+    if(!plan){err="P1 all-four+P bank capacity denied";return {};}
+    auto out=std::make_unique<P1StaticCandidate>();out->plan=*plan;
+    auto admitted=[&](){return ncprefill::actual_static_admitted(*plan,uint64_t([owner.dev currentAllocatedSize]));};
+    // Owner remains the original full bank while all three child private T16
+    // banks are built. Thus no eager complete child scratch allocation.
+    for(unsigned i=0;i<3;i++){
+        out->children[i]=owner.make_execution_slot(err,true,cap,reserve);
+        if(!out->children[i]||!admitted()){if(err.empty())err="P1 child plan failed";return {};}
+        for(unsigned j=0;j<i;j++){
+            if(!out->children[i]->audit_execution_slot(*out->children[j],err)||
+               !out->children[j]->audit_execution_slot(*out->children[i],err))return {};
+        }
+    }
+    auto& allocator=*out->children[0];
+    out->banks[0]=owner.p1_complete_owner_bank0(allocator,*plan);
+    if(!out->banks[0]||!admitted()){err="P1 existing owner bank0 capture failed";return {};}
+    auto exclusions=[&](){
+        auto all=owner.p1_storage_inventory();
+        auto append=[&](const ncprefill::Inventory& i){all.insert(all.end(),i.begin(),i.end());};
+        for(auto& e:out->children)append(e->p1_storage_inventory());
+        for(auto& b:out->banks)if(b)append(b->inventory());
+        if(out->owner_small)append(out->owner_small->inventory());
+        return all;
+    };
+    out->owner_small=allocator.make_p1_row_bank_candidate(ncprefill::kPrivateRows,exclusions(),cap,reserve);
+    if(!out->owner_small||!admitted()){err="P1 owner private small allocation failed";return {};}
+    for(unsigned i=1;i<P;i++){
+        out->banks[i]=allocator.make_p1_row_bank_candidate(owner.TMAX,exclusions(),cap,reserve);
+        if(!out->banks[i]||!admitted()){err="P1 extra full row bank allocation failed";return {};}
+    }
+    auto& r=out->registry;
+    r.owner=uint64_t(reinterpret_cast<uintptr_t>(&owner));
+    r.immutable=owner.p1_weight_inventory();r.proxy_enabled=owner.PROXY_DVOCAB!=nil;
+    // No dispatcher, head cohort or Vision encoder. The only extra actual
+    // retained initialization allocation was captured by the standalone probe.
+    // Do NOT reuse this assertion for active native service integration.
+    r.global_mutable=owner.p1_retained_init;
+    r.global_inventory_complete=true;
+    size_t j=0;
+    if(owner.kc.size()!=r.dsa_layers.size())return {};
+    for(const auto& [lid,b]:owner.kc){(void)b;r.dsa_layers[j++]=uint32_t(lid);}
+    const auto perm=owner.p1_permanent_capture();
+    if(!perm){err="P1 owner permanent capture failed";return {};}
+    r.slots[0]={0,r.owner,0,0,ncprefill::record(*out->owner_small),*perm,
+        owner.p1_permanent_geometry(),r.immutable};
+    for(unsigned i=1;i<4;i++){
+        const auto rec=out->children[i-1]->p1_capture_small_slot(i,0,0);
+        if(!rec){err="P1 actual sibling capture failed";return {};}
+        r.slots[i]=*rec;
+    }
+    std::array<uint64_t,4> bank_ids{};
+    for(unsigned i=0;i<P;i++){
+        r.large[i]=ncprefill::record(*out->banks[i]);bank_ids[i]=r.large[i]->identity;
+    }
+    out->pool=std::make_unique<p1::Pool>(bank_ids,P);
+    if(!ncprefill::audit_registry(r,*out->pool)||!admitted()){
+        err="P1 full physical slot+unused bank registry denied";return {};
+    }
+    auto poison=[&](){
+        owner.p1_native_poisoned=true;for(auto& c:out->children)c->p1_native_poisoned=true;
+        out->poisoned=true;out->ready=false;
+    };
+    if(!owner.p1_install_owner_small(*out->banks[0],*out->owner_small,r,*out->pool,*plan)){
+        err="P1 owner transition denied";
+        if(owner.p1_native_poisoned){poison();return out;} // retain both owner banks and all children
+        return {};
+    }
+    // Post transition actual recapture all four slots; no synthetic owner.
+    for(unsigned i=0;i<4;i++){
+        auto& e=i?*out->children[i-1]:owner;
+        const auto rec=e.p1_capture_small_slot(i,0,0);
+        if(!rec){poison();err="P1 post-transition slot capture failed";return out;}
+        const auto old=ncprefill::permanent_inventory(r.slots[i].permanent,r.slots[i].geometry,r.dsa_layers);
+        const auto now=ncprefill::permanent_inventory(rec->permanent,rec->geometry,r.dsa_layers);
+        if(!old||!now||*old!=*now||r.slots[i].small!=rec->small||
+           r.slots[i].weights!=rec->weights||r.slots[i].geometry!=rec->geometry){
+            poison();err="P1 post-transition permanent/weight/bank mismatch";return out;
+        }
+        r.slots[i]=*rec;
+    }
+    if(!ncprefill::audit_registry(r,*out->pool)||!admitted()){
+        poison();err="P1 post-transition full registry/capacity failed";return out;
+    }
+    out->ready=true;return out; // allocation only. No inference permission.
+}
+// Receipts use process-local native object IDs and actual MTL lengths, not
+// physical residency. No inference, serving, shared Vision or coordinator.
+static void p1_emit_inventory(const char* role,unsigned index,const ncprefill::Inventory& list) {
+    uint64_t bytes=0,driver=0;
+    for(const auto& i:list){
+        id<MTLBuffer> b=(__bridge id<MTLBuffer>)(reinterpret_cast<const void*>(i.object));
+        const uint64_t alloc=uint64_t([b allocatedSize]);
+        if(!b||Engine::p1_identity(b)!=i||!ncslot::add(bytes,i.bytes,bytes)||!ncslot::add(driver,alloc,driver)){
+            fprintf(stderr,"P1 inventory recapture/overflow\n");std::_Exit(5);
+        }
+        fprintf(stdout,"P1_BUFFER role=%s index=%u object=%llu bytes=%llu driver_allocated=%llu\n",
+            role,index,(unsigned long long)i.object,(unsigned long long)i.bytes,(unsigned long long)alloc);
+    }
+    fprintf(stdout,"P1_INVENTORY role=%s index=%u count=%zu bytes=%llu driver_allocated_sum=%llu\n",
+        role,index,list.size(),(unsigned long long)bytes,(unsigned long long)driver);
+}
+// A prior initialization staging buffer may be retained exclusively by the
+// original residency set (nb registers base_buf). Admit only that exact real
+// object, not a caller claim or an unenumerated opaque allocation.
+static bool p1_capture_init_extras(Engine& owner){
+    if(@available(macOS 15.0,*)){
+        if(!owner.resset||!ncprefill::valid(owner.p1_init_staging)||
+           owner.p1_init_staging.bytes!=size_t(16384)*4||!owner.p1_retained_init.empty())return false;
+        const auto known=owner.p1_storage_inventory();
+        for(id<MTLAllocation> a in [owner.resset allAllocations]){
+            const auto obj=reinterpret_cast<uintptr_t>((__bridge const void*)a);
+            if(std::any_of(known.begin(),known.end(),[&](auto i){return i.object==obj;}))continue;
+            if(obj!=owner.p1_init_staging.object||![a conformsToProtocol:@protocol(MTLBuffer)])return false;
+            auto identity=Engine::p1_identity((id<MTLBuffer>)a);
+            if(identity!=owner.p1_init_staging||!ncprefill::audit({identity},known)||!owner.p1_retained_init.empty())return false;
+            owner.p1_retained_init.push_back(identity);
+        }
+        return true;
+    }
+    return false;
+}
+static bool p1_emit_residency(const char* phase,Engine& e,unsigned slot) {
+    if(@available(macOS 15.0,*)){
+        if(!e.resset){
+            fprintf(stdout,"P1_RESIDENCY phase=%s slot=%u none=1\n",phase,slot);
+            return slot!=0;
+        }
+        ncprefill::ObjectIDs ids;
+        uint64_t sum=0;
+        for(id<MTLAllocation> b in [e.resset allAllocations]){
+            auto obj=reinterpret_cast<uintptr_t>((__bridge const void*)b);
+            auto bytes=uint64_t([b allocatedSize]);
+            ids.push_back(obj);
+            if(!bytes||!ncslot::add(sum,bytes,sum))return false;
+            fprintf(stdout,"P1_RESIDENT_OBJECT phase=%s slot=%u object=%llu allocated=%llu\n",
+                phase,slot,(unsigned long long)obj,(unsigned long long)bytes);
+        }
+        if(!ncprefill::sorted_unique(ids)||ids.size()!=[e.resset allocationCount])return false;
+        fprintf(stdout,"P1_RESIDENCY phase=%s slot=%u count=%zu object_allocated_sum=%llu set_allocated=%llu\n",
+            phase,slot,ids.size(),(unsigned long long)sum,(unsigned long long)[e.resset allocatedSize]);
+        return slot==0;
+    }
+    return false;
+}
+// Exact known shard geometry and original official metallib. Large model
+// SHA identity is supervisor-pinned from prior receipts; this entry never rereads
+// 50+ GiB to manufacture a cold-cache effect before allocation measurement.
+static bool p1_probe_files(const ncprefill::ProbeArgs& a){
+    const auto second=ncprefill::probe_second_shard(a.model);if(!second)return false;
+    auto exact_size=[](const std::string& f,uint64_t n){
+        std::error_code ec;
+        return std::filesystem::is_regular_file(f,ec)&&!ec&&std::filesystem::file_size(f,ec)==n&&!ec;
+    };
+    if(!exact_size(a.model,ncprefill::kProbeShard1Bytes)||!exact_size(*second,ncprefill::kProbeShard2Bytes)||
+       !exact_size(a.spec,ncprefill::kProbeDmtpBytes))return false;
+    std::ifstream lib(a.metallib,std::ios::binary);if(!lib)return false;
+    CC_SHA256_CTX sh;CC_SHA256_Init(&sh);std::array<char,65536> buf{};
+    uint64_t bytes=0;
+    while(lib.read(buf.data(),buf.size())||lib.gcount()){
+        auto n=lib.gcount();bytes+=uint64_t(n);if(bytes>(256ull<<20))return false;
+        CC_SHA256_Update(&sh,buf.data(),CC_LONG(n));
+    }
+    if(!bytes||!lib.eof()||lib.bad())return false;
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];CC_SHA256_Final(digest,&sh);
+    const char* h="0123456789abcdef";std::string sha;
+    for(auto c:digest){sha.push_back(h[c>>4]);sha.push_back(h[c&15]);}
+    return sha=="3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba";
+}
+static int run_p1_allocation_probe(Engine& owner,unsigned count) {
+    // DMTP proxy packing used actual synchronous GPU commands in load_mtp.
+    // Reject an unknown initialization fence; do not reuse/reset on failure.
+    if(owner.E||owner.final_a||!owner.cur_cb||[owner.cur_cb status]!=MTLCommandBufferStatusCompleted||
+       [owner.cur_cb error]||!owner.p1_encoder_calls||!owner.mtp_ok||!owner.PROXY_DVOCAB){
+        fprintf(stderr,"P1 initialization fence or DMTP proxy unavailable\n");std::_Exit(5);
+    }
+    const auto init_encoders=owner.p1_encoder_calls;
+    fprintf(stdout,"P1_INIT model_and_mtp_completed=1 gpu_encoder_entries=%llu fence_status=%lu\n",
+        (unsigned long long)init_encoders,(unsigned long)[owner.cur_cb status]);
+    owner.cur_cb=nil; // release completed initialization reference; no GPU operation
+    owner.p1_allocation_only=true; // before factory, never re-enable
+    const auto before=uint64_t([owner.dev currentAllocatedSize]);
+    if(!p1_capture_init_extras(owner)||!p1_emit_residency("before",owner,0)){
+        fprintf(stderr,"P1 initialization residency inventory incomplete\n");return 5;
+    }
+    fprintf(stdout,"P1_BEGIN bank_count=%u slots=4 ctx=262144 tmax=2048 cap_gib=85 reserve_gib=10 history_rows=8 device_bytes=%llu\n",
+        count,(unsigned long long)before);
+    fflush(stdout);
+    std::string err;
+    auto candidate=build_p1_static_candidate(owner,count,85*ncslot::GIB,10*ncslot::GIB,err);
+    if(!candidate||candidate->poisoned||!candidate->ready){
+        fprintf(stderr,"P1_ALLOC_FAIL poisoned=%d reason=%s\n",
+            candidate&&candidate->poisoned,err.empty()?"candidate rejected":err.c_str());
+        fflush(nullptr);std::_Exit(5); // retain poisoned bundle to isolated process teardown
+    }
+    const auto& p=candidate->plan;
+    fprintf(stdout,"P1_PLAN initial=%llu private_per_slot=%llu small=%llu full=%llu owner_lazy=%llu incremental=%llu total_with_reserve=%llu limit=%llu reserve=%llu\n",
+        (unsigned long long)p.initial,(unsigned long long)p.private_slot,(unsigned long long)p.small,
+        (unsigned long long)p.full,(unsigned long long)p.owner_lazy,(unsigned long long)p.incremental,
+        (unsigned long long)p.total,(unsigned long long)p.limit,(unsigned long long)p.reserve);
+    auto fail=[&](){fprintf(stderr,"P1_ALLOC_FAIL post-capture/encoder invariant\n");fflush(nullptr);std::_Exit(5);};
+    if(!owner.p1_allocation_only||owner.p1_encoder_calls!=init_encoders||owner.cur_cb||owner.E||
+       !ncprefill::audit_registry(candidate->registry,*candidate->pool))fail();
+    p1_emit_inventory("shared",0,candidate->registry.immutable);
+    p1_emit_inventory("retained_init",0,candidate->registry.global_mutable);
+    for(unsigned i=0;i<4;i++){
+        auto& e=i?*candidate->children[i-1]:owner;
+        const auto& r=candidate->registry.slots[i];
+        const auto perm=ncprefill::permanent_inventory(r.permanent,r.geometry,candidate->registry.dsa_layers);
+        if(!perm||!e.p1_allocation_only||e.E||e.cur_cb||(!i?false:e.p1_encoder_calls!=0)||
+           !p1_emit_residency("after",e,i))fail();
+        p1_emit_inventory("slot_private",i,*perm);
+        p1_emit_inventory("slot_small",i,r.small.inventory());
+    }
+    for(unsigned i=0;i<count;i++){
+        if(!candidate->banks[i]||!candidate->registry.large[i]||
+           !ncprefill::recapture(*candidate->banks[i],{},Engine::p1_identity))fail();
+        p1_emit_inventory("full_bank",i,candidate->registry.large[i]->inventory());
+    }
+    const auto after=uint64_t([owner.dev currentAllocatedSize]);
+    if(!ncprefill::actual_static_admitted(p,after))fail();
+    fprintf(stdout,"P1_ALLOC_OK banks=%u slots=4 device_before=%llu device_after=%llu init_encoder_entries=%llu after_init_encoder_entries=0 physical_reclaim=NOT_VERIFIED inference=NOT_VERIFIED vision=NOT_VERIFIED\n",
+        count,(unsigned long long)before,(unsigned long long)after,(unsigned long long)init_encoders);
+    fflush(stdout);
+    return 0; // strong bundle retained through final receipt; no inference fallback
+}
+#endif
 // micro-benchmark of one weight matrix: M tokens, `iters` back-to-back launches, GPU time from the command buffer
 // dispatch overhead probe: N dependent tiny dispatches (each reads and writes the same buffer, so hazard tracking serializes)
 static void bench_dispatch(Engine& eng, int n) {
@@ -5834,6 +6500,29 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
 }
 
 int main(int argc, char** argv) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+    std::optional<ncprefill::ProbeArgs> p1_probe;
+    bool p1_requested=false;
+    for(int i=1;i<argc;i++)if(std::string_view(argv[i])=="--p1-static-probe")p1_requested=true;
+    if(p1_requested){
+        std::vector<std::string> raw;for(int i=1;i<argc;i++)raw.emplace_back(argv[i]);
+        p1_probe=ncprefill::parse_probe(raw);
+        ncprefill::ProbeMap nc;
+        bool unique=true;
+        for(char** e=*_NSGetEnviron();e&&*e;e++){
+            std::string_view v=*e;const auto pos=v.find('=');
+            if(v.starts_with("NC_")&&pos!=std::string_view::npos)
+                unique &= nc.emplace(std::string(v.substr(0,pos)),std::string(v.substr(pos+1))).second;
+        }
+        if(!p1_probe||!unique||!ncprefill::probe_environment(nc)){
+            fprintf(stderr,"P1 exact standalone argv/environment rejected\n");return 2;
+        }
+        if(!p1_probe_files(*p1_probe)){
+            fprintf(stderr,"P1 known model shard/DMTP sizes or official metallib rejected\n");return 2;
+        }
+
+    }
+#endif
     std::string model, metallib, prompts, outf, mmproj, r8_runtime_path, r8_runtime_text;
     bool metallib_explicit=false;
     bool dsa_kv_q4 = false;
@@ -5850,6 +6539,9 @@ int main(int argc, char** argv) {
         auto nx = [&]() { return std::string(argv[++i]); };
         if (a == "--version") { printf("strata-nemochonk %s (metal)\n", NEMOCHONK_VERSION); return 0; }
         else if (a == "--help" || a == "-h") { printf("strata-nemochonk %s (metal)\nusage: strata-nemochonk --model PACK [--metallib LIB] (--serve | --prompts FILE) [--gen N] [--ctx N] [--kv fp16|q4_0]\n  --serve  the line protocol of serve/server.py on stdin / stdout\n", NEMOCHONK_VERSION); return 0; }
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        else if (a == "--p1-static-probe") {if(!p1_probe)return 2;(void)nx();}
+#endif
         else if (a == "--slot-probe") { if (i+1>=argc) return 1; const auto n=nx(); if(n!="1"&&n!="2"&&n!="4") return 1; slot_probe=unsigned(atoi(n.c_str())); }
         else if (a == "--slot-cohort-q8-head") slot_cohort_head=true;
         else if (a == "--slot-cohort-receipts") slot_cohort_receipts=true;
@@ -5912,11 +6604,19 @@ int main(int argc, char** argv) {
             metallib = (std::filesystem::path(exe).parent_path() / "nc_kernels.metallib").string();
         }
     }
-    if (model.empty() || metallib.empty() || (prompts.empty() && !serve && bench_name.empty() && golden_in.empty())) {
+    if (model.empty() || metallib.empty() || (prompts.empty() && !serve && bench_name.empty() && golden_in.empty()
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+         && !p1_probe
+#endif
+         )) {
         fprintf(stderr, "usage: %s --model PACK --metallib LIB --prompts FILE [--gen N] [--out F] [--ctx N] [--all-logits]\n", argv[0]);
         return 1;
     }
-    if (slot_cap && !slot_probe && !serve_slots) { fprintf(stderr,"--slot-cap-gib is for an explicit slot probe only\n"); return 1; }
+    if (slot_cap && !slot_probe && !serve_slots
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+        && !p1_probe
+#endif
+        ) { fprintf(stderr,"--slot-cap-gib is for an explicit slot probe only\n"); return 1; }
     if (slot_probe != 0 && (serve || !slot_cap || prompts.empty() || gen<2 || gen>64 || !trace_path.empty() || !bench_name.empty() || !golden_in.empty() || max_blocks!=1000)) {
         fprintf(stderr,"slot probe requires --prompts, explicit --slot-cap-gib, 2..64 generated tokens, and no serve/debug/benchmark mode\n"); return 1;
     }
@@ -6057,6 +6757,9 @@ int main(int argc, char** argv) {
     if (!bench_name.empty()) { bench_matrix(eng, bench_name, bench_m, 20); return 0; }
     if (!golden_in.empty()) { run_golden(eng, golden_in, golden_out); return 0; }
     if (!spec_pack.empty() && !eng.load_mtp(spec_pack, err)) { fprintf(stderr, "drafter load failed: %s\n", err.c_str()); return 1; }
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
+    if(p1_probe)return run_p1_allocation_probe(eng,p1_probe->banks);
+#endif
     if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen, slot_cohort_head, slot_cohort_receipts);
     if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u),vision.ready()?&vision:nullptr,vision_budget,vision_backend,serve_q8_head_cohort,stage_cpu_vision);
     if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u), vision.ready()?&vision:nullptr, vision_budget,vision_backend);

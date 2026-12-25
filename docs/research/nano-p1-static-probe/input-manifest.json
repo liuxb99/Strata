@@ -1,0 +1,31 @@
+{
+  "status": "TEMPLATE: no runtime admission; supervisor must pin actual paths, existing checksums and prior model provenance, ensure only one model process, separately authorize maintenance",
+  "base": "95f497ab4a5e56776419d1e8da0e9b0dd57dc4ed",
+  "mode": "standalone allocation-only, no HTTP, prompts, inference, Vision, or service coordinator",
+  "bank_counts": [1,2,4],
+  "physical_slots": 4,
+  "physical_context": 262144,
+  "configured_tmax": 2048,
+  "kv": "q4_0",
+  "history_rows": 8,
+  "draft_k": 1,
+  "cap_gib": 85,
+  "reserved_headroom_gib": 10,
+  "input_files": {
+    "model_shard_1": {"path": null, "sha256": null, "bytes":44928319200,"suffix":"-00001-of-00002.gguf"},
+    "model_shard_2": {"path": null, "sha256": null, "bytes":8454223264,"suffix":"-00002-of-00002.gguf"},
+    "dmtp5": {"path":null,"sha256":"af6e03223b72cf7533fee38bd378751f35c94bb081b6051ea75d68ab227aa86a","bytes":1075544064},
+    "official_metallib": {"path":null,"sha256":"3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba"},
+    "mxfp4_runtime_msl": {"path":null,"sha256":"9acd86651c5196df91a1c772b492e2fdf5a43e815cb72704dfc063043c490196"},
+    "candidate_host_binary": {"path":null,"sha256":null}
+  },
+  "environment_exact": {
+    "NC_MAP_RO":"1", "NC_REPACK":"0", "NC_TMAX":"2048",
+    "NC_MXFP4_EXACT_CHUNKS":"1", "NC_MXFP4_TRUNK_SRC_RELEASE":"1", "NC_MXFP4_RESIDENCY_AUDIT":"1", "NC_MXFP4_METAL_SOURCE":"<pinned-absolute-path>"
+  },
+  "optional_environment": {"NC_DMTP_HISTORY_ROWS":"8"},
+  "server_only_omitted": ["NC_RID_GPU_TRACE","NC_VISION_BACKEND","NC_VISION_CPU_STAGE","NC_VISION_CPU_THREADS","--mmproj","--vision-budget-mib","--serve-slots","--serve-q8-head-cohort"],
+  "argv_template": ["--p1-static-probe","<1|2|4>","--model","<absolute-first-shard>","--metallib","<absolute-official-metallib>","--spec-pack","<absolute-DMTP5>","--ctx","262144","--kv","q4_0","--slot-cap-gib","85","--draft-k","1"],
+  "preflight": ["native size gate all shards and DMTP, exact original metallib hash, exact MSL hash", "supervisor must independently pin both model SHAs using previous verified receipts, no cold-cache hash reread immediately before allocation", "existing resource safety admission, protected services check, one model process, bounded time and rollback", "OS metrics before/during/after: pressure, Free/Anonymous/File-backed/Wired/Compressed, process phys_footprint, Swapout; actual physical reclaim not inferred from Metal allocations"],
+  "stop": "any nonzero exit, timeout, pressure or swapout safety breach, missing receipt/unknown residency, no model inference fallback; restore known production according to supervisor's separately approved maintenance plan"
+}

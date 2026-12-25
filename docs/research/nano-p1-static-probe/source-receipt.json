@@ -1,0 +1,14 @@
+{
+  "base": "95f497ab4a5e56776419d1e8da0e9b0dd57dc4ed",
+  "base_sha256": "cc4670dfb808a9d57113da671a5dd5a533e9282f013e9b37441f80e1bd75520e",
+  "source_sha256": "29a7a8077d4999b075fe81c05dfc0b25f242ed203ec4137a09d90e8a49ce1270",
+  "disabled_source": "PASS exact normalized source; four whitespace restorations",
+  "standalone_parser_before_load": "PASS source",
+  "allocation_return_before_service": "PASS source",
+  "fenced_init_no_later_encoder": "PASS source only",
+  "complete_init_staging_inventory": "PASS source, actual native capture not verified",
+  "inference": "NOT_VERIFIED",
+  "GPU": "NOT_VERIFIED",
+  "physical_reclaim": "NOT_VERIFIED",
+  "host_compile": "NOT_VERIFIED"
+}

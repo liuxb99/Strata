@@ -1,0 +1,423 @@
+{
+  "claim": "PASS_ALLOCATION_ONLY; NOT production functional or persistent physical reclaim acceptance",
+  "base": "95f497ab4a5e56776419d1e8da0e9b0dd57dc4ed",
+  "native_source_sha256": "29a7a8077d4999b075fe81c05dfc0b25f242ed203ec4137a09d90e8a49ce1270",
+  "host_off_sha256": "658667589cd5c0782bb63ac0449c684006cb38247886bb25ff44be5ab8657da8",
+  "host_on_sha256": "d0ce142fbd50ed19a5966ffd5f90a8064de0dd973ba0c744892f1bc02bcd72a1",
+  "official_metallib_sha256": "3a4485636e7ccb75fa73bc87d41f6deb9c02f4157fd644c1d60ac93bab1393ba",
+  "runtime_msl_sha256": "9acd86651c5196df91a1c772b492e2fdf5a43e815cb72704dfc063043c490196",
+  "runner_sha256": "d1612069148f7e5a49e628d7121dd58c02ecb3486967ef616c8c533993dd1029",
+  "validator_sha256": "d4a27bb06c8a9710c8f5eb5ddbcb93194e4a384cdd4f6d51528acc3cdc268545",
+  "configuration": {
+    "model": "Nano MXFP4_MOE two-shard, same mapped file identity all arms",
+    "full_shard_sha": "NOT_VERIFIED (waived)",
+    "slots": 4,
+    "ctx_per_slot": 262144,
+    "tmax": 2048,
+    "kv": "Q4_0",
+    "draft_k": 1,
+    "history_rows": 8,
+    "exact_chunks": true,
+    "trunk_source_release": true,
+    "readonly_shared_mapping": true,
+    "model_inference": false,
+    "vision_loaded": false,
+    "cap_gib": 85,
+    "reserve_gib": 10
+  },
+  "arms": [
+    {
+      "banks": 4,
+      "device_before": 59019427840,
+      "device_after": 73610706944,
+      "plan": {
+        "initial": 59019427840,
+        "private_per_slot": 1468104704,
+        "small": 39649280,
+        "full": 3285090304,
+        "owner_lazy": 174358528,
+        "incremental": 14592540672,
+        "total_with_reserve": 84349386752,
+        "limit": 91268055040,
+        "reserve": 10737418240
+      },
+      "group_totals": {
+        "shared:0": {
+          "count": 64,
+          "raw_bytes": 54440169440,
+          "driver_allocated": 54440185344
+        },
+        "retained_init:0": {
+          "count": 1,
+          "raw_bytes": 65536,
+          "driver_allocated": 65536
+        },
+        "slot_private:0": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:0": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:1": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:1": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:2": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:2": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:3": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:3": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "full_bank:0": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        },
+        "full_bank:1": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        },
+        "full_bank:2": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        },
+        "full_bank:3": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        }
+      },
+      "owner_residency_before_count": 184,
+      "owner_residency_after_count": 184,
+      "arm_index": 0,
+      "wall_seconds": 7.282955291913822,
+      "process_footprint_samples": 20,
+      "sampled_lifetime_max_phys_footprint": 8674944696,
+      "strict_free_min_gib": 26.581222534179688,
+      "live_mapped_identity_match": true,
+      "raw_receipt_sha256": "a5d9042d38f87db21aa4ae2e6c0bffae18510b87b24a9081f67d245b7491d5b1",
+      "raw_native_log_sha256": "44ef0284530bd0de6f5217a832353b69b2d20793028f48fc80349d46c8674b39",
+      "physical_reclaim": "NOT_VERIFIED",
+      "inference": "NOT_VERIFIED"
+    },
+    {
+      "banks": 2,
+      "device_before": 59019427840,
+      "device_after": 67040526336,
+      "plan": {
+        "initial": 59019427840,
+        "private_per_slot": 1468104704,
+        "small": 39649280,
+        "full": 3285090304,
+        "owner_lazy": 174358528,
+        "incremental": 8022360064,
+        "total_with_reserve": 77779206144,
+        "limit": 91268055040,
+        "reserve": 10737418240
+      },
+      "group_totals": {
+        "shared:0": {
+          "count": 64,
+          "raw_bytes": 54440169440,
+          "driver_allocated": 54440185344
+        },
+        "retained_init:0": {
+          "count": 1,
+          "raw_bytes": 65536,
+          "driver_allocated": 65536
+        },
+        "slot_private:0": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:0": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:1": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:1": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:2": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:2": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:3": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:3": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "full_bank:0": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        },
+        "full_bank:1": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        }
+      },
+      "owner_residency_before_count": 184,
+      "owner_residency_after_count": 184,
+      "arm_index": 1,
+      "wall_seconds": 4.3377664589788765,
+      "process_footprint_samples": 12,
+      "sampled_lifetime_max_phys_footprint": 7240689240,
+      "strict_free_min_gib": 27.469451904296875,
+      "live_mapped_identity_match": true,
+      "raw_receipt_sha256": "121b05c07a5b8da801ae3dbbfa5c368bcabab3f7c874215fb7555b8f55a962a4",
+      "raw_native_log_sha256": "95aa52be0a2b6b20aa5a071de300cb5ad722a2ca048c8356d6df81f01e37269e",
+      "physical_reclaim": "NOT_VERIFIED",
+      "inference": "NOT_VERIFIED"
+    },
+    {
+      "banks": 1,
+      "device_before": 59019427840,
+      "device_after": 63755436032,
+      "plan": {
+        "initial": 59019427840,
+        "private_per_slot": 1468104704,
+        "small": 39649280,
+        "full": 3285090304,
+        "owner_lazy": 174358528,
+        "incremental": 4737269760,
+        "total_with_reserve": 74494115840,
+        "limit": 91268055040,
+        "reserve": 10737418240
+      },
+      "group_totals": {
+        "shared:0": {
+          "count": 64,
+          "raw_bytes": 54440169440,
+          "driver_allocated": 54440185344
+        },
+        "retained_init:0": {
+          "count": 1,
+          "raw_bytes": 65536,
+          "driver_allocated": 65536
+        },
+        "slot_private:0": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:0": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:1": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:1": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:2": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:2": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:3": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:3": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "full_bank:0": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        }
+      },
+      "owner_residency_before_count": 184,
+      "owner_residency_after_count": 184,
+      "arm_index": 2,
+      "wall_seconds": 4.327543583931401,
+      "process_footprint_samples": 12,
+      "sampled_lifetime_max_phys_footprint": 7862068944,
+      "strict_free_min_gib": 27.4344482421875,
+      "live_mapped_identity_match": true,
+      "raw_receipt_sha256": "1b0253b3ba0faafe87843077f5a547c06123ccf7e62fc6604dfd09d0cb88dd19",
+      "raw_native_log_sha256": "b041b26db08e0777a6d1654f079c780dd8c6144b6a982501062bb11138cee48b",
+      "physical_reclaim": "NOT_VERIFIED",
+      "inference": "NOT_VERIFIED"
+    },
+    {
+      "banks": 4,
+      "device_before": 59019427840,
+      "device_after": 73610706944,
+      "plan": {
+        "initial": 59019427840,
+        "private_per_slot": 1468104704,
+        "small": 39649280,
+        "full": 3285090304,
+        "owner_lazy": 174358528,
+        "incremental": 14592540672,
+        "total_with_reserve": 84349386752,
+        "limit": 91268055040,
+        "reserve": 10737418240
+      },
+      "group_totals": {
+        "shared:0": {
+          "count": 64,
+          "raw_bytes": 54440169440,
+          "driver_allocated": 54440185344
+        },
+        "retained_init:0": {
+          "count": 1,
+          "raw_bytes": 65536,
+          "driver_allocated": 65536
+        },
+        "slot_private:0": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:0": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:1": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:1": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:2": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:2": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "slot_private:3": {
+          "count": 63,
+          "raw_bytes": 1467786308,
+          "driver_allocated": 1467800644
+        },
+        "slot_small:3": {
+          "count": 56,
+          "raw_bytes": 39510912,
+          "driver_allocated": 39545472
+        },
+        "full_bank:0": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        },
+        "full_bank:1": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        },
+        "full_bank:2": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        },
+        "full_bank:3": {
+          "count": 59,
+          "raw_bytes": 3285055232,
+          "driver_allocated": 3285090304
+        }
+      },
+      "owner_residency_before_count": 184,
+      "owner_residency_after_count": 184,
+      "arm_index": 3,
+      "wall_seconds": 4.331849375041202,
+      "process_footprint_samples": 12,
+      "sampled_lifetime_max_phys_footprint": 7917758256,
+      "strict_free_min_gib": 27.430999755859375,
+      "live_mapped_identity_match": true,
+      "raw_receipt_sha256": "c7c7af6bcb96e1a6716c2d4463a43062ea28c58d4cc5924cbb826e98b0b8bcd1",
+      "raw_native_log_sha256": "fff6148704512c58fb416191a4d0847567fafe22da74d206690b43889883cebb",
+      "physical_reclaim": "NOT_VERIFIED",
+      "inference": "NOT_VERIFIED"
+    }
+  ],
+  "os_sampling": {
+    "count": 67,
+    "pressure_counts": {
+      "1": 67
+    },
+    "swapout_delta": 0,
+    "raw_os_sha256": "3741d22e6606d14e0992ebdaf30f017d82e8cfb24564a164b0842dea4942dfa3"
+  },
+  "restore": {
+    "status": "PASS",
+    "maintenance_elapsed_seconds": 36.84566820785403,
+    "nominal_window_overrun_s": 0,
+    "raw_restore_sha256": "8fd0108dd8124fb9fb46d9bee2da0f73b30c2fc4e8f159b46484a84ec35958e5",
+    "protected_services": "No signals to protected services; observed named PID continuity only, functional health NOT_VERIFIED"
+  },
+  "independent_review": "ACCEPT allocation-only: reparse all native records; 4/4 identities and capacities; no inference/GPU decode/long context/TTFT/Vision/H3/Director dynamic or physical claim",
+  "p2_vs_p4_saved_gib": 6.11895751953125,
+  "p1_vs_p4_saved_gib": 9.178436279296875
+}
