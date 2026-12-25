@@ -35,8 +35,10 @@ import time
 
 try:
     from serve.server_parts.mac_memory_admission import admission
+    from serve.server_parts import reclaim_verdict
 except ImportError:                                   # loaded by path (tests, tools)
     from mac_memory_admission import admission
+    import reclaim_verdict
 
 def request_budget_status(budget, requested, files):
     """Validate the request span receipt, not actual physical memory availability."""
@@ -78,7 +80,9 @@ DEFAULT_PROTECT = {
 WALK_BUDGET_S = 30
 LEARN_MIN_BYTES = 256 << 20
 LEARN_MAX = 500
-GOALS = ("h3", "all")
+GOALS = ("h3", "all", "control")
+RUN_RECEIPT = re.compile(r"[0-9]{8}-[0-9]{6}-run-[0-9]{8}-[0-9]{6}(-[0-9]{1,3})?\.jsonl")
+SETTLE_S = {"T3_60": 60, "T3_300": 300}
 LEASE = re.compile(r"[A-Za-z0-9._:-]{1,80}")
 RUN_CONFIRM = "RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE"
 TAILNET_V4 = ipaddress.ip_network("100.64.0.0/10")
@@ -173,9 +177,9 @@ class Busy(Exception):
 
 
 class MacFileBackedReclaim:
-    def __init__(self, home=None, run=subprocess.run, clock=time.monotonic, platform=None):
+    def __init__(self, home=None, run=subprocess.run, clock=time.monotonic, platform=None, wall=time.time):
         self.home = pathlib.Path(home) if home else default_home()
-        self.run, self.clock = run, clock
+        self.run, self.clock, self.wall = run, clock, wall
         self.platform = platform or sys.platform
         self._lock = threading.Lock()
         self._plan = None
@@ -480,19 +484,26 @@ class MacFileBackedReclaim:
     def run_all(self, body, idle_factory=None):
         """Release idle known AI programs, then drop clean unused file cache. Nothing safe to release: 0 bytes, 200.
         goal "h3" (default): drop only what the H3 admission still needs (its gap on free + speculative + purgeable,
-        plus a margin), oldest files first; goal "all": the whole clean unused pool."""
+        plus a margin), oldest files first; goal "all": the whole clean unused pool; goal "control": the same census,
+        plan and measurements with nothing released (the control arm of an A/B, fbr/fbr_ab.py).
+        R2: the receipt also carries the VM ledger at T0 and T2 and a provisional verdict (reclaim_verdict.py);
+        finalize() adds the settled T3 verdict 60 s and 300 s later."""
         if self.platform != "darwin":
             return 404, {"error": {"message": "memory reclaim is only available on macOS"}}
         if not isinstance(body, dict) or body.get("confirm") != RUN_CONFIRM:
             return 400, {"error": {"message": f"confirm must be {RUN_CONFIRM}"}}
         goal = body.get("goal", "h3")
         if goal not in GOALS:
-            return 400, {"error": {"message": "goal must be h3 or all"}}
+            return 400, {"error": {"message": "goal must be h3, all or control"}}
         if not self._lock.acquire(blocking=False):
             return 409, {"error": {"message": "a reclaim is already running"}}
         t0 = self.clock()
         stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
         lease = "run-" + stamp
+        for n in range(2, 1000):                        # R2: two runs in one second never share (or overwrite) a receipt
+            if not (self.home / "receipts" / f"{stamp}-{lease}.jsonl").exists():
+                break
+            lease = f"run-{stamp}-{n}"
         log = []
         adm_before = None
         self._after_classes = None
@@ -502,6 +513,8 @@ class MacFileBackedReclaim:
             from serve.server_parts.idle_ai_reclaim import IdleAiReclaim
             idle = (idle_factory or IdleAiReclaim)(snapshot=self._procs_snapshot, run=self.run)
             cands, skipped, _, _ = idle.survey()
+            if goal == "control":                       # the control arm releases nothing
+                cands, skipped = [], []
             programs = []
             for e in cands:
                 programs.append(IdleAiReclaim.public(idle.release(e)))
@@ -519,14 +532,18 @@ class MacFileBackedReclaim:
                 else:
                     adm_before = plan.get("admission")
                     budget = plan["candidateBytes"] if goal == "all" else (adm_before or {}).get("reclaimBudgetBytes", 0)
+                    if goal == "control":
+                        budget = 0
                     file_cache["candidateBytes"] = plan["candidateBytes"]
                     file_cache["budgetBytes"] = budget
-                    if plan["candidateBytes"] > 0 and budget <= 0:
+                    if goal == "control":
+                        file_cache["stop"] = "CONTROL_NO_RELEASE"
+                    elif plan["candidateBytes"] > 0 and budget <= 0:
                         file_cache["stop"] = "NOT_NEEDED_FOR_GOAL"
                     elif budget > 0:
                         p = self._plan
                         self._plan = None
-                        code, res = self._evict_locked(p, budget, lease)
+                        code, res = self._evict_locked(p, budget, lease + "-files")   # its own receipt, never the run's
                         if code == 200:
                             file_cache.update({k: res[k] for k in ("freedByFileBytes", "filesInvalidated", "stop", "receipt", "requestedInvalidationBytes", "requestBudgetStatus", "aborted")})
                         else:
@@ -546,6 +563,15 @@ class MacFileBackedReclaim:
             adm_after = admission(vm1, after_classes, acfg, self._strata_wired(procs1))
             before, after = self._free(vm0), self._free(vm1)
             released_programs = sum(p.get("releasedBytes", 0) for p in programs)
+            windows = self._evict_windows(file_cache.get("receipt"))
+            r2 = reclaim_verdict.verdict(vm0, vm1, "T2", windows=windows, owner_releases=self._owner_releases(programs),
+                                         requested_bytes=file_cache.get("budgetBytes"),
+                                         pressures=[(vm_mid or {}).get("pressure")], control=goal == "control")
+            for phase, v in (("T0", vm0), ("T2", vm1)):
+                led = reclaim_verdict.public_ledger(reclaim_verdict.ledger(v), phase)
+                if led:
+                    log.append(led)
+            log.append(r2)
             out = {
                 "lease": lease, "observedAt": _now_iso(), "elapsedS": round(self.clock() - t0, 2),
                 "strictFreeBeforeBytes": before, "strictFreeAfterBytes": after,
@@ -562,18 +588,114 @@ class MacFileBackedReclaim:
                 "goal": goal,
                 "admissionBefore": adm_before,
                 "admissionAfter": adm_after,
+                "verdictR2": r2,
+                "finalizeAfterS": {k: v for k, v in SETTLE_S.items()},
             }
             rdir = self.home / "receipts"
             rdir.mkdir(parents=True, exist_ok=True)
             receipt = rdir / f"{stamp}-{lease}.jsonl"
-            log.append({"type": "run_end", **{k: v for k, v in out.items()
-                                              if k not in ("programs", "skipped", "fileCache", "admissionBefore", "admissionAfter")}})
+            log.append({"type": "run_end", "endedAtEpoch": self.wall(), **{k: v for k, v in out.items()
+                                              if k not in ("programs", "skipped", "fileCache", "admissionBefore",
+                                                           "admissionAfter", "verdictR2", "finalizeAfterS")}})
             log.append({"type": "admission", "before": adm_before, "after": adm_after})
             receipt.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in log), encoding="utf-8")
             out["receipt"] = receipt.name
             return 200, out
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
             return 500, {"error": {"message": f"reclaim failed: {e}"}}
+        finally:
+            self._lock.release()
+
+    # ---- R2: receipts that tell a real release from pages changing bucket ------------------------------------------
+    def _read_receipt(self, name):
+        if not name or not isinstance(name, str) or "/" in name or "\\" in name or not name.endswith(".jsonl"):
+            return []
+        path = self.home / "receipts" / name
+        try:
+            return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        except (OSError, ValueError):
+            return []
+
+    def _evict_windows(self, name):
+        return [x for x in self._read_receipt(name) if x.get("type") == "file"]
+
+    @staticmethod
+    def _owner_releases(programs):
+        return [{"bytes": int(p.get("releasedBytes") or 0), "result": "DONE"} for p in programs
+                if type(p.get("releasedBytes")) is int and p["releasedBytes"] > 0]
+
+    def _refill(self, windows):
+        """Bytes of the files this run invalidated that are back in the page cache now (fbr_census, read-only: it maps
+        and asks mincore, never reads the data, so measuring cannot cause the refill).  None if not measurable."""
+        paths = sorted({w["path"] for w in windows if w.get("action") == "INVALIDATED" and isinstance(w.get("path"), str)
+                        and "\n" not in w["path"]})
+        if not paths:
+            return 0
+        run_dir = self.home / "last"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        lst = run_dir / "refill.txt"
+        lst.write_text("".join(p + "\n" for p in paths), encoding="utf-8")
+        r = self.run([self._binary("fbr_census"), "--files-from", str(lst), "--min-mib", "0", "--budget-s", "30",
+                      "--walk-budget-s", "0"], capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            return None
+        want, seen, total = set(paths), set(), 0
+        for line in (r.stdout or "").splitlines():
+            try:
+                x = json.loads(line)
+            except ValueError:
+                return None
+            if x.get("type") == "file" and x.get("path") in want and x["path"] not in seen:
+                seen.add(x["path"])
+                total += int(x.get("resident_bytes") or 0)
+        return total if seen == want else None          # a file the census could not look at: not measured
+
+    def finalize(self, body):
+        """POST /mac-memory/reclaim/finalize {"receipt": "<run receipt>", "phase": "T3_60" | "T3_300"}: the settled
+        verdict of a finished run.  Read-only: a VM sample and a mincore census of the files the run invalidated (are
+        they back?).  The caller asks once the phase's time has passed; nothing polls in the background."""
+        if self.platform != "darwin":
+            return 404, {"error": {"message": "memory reclaim is only available on macOS"}}
+        body = body if isinstance(body, dict) else {}
+        name, phase = body.get("receipt"), body.get("phase", "T3_60")
+        if not isinstance(name, str) or not RUN_RECEIPT.fullmatch(name):
+            return 400, {"error": {"message": "receipt must be the name of a run receipt"}}
+        if phase not in SETTLE_S:
+            return 400, {"error": {"message": "phase must be T3_60 or T3_300"}}
+        if not self._lock.acquire(blocking=False):
+            return 409, {"error": {"message": "a reclaim is already running"}}
+        try:
+            lines = self._read_receipt(name)
+            end = next((x for x in lines if x.get("type") == "run_end"), None)
+            vm0 = next((x for x in lines if x.get("type") == "vm" and x.get("tag") == "run_before"), None)
+            fc = next((x for x in lines if x.get("type") == "file_cache"), {}) or {}
+            if end is None or vm0 is None:
+                return 404, {"error": {"message": "no such run receipt"}}
+            if any(x.get("type") == "verdict" and x.get("phase") == phase for x in lines):
+                return 409, {"error": {"message": f"{phase} is already in this receipt"}}
+            ended = end.get("endedAtEpoch")
+            if not isinstance(ended, (int, float)):
+                return 409, {"error": {"message": "this receipt predates R2 and cannot be finalized"}}
+            wait = SETTLE_S[phase] - (self.wall() - ended)
+            if wait > 0:
+                return 409, {"error": {"message": f"too early for {phase}: ask again in {int(wait) + 1} s"},
+                             "retryAfterS": int(wait) + 1}
+            vm3, _ = self._procs_snapshot()
+            windows = self._evict_windows(fc.get("receipt"))
+            refill = self._refill(windows)
+            programs = [x for x in lines if x.get("type") == "program"]
+            v = reclaim_verdict.verdict(vm0, vm3, phase, windows=windows, owner_releases=self._owner_releases(programs),
+                                        refill_bytes=refill or 0, requested_bytes=fc.get("budgetBytes"),
+                                        control=end.get("goal") == "control")
+            if refill is None and v["verdict"] not in ("NOT_VERIFIED", "CONTROL", "NO_SAFE_TARGET", "CLASSIFICATION_SHIFT"):
+                v = {**v, "verdict": "NOT_VERIFIED", "reason": "could not measure whether the invalidated files came back"}
+            v["settledAfterS"] = round(self.wall() - ended, 1)
+            add = [x for x in (reclaim_verdict.public_ledger(reclaim_verdict.ledger(vm3), phase),) if x] + [v]
+            with open(self.home / "receipts" / name, "a", encoding="utf-8") as f:
+                f.write("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in add))
+            return 200, {"receipt": name, "observedAt": _now_iso(), **{k: v[k] for k in v if k != "type"}}
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
+            return 500, {"error": {"message": f"finalize failed: {e}"}}
         finally:
             self._lock.release()
 

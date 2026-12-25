@@ -90,3 +90,15 @@ Adds "File cache reclaim" to the Monitor's physical memory ledger: a read-only p
 - PASS：Linux 上 Python 7/7（含實際 HTTP 路由：415、403、400、404、200）、既有 `test_mac_memory_ledger` 5/5、`test_security` 32/32、Node UI 測試 6/6；C 工具以 zig cc 交叉編譯 macOS arm64 無警告。
 - E0（2026-12-23 Mac Studio，Darwin 27.2.0）實測：census 唯讀 4.9 s，Strata 模型 18.55 GiB 正確歸為受保護。
 - NOT_VERIFIED：Mac 上的實際回收效果（E1 控制檔驗證進行中）、部署後的瀏覽器操作。
+
+## R2：真釋放還是換桶 / Real release or bucket change (2026-12-25)
+
+macOS 的「File-backed」只算還在可分頁佇列上的檔案頁（xnu `host.c`：`external_page_count = vm_page_pageable_external_count`）。GPU 工作時 Metal 把 Strata 的 no-copy 模型頁與 GPU 緩衝釘住，它們改記在 Wired；閒置後再回來。所以 File-backed 與 Wired 可以各擺動數十 GiB 而沒有任何頁被釋放（Mac Studio 實測：File-backed 61.15→15.58、Wired 4.76→69.49、Free 17.55→17.06）。R2 只用 **已佔用 O = total − strict free − speculative** 判斷，回執多了：
+
+- `ledger` 行：T0（執行前）、T2（剛結束）各桶位元組與 O；`verdict` 行（`serve/server_parts/reclaim_verdict.py`）。
+- `POST /mac-memory/reclaim/finalize {"receipt": "<run receipt>", "phase": "T3_60" | "T3_300"}`：時間到了由呼叫端來問（不常駐輪詢），再取一次 VM，並用 census 看被失效的檔有沒有被讀回。
+- 裁決：`CLASSIFICATION_SHIFT`（換桶，不是釋放）、`NO_SAFE_TARGET`（0 GiB，正常）、`OVER_BUDGET`、`REFILLED`、`PAID_BY_COMPRESSION`、`NOT_VERIFIED`、`REAL_RELEASE_SINGLE`（單次，待對照）。
+- `goal: "control"`：同樣的 census、plan 與量測，什麼都不放；`serve/fbr/fbr_ab.py --pair CONTROL TREATMENT --pair …` 用至少兩對、每對都 > 0 才判 `REAL_RELEASE`。
+- 本版同時帶入逐窗口預算（12-24 請求 8 GiB 卻掉 37.81 GiB 的修正）、保護 Strata 自己的模型檔、admission 依 strict free 閘門；同一秒的兩次回收不再共用或覆蓋回執，逐檔證據有自己的回執（lease 後綴 `-files`）。
+
+設計全文：`research/filebacked-census-reclaim-r2-20261225` 分支 `docs/research/filebacked-census-reclaim-r2/`。Mac 上的效果 NOT_VERIFIED，驗收步驟見 R2 設計 08 的 A6–A11。

@@ -8383,7 +8383,8 @@ def make_handler(svc: Service):
             if path == "/config":
                 self._config_post()
                 return
-            if path in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim", "/mac-memory/reclaim/run", "/mac-memory/admission"):
+            if path in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim", "/mac-memory/reclaim/run",
+                        "/mac-memory/reclaim/finalize", "/mac-memory/admission"):
                 # Memory reclaim (serve/server_parts/mac_filebacked_reclaim.py, idle_ai_reclaim.py): JSON from
                 # Strata's own page, from a caller whose identity is checked (API key, or this Mac / its tailnet)
                 if not self._own_page("memory can be reclaimed") or not self._reclaim_caller():
@@ -8397,6 +8398,7 @@ def make_handler(svc: Service):
                 code, obj = (mac_filebacked_reclaim.plan() if path.endswith("/plan")
                              else mac_filebacked_reclaim.admission_now(body) if path.endswith("/admission")
                              else mac_filebacked_reclaim.run_all(body) if path.endswith("/run")
+                             else mac_filebacked_reclaim.finalize(body) if path.endswith("/finalize")
                              else mac_filebacked_reclaim.reclaim(body))
                 self._json(code, obj)
                 return
