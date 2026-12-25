@@ -9767,6 +9767,9 @@ def make_handler(svc: Service):
                         native_receipt = getattr(getattr(svc, "engine", None), "nano_weight_receipt", None)
                         if snapshot["memoryLedger"] is not None and native_receipt is not None:
                             snapshot["memoryLedger"] = dict(snapshot["memoryLedger"], nativeWeightReceipt=native_receipt)
+                        # R2: the newest file-cache census by owner class (cached; a GET never runs a census)
+                        from serve.server_parts.mac_filebacked_reclaim import mac_filebacked_reclaim
+                        snapshot["memoryCensus"] = mac_filebacked_reclaim.last_census()
                     self._json(200, snapshot)
                 return
             if path == "/v1/telemetry":
@@ -10109,7 +10112,7 @@ def make_handler(svc: Service):
                 self._config_post()
                 return
             if path in ("/mac-memory/reclaim/plan", "/mac-memory/reclaim", "/mac-memory/reclaim/run",
-                        "/mac-memory/reclaim/finalize", "/mac-memory/admission"):
+                        "/mac-memory/reclaim/finalize", "/mac-memory/admission", "/mac-memory/census"):
                 # Memory reclaim (serve/server_parts/mac_filebacked_reclaim.py, idle_ai_reclaim.py): JSON from
                 # Strata's own page, from a caller whose identity is checked (API key, or this Mac / its tailnet)
                 if not self._own_page("memory can be reclaimed") or not self._reclaim_caller():
@@ -10124,6 +10127,7 @@ def make_handler(svc: Service):
                              else mac_filebacked_reclaim.admission_now(body) if path.endswith("/admission")
                              else mac_filebacked_reclaim.run_all(body) if path.endswith("/run")
                              else mac_filebacked_reclaim.finalize(body) if path.endswith("/finalize")
+                             else mac_filebacked_reclaim.census(body) if path.endswith("/census")
                              else mac_filebacked_reclaim.reclaim(body))
                 self._json(code, obj)
                 return

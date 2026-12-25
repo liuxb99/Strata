@@ -39,7 +39,7 @@ DEFAULTS = {
     # are the same (for a caller that uses the wider model itself).
     "strictFreeGate": True,
 }
-IN_USE_CLASSES = ("P", "W", "M", "B", "O", "D")   # fbr_plan.py: protected, H3-warm, mapped, written, open, dirty
+IN_USE_CLASSES = ("P", "W", "M", "B", "O", "D", "X", "R")   # fbr_plan.py: protected, H3-warm, mapped, written, open, dirty; R2: system and region-only files are mapped by running programs
 
 
 def _pages(vm, key):

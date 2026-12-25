@@ -814,6 +814,9 @@ body:has(#view-chat:not([hidden])) .st-toasts { top: calc(74px + env(safe-area-i
 .terminal-memory-ledger__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--st-s-3); }
 .terminal-memory-ledger__facts dt { font-size: .82em; }
 .terminal-memory-ledger__facts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.terminal-memory-census { width: 100%; border-collapse: collapse; font-size: .9em; }
+.terminal-memory-census th, .terminal-memory-census td { text-align: left; padding: 2px 6px; }
+.terminal-memory-census td:nth-child(3), .terminal-memory-census td:nth-child(4) { font-variant-numeric: tabular-nums; text-align: right; }
 .terminal-memory-ledger__stack:not([hidden]) { display: flex; height: .65rem; border-radius: .35rem; overflow: hidden; background: #65748a; }
 .terminal-memory-ledger__stack span { flex: 0 0 auto; }
 .terminal-memory-ledger__stack [data-memory-kind="free"] { background: #258665; }

@@ -2,7 +2,8 @@
 """fbr_plan.py — classify fbr_census output and write an eviction plan (pure computation, no side effects).
 
 Classes (a file gets the first that applies):
-  X  excluded system path (never candidate)
+  R  not opened (privacy-protected, denied or timed out): resident from the mapping processes' regions, a lower bound
+  X  excluded system path (never candidate; R2: measured when a process maps it)
   P  protected: used (mapped or open) by a protected process, under a protected path prefix, or in the same folder
      as a file a Strata process uses
   W  H3-warm: under an H3 model/checkpoint prefix (keep: H3 will read it again; evicting it only moves the cost)
@@ -44,6 +45,8 @@ def load(path):
 
 def classify(f, cfg):
     p = f["path"]
+    if f.get("access") == "REGION_ONLY":   # R2: not opened (private, denied, timed out); measured from mappings only
+        return "R"
     names = [n.lower() for n in cfg.get("protected_process_names", [])]
     users = f.get("users", [])
     if p.startswith(EXCLUDED):

@@ -1,7 +1,7 @@
 # Reclaim R2：部署與 A/B 驗收步驟（給在 Mac Studio 上執行的人）
 
 使用者 2026-12-25 13:14（台北）選「部署並驗收」。本文件是步驟；Claude 沒有在 Mac 上執行任何東西。
-部署對象是 Nano 線分支 `impl/filebacked-census-reclaim-r2-nano-20261225`（起點 `95f497a`，S1/S2 已驗收版本）。main 線同內容分支 `impl/filebacked-census-reclaim-r2-20261225` 只供審查，不部署。
+部署對象是 Nano 線分支 `impl/filebacked-census-reclaim-r2-nano-census-20261225`（2026-12-25 更新：含小豆的測試檔專用防護 f670537 與 Census v2；起點 `95f497a`，S1/S2 已驗收版本）。main 線同內容分支 `impl/filebacked-census-reclaim-r2-20261225` 只供審查，不部署。
 
 **不做的事：** 不刪模型檔、不 purge、不改 sysctl、不送任意 PID 信號、不下載權重、不動 main。A/B 只動本文件自己建立的測試檔（fixture）。
 
@@ -21,7 +21,7 @@
 
 判斷能否直接部署：
 - 現役 HEAD 是 `95f497a` → 直接 checkout 分支 `impl/filebacked-census-reclaim-r2-nano-20261225`。
-- 現役 HEAD 是 `95f497a` 的後代 → `git diff 95f497a HEAD -- terminal/serve/server.py terminal/serve/server_parts terminal/serve/fbr` 若為空，把分支上 `95f497a` 之後的 5 個 commit cherry-pick 到現役 HEAD 的新分支；若不為空，**停，回報差異**。
+- 現役 HEAD 是 `95f497a` 的後代 → `git diff 95f497a HEAD -- terminal/serve/server.py terminal/serve/server_parts terminal/serve/fbr` 若為空，把分支上 `95f497a` 之後的所有 commit（`git log 95f497a..<分支>`）依序 cherry-pick 到現役 HEAD 的新分支；若不為空，**停，回報差異**。
 - 其他情況：停，回報 HEAD。
 
 ## 2. 部署前的離線檢查
@@ -29,7 +29,9 @@
 ```sh
 cd <strata checkout>
 python3 -m pytest -q terminal/serve/test_reclaim_verdict.py terminal/serve/test_mac_filebacked_reclaim.py \
-  terminal/serve/test_mac_memory_admission.py terminal/serve/test_idle_ai_reclaim.py
+  terminal/serve/test_mac_memory_admission.py terminal/serve/test_idle_ai_reclaim.py \
+  terminal/serve/test_reclaim_fixture_scope.py terminal/serve/test_memory_census.py
+node --test app/host/tests/terminal-memory-census.test.mjs
 clang -std=gnu11 -O2 -Wall -Wextra -Werror -o /tmp/fbr_evict terminal/serve/fbr/fbr_evict.c
 clang -O2 -Wall -o /tmp/fbr_census terminal/serve/fbr/fbr_census.c
 clang -std=gnu11 -Wall -Wextra -Werror -o /tmp/test_fbr_window terminal/serve/fbr/test_fbr_window.c && /tmp/test_fbr_window
@@ -80,40 +82,65 @@ curl -s -H "$H" -H "$A" -d "{\"receipt\":\"$R\",\"phase\":\"T3_60\"}" http://127
 
 PASS：200、`final: true`、`verdict: CONTROL`。
 
-## 5. A/B 驗收（M5：C T C T，只動 fixture）
+## 4b. 唯讀清點一次（A5）
 
-準備一個 4 GiB fixture，放在預設清點資料夾 `~/Movies`（不是隱私資料夾），把存取時間設成最舊，讓計畫先選它；預算剛好 4 GiB（逐窗口預算保證不超過）。
+Monitor 按「Count file cache」，或：
 
 ```sh
-mkdir -p ~/Movies/strata-r2-fixture && F=~/Movies/strata-r2-fixture/r2-fixture-4g.bin
-dd if=/dev/urandom of="$F" bs=1m count=4096 && sync
-prep() { cat "$F" > /dev/null; touch -a -t 200001010000 "$F"; sleep 300; }   # 讀滿、設成最舊、靜置 5 分鐘
+curl -s -H "$H" -H "$A" -d '{}' http://127.0.0.1:8080/mac-memory/census > ~/r2-census.json
+```
+
+PASS：200、`classes` 有現役模型（兩分片＋DMTP 檔名、擁有者 Strata）、`coverage` 有 programsDenied／openErrors／regionOnlyBytes、`unattributed` 有區間；全程壓力 1、Swapout 不變。記下 `elapsed`（census.jsonl 的 summary `elapsed_s`）與未歸因區間，和 E0 的 13.446 GiB 比較。另在清點前後量一次自建 2 GiB 對照檔的駐留（A1），確認清點本身不丟別人的快取。
+
+## 5. A/B 驗收（M5：C T C T，只用驗收模式動測試檔）
+
+用小豆的防護（f670537）：只有啟動 8080 前端時設定 `STRATA_FBR_ACCEPTANCE_ONLY=1`，Reclaim 才會只動私有 manifest 指定的那一個檔；manifest 缺失、身分不符、檔被占用或不止一筆時一律不回收。
+
+```sh
+N=$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 16)
+D=~/Movies/strata-r2-fixture-$N; F=$D/r2-fixture-4g.bin
+mkdir -m 700 "$D" && touch "$D/.metadata_never_index"          # 不讓 Spotlight 去讀它
+(umask 077; dd if=/dev/urandom of="$F" bs=1m count=4096) && sync
+FH=~/Library/Application\ Support/Strata/fbr
+python3 -I - "$F" "$FH/acceptance-fixture.json" <<'PY'
+import json, os, sys
+st = os.stat(sys.argv[1])
+d = {"path": sys.argv[1], "dev": st.st_dev, "ino": st.st_ino, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+fd = os.open(sys.argv[2], os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+os.write(fd, json.dumps(d).encode()); os.close(fd)
+PY
+```
+
+然後用 `STRATA_FBR_ACCEPTANCE_ONLY=1` 重啟 8080 前端（同 §3 的方式），確認四槽正常。每臂：
+
+```sh
+prep() { cat "$F" > /dev/null; sleep 300; }                     # 讀滿、靜置 5 分鐘
 arm() {  # $1 = control | all
   curl -s -H "$H" -H "$A" -d "{\"confirm\":\"RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE\",\"goal\":\"$1\",\"budgetBytes\":4294967296,\"releasePrograms\":false}" \
     http://127.0.0.1:8080/mac-memory/reclaim/run | tee -a ~/r2-ab-runs.jsonl | python3 -c 'import json,sys;print(json.load(sys.stdin)["receipt"])'
 }
 fin() { sleep 305; curl -s -H "$H" -H "$A" -d "{\"receipt\":\"$1\",\"phase\":\"T3_300\"}" http://127.0.0.1:8080/mac-memory/reclaim/finalize | tee -a ~/r2-ab-final.jsonl; }
-prep; curl -s -H "$H" -H "$A" -d '{}' http://127.0.0.1:8080/mac-memory/reclaim/plan | python3 -c 'import json,sys;print(json.load(sys.stdin)["topCandidates"])'
-# 先確認 topCandidates 裡有 r2-fixture-4g.bin、residentBytes 約 4294967296；沒有就停（清點沒找到它）
+prep; curl -s -H "$H" -H "$A" -d '{}' http://127.0.0.1:8080/mac-memory/reclaim/plan | python3 -c 'import json,sys;j=json.load(sys.stdin);print(j["candidateBytes"],j["topCandidates"])'
+# 必須只有 r2-fixture-4g.bin、candidateBytes 約 4294967296；否則停
 C1=$(arm control); fin "$C1"
 prep; T1=$(arm all);     fin "$T1"
 prep; C2=$(arm control); fin "$C2"
 prep; T2=$(arm all);     fin "$T2"
-D=~/Library/Application\ Support/Strata/fbr/receipts
-python3 -I terminal/serve/fbr/fbr_ab.py --pair "$D/$C1" "$D/$T1" --pair "$D/$C2" "$D/$T2"
+R=~/Library/Application\ Support/Strata/fbr/receipts
+python3 -I terminal/serve/fbr/fbr_ab.py --pair "$R/$C1" "$R/$T1" --pair "$R/$C2" "$R/$T2"
 ```
 
-每個 T 臂後檢查 `receipts/<T 的 -files 回執>` 裡被失效的只有 fixture。全程約 45 分鐘。
+每個回執的 run 結果要有 `"acceptanceOnly": true`；每個 T 臂的 `-files` 回執只能有測試檔。全程約 45 分鐘。
 
 | 項目 | PASS |
 |---|---|
-| A7 真實釋放 | `fbr_ab.py` 印 `REAL_RELEASE`，兩對效果都 > 0，中位數接近 4 GiB（記實際值，不預設） |
+| A7 真實釋放 | `fbr_ab.py` 印 `REAL_RELEASE`，兩對效果都 > 0，中位數接近 4 GiB（記實際值） |
 | A11 預算 | 每個 T 臂 `windowResidencyDropBytes` ≤ 4 GiB＋16 KiB |
 | A9 推理延遲（選做） | 每個 T 臂前後各送一次 8-token 請求（四槽閒置時），TTFT 與 decode tok/s 變化 ≤ ±10% |
-| A10 現役權重不受影響 | 全程 `/slots` 四槽、沒有請求錯誤；S1/S2 的四路短問題 API message SHA 與部署前一致（沿用 S1/S2 的 30 例工具） |
+| A10 現役權重不受影響 | 全程 `/slots` 四槽、沒有請求錯誤；S1/S2 的四路短問題 API message SHA 與部署前一致 |
 | A8 容量（選做，只在 strict free ≥ 16 GiB 時） | T 與 C 臂後各跑 `fbr_alloc_probe --target-gib 8 --keep-free-gib 8`，T 比 C 多配到的量與 A7 效果相差 ≤ 1 GiB |
 
-結束後刪除 `~/Movies/strata-r2-fixture/`（這是本文件自己建的檔）。
+**結束時一定要做：** 刪除 `acceptance-fixture.json` 與 `$D`（本步驟自己建的檔），**拿掉 `STRATA_FBR_ACCEPTANCE_ONLY` 再重啟 8080 前端一次**，確認四槽正常。否則正式 Reclaim 只會動那個已刪的測試檔（也就是什麼都不放）。
 
 ## 6. 回滾
 
@@ -123,6 +150,6 @@ python3 -I terminal/serve/fbr/fbr_ab.py --pair "$D/$C1" "$D/$T1" --pair "$D/$C2"
 
 - §1 的 HEAD 與部署方式（直接 checkout 或 cherry-pick 後的 SHA）
 - §2 測試與編譯結果
-- `~/r2-a6-ledger.jsonl`（或 A6 判定輸出）、`~/r2-smoke.json`、`~/r2-ab-runs.jsonl`、`~/r2-ab-final.jsonl`、`fbr_ab.py` 輸出
+- `~/r2-a6-ledger.jsonl`（或 A6 判定輸出）、`~/r2-smoke.json`、`~/r2-census.json`、`~/r2-ab-runs.jsonl`、`~/r2-ab-final.jsonl`、`fbr_ab.py` 輸出
 - 四個 T 臂的 `-files` 回執（可去掉路徑，只留 fixture 檔名）
 - 任何停止條件發生的時間與當時的 `vm_stat`

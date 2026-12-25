@@ -21,16 +21,37 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 
-typedef struct { char *path; uint32_t dev; uint64_t ino; } cand_t;
+/* R2 census flags: a system file mapped by a process is measured but never a candidate; a privacy-protected file is
+ * never opened (its resident size comes from the mapping processes' own region counts, a lower bound). */
+#define CAND_SYSTEM 1
+#define CAND_PRIVATE 2
+#define MAX_SYSTEM_FILES 2000
+typedef struct { char *path; uint32_t dev; uint64_t ino; int flags; } cand_t;
 static cand_t *C; static size_t Cn, Ccap;
-static void cand_push(const char *p, uint32_t dev, uint64_t ino) {
+static void cand_push_f(const char *p, uint32_t dev, uint64_t ino, int flags) {
     if (Cn == Ccap) { Ccap = Ccap ? Ccap * 2 : 8192; C = realloc(C, Ccap * sizeof *C); if (!C) abort(); }
-    C[Cn].path = strdup(p); C[Cn].dev = dev; C[Cn].ino = ino; Cn++;
+    C[Cn].path = strdup(flags & CAND_PRIVATE ? "" : p); C[Cn].dev = dev; C[Cn].ino = ino; C[Cn].flags = flags; Cn++;
 }
+static void cand_push(const char *p, uint32_t dev, uint64_t ino) { cand_push_f(p, dev, ino, 0); }
 static int cand_cmp(const void *a, const void *b) {
     const cand_t *x = a, *y = b;
     if (x->dev != y->dev) return x->dev < y->dev ? -1 : 1;
     if (x->ino != y->ino) return x->ino < y->ino ? -1 : 1;
+    return x->flags - y->flags;           /* a plain path first: it can be opened */
+}
+/* (dev, ino) already taken, for system files: every process maps the same frameworks, so they are pushed once. */
+#define SEEN_SLOTS (1u << 16)
+static uint32_t seen_dev[SEEN_SLOTS]; static uint64_t seen_ino[SEEN_SLOTS]; static unsigned seen_used;
+static int seen_add(uint32_t dev, uint64_t ino) {           /* 1 = new, 0 = seen before or table full */
+    if (ino == 0 || seen_used >= SEEN_SLOTS / 2) return 0;
+    unsigned h = (unsigned)((ino * 0x9E3779B97F4A7C15ull) ^ dev) & (SEEN_SLOTS - 1);
+    while (seen_ino[h]) { if (seen_ino[h] == ino && seen_dev[h] == dev) return 0; h = (h + 1) & (SEEN_SLOTS - 1); }
+    seen_ino[h] = ino; seen_dev[h] = dev; seen_used++; return 1;
+}
+/* System paths that are never opened, even to measure: swap, devices. */
+static int never_open(const char *p) {
+    static const char *pre[] = { "/private/var/vm/", "/System/Volumes/VM/", "/dev/", NULL };
+    for (int i = 0; pre[i]; i++) if (strncmp(p, pre[i], strlen(pre[i])) == 0) return 1;
     return 0;
 }
 static void json_str(FILE *f, const char *s) {
@@ -50,6 +71,11 @@ static void json_str(FILE *f, const char *s) {
 static size_t walk_timeouts, walk_stopped;
 static const char *skips[64]; static int nskip;
 static double walk_budget = -1;
+static int anon_cmp(const void *a, const void *b) {
+    const fbr_anon_t *x = a, *y = b;
+    if (x->obj_id != y->obj_id) return x->obj_id < y->obj_id ? -1 : 1;
+    return 0;
+}
 static int skipped_dir(const char *p) {
     char slash[MAXPATHLEN + 2];
     snprintf(slash, sizeof slash, "%s/", p);   /* a directory matches its own prefix ("~/Library/" skips ~/Library) */
@@ -140,7 +166,10 @@ int main(int argc, char **argv) {
     printf("{\"type\":\"host\",\"osversion\":"); json_str(stdout, osv); printf(",\"kernel\":"); json_str(stdout, kv);
     printf(",\"pageable_external_sysctl_pages\":%llu}\n", (unsigned long long)v0.pageable_external_sysctl);
 
+    fbr_anons_t anon = {0}; fbr_anon_sink = &anon;
     fbr_uses_t U = {0}; fbr_scan_processes(&U, budget / 2);
+    fbr_anon_sink = NULL;
+    size_t nsystem = 0;
     double t_proc = fbr_now() - t0;
     /* Second region pass keeps the paths of mapped files (the first pass keeps only dev/ino/pid). */
     {
@@ -151,8 +180,12 @@ int main(int argc, char **argv) {
             uint64_t addr = 0;
             for (int g = 0; g < 1000000; g++) {
                 if (proc_pidinfo(pids[i], PROC_PIDREGIONPATHINFO, addr, &rp, sizeof rp) != (int)sizeof rp) break;
-                if (rp.prp_vip.vip_path[0] && !fbr_path_excluded(rp.prp_vip.vip_path) && !fbr_path_private(rp.prp_vip.vip_path))
-                    cand_push(rp.prp_vip.vip_path, rp.prp_vip.vip_vi.vi_stat.vst_dev, rp.prp_vip.vip_vi.vi_stat.vst_ino);
+                const char *vp = rp.prp_vip.vip_path;
+                uint32_t vd = rp.prp_vip.vip_vi.vi_stat.vst_dev; uint64_t vi = rp.prp_vip.vip_vi.vi_stat.vst_ino;
+                if (!vp[0] || never_open(vp)) { /* nothing to measure */ }
+                else if (fbr_path_private(vp)) cand_push_f(vp, vd, vi, CAND_PRIVATE);
+                else if (fbr_path_excluded(vp)) { if (nsystem < MAX_SYSTEM_FILES && seen_add(vd, vi)) { cand_push_f(vp, vd, vi, CAND_SYSTEM); nsystem++; } }
+                else cand_push(vp, vd, vi);
                 uint64_t next = rp.prp_prinfo.pri_address + rp.prp_prinfo.pri_size; if (next <= addr) break; addr = next;
             }
         }
@@ -181,24 +214,54 @@ int main(int argc, char **argv) {
     if (Cn) qsort(C, Cn, sizeof *C, cand_cmp);
 
     uint64_t page = v0.page ? v0.page : 16384, tot_res = 0, tot_mapped_res = 0, tot_unmapped_res = 0, tot_mod = 0;
-    size_t nfiles = 0, nerr = 0, truncated = 0, ntimeout = 0;
+    uint64_t sys_res = 0, region_only_pages = 0, cow_pages = 0;
+    size_t nfiles = 0, nerr = 0, truncated = 0, ntimeout = 0, nregion_only = 0, nsystem_measured = 0;
     for (size_t i = 0; i < Cn; i++) {
         if (i && C[i].dev == C[i-1].dev && C[i].ino == C[i-1].ino) continue;
         if (fbr_now() - t0 > budget) { truncated = Cn - i; break; }
         off_t size = 0; uint64_t res = 0, mod = 0, refo = 0; struct stat st;
-        int r = residency(C[i].path, page, &size, &res, &mod, &refo, &st);
-        if (r == -5) { ntimeout++; nerr++; continue; }
-        if (r != 0) { nerr++; continue; }
-        if ((uint32_t)st.st_dev != C[i].dev || st.st_ino != C[i].ino) { nerr++; continue; } /* path moved */
-        nfiles++;
         long k = fbr_uses_find(&U, C[i].dev, C[i].ino);
+        int r = (C[i].flags & CAND_PRIVATE) ? -6 : residency(C[i].path, page, &size, &res, &mod, &refo, &st);
+        if (r == -5) { ntimeout++; nerr++; }
+        else if (r != 0 && r != -6) nerr++;
+        if (r == 0 && ((uint32_t)st.st_dev != C[i].dev || st.st_ino != C[i].ino)) { nerr++; r = -7; } /* path moved */
+        if (r != 0) {
+            /* R2: not opened (privacy-protected, denied, timed out, moved).  If a readable process maps it, the largest
+             * region-resident count of that file among them is a lower bound of its cached pages; never a candidate. */
+            uint64_t best = 0, cw = 0; int users = 0;
+            for (long j = k; j >= 0 && (size_t)j < U.n && U.v[j].dev == C[i].dev && U.v[j].ino == C[i].ino; j++)
+                if (U.v[j].mapped) { users++; if (U.v[j].region_resident_pages > best) best = U.v[j].region_resident_pages; cw += U.v[j].region_cow_pages; }
+            if (!users) continue;
+            nregion_only++; region_only_pages += best; cow_pages += cw;
+            printf("{\"type\":\"file\",\"access\":\"REGION_ONLY\",\"private\":%d,\"path\":", (C[i].flags & CAND_PRIVATE) ? 1 : 0);
+            json_str(stdout, (C[i].flags & CAND_PRIVATE) ? "" : C[i].path);
+            printf(",\"dev\":%u,\"ino\":%llu,\"size\":0,\"mtime_ns\":0,\"atime\":0,\"uid\":0,\"resident_bytes\":%llu,"
+                   "\"modified_bytes\":0,\"referenced_other_bytes\":0,\"cow_private_bytes\":%llu,\"system\":%d,\"users\":[",
+                   C[i].dev, (unsigned long long)C[i].ino, (unsigned long long)(best * page), (unsigned long long)(cw * page),
+                   (C[i].flags & CAND_SYSTEM) ? 1 : 0);
+            int first = 1;
+            for (long j = k; j >= 0 && (size_t)j < U.n && U.v[j].dev == C[i].dev && U.v[j].ino == C[i].ino; j++) {
+                if (!first) putchar(','); first = 0;
+                printf("{\"pid\":%d,\"name\":", U.v[j].pid); json_str(stdout, U.v[j].name);
+                printf(",\"mapped\":%d,\"write_open\":%d}", U.v[j].mapped, U.v[j].write_open);
+            }
+            printf("],\"mapped\":1,\"write_open\":0}\n");
+            continue;
+        }
+        nfiles++;
+        uint64_t cw = 0;
+        for (long j = k; j >= 0 && (size_t)j < U.n && U.v[j].dev == C[i].dev && U.v[j].ino == C[i].ino; j++) cw += U.v[j].region_cow_pages;
+        cow_pages += cw;
+        if (C[i].flags & CAND_SYSTEM) { sys_res += res; nsystem_measured++; }
         int mapped = 0, writers = 0;
         printf("{\"type\":\"file\",\"path\":"); json_str(stdout, C[i].path);
         printf(",\"dev\":%u,\"ino\":%llu,\"size\":%lld,\"mtime_ns\":%lld,\"atime\":%lld,\"uid\":%u,"
-               "\"resident_bytes\":%llu,\"modified_bytes\":%llu,\"referenced_other_bytes\":%llu,\"users\":[",
+               "\"resident_bytes\":%llu,\"modified_bytes\":%llu,\"referenced_other_bytes\":%llu,\"access\":\"OPENED\","
+               "\"system\":%d,\"cow_private_bytes\":%llu,\"users\":[",
                C[i].dev, (unsigned long long)C[i].ino, (long long)size,
                (long long)st.st_mtimespec.tv_sec * 1000000000LL + st.st_mtimespec.tv_nsec, (long long)st.st_atimespec.tv_sec,
-               st.st_uid, (unsigned long long)(res * page), (unsigned long long)(mod * page), (unsigned long long)(refo * page));
+               st.st_uid, (unsigned long long)(res * page), (unsigned long long)(mod * page), (unsigned long long)(refo * page),
+               (C[i].flags & CAND_SYSTEM) ? 1 : 0, (unsigned long long)(cw * page));
         int first = 1;
         for (long j = k; j >= 0 && (size_t)j < U.n && U.v[j].dev == C[i].dev && U.v[j].ino == C[i].ino; j++) {
             if (U.v[j].mapped) mapped = 1; if (U.v[j].write_open) writers = 1;
@@ -209,14 +272,42 @@ int main(int argc, char **argv) {
         printf("],\"mapped\":%d,\"write_open\":%d}\n", mapped, writers);
         tot_res += res; tot_mod += mod; if (mapped) tot_mapped_res += res; else tot_unmapped_res += res;
     }
+    /* R2: anonymous (not file-backed) resident pages of readable processes, one VM object counted once, by user tag. */
+    uint64_t anon_malloc = 0, anon_gpu = 0, anon_other = 0;
+    if (anon.n) {
+        qsort(anon.v, anon.n, sizeof *anon.v, anon_cmp);
+        for (size_t a = 0; a < anon.n;) {
+            size_t b = a; uint64_t best = 0;
+            if (anon.v[a].obj_id) { while (b < anon.n && anon.v[b].obj_id == anon.v[a].obj_id) { if (anon.v[b].pages > best) best = anon.v[b].pages; b++; } }
+            else { best = anon.v[a].pages; b = a + 1; }
+            uint32_t t = anon.v[a].tag;
+            if (t >= VM_MEMORY_MALLOC && t <= VM_MEMORY_MALLOC_PROB_GUARD) anon_malloc += best;
+            else if (t == VM_MEMORY_IOKIT || t == VM_MEMORY_IOSURFACE || t == VM_MEMORY_IOACCELERATOR) anon_gpu += best;
+            else anon_other += best;
+            a = b;
+        }
+    }
+    printf("{\"type\":\"anon\",\"malloc_bytes\":%llu,\"gpu_iokit_bytes\":%llu,\"other_bytes\":%llu,\"regions\":%zu,"
+           "\"note\":\"region-resident pages of readable processes, may include wired pages; one VM object counted once\"}\n",
+           (unsigned long long)(anon_malloc * page), (unsigned long long)(anon_gpu * page), (unsigned long long)(anon_other * page), anon.n);
+    free(anon.v);
     fbr_vm_t v1; fbr_read_vm(&v1); fbr_print_vm_json(stdout, "census_end", &v1);
     double G = 1073741824.0;
     double fb = v0.external * (double)page / G, seen = tot_res * (double)page / G;
+    /* R2: examined pages may sit in Wired (mincore cannot tell), so without an idle-GPU sample the unattributed file
+     * cache is only known to lie between low and high. */
+    double seen_all = seen + region_only_pages * (double)page / G, wired_g = v0.wired * (double)page / G;
+    double ulow = fb - seen_all > 0 ? fb - seen_all : 0, uhigh = fb - (seen_all - wired_g > 0 ? seen_all - wired_g : 0);
+    if (uhigh < ulow) uhigh = ulow;
     printf("{\"type\":\"summary\",\"files\":%zu,\"listed_files\":%zu,\"walk_stopped_by_budget\":%zu,\"walk_entries\":%zu,\"open_errors\":%zu,\"open_timeouts\":%zu,\"dir_timeouts\":%zu,\"truncated_files\":%zu,\"pids\":%d,\"pids_denied\":%d,"
            "\"examined_resident_gib\":%.3f,\"examined_mapped_resident_gib\":%.3f,\"examined_unmapped_resident_gib\":%.3f,"
            "\"examined_modified_gib\":%.3f,\"vm_file_backed_gib\":%.3f,\"unattributed_gib\":%.3f,"
+           "\"system_measured_gib\":%.3f,\"system_files\":%zu,\"region_only_gib\":%.3f,\"region_only_files\":%zu,\"cow_private_gib\":%.3f,"
+           "\"unattributed_low_gib\":%.3f,\"unattributed_high_gib\":%.3f,\"wired_gib\":%.3f,\"sample_state\":\"UNKNOWN\","
            "\"proc_scan_s\":%.2f,\"elapsed_s\":%.2f,\"note\":\"examined files may include wired pages (mincore cannot tell); unattributed = vm file-backed minus examined resident, can be negative when examined pages are wired\"}\n",
            nfiles, listed, walk_stopped, walk_entries, nerr, ntimeout, walk_timeouts, truncated, U.pids_total, U.pids_denied, seen, tot_mapped_res * (double)page / G,
-           tot_unmapped_res * (double)page / G, tot_mod * (double)page / G, fb, fb - seen, t_proc, fbr_now() - t0);
+           tot_unmapped_res * (double)page / G, tot_mod * (double)page / G, fb, fb - seen,
+           sys_res * (double)page / G, nsystem_measured, region_only_pages * (double)page / G, nregion_only, cow_pages * (double)page / G,
+           ulow, uhigh, v0.wired * (double)page / G, t_proc, fbr_now() - t0);
     return 0;
 }

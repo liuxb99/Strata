@@ -94,7 +94,7 @@ static inline void fbr_print_vm_json(FILE *f, const char *tag, const fbr_vm_t *v
 
 /* ---- process scan: which (dev,ino) are mapped or open-for-write, by whom ---- */
 typedef struct { uint32_t dev; uint64_t ino; int pid; int write_open; int mapped;
-                 uint64_t region_resident_pages; char name[64]; } fbr_use_t;
+                 uint64_t region_resident_pages; uint64_t region_cow_pages; uint32_t obj_id; char name[64]; } fbr_use_t;
 typedef struct { fbr_use_t *v; size_t n, cap; int pids_total, pids_denied; } fbr_uses_t;
 
 static inline void fbr_uses_push(fbr_uses_t *u, fbr_use_t x) {
@@ -108,6 +108,13 @@ static inline int fbr_use_cmp(const void *a, const void *b) {
     if (x->ino != y->ino) return x->ino < y->ino ? -1 : 1;
     return x->pid - y->pid;
 }
+
+/* R2 census: resident pages of anonymous (not file-backed) regions, one row per region; the census groups them by
+ * VM object (obj_id, the same object mapped by several processes is counted once) and by user tag.  NULL (the default,
+ * and always in fbr_evict) keeps nothing. */
+typedef struct { uint32_t obj_id, tag; uint64_t pages; } fbr_anon_t;
+typedef struct { fbr_anon_t *v; size_t n, cap; } fbr_anons_t;
+static fbr_anons_t *fbr_anon_sink;
 
 /* Scans every readable pid. Regions: PROC_PIDREGIONPATHINFO (vnode-backed only kept).
  * Open files: PROC_PIDLISTFDS + PROC_PIDFDVNODEPATHINFO. Read-only; no task suspension. */
@@ -131,7 +138,13 @@ static inline void fbr_scan_processes(fbr_uses_t *u, double budget_s) {
             if (rp.prp_vip.vip_path[0]) {
                 fbr_use_t x = {0}; x.dev = rp.prp_vip.vip_vi.vi_stat.vst_dev; x.ino = rp.prp_vip.vip_vi.vi_stat.vst_ino;
                 x.pid = pid; x.mapped = 1; x.region_resident_pages = rp.prp_prinfo.pri_pages_resident;
+                x.region_cow_pages = rp.prp_prinfo.pri_pages_shared_now_private; x.obj_id = rp.prp_prinfo.pri_obj_id;
                 strncpy(x.name, name, sizeof x.name - 1); fbr_uses_push(u, x);
+            } else if (fbr_anon_sink && rp.prp_prinfo.pri_pages_resident && !(rp.prp_prinfo.pri_flags & PROC_REGION_SUBMAP)) {
+                fbr_anons_t *a = fbr_anon_sink;
+                if (a->n == a->cap) { a->cap = a->cap ? a->cap * 2 : 16384; a->v = realloc(a->v, a->cap * sizeof *a->v); if (!a->v) abort(); }
+                a->v[a->n].obj_id = rp.prp_prinfo.pri_obj_id; a->v[a->n].tag = rp.prp_prinfo.pri_user_tag;
+                a->v[a->n].pages = rp.prp_prinfo.pri_pages_resident; a->n++;
             }
             uint64_t next = rp.prp_prinfo.pri_address + rp.prp_prinfo.pri_size;
             if (next <= addr) break; addr = next;

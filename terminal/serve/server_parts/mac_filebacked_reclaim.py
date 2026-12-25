@@ -36,10 +36,11 @@ import time
 
 try:
     from serve.server_parts.mac_memory_admission import admission
-    from serve.server_parts import reclaim_verdict
+    from serve.server_parts import reclaim_verdict, memory_census
 except ImportError:                                   # loaded by path (tests, tools)
     from mac_memory_admission import admission
     import reclaim_verdict
+    import memory_census
 
 def request_budget_status(budget, requested, files):
     """Validate the request span receipt, not actual physical memory availability."""
@@ -221,6 +222,7 @@ class MacFileBackedReclaim:
         self._plan = None
         self._planner = None
         self._after_classes = None
+        self._census = None
         self._acceptance_only = os.environ.get("STRATA_FBR_ACCEPTANCE_ONLY") == "1"
 
     # ---- helpers -------------------------------------------------------------------------------------------------
@@ -367,6 +369,15 @@ class MacFileBackedReclaim:
         P = self._planner_module()
         vm, files, summary_line, _ = P.load(str(census))
         summary, cands = P.plan(vm, files, cfg, P.H3_REQUIRED_BYTES, 2 * GIB)
+        # R2: the per-class view of the same census for the Monitor (no paths, no pids)
+        anon = None
+        for line in r.stdout.splitlines():
+            if '"anon"' in line:
+                x = json.loads(line)
+                if x.get("type") == "anon":
+                    anon = x
+        self._census = {"at": self.clock(), "summary": {**memory_census.build(files, summary_line, vm, anon, _now_iso()),
+                                                         "acceptanceOnly": bool(scope)}}
         if scope:
             cands = acceptance_candidates(cands, scope)
             summary["classes"]["C"] = {"files": len(cands), "resident_gib": sum(f["resident_bytes"] for f in cands) / GIB}
@@ -503,6 +514,29 @@ class MacFileBackedReclaim:
         w = [p.get("wired_bytes", 0) for p in procs
              if "strata" in ((p.get("comm") or "") + " " + os.path.basename(p.get("path") or "")).lower()]
         return max(w) if w else None
+
+    def last_census(self):
+        """The Monitor's memoryCensus: the summary of the newest census (plan, admission, run or census), with its age.
+        None when no census ran since the server started."""
+        c = getattr(self, "_census", None)
+        return None if not c else {**c["summary"], "ageS": round(self.clock() - c["at"], 1)}
+
+    def census(self, body=None):
+        """POST /mac-memory/census: count the file cache by owner class now.  Read-only for memory (mmap + mincore of
+        each file, no data read, nothing released); it also refreshes the reclaim plan, which expires as before."""
+        if self.platform != "darwin":
+            return 404, {"error": {"message": "the file-cache census is only available on macOS"}}
+        if not self._lock.acquire(blocking=False):
+            return 409, {"error": {"message": "a reclaim plan or reclaim is already running"}}
+        try:
+            code, out = self._plan_locked()
+            if code != 200:
+                return code, out
+            return 200, self.last_census()
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
+            return 500, {"error": {"message": f"census failed: {e}"}}
+        finally:
+            self._lock.release()
 
     def admission_now(self, body=None):
         """POST /mac-memory/admission: read-only.  The admission of a job (default H3) from a fresh VM sample and the
@@ -655,6 +689,7 @@ class MacFileBackedReclaim:
                 "nothingToRelease": not programs and file_cache["freedByFileBytes"] == 0,
                 "goal": goal,
                 "releasePrograms": release_programs,
+                "acceptanceOnly": self._acceptance_only,
                 "admissionBefore": adm_before,
                 "admissionAfter": adm_after,
                 "verdictR2": r2,

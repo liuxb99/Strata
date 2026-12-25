@@ -675,6 +675,7 @@ function render(m) {
   if (tab === "monitor") {
     renderConvCache(m.conversation_cache);
     renderTerminalMemoryLedger(m.memoryLedger);
+    if (m.memoryCensus !== undefined) renderMemoryCensus(m.memoryCensus);
   }
   if (tab === "about") renderAbout(eng, hw, st);
 }
@@ -1024,6 +1025,69 @@ function clearReclaimReadings() {
 }
 function reclaimGiB(n) { return n === null || n === undefined ? "Unknown" : `${fmt(n / 1073741824, 2)} GiB`; }
 
+// R2: the newest file-cache census by owner class (GET metrics?memory_ledger=1 -> memoryCensus, POST mac-memory/census).
+// Names are file names only, never folders or process ids; every value is written with textContent.
+const CENSUS_LABELS = {
+  ACTIVE_MODEL: "Model in use", IDLE_MODEL: "Model nobody uses", GENERAL_CACHE: "Other unused cache",
+  OTHER_ACTIVE: "Mapped by other programs", OPEN_RO: "Open in a program", WRITE_OPEN: "Being written",
+  DIRTY: "Not yet saved to disk", PROTECTED: "Protected", H3_WARM: "Kept for H3", SYSTEM: "System files",
+  REGION_ONLY: "Could not open (at least)",
+};
+const CENSUS_STATES = {active: "in use", idle: "idle", protected: "protected", unknown: "unknown"};
+function renderMemoryCensus(c) {
+  const table = $("mon-census-table"), body = $("mon-census-body");
+  if (!c || !Array.isArray(c.classes)) {
+    table.hidden = true; $("mon-census-models").hidden = true; $("mon-census-coverage").hidden = true;
+    $("mon-census-status").textContent = "No count yet. Counting reads which files hold the page cache; it releases nothing.";
+    return;
+  }
+  body.replaceChildren();
+  for (const k of c.classes) {
+    if (!k.files) continue;
+    const tr = document.createElement("tr");
+    for (const v of [CENSUS_LABELS[k.class] || String(k.class), CENSUS_STATES[k.state] || String(k.state),
+                     reclaimGiB(k.residentBytes), String(k.files), k.reclaimable ? "yes" : "no"]) {
+      const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  table.hidden = false;
+  const models = [];
+  for (const k of c.classes) for (const m of k.models || [])
+    models.push(`${m.name || "unnamed"} (${m.owner}, ${CENSUS_STATES[m.state] || m.state}): ${reclaimGiB(m.residentBytes)}`);
+  $("mon-census-models").textContent = models.length ? `Models: ${models.join("; ")}` : "";
+  $("mon-census-models").hidden = !models.length;
+  const u = c.unattributed || {}, cv = c.coverage || {};
+  const una = u.lowBytes == null ? "unknown" : u.lowBytes === u.highBytes ? reclaimGiB(u.lowBytes)
+            : `${reclaimGiB(u.lowBytes)} to ${reclaimGiB(u.highBytes)}`;
+  $("mon-census-coverage").textContent =
+    `Not attributed: ${una}. Programs not readable: ${cv.programsDenied ?? "?"} of ${cv.programsTotal ?? "?"}. ` +
+    `Files that could not be opened: ${cv.openErrors ?? "?"}` +
+    (cv.regionOnlyBytes ? ` (at least ${reclaimGiB(cv.regionOnlyBytes)} from their mappings)` : "") +
+    `. Reclaim candidates: ${reclaimGiB(c.candidates?.bytes)}. Pages Metal pins while the GPU works count as Wired, ` +
+    "so this view and the ledger above can differ by tens of GiB without anything being freed.";
+  $("mon-census-coverage").hidden = false;
+  $("mon-census-status").textContent = `Counted ${c.ageS == null ? "" : `${fmt(c.ageS / 60, 1)} min ago`}. Nothing was released.`;
+}
+
+async function runCensus() {
+  const credentials = apiKey;
+  if (authBlocked) return;
+  const btn = $("mon-census-run");
+  btn.disabled = true;
+  $("mon-census-status").textContent = "Counting the file cache…";
+  try {
+    const r = await fetch("mac-memory/census", {method: "POST", headers: headers(true), body: "{}"});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
+    if (credentials !== apiKey || authBlocked) return;
+    renderMemoryCensus(j);
+  } catch (e) {
+    if (credentials !== apiKey || authBlocked) return;
+    $("mon-census-status").textContent = `Count failed: ${e.message}`;
+  } finally { btn.disabled = false; }
+}
+
 async function previewReclaim() {
   const credentials = apiKey;
   if (authBlocked) return;
@@ -1360,6 +1424,7 @@ document.addEventListener("click", (e) => {
 $("req-all").addEventListener("click", () => { reqShowAll = !reqShowAll; if (lastMetrics) render(lastMetrics); refreshMetrics(); });
 $("mon-reclaim-preview").addEventListener("click", previewReclaim);
 $("mon-reclaim-run").addEventListener("click", runReclaim);
+$("mon-census-run").addEventListener("click", runCensus);
 
 // ------------------------------------------------------------------ MCP servers (GET /mcp)
 // Tools from the MCP servers in the run config: the chat offers them to the model (opt-in per request,
