@@ -142,6 +142,31 @@ class RunReceiptTest(unittest.TestCase):
         self.assertTrue(any("fbr_census" in a[0] for a in fake.calls))        # the same census as a treatment
         self.assertFalse(any("fbr_evict" in a[0] for a in fake.calls))
 
+    def test_budget_cap_and_programs_left_alone(self):
+        class OneIdle:
+            released = []
+            def __init__(self, **kw):
+                pass
+            def survey(self):
+                return [{"label": "ollama", "pid": 9}], [], None, None
+            def release(self, e):
+                OneIdle.released.append(e)
+                return {**e, "releasedBytes": GIB, "action": "SIGTERM"}
+        fake = FullFake(census())
+        R = self.make(fake)
+        self.assertEqual(R.run_all({"confirm": RUN_CONFIRM, "budgetBytes": 0})[0], 400)
+        self.assertEqual(R.run_all({"confirm": RUN_CONFIRM, "budgetBytes": "4"})[0], 400)
+        self.assertEqual(R.run_all({"confirm": RUN_CONFIRM, "releasePrograms": "no"})[0], 400)
+        code, res = R.run_all({"confirm": RUN_CONFIRM, "goal": "all", "budgetBytes": 4 * GIB, "releasePrograms": False},
+                              idle_factory=OneIdle)
+        self.assertEqual(code, 200, res)
+        self.assertEqual(OneIdle.released, [])
+        self.assertEqual(res["programs"], [])
+        self.assertEqual(res["skipped"][0]["reason"], "NOT_ASKED")
+        ev = [a for a in fake.calls if "fbr_evict" in a[0]][0]
+        self.assertEqual(ev[ev.index("--budget-gib") + 1], f"{4 * GIB / GIB:.17g}")
+        self.assertEqual(res["fileCache"]["budgetCapBytes"], 4 * GIB)
+
     def test_finalize_waits_measures_refill_and_appends_once(self):
         fake = FullFake(census())
         R = self.make(fake)

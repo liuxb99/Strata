@@ -495,6 +495,13 @@ class MacFileBackedReclaim:
         goal = body.get("goal", "h3")
         if goal not in GOALS:
             return 400, {"error": {"message": "goal must be h3, all or control"}}
+        # R2 acceptance: cap the file-cache budget, and leave programs alone, so an A/B pair moves only its fixture
+        cap = body.get("budgetBytes")
+        if cap is not None and (type(cap) is not int or not 0 < cap <= 1 << 40):
+            return 400, {"error": {"message": "budgetBytes must be a positive integer"}}
+        release_programs = body.get("releasePrograms", True)
+        if type(release_programs) is not bool:
+            return 400, {"error": {"message": "releasePrograms must be true or false"}}
         if not self._lock.acquire(blocking=False):
             return 409, {"error": {"message": "a reclaim is already running"}}
         t0 = self.clock()
@@ -515,6 +522,9 @@ class MacFileBackedReclaim:
             cands, skipped, _, _ = idle.survey()
             if goal == "control":                       # the control arm releases nothing
                 cands, skipped = [], []
+            elif not release_programs:
+                skipped = [dict(e, reason="NOT_ASKED") for e in cands] + list(skipped)
+                cands = []
             programs = []
             for e in cands:
                 programs.append(IdleAiReclaim.public(idle.release(e)))
@@ -534,6 +544,9 @@ class MacFileBackedReclaim:
                     budget = plan["candidateBytes"] if goal == "all" else (adm_before or {}).get("reclaimBudgetBytes", 0)
                     if goal == "control":
                         budget = 0
+                    elif cap is not None:
+                        budget = min(budget, cap)
+                        file_cache["budgetCapBytes"] = cap
                     file_cache["candidateBytes"] = plan["candidateBytes"]
                     file_cache["budgetBytes"] = budget
                     if goal == "control":
@@ -586,6 +599,7 @@ class MacFileBackedReclaim:
                 "pressureAfter": (vm1 or {}).get("pressure"),
                 "nothingToRelease": not programs and file_cache["freedByFileBytes"] == 0,
                 "goal": goal,
+                "releasePrograms": release_programs,
                 "admissionBefore": adm_before,
                 "admissionAfter": adm_after,
                 "verdictR2": r2,
