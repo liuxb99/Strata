@@ -49,6 +49,18 @@
 #include "nc_prefill_static_plan.hpp"
 #include "nc_prefill_probe_args.hpp"
 #include <crt_externs.h>
+#if defined(NC_EXPERIMENTAL_PREFILL_BORROW)
+#include "nc_prefill_native_lease.hpp"
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+#include "nc_prefill_active_entry.hpp"
+#endif
+#if defined(NC_EXPERIMENTAL_PREFILL_GLOBALS)
+#include "nc_prefill_global_inventory.hpp"
+#endif
+#endif
+#endif
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE) && (!defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE) || !defined(NC_EXPERIMENTAL_PREFILL_BORROW) || !defined(NC_EXPERIMENTAL_PREFILL_GLOBALS))
+#error "P1 active candidate needs all reviewed workspace/borrow/global prerequisites"
 #endif
 #include "nc_vision_retained.hpp"
 #include "nc_slot_row_abi.hpp"
@@ -1370,6 +1382,11 @@ struct Engine {
 
     std::vector<id<MTLBuffer>> on_boundary;  // see nb()
     id<MTLBuffer> nb(size_t bytes) {
+#if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE) && defined(NC_EXPERIMENTAL_PREFILL_BORROW)
+        if(prefill_active_rows&&!p1_allocation_only){
+            p1_native_poisoned=true;fprintf(stderr,"P1 unexpected native nb during active bank binding\n");std::_Exit(5);
+        }
+#endif
         if (bytes == 0 || uint64_t(bytes) > uint64_t([dev maxBufferLength])) return nil;
         id<MTLBuffer> b = [dev newBufferWithLength:bytes options:MTLResourceStorageModeShared];
         // On M1, MPSMatrixMultiplication writes wrong rows where its result buffer crosses a 2 GiB boundary of the GPU address space.
@@ -4027,6 +4044,142 @@ struct Engine {
 #undef NC_P1_ROW_CAPTURE
         return actual==bank.ids&&ncprefill::recapture(bank,{},p1_identity);
     }
+#if defined(NC_EXPERIMENTAL_PREFILL_BORROW)
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+    std::optional<P1MetalBank> p1_capture_bound_bank()const{
+        const auto l=ncprefill::layout(prefill_active_rows,maxctx,mtp_ok,use_mps,mps_min_m);
+        if(!l||!prefill_active_rows||scores_bq!=l->scores_bq)return {};
+        P1MetalBank b{*l};
+#define NC_P1_BOUND(B,expr) b.handle[size_t(ncprefill::Field::B)]=B;b.ids[size_t(ncprefill::Field::B)]=p1_identity(B);
+        NC_PREFILL_MAIN_ROW(NC_P1_BOUND)
+        NC_PREFILL_MTP_ROW(NC_P1_BOUND)
+        NC_PREFILL_MPS_ROW(NC_P1_BOUND)
+#undef NC_P1_BOUND
+        if(!p1_row_capture_matches(b))return {};
+        return b;
+    }
+#endif
+    // Dormant native lease seam: no activation, HTTP, scheduler or process
+    // entry. Existing static allocation proof remains allocation-only.
+    struct P1NativeLoan {
+        unsigned cell=4;
+        const P1MetalBank* small=nullptr;
+        const P1MetalBank* full=nullptr;
+        std::optional<ncprefill::ChunkProof> proof;
+        std::array<id<MTLCommandBuffer>,3> cb{}; // hold actual distinct fences until return
+        uint64_t encoder_seen=0;
+        bool bound=false;
+        P1NativeLoan()=default;
+        P1NativeLoan(const P1NativeLoan&)=delete;
+        P1NativeLoan& operator=(const P1NativeLoan&)=delete;
+        ~P1NativeLoan(){if(bound){fprintf(stderr,"P1 native loan unwound without proven return\n");fflush(nullptr);std::_Exit(5);}}
+    };
+    bool p1_local_permanent_matches(const ncprefill::Registry& r,unsigned slot) const {
+        if(slot>=4||p1_permanent_geometry()!=r.slots[slot].geometry||
+           p1_weight_inventory()!=r.immutable)return false;
+        // Only THIS worker's completed normal pack is read. Never compare a
+        // concurrently executing owner/peer's swapped DMTP weight handles.
+        const auto rec=p1_permanent_capture();
+        const auto actual=rec?ncprefill::permanent_inventory(*rec,p1_permanent_geometry(),r.dsa_layers):std::nullopt;
+        const auto expected=ncprefill::permanent_inventory(r.slots[slot].permanent,r.slots[slot].geometry,r.dsa_layers);
+        return actual&&expected&&*actual==*expected;
+    }
+    bool p1_clear_fenced_local_aliases(const P1MetalBank& bound) {
+        if(E||(cur_cb&&([cur_cb status]!=MTLCommandBufferStatusCompleted||[cur_cb error])))return false;
+        if(final_a){
+            const auto id=p1_identity(final_a);
+            if(id!=bound.ids[size_t(ncprefill::Field::Sa)]&&id!=bound.ids[size_t(ncprefill::Field::Sb)])return false;
+        }
+        final_a=nil;cur_cb=nil;
+        // Operators cache shapes, not a caller's row bindings. Clear their
+        // lifetime at bank handoff to avoid unknown opaque retention. Do not
+        // add GPU synchronization or touch peer cache. Costs remain unmeasured.
+        mps_cache.clear();
+        return true;
+    }
+    bool p1_rebind_row_handles(const P1MetalBank& from,const P1MetalBank& to){
+        if(!p1_row_capture_matches(from)||!ncprefill::recapture(to,{},p1_identity)||E||cur_cb||final_a)return false;
+#define NC_P1_REBIND(B,expr) B=to.handle[size_t(ncprefill::Field::B)];
+        NC_PREFILL_MAIN_ROW(NC_P1_REBIND)
+        NC_PREFILL_MTP_ROW(NC_P1_REBIND)
+        NC_PREFILL_MPS_ROW(NC_P1_REBIND)
+#undef NC_P1_REBIND
+        scores_bq=to.geometry.scores_bq;prefill_active_rows=to.geometry.rows;
+        return p1_row_capture_matches(to);
+    }
+    bool p1_poison_exact(P1NativeLoan& loan,p1::Pool& pool,uint64_t event){
+        if(loan.proof&&loan.cell<4){
+            const auto t=loan.proof->ticket;
+            if(pool.at(loan.cell).lease&&*pool.at(loan.cell).lease==t){
+                (void)pool.release(loan.cell,t,p1::Fence::Unknown,event,false);
+                p1_native_poisoned=true;
+            }
+        }
+        return false; // owner/strong bank handles retained; no fallback/resume
+    }
+    // Caller holds run_multi_rid m and has reserved exactly this bank under
+    // existing fresh RID + Q8Cohort generation + FIFO waiter ownership.
+    bool p1_begin_native_loan(P1NativeLoan& loan,p1::Pool& pool,const ncprefill::Registry& reg,
+       unsigned cell,p1::Ticket t,const ncprefill::ChunkShape& plan,const P1MetalBank& small,const P1MetalBank& full){
+        if(p1_allocation_only||p1_native_poisoned||loan.bound||loan.proof||TMAX!=2048||
+           !use_mps||prof||trace_f||max_blocks!=1000||
+           small.geometry.rows!=ncprefill::kPrivateRows||full.geometry.rows!=TMAX)return false;
+        const auto proof=ncprefill::begin_chunk(reg,pool,cell,t,plan,ncprefill::record(small),ncprefill::record(full));
+        if(!proof)return false;
+        loan.cell=cell;loan.small=&small;loan.full=&full;loan.proof=*proof;loan.bound=true;
+        if(!p1_local_permanent_matches(reg,t.slot)||!p1_clear_fenced_local_aliases(small)||
+           !p1_rebind_row_handles(small,full))return p1_poison_exact(loan,pool,0);
+        loan.encoder_seen=p1_encoder_calls;
+        return true;
+    }
+    // Called immediately after EACH original synchronous submission returns,
+    // with the actual stage arguments/handles, not after a fabricated logical
+    // receipt. Strong CB references cannot be reused as another stage event.
+    bool p1_record_native_stage(P1NativeLoan& loan,ncprefill::PrefillStage stage,
+       uint32_t pos,uint32_t rows,id<MTLBuffer> src,uint64_t src_off,id<MTLBuffer> dst,uint64_t dst_off,id<MTLBuffer> actual_idsm=nil){
+        auto fail=[&](){
+            if(loan.bound){p1_native_poisoned=true;if(loan.proof)loan.proof->invalid=true;}
+            return false;
+        };
+        if(!loan.bound||!loan.proof||!loan.full||p1_native_poisoned||
+           !p1_row_capture_matches(*loan.full)||E||!cur_cb||
+           [cur_cb status]!=MTLCommandBufferStatusCompleted||[cur_cb error]||
+           p1_encoder_calls<=loan.encoder_seen||loan.proof->count>=loan.cb.size())return fail();
+        const auto cbid=reinterpret_cast<uintptr_t>((__bridge const void*)cur_cb);
+        const auto index=loan.proof->count;
+        ncprefill::StageReceipt receipt{stage,cbid,p1::Fence::Complete,pos,rows,
+             p1_identity(src),p1_identity(dst),src_off,dst_off,p1_identity(actual_idsm)};
+        if(!loan.proof->record(receipt))return fail();
+        loan.cb[index]=cur_cb;loan.encoder_seen=p1_encoder_calls;return true;
+        // Caller MUST fail closed on false, never emit PP/DONE or release.
+    }
+    // Caller again holds same m. After STOP during a bound chunk the exact
+    // RID/generation survives until known fence/return; do not demand active()
+    // (cancelled Q8 lease is inactive but its current identity is still owned).
+    bool p1_return_native_loan(P1NativeLoan& loan,p1::Pool& pool,const ncprefill::Registry& reg,
+       p1::Ticket current,uint64_t event){
+        if(!loan.bound||!loan.proof||!loan.small||!loan.full)return false;
+        const auto t=loan.proof->ticket;
+        if(p1_native_poisoned||current!=t||!ncprefill::validate_binding(reg,pool,loan.cell,t,ncprefill::record(*loan.small),
+           ncprefill::record(*loan.full))||!loan.proof->complete()||p1_encoder_calls!=loan.encoder_seen||
+           !p1_local_permanent_matches(reg,t.slot)||!p1_row_capture_matches(*loan.full)||
+           cur_cb!=loan.cb[loan.proof->count-1])return p1_poison_exact(loan,pool,event);
+        for(unsigned i=0;i<loan.proof->count;i++){
+            auto cb=loan.cb[i];
+            if(!cb||[cb status]!=MTLCommandBufferStatusCompleted||[cb error]||
+              reinterpret_cast<uintptr_t>((__bridge const void*)cb)!=loan.proof->received[i].cb)
+                return p1_poison_exact(loan,pool,event);
+        }
+        if(!p1_clear_fenced_local_aliases(*loan.full))return p1_poison_exact(loan,pool,event);
+        for(auto& cb:loan.cb)cb=nil;
+        if(!p1_rebind_row_handles(*loan.full,*loan.small)||!p1_local_permanent_matches(reg,t.slot))
+            return p1_poison_exact(loan,pool,event);
+        if(!ncprefill::release_chunk(pool,loan.cell,t,*loan.proof,event,true,true,!E&&!cur_cb&&!final_a)){
+            p1_native_poisoned=true;return false;
+        }
+        loan.bound=false;loan.proof.reset();loan.small=nullptr;loan.full=nullptr;loan.cell=4;return true;
+    }
+#endif
     // Actual named permanent inventory, not a caller-supplied list. The
     // native registry must still be assembled for *all four* physical slots
     // and all global mutable coordinator/Vision resources under controller m.
@@ -4541,6 +4694,183 @@ build_p1_static_candidate(Engine& owner,unsigned P,uint64_t cap,uint64_t reserve
     }
     out->ready=true;return out; // allocation only. No inference permission.
 }
+#if defined(NC_EXPERIMENTAL_PREFILL_BORROW) && defined(NC_EXPERIMENTAL_PREFILL_GLOBALS)
+// Typed actual Metal VA global inventory. Only the existing coordinator's
+// head_x/head_y are private: do not call contents on an opaque buffer.
+// The active service caller is NOT connected in this increment.
+static std::optional<ncprefill::GpuBuffer> p1_gpu_buffer(id<MTLBuffer> b,id<MTLDevice> device){
+    if(!b||!device||[b device]!=device)return {};
+    if(@available(macOS 13.0,*)){
+        const auto s=[b storageMode];
+        if(s!=MTLStorageModeShared&&s!=MTLStorageModePrivate)return {};
+        ncprefill::GpuBuffer r{reinterpret_cast<uintptr_t>((__bridge const void*)b),
+          s==MTLStorageModeShared?reinterpret_cast<uintptr_t>([b contents]):0,
+          reinterpret_cast<uintptr_t>((__bridge const void*)device),uint64_t([b gpuAddress]),
+          uint64_t([b length]),uint64_t([b allocatedSize]),
+          s==MTLStorageModeShared?ncprefill::Storage::Shared:ncprefill::Storage::Private};
+        if(!ncprefill::valid_gpu(r))return {};
+        return r;
+    }
+    return {};
+}
+struct P1ActiveGlobals {
+    ncprefill::GlobalGpuInventory inventory;
+    std::vector<id<MTLBuffer>> shared_handles; // exact static bundle kept strong
+    id<MTLBuffer> head_x=nil,head_y=nil;
+    id<MTLCommandQueue> head_q=nil;
+    id<MTLDevice> device=nil;
+    ncslot::VisionRetained* vision_pool=nullptr;
+    // Single existing Q8 coordinator thread exclusively owns these fields.
+    // Other workers never read or mutate; dynamic shrink requires separate
+    // authenticated quiescence receipt under existing controller.
+    bool head_active=false,poison=false;
+    uint64_t last_head_sequence=0;
+    ncprefill::VisionBudgetSnapshot vision_snapshot()const{
+        auto v=inventory.vision;
+        if(!vision_pool||reinterpret_cast<uintptr_t>(vision_pool)!=v.pool){v.pool=0;v.retained=UINT64_MAX;return v;}
+        v.retained=vision_pool->used();return v;
+    }
+    bool actual_capture_matches(const ncprefill::Registry& registry,const p1::Pool& pool,bool initial=false)const{
+        if(!vision_pool||!device||!head_q||[head_q device]!=device||shared_handles.size()!=inventory.shared.size())return false;
+        auto rec=inventory;rec.vision=vision_snapshot();
+        if(!ncprefill::audit_global(registry,pool,rec,initial)||
+           p1_gpu_buffer(head_x,device)!=std::optional(rec.head_x)||p1_gpu_buffer(head_y,device)!=std::optional(rec.head_y)||
+           reinterpret_cast<uintptr_t>((__bridge const void*)head_q)!=rec.head_queue)return false;
+        for(size_t i=0;i<shared_handles.size();i++)
+            if(p1_gpu_buffer(shared_handles[i],device)!=std::optional(rec.shared[i]))return false;
+        return true;
+    }
+};
+// Must be called after original Q8 head buffers are actually allocated and
+// before any worker/calibration/staging starts. Preserve existing head queue,
+// CPU Vision retained-budget pool and complete static candidate (no duplicate).
+[[maybe_unused]] static std::unique_ptr<P1ActiveGlobals> p1_capture_active_globals(
+    Engine& owner,P1StaticCandidate& candidate,id<MTLCommandQueue> q,id<MTLBuffer> x,id<MTLBuffer> y,
+    const NcPixtralSource* vision,const ncslot::VisionBackendConfig& vb,bool staged,
+    ncslot::VisionRetained& retained,uint64_t budget,uint64_t cap){
+    if(!candidate.ready||candidate.poisoned||!owner.p1_allocation_only||owner.p1_native_poisoned||
+       !q||[q device]!=owner.dev||!vision||!vision->ready()||!vision->q8()||!vb.cpu||!staged||
+       !candidate.pool||retained.used()!=0||cap!=85*ncslot::GIB)return {};
+    auto exp=ncprefill::frozen_shared_inventory(candidate.registry,*candidate.pool);
+    if(!exp)return {};
+    auto out=std::make_unique<P1ActiveGlobals>();
+    out->device=owner.dev;out->head_q=q;out->head_x=x;out->head_y=y;out->vision_pool=&retained;
+    auto& g=out->inventory;g.device=reinterpret_cast<uintptr_t>((__bridge const void*)owner.dev);
+    g.head_queue=reinterpret_cast<uintptr_t>((__bridge const void*)q);
+    const auto gx=p1_gpu_buffer(x,owner.dev),gy=p1_gpu_buffer(y,owner.dev);
+    if(!gx||!gy)return {};
+    g.head_x=*gx;g.head_y=*gy;
+    g.vision={reinterpret_cast<uintptr_t>(&retained),budget,retained.used(),vb.cpu,staged,vision->q8()};
+    for(const auto& identity:*exp){
+        id<MTLBuffer> b=(__bridge id<MTLBuffer>)(reinterpret_cast<const void*>(identity.object));
+        const auto r=p1_gpu_buffer(b,owner.dev);
+        if(!r||Engine::p1_identity(b)!=identity)return {};
+        out->shared_handles.push_back(b);g.shared.push_back(*r);
+    }
+    const uint64_t limit=std::min({cap,owner.effective_ws_bytes(),uint64_t([owner.dev recommendedMaxWorkingSetSize])});
+    if(!out->actual_capture_matches(candidate.registry,*candidate.pool,true)||
+       !ncprefill::cap_with_global(uint64_t([owner.dev currentAllocatedSize]),limit,g.vision))return {};
+    return out; // dormant, no inference permission
+}
+// Lifetime/fence capture for ONE existing serial Q8 coordinator batch.
+// The actual original gather/project/scatter commands must call record() at
+// each completed CB. Local-head groups retain their own existing row semantics.
+struct P1NativeHeadFence {
+    P1ActiveGlobals* global=nullptr;
+    ncprefill::HeadFenceProof proof;
+    std::array<id<MTLCommandBuffer>,12> strong_cb{};
+    bool owns=false;
+    P1NativeHeadFence()=default;
+    P1NativeHeadFence(const P1NativeHeadFence&)=delete;
+    P1NativeHeadFence& operator=(const P1NativeHeadFence&)=delete;
+    ~P1NativeHeadFence(){if(owns){if(global)global->poison=true;fprintf(stderr,"P1 unresolved Q8 head fence\n");fflush(nullptr);std::_Exit(5);}}
+    bool begin(P1ActiveGlobals& g,uint64_t sequence,const std::vector<ncprefill::HeadGroup>& groups){
+        if(owns||g.poison||g.head_active||sequence<=g.last_head_sequence||
+            p1_gpu_buffer(g.head_x,g.device)!=std::optional(g.inventory.head_x)||
+            p1_gpu_buffer(g.head_y,g.device)!=std::optional(g.inventory.head_y)||
+            !proof.begin(sequence,g.inventory.head_queue,g.inventory.head_x,g.inventory.head_y,groups))return false;
+        global=&g;owns=true;g.head_active=true;
+        return true;
+    }
+    bool record(unsigned group,ncprefill::HeadStage stage,id<MTLCommandBuffer> cb,uint32_t rows,
+          id<MTLBuffer> actual_x,id<MTLBuffer> actual_y){
+        auto fail=[&](){if(global)global->poison=true;return false;};
+        if(!owns||!global||global->poison||!cb||[cb status]!=MTLCommandBufferStatusCompleted||
+           [cb error]||[cb commandQueue]!=global->head_q||proof.events()>=strong_cb.size())return fail();
+        if(actual_x&&(actual_x!=global->head_x||p1_gpu_buffer(actual_x,global->device)!=std::optional(global->inventory.head_x)))return fail();
+        if(actual_y&&(actual_y!=global->head_y||p1_gpu_buffer(actual_y,global->device)!=std::optional(global->inventory.head_y)))return fail();
+        const auto ix=reinterpret_cast<uintptr_t>((__bridge const void*)actual_x);
+        const auto iy=reinterpret_cast<uintptr_t>((__bridge const void*)actual_y);
+        const auto cbid=reinterpret_cast<uintptr_t>((__bridge const void*)cb);
+        const auto n=proof.events();
+        if(!proof.record(proof.sequence(),{group,stage,cbid,global->inventory.head_queue,p1::Fence::Complete,rows,ix,iy}))return fail();
+        strong_cb[n]=cb;return true;
+    }
+    bool finish(){
+        if(!owns||!global||global->poison||!proof.complete())return false;
+        for(unsigned i=0;i<proof.events();i++)
+            if(!strong_cb[i]||[strong_cb[i] status]!=MTLCommandBufferStatusCompleted||
+               [strong_cb[i] error]||[strong_cb[i] commandQueue]!=global->head_q){global->poison=true;return false;}
+        if(p1_gpu_buffer(global->head_x,global->device)!=std::optional(global->inventory.head_x)||
+           p1_gpu_buffer(global->head_y,global->device)!=std::optional(global->inventory.head_y)){
+            global->poison=true;return false;
+        }
+        for(auto& cb:strong_cb)cb=nil;
+        global->last_head_sequence=proof.sequence();global->head_active=false;owns=false;return true;
+    }
+};
+// Evidence-only CPU Vision budget receipt. The first original probe callback
+// sees actual remaining allowance computed by existing VisionRetained;
+// later actual prepared payload proves bytes owned after CPU work joined.
+// No replacement counters/staging worker/request scheduling.
+[[maybe_unused]] static bool p1_begin_cpu_vision_receipt(P1ActiveGlobals& g,ncprefill::VisionStageReceipt& r,
+    uint64_t rid,uint64_t original_available){
+    if(!g.vision_pool||!original_available||original_available>g.inventory.vision.budget)return false;
+    auto snapshot=g.vision_snapshot();
+    const auto at_budget_read=snapshot.budget-original_available;
+    if(snapshot.retained>at_budget_read)return false; // only releases allowed while this sole stage starts
+    snapshot.retained=at_budget_read;
+    return r.begin(snapshot,rid,original_available);
+}
+[[maybe_unused]] static bool p1_complete_cpu_vision_receipt(P1ActiveGlobals& g,ncprefill::VisionStageReceipt& r,
+    const ncslot::PreparedCpuVision& prepared,bool synchronous_encoder_returned){
+    uint64_t bytes=0;
+    for(const auto& s:prepared.spans){
+        if(!s.count||s.count!=s.rows.size()/3072||s.rows.size()!=uint64_t(s.count)*3072||
+           !ncslot::add(bytes,s.rows.size()*sizeof(uint16_t),bytes))return false;
+    }
+    return r.finish(g.vision_snapshot(),prepared.rid,prepared.lease.bytes(),bytes,synchronous_encoder_returned);
+}
+// Dormant wrapper around the ONE existing synchronous prepare_cpu_vision
+// path. Captures the real first probe allowance and returned PreparedCpuVision
+// rather than accepting a caller-declared copied embedding count.
+[[maybe_unused]] static std::unique_ptr<ncslot::PreparedCpuVision> p1_prepare_cpu_vision_observed(
+    P1ActiveGlobals& g,ncprefill::VisionStageReceipt& receipt,uint64_t rid,
+    const std::vector<int>& ids,const std::vector<std::string>& paths,uint32_t ctx,
+    const ncslot::CpuVisionProbe& probe,const ncslot::CpuVisionEncode& encode,
+    const std::function<bool()>& stopped,std::string& err){
+    if(!g.vision_pool||!ncprefill::valid_vision(g.vision_snapshot())||receipt.rid||!rid){
+        err="P1 CPU Vision observed stage invalid";return {};
+    }
+    auto result=ncslot::prepare_cpu_vision(rid,ids,paths,ctx,*g.vision_pool,g.inventory.vision.budget,
+        [&](const std::string& path,uint64_t original_available,ncslot::CpuVisionPlan& plan,std::string& why){
+            if(!receipt.rid&&!p1_begin_cpu_vision_receipt(g,receipt,rid,original_available)){
+                why="P1 CPU Vision initial retained allowance failed";return false;
+            }
+            return probe(path,original_available,plan,why);
+        },encode,stopped,err);
+    // Actual synchronous helper has returned (its encode callbacks must join
+    // CPU workers on success and failure). No GPU or second Vision pool.
+    if(result){
+        if(!p1_complete_cpu_vision_receipt(g,receipt,*result,true)){
+            err="P1 CPU Vision retained receipt failed";return {}; // result RAII releases actual lease
+        }
+    }else if(receipt.rid&&!receipt.cancel_joined(g.vision_snapshot(),rid,true)){
+        err="P1 CPU Vision cancellation receipt failed";
+    }
+    return result;
+}
+#endif
 // Receipts use process-local native object IDs and actual MTL lengths, not
 // physical residency. No inference, serving, shared Vision or coordinator.
 static void p1_emit_inventory(const char* role,unsigned index,const ncprefill::Inventory& list) {
@@ -5201,11 +5531,30 @@ struct LineQueue {
 // IDSM; the last one is patched with the real next prompt token on resume), so a conversation that continues the cache
 // can go on drafting. Any request that does not keep the drafter in step (sampled, back-off) invalidates it.
 
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+struct P1ServeHooks {
+    std::function<bool(const ncprefill::ChunkShape&,Engine::P1NativeLoan&,bool&)> borrow;
+    std::function<bool(const ncprefill::ChunkShape&)> short_ready;
+    std::function<bool(Engine::P1NativeLoan&)> return_loan;
+    std::function<bool(Engine::P1NativeLoan&)> stage_receipt;
+    std::function<bool(const ncprefill::ChunkShape&)> final_stop;
+    std::function<void(Engine::P1NativeLoan&)> poison;
+    std::function<bool(const ncslot::PreparedCpuVision&)> payload_receive;
+    std::function<bool(const ncslot::PreparedCpuVision&,uint64_t,bool)> payload_released;
+};
+[[noreturn]] static void p1_active_fail(const char* what){
+    fprintf(stderr,"P1_ACTIVE_FAIL %s\n",what);fflush(nullptr);std::_Exit(5);
+}
+#endif
 static ncslot::FenceStatus cohort_wait(id<MTLCommandBuffer> cb,bool submit);
 static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::string& pack_name, bool spec_on = false, uint32_t spec_k = 1, const NcPixtralSource* vision=nullptr,uint64_t vision_budget=0, ncslot::VisionBackendConfig vision_backend={}, LineQueue* inbox = nullptr,
                               std::function<void(const std::string&)> sink = {}, std::function<void()> ready = {}, std::mutex* vision_lease=nullptr,uint64_t multi_cap=0,std::function<uint64_t()> get_rid={},uint32_t slot_id=0,ncslot::VisionRetained* vision_retained=nullptr, ncslot::Q8Cohort* head_cohort=nullptr,
                               std::function<bool(const ncslot::CohortLease&,const std::optional<ncslot::CohortRow>&,int)> cohort_publish={},
-                              std::function<bool(const ncslot::CohortRow&,bool,const int*,uint32_t)> cohort_publish_round={}) {
+                              std::function<bool(const ncslot::CohortRow&,bool,const int*,uint32_t)> cohort_publish_round={}
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                              ,P1ServeHooks* p1hooks=nullptr
+#endif
+                              ) {
     LineQueue& lq = inbox ? *inbox : *new LineQueue;  // outlives the detached reader thread (no destructor race at exit)
     auto output = [&](const char* fmt, auto... args) {
         if constexpr(sizeof...(args)==0) { if(sink)sink(fmt);else {fputs(fmt,stdout);fflush(stdout);}return; } else { if (!sink) { printf(fmt,args...);fflush(stdout);return; }
@@ -5353,7 +5702,12 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         std::vector<ImageSpan> image_spans;
         auto drop_image_rows=[&]() {
             image_spans.clear(); // run_image_rows synchronized before this
-            if(active_rows.bytes()){const auto n=active_rows.bytes();active_rows.release();vision_event("rows_released","ok",n);}
+            if(active_rows.bytes()){const auto n=active_rows.bytes();active_rows.release();vision_event("rows_released","ok",n);
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                if(p1hooks&&(!prepared||!p1hooks->payload_released(*prepared,event_seq,image_spans.empty())))
+                    p1_active_fail("CPU Vision exact returned payload/release mismatch");
+#endif
+            }
         };
         auto release_staging=[&](const char* outcome="ok") {
             if(image_lock.owns_lock()){
@@ -5373,9 +5727,15 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             if(!vision_backend.cpu || !image_request || prepared->rid!=vision_rid || !prepared->lease.bytes()){
                 prepared.reset();fprintf(stderr,"invalid staged vision handoff owner\n");exit(5);
             }
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            if(p1hooks&&!p1hooks->payload_receive(*prepared))p1_active_fail("CPU Vision exact staged payload handoff mismatch");
+#endif
             ids=std::move(prepared->ids);image_spans=std::move(prepared->spans);
             vision_event("prefill_begin");vision_progress("prefill",(now_s()-vision_t0)*1e3);
         }else if(image_request) {
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            if(p1hooks)p1_active_fail("P1 active requires original staged CPU Vision, no direct fallback");
+#endif
             if(vision_lease){image_lock=std::unique_lock<std::mutex>(*vision_lease,std::try_to_lock);if(!image_lock.owns_lock()){vision_event("lease_rejected","busy");vision_event("done","error");output("ERR shared vision staging is busy; retry later\n");continue;}}
             if(image_lock.owns_lock()){vision_lease_id=vision_rid;vision_event("lease_acquired");}
             vision_event("encoder_begin");
@@ -5473,6 +5833,9 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         const double t0 = image_request ? vision_t0 : now_s();
         uint32_t pos = reused;
         bool stopped = false;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+        std::optional<ncprefill::ChunkShape> p1_cancelled_final;
+#endif
         bool image_prefill_failed=false;
         std::string image_prefill_error;
         const uint32_t saved_fuse = eng.fuse_max_t;
@@ -5493,6 +5856,31 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                 if(pos>=span.start && pos<span.start+span.count){img=&span;T=std::min(T,span.start+span.count-pos);break;}
                 if(pos<span.start){T=std::min(T,span.start-pos);break;}
             }
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            Engine::P1NativeLoan p1loan;
+            std::optional<ncprefill::ChunkShape> p1plan;
+            if(p1hooks){
+                const auto plan=ncprefill::prefill_chunk(pos,T,n,use_spec,first_cell,img!=nullptr);
+                if(!plan)p1_active_fail("P1 exact original chunk shape");
+                p1plan=plan;
+                if(T>ncprefill::kPrivateRows){
+                    bool cancelled=false;
+                    if(!p1hooks->borrow(*plan,p1loan,cancelled)){
+                        if(cancelled){stopped=true;break;}
+                        p1_active_fail("P1 borrow rejected without clean cancellation");
+                    }
+                }else if(!p1hooks->short_ready(*plan))p1_active_fail("P1 private T16 capacity/owner mismatch");
+            }
+            auto p1_stage=[&](ncprefill::PrefillStage stage,uint32_t p,uint32_t t,id<MTLBuffer> src,uint64_t off,
+                              id<MTLBuffer> dst,uint64_t dest_off,id<MTLBuffer> idsm=nil){
+                if(p1loan.bound){
+                    if(!eng.p1_record_native_stage(p1loan,stage,p,t,src,off,dst,dest_off,idsm)||
+                        !p1hooks->stage_receipt(p1loan)){
+                        p1hooks->poison(p1loan);p1_active_fail("P1 exact actual stage fence/operand");
+                    }
+                }
+            };
+#endif
             if(!img)memcpy([eng.IDS contents], ids.data() + pos, T * 4);
             const bool last = (pos + T == n);
             const uint32_t chunk_end = last ? (pos + T - 1u) : (pos + T);
@@ -5500,9 +5888,15 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
             if(img){
                 std::string image_err;
                 if(!eng.run_image_rows(img->rows.data()+size_t(pos-img->start)*3072,T,pos,image_err)){
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    if(p1loan.bound){p1hooks->poison(p1loan);p1_active_fail("P1 borrowed image chunk aborted, no GPU proof");}
+#endif
                     image_prefill_error=image_err;image_prefill_failed=true;break;
                 }
             }else eng.run(T, pos, last ? T - 1 : 0, last ? 1 : 0, last);
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            p1_stage(ncprefill::PrefillStage::Main,pos,T,img?nil:eng.IDS,0,eng.save_h?eng.HFINP:nil,0);
+#endif
             if (use_spec) {
                 if (chunk_end > first_cell) {
                     const uint32_t run_beg = std::max(pos, first_cell);
@@ -5511,16 +5905,39 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
                         memcpy([eng.IDSM contents], ids.data() + run_beg + 1u, Tm * 4u);
                         const size_t h_off = size_t(run_beg - pos) * 3072u * 4u;
                         eng.run_cb([&]() { eng.encode_mtp(Tm, run_beg, eng.HFINP, h_off, true); });
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                        p1_stage(ncprefill::PrefillStage::MtpTail,run_beg,Tm,eng.HFINP,h_off,eng.HM,0,eng.IDSM);
+#endif
                     }
                 }
-                if (last) eng.run_cb([&]() { eng.copy_rows(eng.HFINP, size_t(T - 1) * 3072 * 4, eng.HROWS, 0, 3072 / 4); });
+                if (last) {
+                    eng.run_cb([&]() { eng.copy_rows(eng.HFINP, size_t(T - 1) * 3072 * 4, eng.HROWS, 0, 3072 / 4); });
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    p1_stage(ncprefill::PrefillStage::FinalCopy,pos+T-1,1,eng.HFINP,size_t(T-1)*3072*4,eng.HROWS,0);
+#endif
+                }
             }
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            if(p1loan.bound&&!p1hooks->return_loan(p1loan))p1_active_fail("P1 private restore/exact pool return");
+#endif
             pos += T;
             const double el = now_s() - t0;
             output("PP %u %u %.1f %.1f\n", pos - reused, n - reused, el * 1e3, (pos - reused) / std::max(el, 1e-9));
             fflush(stdout);
             if (image_request && !image_spans.empty() &&
                 pos >= image_spans.back().start + image_spans.back().count) drop_image_rows();
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            if(p1hooks&&last&&!image_request&&lq.take_stop()){
+                // The original final text path skipped STOP here. All actual
+                // Main/MTP/copy fences and loan return have now completed, but
+                // the shifted final DMTP pair is still pending. Do not emit T;
+                // discard cache eligibility and let the next request reset.
+                if(!p1plan||!ncprefill::final_text_stop_invalidates(true,last,image_request,true))
+                    p1_active_fail("P1 final text STOP missing actual shape");
+                p1_cancelled_final=p1plan;
+                stopped=true;break;
+            }
+#endif
             if ((image_request || !last) && lq.take_stop()) { stopped = true; break; }
         }
         if (use_spec) {
@@ -5557,6 +5974,13 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
         }
         const double prompt_ms = (now_s() - t0) * 1e3;
         cached.assign(ids.begin(), ids.begin() + pos);
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+        if(p1_cancelled_final){
+            cached.clear();ss_.valid=false;
+            if(!cached.empty()||ss_.valid||!p1hooks->final_stop(*p1_cancelled_final))
+                p1_active_fail("P1 final text STOP cache invalidation not quiescent");
+        }
+#endif
         std::string finish = "length";
         int made = 0, mtp_acc = 0, mtp_drafted = 0;
         double decode_ms = 0.0;
@@ -5841,7 +6265,11 @@ static int run_serve_protocol(Engine& eng, uint32_t ctx, int eos_id, const std::
 // Experimental RID-tagged native multiple contexts, one process and weight
 // owner. This is independent native queues, never a fused per-layer row batch.
 static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,int eos_id,
-                         const std::string& name,bool spec,uint32_t k,const NcPixtralSource* vision,uint64_t vision_budget,ncslot::VisionBackendConfig vision_backend,bool service_cohort=false,bool stage_cpu_vision=false) {
+                         const std::string& name,bool spec,uint32_t k,const NcPixtralSource* vision,uint64_t vision_budget,ncslot::VisionBackendConfig vision_backend,bool service_cohort=false,bool stage_cpu_vision=false
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                         ,unsigned p1_banks=0
+#endif
+                         ) {
     if(owner.maxctx!=ctx || owner.prof || owner.trace_f) return 1;
     spec=spec && !getenv("NC_SPEC_OFF");
     uint64_t bytes=0,lazy=0;
@@ -5857,9 +6285,43 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
            !ncslot::page_bytes(head_in,16384,q)||!ncslot::add(q,head_out,q)||!ncslot::add(lazy,q,lazy))return 1;
     }
     const ncslot::Admission plan{initial,bytes,lazy,cap,[owner.dev recommendedMaxWorkingSetSize],reserve,count};
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+    // Existing m/cv/RidTable, declared before coordinator callback only for
+    // actual P1 research path so the same dispatcher owns every lease.
+    std::mutex m,vision_lease;std::condition_variable cv;ncslot::VisionRetained vision_retained;
+    ncslot::RidTable leases(count);
+    std::unique_ptr<P1StaticCandidate> p1candidate;
+    std::unique_ptr<P1ActiveGlobals> p1globals;
+    ncprefill::ChunkWaiters p1waiters;
+    std::array<std::optional<ncprefill::PayloadReceipt>,4> p1payloads{};
+    std::array<std::optional<Engine::P1MetalBank>,4> p1small{};
+    uint64_t p1chunk_sequence=0,p1release_sequence=0,p1head_sequence=0,p1event_sequence=0;
+    std::array<std::optional<ncprefill::ChunkShape>,4> p1shapes{};
+    if(!p1_banks)
+#endif
     if(!ncslot::admitted_total(plan)) {fprintf(stderr,"multi slot admission denied\n");return 1;}
     std::vector<std::unique_ptr<Engine>> owned;
     std::vector<Engine*> slots{&owner};
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+    if(p1_banks){
+        const char* hist=getenv("NC_DMTP_HISTORY_ROWS");
+        if(!p1::valid_count(p1_banks)||count!=4||ctx!=262144||cap!=85*ncslot::GIB||
+           !service_cohort||!stage_cpu_vision||!vision||!vision->ready()||!vision->q8()||!vision_backend.cpu||
+           vision_budget!=ncprefill::kVisionBudget||!spec||k!=1||(hist&&strcmp(hist,"8"))||
+           owner.p1_allocation_only||owner.p1_native_poisoned||owner.E||owner.final_a||!owner.cur_cb||
+           [owner.cur_cb status]!=MTLCommandBufferStatusCompleted||[owner.cur_cb error]||!owner.p1_encoder_calls)
+            p1_active_fail("P1 active factory exact configuration/owner init fence");
+        owner.cur_cb=nil;owner.p1_allocation_only=true;
+        if(!p1_capture_init_extras(owner))p1_active_fail("P1 actual init residency");
+        uint64_t charge=0,factory_reserve=0;
+        if(!ncslot::page_bytes(head_in,uint64_t(getpagesize()),charge)||
+           !ncslot::add(charge,head_out,charge)||!ncslot::add(reserve,charge,factory_reserve))
+            p1_active_fail("P1 factory capacity");
+        p1candidate=build_p1_static_candidate(owner,p1_banks,cap,factory_reserve,err);
+        if(!p1candidate||!p1candidate->ready||p1candidate->poisoned)p1_active_fail("P1 active factory failed/poisoned");
+        for(unsigned i=0;i<3;i++)slots.push_back(p1candidate->children[i].get());
+    }else
+#endif
     for(unsigned i=1;i<count;++i) {
         auto p=owner.make_execution_slot(err);
         if(!p) {fprintf(stderr,"%s\n",err.c_str());return 1;}
@@ -5879,12 +6341,108 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
     const Tensor head_tensor=owner.t_lm_head;
     unsigned head_trace_count=0;
     std::unique_ptr<ncslot::Q8Cohort> head_cohort;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+    // Active test-only bounded receipt. All callers are serialized by the
+    // original dispatcher m; actual stage proof is captured by the worker
+    // immediately after the synchronous CB, then recorded under m.
+    auto p1_emit_locked=[&](const char* event,const char* phase,const std::optional<p1::Ticket>& t={},
+                            int bank=-1,const ncprefill::ChunkShape* shape=nullptr,const ncprefill::StageReceipt* stage=nullptr,
+                            uintptr_t private_cb=0){
+        if(!p1candidate)return;
+        if(p1event_sequence>=8192)p1_active_fail("P1 test receipt bound");
+        unsigned busy=0,waiting=0,registered=0;
+        for(unsigned i=0;i<4;i++){
+            busy+=p1candidate->pool->at(i).state==p1::State::Leased;
+            waiting+=p1waiters.waiting(i);
+            registered+=p1candidate->registry.slots[i].rid!=0;
+        }
+        std::ostringstream line;
+        line<<"P1_ACTIVE_EVENT seq="<<++p1event_sequence
+            <<" mono_ns="<<std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count()
+            <<" event="<<event<<" phase="<<phase<<" registry_ok=1 pool_busy="<<busy<<" waiters="<<waiting<<" registered="<<registered;
+        if(t)line<<" slot="<<t->slot<<" rid="<<t->rid<<" gen="<<t->generation<<" chunk="<<t->chunk<<" bank="<<bank
+                  <<" cap="<<slots[t->slot]->prefill_active_rows;
+        if(bank>=0)line<<" bank_id="<<p1candidate->pool->at(unsigned(bank)).identity;
+        if(shape)line<<" total="<<shape->total<<" first_cell="<<shape->first_cell
+                     <<" spec="<<unsigned(shape->spec)<<" image="<<unsigned(shape->image);
+        if(stage){
+            const char* name=stage->stage==ncprefill::PrefillStage::Main?"Main":stage->stage==ncprefill::PrefillStage::MtpTail?"MtpTail":"FinalCopy";
+            line<<" pos="<<stage->pos<<" rows="<<stage->rows<<" stage="<<name<<" fence=complete cb="<<stage->cb
+                <<" src="<<stage->src.object<<" dst="<<stage->dst.object<<" idsm="<<stage->idsm.object
+                <<" src_off="<<stage->src_offset<<" dst_off="<<stage->dst_offset;
+        }else if(shape)line<<" pos="<<shape->pos<<" rows="<<shape->rows;
+        if(private_cb)line<<" private_cb="<<private_cb<<" private_fence=complete";
+        fprintf(stderr,"%s\n",line.str().c_str());
+    };
+    // Call under existing dispatcher m, after actual Q8Cohort::begin.
+    auto p1_identity_locked=[&](unsigned i)->std::optional<ncslot::CohortLease>{
+        if(!p1candidate||!head_cohort||i>=count)return {};
+        const auto rid=leases.current(i);
+        return head_cohort->current(i,rid);
+    };
+    auto p1_register_slot_locked=[&](unsigned i,uint64_t rid){
+        if(!p1candidate)return true;
+        auto q=p1_identity_locked(i);
+        if(!q||q->rid!=rid||p1waiters.waiting(i)||p1shapes[i]||p1payloads[i]||!p1small[i]||
+           !slots[i]->p1_row_capture_matches(*p1small[i])||slots[i]->E||
+           (slots[i]->cur_cb&&([slots[i]->cur_cb status]!=MTLCommandBufferStatusCompleted||[slots[i]->cur_cb error]))||
+           p1candidate->pool->poisoned()||p1candidate->registry.slots[i].rid||p1candidate->registry.slots[i].generation)return false;
+        for(unsigned c=0;c<4;c++){const auto& cell=p1candidate->pool->at(c);if(cell.lease&&cell.lease->slot==i)return false;}
+        p1candidate->registry.slots[i].rid=rid;p1candidate->registry.slots[i].generation=q->generation;
+        p1_emit_locked("claim","private",p1::Ticket{i,rid,q->generation,0});return true;
+    };
+    auto p1_lease_owned_locked=[&](p1::Ticket t){
+        if(!p1candidate||t.slot>=count)return false;
+        auto q=p1_identity_locked(t.slot);
+        const auto& rec=p1candidate->registry.slots[t.slot];
+        return q&&q->rid==t.rid&&q->generation==t.generation&&rec.rid==t.rid&&rec.generation==t.generation;
+    };
+    auto p1_resource_gate=[&](){
+        if(!p1globals)return false;
+        int pressure=0;size_t sz=sizeof(pressure);
+        const auto lim=std::min({cap,owner.effective_ws_bytes(),uint64_t([owner.dev recommendedMaxWorkingSetSize])});
+        return sysctlbyname("kern.memorystatus_vm_pressure_level",&pressure,&sz,nullptr,0)==0&&
+          sz==sizeof(pressure)&&pressure==1&&ncprefill::cap_with_global(uint64_t([owner.dev currentAllocatedSize]),lim,p1globals->vision_snapshot());
+    };
+    auto p1_slot_free_locked=[&](unsigned i){
+        if(!p1candidate)return true;
+        if(p1waiters.waiting(i))return false;
+        for(unsigned c=0;c<4;c++){auto& x=p1candidate->pool->at(c);if(x.lease&&x.lease->slot==i)return false;}
+        return !p1candidate->pool->poisoned();
+    };
+    auto p1_stop_locked=[&](unsigned i,uint64_t rid){
+        if(!p1candidate)return;
+        auto q=p1_identity_locked(i);
+        if(!q||q->rid!=rid||!p1_lease_owned_locked({i,rid,q->generation,1}))p1_active_fail("P1 STOP owner mismatch");
+        if(auto waiting=p1waiters.current(i)){
+            if(!p1_lease_owned_locked(*waiting)||!p1shapes[i])p1_active_fail("P1 STOP waiter mismatch");
+            p1_emit_locked("stop_seen","waiting",*waiting,-1,&*p1shapes[i]);return;
+        }
+        for(unsigned c=0;c<4;c++){
+            const auto& b=p1candidate->pool->at(c);
+            if(b.lease&&b.lease->slot==i){
+                if(!p1_lease_owned_locked(*b.lease)||!p1shapes[i])p1_active_fail("P1 STOP bound owner mismatch");
+                p1_emit_locked("stop_seen","bound",*b.lease,int(c),&*p1shapes[i]);return;
+            }
+        }
+        if(p1shapes[i])p1_active_fail("P1 STOP orphan chunk metadata");
+        p1_emit_locked("stop_seen","private",p1::Ticket{i,rid,q->generation,0});
+    };
+#endif
     if(service_cohort){
         head_q=[owner.dev newCommandQueue];head_x=[owner.dev newBufferWithLength:head_in options:MTLResourceStorageModePrivate];
         head_y=[owner.dev newBufferWithLength:head_out options:MTLResourceStorageModePrivate];
         const char* names[]={"nc_gemv_q8_0_1","nc_gemv_q8_0_2","nc_gemv_q8_0_3","nc_gemv_q8_0_4"};
         for(unsigned i=0;i<4;i++){head_pso[i]=owner.P(names[i]);if(!head_pso[i]||[head_pso[i] threadExecutionWidth]!=32||[head_pso[i] maxTotalThreadsPerThreadgroup]<128)return 1;}
         if(!head_q||!head_x||!head_y)return 1;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+        if(p1candidate){
+            p1globals=p1_capture_active_globals(owner,*p1candidate,head_q,head_x,head_y,vision,vision_backend,
+                         stage_cpu_vision,vision_retained,vision_budget,cap);
+            if(!p1globals||!p1globals->actual_capture_matches(p1candidate->registry,*p1candidate->pool,true))
+                p1_active_fail("P1 actual complete global/private registry denied");
+        }
+#endif
         head_cohort=std::make_unique<ncslot::Q8Cohort>(count,std::chrono::microseconds(200),
           [&](const std::vector<ncslot::CohortRow>& rows)->ncslot::CohortFence{
             @autoreleasepool {
@@ -5900,6 +6458,54 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
                 const auto groups=ncslot::pack_cohort_heads(rows);if(groups.empty())return F::Error;
                 unsigned total_rows=0;double head_ms=0,gather_ms=0,scatter_ms=0;
                 const bool reuse=groups.size()<n;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                P1NativeHeadFence p1head;
+                unsigned p1group=0;
+                if(p1globals){
+                    std::vector<ncprefill::HeadGroup> plans;
+                    for(const auto& g:groups)plans.push_back({reuse,unsigned(g.size())});
+                    if(p1head_sequence==UINT64_MAX||!p1head.begin(*p1globals,++p1head_sequence,plans)){
+                        p1globals->poison=true;p1_active_fail("P1 Q8 actual begin denied");
+                    }
+                }
+                // Only these exact Q8 submitters are blocked in cohort.submit.
+                // After the REAL fence, capture actual original encoder
+                // operands, offsets and same RID/generation under dispatcher m.
+                using P1Operands=std::array<id<MTLBuffer>,4>;
+                auto p1_after_head=[&](ncprefill::HeadStage stage,id<MTLCommandBuffer> cb,
+                   const std::vector<ncslot::CohortHeadRow>& group,const P1Operands& srcs,const P1Operands& dsts,
+                   id<MTLBuffer> x,id<MTLBuffer> y){
+                    if(!p1globals)return;
+                    if(!p1head.record(p1group,stage,cb,unsigned(group.size()),x,y))p1_active_fail("P1 Q8 actual stage fence");
+                    std::lock_guard<std::mutex> lock(m);
+                    for(size_t j=0;j<group.size();j++){
+                        const auto& ref=group[j];if(ref.request>=rows.size())p1_active_fail("P1 Q8 group row index");
+                        const auto& r=rows[ref.request];auto& slot=*slots[r.lease.slot];
+                        const p1::Ticket t{r.lease.slot,r.lease.rid,r.lease.generation,1};
+                        const auto& rec=p1candidate->registry.slots[t.slot];
+                        const auto input=rec.small.fields[size_t(slot.t_lm_head.fwht?ncprefill::Field::XH:ncprefill::Field::X)];
+                        const auto logits=rec.permanent.main[1];
+                        const auto xi=stage==ncprefill::HeadStage::Local||stage==ncprefill::HeadStage::Gather?Engine::p1_identity(srcs[j]):ncprefill::Identity{};
+                        const auto yi=stage==ncprefill::HeadStage::Local||stage==ncprefill::HeadStage::Scatter?Engine::p1_identity(dsts[j]):ncprefill::Identity{};
+                        const uintptr_t private_x=reinterpret_cast<uintptr_t>((__bridge const void*)head_x);
+                        const uintptr_t private_y=reinterpret_cast<uintptr_t>((__bridge const void*)head_y);
+                        const uintptr_t srcobj=reinterpret_cast<uintptr_t>((__bridge const void*)srcs[j]);
+                        const uintptr_t dstobj=reinterpret_cast<uintptr_t>((__bridge const void*)dsts[j]);
+                        bool operands=false;
+                        uint64_t so=0,dd=0;
+                        if(stage==ncprefill::HeadStage::Local){operands=xi==input&&yi==logits;so=uint64_t(ref.local_row)*3072*4;dd=uint64_t(ref.local_row)*262144*4;}
+                        else if(stage==ncprefill::HeadStage::Gather){operands=xi==input&&dstobj==private_x;so=uint64_t(ref.local_row)*3072*4;dd=j*3072*4;}
+                        else if(stage==ncprefill::HeadStage::Project){operands=srcobj==private_x&&dstobj==private_y;so=j*3072*4;dd=j*262144*4;}
+                        else{operands=srcobj==private_y&&yi==logits;so=j*262144*4;dd=uint64_t(ref.local_row)*262144*4;}
+                        if(!p1_lease_owned_locked(t)||!p1_slot_free_locked(t.slot)||!p1small[t.slot]||
+                           !slot.p1_row_capture_matches(*p1small[t.slot])||!operands||ref.local_row>=r.rows)
+                            p1_active_fail("P1 Q8 callback actual operand/RID/generation mismatch");
+                        if(p1head_sequence<=128)fprintf(stderr,"P1_Q8_FENCED seq=%llu group=%u stage=%u slot=%u rid=%llu gen=%llu pos=%u row=%u src=%llu dst=%llu src_off=%llu dst_off=%llu\n",
+                          (unsigned long long)p1head_sequence,p1group,unsigned(stage),t.slot,(unsigned long long)t.rid,(unsigned long long)t.generation,
+                          r.position,ref.local_row,(unsigned long long)srcobj,(unsigned long long)dstobj,(unsigned long long)so,(unsigned long long)dd);
+                    }
+                };
+#endif
                 if(head_trace_count<128){
                     const unsigned event=++head_trace_count;
                     for(size_t gi=0;gi<groups.size();gi++)for(const auto& x:groups[gi]){
@@ -5916,40 +6522,101 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
                         auto h=[head_q commandBuffer];auto he=[h computeCommandEncoder];if(!h||!he)return F::Error;
                         GemvP gp{262144,3072,3072,262144,uint32_t(m),0,MC_Q8_0,0};
                         [he setComputePipelineState:head_pso[m-1]];[he setBuffer:head_weight offset:head_tensor.off atIndex:0];
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                        id<MTLBuffer> actual_src=sl.t_lm_head.fwht?sl.XH:sl.X,actual_dst=sl.LOGITS;
+                        [he setBuffer:actual_src offset:0 atIndex:1];[he setBuffer:actual_dst offset:0 atIndex:2];[he setBytes:&gp length:sizeof(gp) atIndex:3];
+#else
                         [he setBuffer:(sl.t_lm_head.fwht?sl.XH:sl.X) offset:0 atIndex:1];[he setBuffer:sl.LOGITS offset:0 atIndex:2];[he setBytes:&gp length:sizeof(gp) atIndex:3];
+#endif
                         [he dispatchThreadgroups:MTLSizeMake((262144+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
                         [he endEncoding];auto f=wait(h);if(f!=F::Complete)return f;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                        if(p1globals){P1Operands src{},dst{};for(size_t j=0;j<m;j++){src[j]=actual_src;dst[j]=actual_dst;}
+                          p1_after_head(ncprefill::HeadStage::Local,h,group,src,dst,nil,nil);++p1group;}
+#endif
                         head_ms+=([h GPUEndTime]-[h GPUStartTime])*1e3;continue;
                     }
                     auto g=[head_q commandBuffer];auto ge=[g blitCommandEncoder];if(!g||!ge)return F::Error;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    P1Operands gather_src{},gather_dst{};
+#endif
                     for(size_t i=0;i<m;i++){const auto& x=group[i];auto&s=*slots[rows[x.request].lease.slot];
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                      gather_src[i]=s.t_lm_head.fwht?s.XH:s.X;gather_dst[i]=head_x;
+                      [ge copyFromBuffer:gather_src[i] sourceOffset:size_t(x.local_row)*3072*4 toBuffer:gather_dst[i] destinationOffset:i*3072*4 size:3072*4];}
+#else
                       [ge copyFromBuffer:(s.t_lm_head.fwht?s.XH:s.X) sourceOffset:size_t(x.local_row)*3072*4 toBuffer:head_x destinationOffset:i*3072*4 size:3072*4];}
+#endif
                     [ge endEncoding];auto f=wait(g);if(f!=F::Complete)return f;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    p1_after_head(ncprefill::HeadStage::Gather,g,group,gather_src,gather_dst,head_x,nil);
+#endif
                     auto h=[head_q commandBuffer];auto he=[h computeCommandEncoder];if(!h||!he)return F::Error;
                     GemvP gp{262144,3072,3072,262144,uint32_t(m),0,MC_Q8_0,0};
                     [he setComputePipelineState:head_pso[m-1]];[he setBuffer:head_weight offset:head_tensor.off atIndex:0];
                     [he setBuffer:head_x offset:0 atIndex:1];[he setBuffer:head_y offset:0 atIndex:2];[he setBytes:&gp length:sizeof(gp) atIndex:3];
                     [he dispatchThreadgroups:MTLSizeMake((262144+7)/8,1,1) threadsPerThreadgroup:MTLSizeMake(128,1,1)];
                     [he endEncoding];f=wait(h);if(f!=F::Complete)return f;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    if(p1globals){P1Operands src{},dst{};for(size_t j=0;j<m;j++){src[j]=head_x;dst[j]=head_y;}
+                      p1_after_head(ncprefill::HeadStage::Project,h,group,src,dst,head_x,head_y);}
+#endif
                     auto s=[head_q commandBuffer];auto se=[s blitCommandEncoder];if(!s||!se)return F::Error;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    P1Operands scatter_src{},scatter_dst{};
+                    for(size_t i=0;i<m;i++){const auto&x=group[i];scatter_src[i]=head_y;scatter_dst[i]=slots[rows[x.request].lease.slot]->LOGITS;
+                      [se copyFromBuffer:scatter_src[i] sourceOffset:i*262144*4 toBuffer:scatter_dst[i] destinationOffset:size_t(x.local_row)*262144*4 size:262144*4];}
+#else
                     for(size_t i=0;i<m;i++){const auto&x=group[i];[se copyFromBuffer:head_y sourceOffset:i*262144*4 toBuffer:slots[rows[x.request].lease.slot]->LOGITS destinationOffset:size_t(x.local_row)*262144*4 size:262144*4];}
+#endif
                     [se endEncoding];f=wait(s);if(f!=F::Complete)return f;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    if(p1globals){p1_after_head(ncprefill::HeadStage::Scatter,s,group,scatter_src,scatter_dst,nil,head_y);++p1group;}
+#endif
                     head_ms+=([h GPUEndTime]-[h GPUStartTime])*1e3;gather_ms+=([g GPUEndTime]-[g GPUStartTime])*1e3;scatter_ms+=([s GPUEndTime]-[s GPUStartTime])*1e3;
                 }
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                if(p1globals&&!p1head.finish())p1_active_fail("P1 Q8 exact batch finish");
+#endif
                 fprintf(stderr,"Q8_SERVICE_COHORT requests=%zu rows=%u head_dispatches=%zu original_dispatches=%zu head_gpu_ms=%.6f gather_gpu_ms=%.6f scatter_gpu_ms=%.6f\n",n,total_rows,groups.size(),n,head_ms,gather_ms,scatter_ms);
                 return F::Complete;
             }
           });
         fprintf(stderr,"Q8_SERVICE_COHORT_ENABLED plain_and_greedy_verify=1 stateful_batch=0 dmtp_algorithm_unchanged=1 scratch_bytes=%llu\n",(unsigned long long)(head_in+head_out));
     }
+#if !defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
     std::mutex m,vision_lease;std::condition_variable cv;ncslot::VisionRetained vision_retained;
     ncslot::RidTable leases(count);
+#endif
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+    // Fresh isolated active factory only: all typed actual global captures,
+    // complete static slot records and original head coordinator constructed.
+    // Prior --p1-static-probe never reaches this function with p1_banks>0.
+    if(p1candidate){
+        if(!p1globals||!head_cohort||!p1globals->actual_capture_matches(p1candidate->registry,*p1candidate->pool,true))
+            p1_active_fail("P1 active initialization failed before workers");
+        for(unsigned i=0;i<4;i++){
+            auto& e=*slots[i];auto rec=e.p1_capture_small_slot(i,0,0);p1small[i]=e.p1_capture_bound_bank();
+            if(!p1small[i]||ncprefill::record(*p1small[i])!=p1candidate->registry.slots[i].small||
+              !e.p1_allocation_only||e.p1_native_poisoned||e.E||e.cur_cb||e.final_a||!rec||
+              rec->small!=p1candidate->registry.slots[i].small||rec->weights!=p1candidate->registry.immutable||
+              !e.p1_local_permanent_matches(p1candidate->registry,i))
+                p1_active_fail("P1 active initialization exact private state");
+        }
+        // No workers exist yet; all four pre-captures passed, all globals kept.
+        // Separate active-only path, reachable only through isolated local test entry.
+        for(auto* e:slots)e->p1_allocation_only=false;
+    }
+#endif
     struct PendingVision {
         uint64_t rid=0,seq=0;double started=0;
         std::string line;
         std::atomic<bool> cancelled{false};
         bool encoding=false;
         std::unique_ptr<ncslot::PreparedCpuVision> result;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+        std::optional<ncprefill::PayloadReceipt> p1_receipt;
+#endif
     };
     constexpr size_t pending_cap=2;
     std::map<uint64_t,std::shared_ptr<PendingVision>> pending;
@@ -5977,7 +6644,15 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
     // when no CPU worker can retain a reference to the result (queued/ready or joined).
     auto retire_stage=[&](const std::shared_ptr<PendingVision>& job,bool stopped,const std::string& why){
         if(job->result){
-            const auto bytes=job->result->lease.bytes();job->result.reset();
+            const auto bytes=job->result->lease.bytes();
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            const auto object=reinterpret_cast<uintptr_t>(job->result.get());
+#endif
+            job->result.reset();
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            if(p1candidate&&(!job->p1_receipt||!job->p1_receipt->retire(job->rid,object,bytes,!job->result)))
+                p1_active_fail("P1 pending Vision exact retirement");
+#endif
             stage_event(*job,"rows_released","ok",bytes);
         }
         if(job->seq)stage_event(*job,"done",stopped?"cancel":"error");
@@ -5991,6 +6666,118 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
     std::vector<std::thread> workers;
     for(unsigned i=0;i<count;++i) workers.emplace_back([&,i] {
         @autoreleasepool {
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            P1ServeHooks hooks;
+            if(p1candidate){
+                hooks.short_ready=[&,i](const ncprefill::ChunkShape& shape){
+                    std::lock_guard<std::mutex> lock(m);auto q=p1_identity_locked(i);
+                    const bool ok=q&&p1_lease_owned_locked({i,q->rid,q->generation,1})&&p1_slot_free_locked(i)&&p1small[i]&&
+                        !p1shapes[i]&&shape.rows<=ncprefill::kPrivateRows&&slots[i]->p1_row_capture_matches(*p1small[i]);
+                    if(ok)p1_emit_locked("small_ready","private",p1::Ticket{i,q->rid,q->generation,0},-1,&shape);
+                    return ok;
+                };
+                hooks.borrow=[&,i](const ncprefill::ChunkShape& shape,Engine::P1NativeLoan& loan,bool& cancelled){
+                    std::unique_lock<std::mutex> lock(m);cancelled=false;
+                    auto q=p1_identity_locked(i);if(!q||p1chunk_sequence==UINT64_MAX||!p1small[i])p1_active_fail("P1 waiter no exact request");
+                    const p1::Ticket t{i,q->rid,q->generation,++p1chunk_sequence};
+                    if(!p1_lease_owned_locked(t)||!p1_slot_free_locked(i))p1_active_fail("P1 waiter lease mismatch");
+                    if(inbox[i]->take_stop()){cancelled=true;return false;}
+                    if(!head_cohort->active(*q)||p1shapes[i]||!p1waiters.enqueue(t,true))p1_active_fail("P1 waiter reservation denied");
+                    p1shapes[i]=shape;p1_emit_locked("wait","waiting",t,-1,&shape);
+                    for(;;){
+                        if(!p1_lease_owned_locked(t))p1_active_fail("P1 waiter request changed");
+                        if(inbox[i]->take_stop()){
+                            if(!p1waiters.remove_exact(t))p1_active_fail("P1 waiter cancellation mismatch");
+                            p1shapes[i].reset();p1_emit_locked("wait_cancel","private",t,-1,&shape);
+                            cv.notify_all();cancelled=true;return false;
+                        }
+                        if(!head_cohort->active(*q)||p1candidate->pool->poisoned())p1_active_fail("P1 waiting on invalid request/bank");
+                        if(p1waiters.oldest(t)){
+                            if(!p1_resource_gate())p1_active_fail("P1 current resource gate before bank grant");
+                            auto cell=p1candidate->pool->acquire(t,true,true);
+                            if(cell){
+                                if(!p1waiters.remove_exact(t)){(void)p1candidate->pool->release(*cell,t,p1::Fence::Unknown,0,false);p1_active_fail("P1 reserved waiter removal failed");}
+                                p1_emit_locked("acquire","reserved",t,int(*cell),&shape);
+                                if(!p1candidate->banks[*cell]||
+                                   !slots[i]->p1_begin_native_loan(loan,*p1candidate->pool,p1candidate->registry,*cell,t,shape,
+                                         *p1small[i],*p1candidate->banks[*cell])){
+                                    // Exact reservation exists even when begin failed before proof/ownership.
+                                    // Never orphan a leased cell or expose it to another worker.
+                                    (void)p1candidate->pool->release(*cell,t,p1::Fence::Unknown,0,false);
+                                    p1_active_fail("P1 reserved bank begin failed");
+                                }
+                                p1_emit_locked("bound","bound",t,int(*cell),&shape);
+                                cv.notify_all(); // other eligible waiters may use another free bank
+                                return true;
+                            }
+                        }
+                        cv.wait(lock); // existing dispatcher mutex/CV, STOP paths notify
+                    }
+                };
+                hooks.poison=[&,i](Engine::P1NativeLoan& loan){
+                    std::lock_guard<std::mutex> lock(m);(void)slots[i]->p1_poison_exact(loan,*p1candidate->pool,0);
+                };
+                hooks.stage_receipt=[&,i](Engine::P1NativeLoan& loan){
+                    std::lock_guard<std::mutex> lock(m);
+                    if(!loan.proof||!loan.bound||!loan.proof->count||!p1shapes[i]||!loan.full||loan.cell>=4||
+                       loan.proof->shape!=*p1shapes[i])return false;
+                    const auto t=loan.proof->ticket;
+                    const auto& cell=p1candidate->pool->at(loan.cell);
+                    if(!p1_lease_owned_locked(t)||!cell.lease||*cell.lease!=t||
+                       cell.state!=p1::State::Leased||!slots[i]->p1_row_capture_matches(*loan.full))return false;
+                    const auto& stage=loan.proof->received[loan.proof->count-1];
+                    p1_emit_locked("stage","bound",t,int(loan.cell),&*p1shapes[i],&stage);return true;
+                };
+                hooks.return_loan=[&,i](Engine::P1NativeLoan& loan){
+                    std::lock_guard<std::mutex> lock(m);
+                    if(!loan.proof||p1release_sequence==UINT64_MAX)p1_active_fail("P1 return missing proof or event");
+                    const auto t=loan.proof->ticket;const auto cell=loan.cell;
+                    if(!p1shapes[i])p1_active_fail("P1 return missing shape");
+                    const auto shape=*p1shapes[i];
+                    if(!p1_lease_owned_locked(t)||!slots[i]->p1_return_native_loan(loan,*p1candidate->pool,
+                      p1candidate->registry,t,++p1release_sequence))p1_active_fail("P1 exact active return");
+                    p1shapes[i].reset();p1_emit_locked("release","private",t,int(cell),&shape);
+                    cv.notify_all();
+                    if(!p1_resource_gate())p1_active_fail("P1 current resource gate after fenced return");
+                    return true;
+                };
+                hooks.final_stop=[&,i](const ncprefill::ChunkShape& shape){
+                    std::lock_guard<std::mutex> lock(m);auto q=p1_identity_locked(i);auto& e=*slots[i];
+                    if(!q||!p1_lease_owned_locked({i,q->rid,q->generation,1})||!p1_slot_free_locked(i)||p1shapes[i]||
+                       shape.image||!shape.last||shape.pos+shape.rows!=shape.total||e.E||!p1small[i]||
+                       e.prefill_active_rows!=ncprefill::kPrivateRows||
+                       !e.p1_row_capture_matches(*p1small[i])||!e.p1_local_permanent_matches(p1candidate->registry,i))return false;
+                    // Short text prefill still owns its private T16 aliases
+                    // (final_a is normally Sa/Sb). Large chunks already cleared
+                    // the exact completed aliases on loan return. Validate the
+                    // actual short final command buffer and keep it strongly
+                    // referenced until the receipt; no added GPU wait.
+                    id<MTLCommandBuffer> short_cb=nil;uintptr_t short_id=0;
+                    if(ncprefill::final_stop_uses_private_chunk(shape.rows)){
+                        short_cb=e.cur_cb;
+                        if(!short_cb||[short_cb status]!=MTLCommandBufferStatusCompleted||[short_cb error])return false;
+                        short_id=reinterpret_cast<uintptr_t>((__bridge const void*)short_cb);
+                        if(!short_id||!e.p1_clear_fenced_local_aliases(*p1small[i]))return false;
+                    }else if(e.cur_cb||e.final_a)return false;
+                    if(e.E||e.cur_cb||e.final_a||!e.p1_row_capture_matches(*p1small[i])||
+                       !e.p1_local_permanent_matches(p1candidate->registry,i))return false;
+                    p1_emit_locked("final_stop","private",p1::Ticket{i,q->rid,q->generation,0},-1,&shape,nullptr,short_id);
+                    return true;
+                };
+                hooks.payload_receive=[&,i](const ncslot::PreparedCpuVision& prepared){
+                    std::lock_guard<std::mutex> lock(m);auto q=p1_identity_locked(i);
+                    return q&&p1payloads[i]&&p1_lease_owned_locked({i,q->rid,q->generation,1})&&
+                      p1payloads[i]->worker(prepared.rid,prepared.event_seq,reinterpret_cast<uintptr_t>(&prepared),
+                        prepared.lease.bytes(),i,q->generation);
+                };
+                hooks.payload_released=[&,i](const ncslot::PreparedCpuVision& prepared,uint64_t seq,bool rows_empty){
+                    std::lock_guard<std::mutex> lock(m);auto q=p1_identity_locked(i);
+                    return q&&p1payloads[i]&&p1_slot_free_locked(i)&&p1_lease_owned_locked({i,q->rid,q->generation,1})&&
+                      p1payloads[i]->release(prepared.rid,seq,reinterpret_cast<uintptr_t>(&prepared),prepared.lease.bytes(),
+                        i,q->generation,rows_empty);
+                };
+            }
+#endif
             run_serve_protocol(*slots[i],ctx,eos_id,name,spec,k,vision,vision_budget,vision_backend,inbox[i].get(),
                 [&](const std::string& line) {
                     std::lock_guard<std::mutex> lock(m);
@@ -6000,12 +6787,30 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
                     if(space==std::string::npos) exit(5);
                     const auto kind=line.substr(0,space), body=line.substr(space+1);
                     if(kind=="ERR" || kind=="DONE") {
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                        uint64_t terminal_gen=0;
+                        if(p1candidate){
+                            auto q=p1_identity_locked(i);
+                            if(!q||!p1_lease_owned_locked({i,rid,q->generation,1})||!p1_slot_free_locked(i)||p1shapes[i]||
+                              !p1small[i]||!slots[i]->p1_row_capture_matches(*p1small[i])||slots[i]->E||
+                              (slots[i]->cur_cb&&([slots[i]->cur_cb status]!=MTLCommandBufferStatusCompleted||[slots[i]->cur_cb error]))||
+                              (p1payloads[i]&&p1payloads[i]->phase!=ncprefill::PayloadPhase::Released))
+                                p1_active_fail("P1 terminal request has unreleased workspace/payload");
+                            terminal_gen=q->generation;
+                        }
+#endif
                         // Quiescent synchronous request: remove any late STOP
                         // before the slot becomes available or DONE is visible.
                         {std::lock_guard<std::mutex> l(inbox[i]->m);
                          auto& q=inbox[i]->q;q.erase(std::remove(q.begin(),q.end(),"STOP"),q.end());}
                         if(head_cohort&&!head_cohort->finish(i,rid))exit(5);
                         if(!leases.finish(i,rid)) exit(5);
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                        if(p1candidate){
+                            p1candidate->registry.slots[i].rid=0;p1candidate->registry.slots[i].generation=0;
+                            p1payloads[i].reset();p1_emit_locked("terminal","private",p1::Ticket{i,rid,terminal_gen,0});cv.notify_all();
+                        }
+#endif
                         if(kind=="ERR") reject_locked(rid,body);
                         else print_locked(kind,rid,body);
                     } else if(kind=="T"||kind=="PP"||kind=="VSTAGE") print_locked(kind,rid,body);
@@ -6024,7 +6829,11 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
                     // STOP cannot interleave this already-committed accepted round.
                     for(uint32_t j=0;j<consumed;++j)print_locked("T",row.lease.rid,std::to_string(tokens[j]));
                     return true;
-                });
+                }
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                ,p1candidate?&hooks:nullptr
+#endif
+                );
         }
     });
     bool ready_safe=false;
@@ -6033,6 +6842,13 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         const uint64_t actual=uint64_t([owner.dev currentAllocatedSize]);
         const uint64_t limit=std::min({cap,owner.effective_ws_bytes(),uint64_t([owner.dev recommendedMaxWorkingSetSize])});
         ready_safe=limit>=reserve && actual<=limit-reserve;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+        if(p1candidate){
+            ready_safe=ready_safe&&p1_resource_gate()&&
+              p1globals->actual_capture_matches(p1candidate->registry,*p1candidate->pool,true);
+            for(unsigned i=0;i<count&&ready_safe;i++)ready_safe=p1small[i]&&slots[i]->p1_row_capture_matches(*p1small[i]);
+        }
+#endif
         fprintf(stderr,"native_multi_ready_gate actual=%llu reserve_including_vision=%llu limit=%llu allowed=%d\n",
             (unsigned long long)actual,(unsigned long long)reserve,(unsigned long long)limit,int(ready_safe));
         if(ready_safe) {
@@ -6063,6 +6879,17 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
             // percent escaping, tokens and Pixtral geometry as the in-slot path.
             std::string why;bool pressure_failed=false,encoder_entered=false;
             std::unique_ptr<ncslot::PreparedCpuVision> result;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            ncprefill::VisionStageReceipt p1stage;
+            auto prepare_observed=[&](uint64_t rid,const std::vector<int>& ids,const std::vector<std::string>& paths,
+               uint32_t context,ncslot::VisionRetained& retained,uint64_t budget,const ncslot::CpuVisionProbe& probe,
+               const ncslot::CpuVisionEncode& encode,const std::function<bool()>& stopped,std::string& why){
+                if(!p1globals)return ncslot::prepare_cpu_vision(rid,ids,paths,context,retained,budget,probe,encode,stopped,why);
+                if(&retained!=p1globals->vision_pool||budget!=p1globals->inventory.vision.budget)
+                    p1_active_fail("P1 CPU Vision original budget/pool mismatch");
+                return p1_prepare_cpu_vision_observed(*p1globals,p1stage,rid,ids,paths,context,probe,encode,stopped,why);
+            };
+#endif
             try {
             std::istringstream ss(job->line);std::string token,idstr;
             ss>>token>>token;std::vector<std::string> paths;std::vector<int> ids;
@@ -6081,7 +6908,11 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
             auto stopped=[&]{if(job->cancelled)return true;pressure_failed=pressure_failed||!safe(false);return pressure_failed;};
             auto progress=[&](const char* stage,double){std::lock_guard<std::mutex> lock(m);print_locked("VSTAGE",job->rid,std::string(stage)+" "+std::to_string((now_s()-job->started)*1e3));};
             if(safe(true)){
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                result=prepare_observed(job->rid,ids,paths,ctx,vision_retained,vision_budget,
+#else
                 result=ncslot::prepare_cpu_vision(job->rid,ids,paths,ctx,vision_retained,vision_budget,
+#endif
                     [&](const std::string& path,uint64_t budget,ncslot::CpuVisionPlan& out,std::string& err){
                         int w=0,h=0;NcPixtralGeometry g;NcPixtralForwardPlan plan;
                         if(!nc_pixtral_probe_file(path,w,h,g,err)||!nc_pixtral_forward_plan(g,w,h,budget,plan,err))return false;
@@ -6093,19 +6924,43 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
                         out={g.image_embeddings,g.prompt_positions,uint32_t(g.width),uint32_t(g.height)};return true;
                     },stopped,why);
             }else {pressure_failed=true;why="CPU vision staging admission denied (pressure/cap)";}
-            }catch(const std::exception& e){why=std::string("CPU vision staging failed: ")+e.what();}
+            }catch(const std::exception& e){why=std::string("CPU vision staging failed: ")+e.what();
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                if(p1candidate)p1stage.invalid=true; // no claimed complete stage on thrown callback
+#endif
+            }
             {
                 std::lock_guard<std::mutex> lock(m);job->encoding=false;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                if(p1candidate&&result&&(!p1stage.completed||p1stage.invalid||p1stage.rid!=job->rid||
+                   result->rid!=job->rid||!result->lease.bytes()||result->lease.bytes()>p1stage.available)){
+                    result.reset();p1_active_fail("P1 actual CPU Vision stage receipt invalid");
+                }
+#endif
                 // Encoder callback returned synchronously; no CPU work remains.
                 if(job->cancelled||pressure_failed||!result){
                     if(job->cancelled)stage_event(*job,encoder_entered?"encoder_cancel_cpu_complete":"stage_cancel_before_encoder","cancel");
                     else if(pressure_failed)stage_event(*job,encoder_entered?"encoder_pressure_cpu_complete":"stage_pressure_before_encoder","error");
-                    if(result){const auto bytes=result->lease.bytes();stage_event(*job,"rows_retained","ok",bytes);result.reset();stage_event(*job,"rows_released","ok",bytes);}
+                    if(result){const auto bytes=result->lease.bytes();stage_event(*job,"rows_retained","ok",bytes);
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                        const auto obj=reinterpret_cast<uintptr_t>(result.get());
+                        if(p1candidate)job->p1_receipt=ncprefill::PayloadReceipt{job->rid,job->seq,bytes,obj};
+#endif
+                        result.reset();
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                        if(p1candidate&&(!job->p1_receipt||!job->p1_receipt->retire(job->rid,obj,bytes,!result)))
+                            p1_active_fail("P1 cancelled staged result retirement");
+#endif
+                        stage_event(*job,"rows_released","ok",bytes);}
                     stage_event(*job,"lease_released",job->cancelled?"cancel":"error");
                     retire_stage(job,job->cancelled,why.empty()?"CPU vision stage failed":why);continue;
                 }
                 stage_event(*job,"encoder_cpu_complete");stage_event(*job,"rows_retained","ok",result->lease.bytes());
                 stage_event(*job,"lease_released");result->event_seq=job->seq;result->started=job->started;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                if(p1candidate)job->p1_receipt=ncprefill::PayloadReceipt{job->rid,job->seq,result->lease.bytes(),
+                    reinterpret_cast<uintptr_t>(result.get())};
+#endif
                 job->result=std::move(result);
                 print_locked("VSTAGE",job->rid,"released "+std::to_string((now_s()-job->started)*1e3));
                 print_locked("VSTAGE",job->rid,"ready "+std::to_string((now_s()-job->started)*1e3));
@@ -6122,16 +6977,30 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         input>>command;
         if(command=="STOP") {
             if(!(input>>token)) { // managed close's unscoped STOP intentionally stops all active requests
-                for(unsigned i=0;i<count;++i) if(leases.current(i)){if(head_cohort)head_cohort->cancel(i,leases.current(i));inbox[i]->push("STOP");}
+                for(unsigned i=0;i<count;++i) if(leases.current(i)){
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    p1_stop_locked(i,leases.current(i));
+#endif
+                    if(head_cohort)head_cohort->cancel(i,leases.current(i));inbox[i]->push("STOP");}
                 std::vector<std::shared_ptr<PendingVision>> jobs;for(auto& p:pending)jobs.push_back(p.second);
                 for(auto& job:jobs){job->cancelled=true;if(!job->encoding)retire_stage(job,true,"cancelled");}
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                if(p1candidate)cv.notify_all();
+#endif
                 continue;
             }
             const auto rid=ncslot::parse_rid(token);
             if(rid) {
-                if(auto s=leases.lookup(*rid)){if(head_cohort)head_cohort->cancel(*s,*rid);inbox[*s]->push("STOP");}
+                if(auto s=leases.lookup(*rid)){
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    p1_stop_locked(*s,*rid);
+#endif
+                    if(head_cohort)head_cohort->cancel(*s,*rid);inbox[*s]->push("STOP");}
                 else if(auto it=pending.find(*rid);it!=pending.end()){auto job=it->second;job->cancelled=true;if(!job->encoding)retire_stage(job,true,"cancelled");}
             }
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            if(p1candidate)cv.notify_all();
+#endif
             continue;
         }
         if(command=="VCONT"){
@@ -6160,16 +7029,38 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
             if(head_cohort&&!head_cohort->begin(*slot,*rid)){
                 // Reservation was consumed by claim_reserved; active slot, not pending RID.
                 if(!leases.finish(*slot,*rid))exit(5);
-                if(job->result){const auto bytes=job->result->lease.bytes();job->result.reset();stage_event(*job,"rows_released","ok",bytes);}
+                if(job->result){const auto bytes=job->result->lease.bytes();
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    const auto object=reinterpret_cast<uintptr_t>(job->result.get());
+#endif
+                    job->result.reset();
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                    if(p1candidate&&(!job->p1_receipt||!job->p1_receipt->retire(job->rid,object,bytes,!job->result)))
+                        p1_active_fail("P1 rejected staged slot retirement");
+#endif
+                    stage_event(*job,"rows_released","ok",bytes);}
                 stage_event(*job,"done","error");pending.erase(it);
                 stage_order.erase(std::remove(stage_order.begin(),stage_order.end(),job->rid),stage_order.end());
                 reject_locked(*rid,"cohort lease rejected at staged handoff");cv.notify_all();continue;
             }
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            if(!p1_register_slot_locked(*slot,*rid))p1_active_fail("P1 exact staged slot registration");
+#endif
             fprintf(stderr,"VISION_EVENT pid=%d rid=%llu slot=%u lease=%llu seq=%llu mono_ns=%llu event=handoff outcome=ok retained=%llu row_bytes=%llu budget=%llu\n",
                 getpid(),(unsigned long long)*rid,*slot,(unsigned long long)*rid,(unsigned long long)++job->seq,
                 (unsigned long long)std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count(),
                 (unsigned long long)vision_retained.used(),(unsigned long long)job->result->lease.bytes(),(unsigned long long)vision_budget);
             job->result->event_seq=job->seq;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+            if(p1candidate){
+                auto q=p1_identity_locked(*slot);
+                if(!q||!job->p1_receipt||p1payloads[*slot]||
+                    !job->p1_receipt->hand(*rid,job->seq,reinterpret_cast<uintptr_t>(job->result.get()),
+                      job->result->lease.bytes(),*slot,q->generation))
+                    p1_active_fail("P1 exact actual staged payload move");
+                p1payloads[*slot]=std::move(job->p1_receipt);job->p1_receipt.reset();
+            }
+#endif
             print_locked("VSTAGE",*rid,"handoff 0");
             inbox[*slot]->push_prepared(std::move(job->line),std::move(job->result));
             pending.erase(it);continue;
@@ -6193,6 +7084,9 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         auto s=leases.claim(rid);
         if(!s) {reject_locked(rid,"no free or fresh slot lease");continue;}
         if(head_cohort&&!head_cohort->begin(*s,rid)){leases.finish(*s,rid);reject_locked(rid,"cohort lease rejected");continue;}
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+        if(!p1_register_slot_locked(*s,rid))p1_active_fail("P1 exact text slot registration");
+#endif
         inbox[*s]->push(std::move(normalized));
     }
     {
@@ -6202,12 +7096,35 @@ static int run_multi_rid(Engine& owner,unsigned count,uint64_t cap,uint32_t ctx,
         for(auto& job:jobs){job->cancelled=true;if(!job->encoding)retire_stage(job,true,"cancelled");}
         cv.notify_all();
         for(unsigned i=0;i<count;++i) {
-            if(leases.current(i)){if(head_cohort)head_cohort->cancel(i,leases.current(i));inbox[i]->push("STOP");}
+            if(leases.current(i)){
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+                p1_stop_locked(i,leases.current(i));
+#endif
+                if(head_cohort)head_cohort->cancel(i,leases.current(i));inbox[i]->push("STOP");}
             inbox[i]->push("QUIT");
         }
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+        if(p1candidate)cv.notify_all();
+#endif
     }
     if(stage_worker.joinable())stage_worker.join();
     for(auto& w:workers)w.join();
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+    if(p1candidate){
+        head_cohort->shutdown(); // actual join before reading coordinator-owned non-atomic fields
+        std::lock_guard<std::mutex> lock(m);
+        if(p1globals->head_active||p1globals->poison||vision_retained.used()||!pending.empty()||!stage_order.empty())
+            p1_active_fail("P1 global quiescence missing");
+        for(unsigned i=0;i<count;i++){
+            const auto& rec=p1candidate->registry.slots[i];
+            if(leases.current(i)||rec.rid||rec.generation||p1shapes[i]||p1payloads[i]||!p1_slot_free_locked(i)||
+               !p1small[i]||!slots[i]->p1_row_capture_matches(*p1small[i])||slots[i]->E||
+               (slots[i]->cur_cb&&([slots[i]->cur_cb status]!=MTLCommandBufferStatusCompleted||[slots[i]->cur_cb error])))
+                p1_active_fail("P1 terminal slot or bank remains");
+        }
+        p1_emit_locked("quiescent","private");
+    }
+#endif
     return 0;
 }
 
@@ -6502,6 +7419,33 @@ static int run_slot_probe(Engine& owner, unsigned count, uint64_t cap, uint32_t 
 int main(int argc, char** argv) {
 #if defined(NC_EXPERIMENTAL_PREFILL_WORKSPACE)
     std::optional<ncprefill::ProbeArgs> p1_probe;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+    std::optional<ncprefill::ActiveProbeArgs> p1_active_probe;
+    bool p1_active_requested=false;
+    for(int i=1;i<argc;i++)if(std::string_view(argv[i])=="--p1-active-probe")p1_active_requested=true;
+    if(p1_active_requested){
+        std::vector<std::string> raw;for(int i=1;i<argc;i++)raw.emplace_back(argv[i]);
+        p1_active_probe=ncprefill::parse_active_probe(raw);
+        ncprefill::ProbeMap nc;bool unique=true;
+        for(char** e=*_NSGetEnviron();e&&*e;e++){
+            std::string_view v=*e;const auto pos=v.find('=');
+            if(v.starts_with("NC_")&&pos!=std::string_view::npos)
+                unique &= nc.emplace(std::string(v.substr(0,pos)),std::string(v.substr(pos+1))).second;
+        }
+        struct stat in{},out{},err{};
+        if(!p1_active_probe||!unique||!ncprefill::active_probe_environment(nc)||
+           fstat(STDIN_FILENO,&in)||fstat(STDOUT_FILENO,&out)||fstat(STDERR_FILENO,&err)||
+           !S_ISFIFO(in.st_mode)||!S_ISFIFO(out.st_mode)||!S_ISFIFO(err.st_mode)){
+            fprintf(stderr,"P1 active exact isolated argv/environment/three local pipes rejected\n");return 2;
+        }
+        std::error_code ec;
+        if(!p1_probe_files(p1_active_probe->files)||
+           !std::filesystem::is_regular_file(p1_active_probe->mmproj,ec)||ec||
+           std::filesystem::file_size(p1_active_probe->mmproj,ec)!=ncprefill::kActiveMmprojBytes||ec){
+            fprintf(stderr,"P1 active pinned model/DMTP/official metallib/mmproj geometry rejected\n");return 2;
+        }
+    }
+#endif
     bool p1_requested=false;
     for(int i=1;i<argc;i++)if(std::string_view(argv[i])=="--p1-static-probe")p1_requested=true;
     if(p1_requested){
@@ -6534,6 +7478,14 @@ int main(int argc, char** argv) {
     uint32_t ctx = 32768;
     bool all_logits = false;
     std::string trace_path, bench_name; int max_blocks = 1000; uint32_t gemm_min = 16, bench_m = 512, fuse_max = 8, draft_k = 2; std::string spec_pack; bool no_mps = false, no_mpp = false, no_pipe = false, no_spec = false; std::string golden_in, golden_out; bool serve = false; int eos_id = 2;
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+    if(p1_active_probe){
+        model=p1_active_probe->files.model;metallib=p1_active_probe->files.metallib;metallib_explicit=true;
+        spec_pack=p1_active_probe->files.spec;mmproj=p1_active_probe->mmproj;
+        serve=true;serve_slots=4;serve_q8_head_cohort=true;slot_cap=85*ncslot::GIB;
+        ctx=262144;draft_k=1;dsa_kv_q4=true;vision_budget=ncprefill::kVisionBudget;
+    }else
+#endif
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto nx = [&]() { return std::string(argv[++i]); };
@@ -6761,6 +7713,14 @@ int main(int argc, char** argv) {
     if(p1_probe)return run_p1_allocation_probe(eng,p1_probe->banks);
 #endif
     if (slot_probe) return run_slot_probe(eng, slot_probe, slot_cap, ctx, prompts, gen, slot_cohort_head, slot_cohort_receipts);
+#if defined(NC_EXPERIMENTAL_PREFILL_ACTIVE)
+    if(p1_active_probe){
+        if(!vision.ready()||!vision.q8()||!eng.mtp_ok)return 2;
+        fprintf(stderr,"P1_ACTIVE_TEST_ONLY banks=%u slots=4 ctx=262144 kv=q4_0 dmtp_k=1 vision=cpu_q8 staged=1 no_listener=1\n",p1_active_probe->files.banks);
+        return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),
+             eng.mtp_ok,draft_k,&vision,vision_budget,vision_backend,serve_q8_head_cohort,stage_cpu_vision,p1_active_probe->files.banks);
+    }
+#endif
     if (serve_slots) return run_multi_rid(eng,serve_slots,slot_cap,ctx,eos_id,std::filesystem::path(model).filename().string(),eng.mtp_ok,std::min<uint32_t>(draft_k > 0 ? draft_k : 2u,3u),vision.ready()?&vision:nullptr,vision_budget,vision_backend,serve_q8_head_cohort,stage_cpu_vision);
     if (serve) return run_serve_protocol(eng, eng.maxctx, eos_id, std::filesystem::path(model).filename().string(), eng.mtp_ok, std::min<uint32_t>(draft_k > 0 ? draft_k : 2u, 3u), vision.ready()?&vision:nullptr, vision_budget,vision_backend);
     std::ifstream pf_file;

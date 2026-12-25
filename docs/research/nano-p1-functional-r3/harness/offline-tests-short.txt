@@ -1,0 +1,22 @@
+OFFLINE_SYNTHETIC_FIXTURE_DIRECTORY_CREATED (isolated local test)
+short P1_NATIVE_FUNCTIONAL_ONLY_PASS
+short missing-fence REJECTED
+short wrong-bank-id REJECTED
+short short-private-fence REJECTED
+short short-private-cb REJECTED
+short missing-final-stop REJECTED
+short ready-reserve REJECTED
+short late-cancel-token REJECTED
+short wrong-stop-phase REJECTED
+short foreign-gen REJECTED
+short quiescence REJECTED
+short no-reuse-proof REJECTED
+short wrong-window REJECTED
+short identity-drift REJECTED
+short restore-missing REJECTED
+short port-not-vacant REJECTED
+short cancel-token-with-count REJECTED
+short peer-draft-drift REJECTED
+short future-chunk-after-stop REJECTED
+short wrong-replay-slot REJECTED
+short cross-arm-token REJECTED

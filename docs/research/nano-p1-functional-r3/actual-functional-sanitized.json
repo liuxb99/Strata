@@ -1,0 +1,247 @@
+{
+  "CPU_native_entry_and_STOP_contract": "2167/2167 synthetic PASS (prior source evidence)",
+  "OS_aggregates": {
+    "production_before": {
+      "bytes": {
+        "anonymous": 41121808384,
+        "compressed_logical": 6793379840,
+        "compressed_physical": 5862801408,
+        "file_backed": 65654636544,
+        "free": 18842763264,
+        "wired": 5107056640
+      },
+      "pressure_level": 1,
+      "swapout_delta_from_before": 0
+    },
+    "production_restored": {
+      "bytes": {
+        "anonymous": 21056618496,
+        "compressed_logical": 6792773632,
+        "compressed_physical": 5862653952,
+        "file_backed": 16731602944,
+        "free": 18319736832,
+        "wired": 74618454016
+      },
+      "pressure_level": 1,
+      "swapout_delta_from_before": 0
+    },
+    "production_stopped": {
+      "bytes": {
+        "anonymous": 19310051328,
+        "compressed_logical": 6793379840,
+        "compressed_physical": 5862801408,
+        "file_backed": 65654636544,
+        "free": 40720662528,
+        "wired": 5040914432
+      },
+      "pressure_level": 1,
+      "swapout_delta_from_before": 0
+    }
+  },
+  "arms": {
+    "p1": {
+      "DMTP": {
+        "accepted": 141,
+        "drafted": 212
+      },
+      "OS_samples": 30,
+      "actual_lease_event_count": 414,
+      "banks": 1,
+      "exact_normal_output_relative_active_P4": true,
+      "max_borrowed_banks": 1,
+      "max_sampled_footprint_bytes": 21714856664,
+      "max_simultaneously_registered": 4,
+      "min_free_bytes": 18319736832,
+      "native_limit_bytes": 91268055040,
+      "native_ready_metal_bytes": 63760728064,
+      "native_reserve_bytes": 10737418240,
+      "physical_reclaim": "NOT_VERIFIED",
+      "requests_done": 59,
+      "same_slot_replay_cases": 4,
+      "swapout_delta": 0,
+      "targeted_STOP_zero_decode": 6
+    },
+    "p2": {
+      "DMTP": {
+        "accepted": 140,
+        "drafted": 213
+      },
+      "OS_samples": 29,
+      "actual_lease_event_count": 414,
+      "banks": 2,
+      "exact_normal_output_relative_active_P4": true,
+      "max_borrowed_banks": 2,
+      "max_sampled_footprint_bytes": 21714856664,
+      "max_simultaneously_registered": 4,
+      "min_free_bytes": 18319736832,
+      "native_limit_bytes": 91268055040,
+      "native_ready_metal_bytes": 67045818368,
+      "native_reserve_bytes": 10737418240,
+      "physical_reclaim": "NOT_VERIFIED",
+      "requests_done": 59,
+      "same_slot_replay_cases": 4,
+      "swapout_delta": 0,
+      "targeted_STOP_zero_decode": 6
+    },
+    "p4a": {
+      "DMTP": {
+        "accepted": 130,
+        "drafted": 199
+      },
+      "OS_samples": 30,
+      "actual_lease_event_count": 382,
+      "banks": 4,
+      "exact_normal_output_relative_active_P4": true,
+      "max_borrowed_banks": 4,
+      "max_sampled_footprint_bytes": 22941723544,
+      "max_simultaneously_registered": 4,
+      "min_free_bytes": 17203003392,
+      "native_limit_bytes": 91268055040,
+      "native_ready_metal_bytes": 73615998976,
+      "native_reserve_bytes": 10737418240,
+      "physical_reclaim": "NOT_VERIFIED",
+      "requests_done": 55,
+      "same_slot_replay_cases": 4,
+      "swapout_delta": 0,
+      "targeted_STOP_zero_decode": 5
+    },
+    "p4b": {
+      "DMTP": {
+        "accepted": 129,
+        "drafted": 200
+      },
+      "OS_samples": 29,
+      "actual_lease_event_count": 382,
+      "banks": 4,
+      "exact_normal_output_relative_active_P4": true,
+      "max_borrowed_banks": 4,
+      "max_sampled_footprint_bytes": 22932564936,
+      "max_simultaneously_registered": 4,
+      "min_free_bytes": 17665949696,
+      "native_limit_bytes": 91268055040,
+      "native_ready_metal_bytes": 73615998976,
+      "native_reserve_bytes": 10737418240,
+      "physical_reclaim": "NOT_VERIFIED",
+      "requests_done": 55,
+      "same_slot_replay_cases": 4,
+      "swapout_delta": 0,
+      "targeted_STOP_zero_decode": 5
+    }
+  },
+  "binary_SHA256": {
+    "active_ON": "dc92281d4ab0afdf1b441d1b8615f52687ed6ec3132b66f98a9412a855d611cd",
+    "default_OFF_identical_original": "658667589cd5c0782bb63ac0449c684006cb38247886bb25ff44be5ab8657da8"
+  },
+  "engine_source_SHA256": "c9d0b46d07f66f9bc42b64d4ec5eb9bb193036915f0b114476b1e5ff36859450",
+  "harness_SHA256": {
+    "native_driver.py": "31e0cbca53ba0557dc5840da0d21c63c083b789ec5ab6185edca1f92e4d97054",
+    "plan.json": "c324bc92358d404aebb2fff3ebf491dd56db943e119f3b96376b508becad940c",
+    "validate-function.py": "b164015f9c2f78766081cd75d3f19237a5be5e08a94762fb5aba299c7c13066a"
+  },
+  "host_compile": "PASS_OFF_ON (prior exact candidate evidence)",
+  "limitations": {
+    "H3": "NOT_VERIFIED",
+    "TTFT": "NOT_VERIFIED_full_matrix_required",
+    "Vision": "NOT_VERIFIED",
+    "baseline": "active P4, not original production parity",
+    "dynamic_bank_count": "NOT_VERIFIED",
+    "formal_CLI_deployment": "NOT_PERFORMED",
+    "full_context_occupancy": "NOT_VERIFIED",
+    "physical_reclaim": "NOT_VERIFIED",
+    "production_HTTP_inference": "NOT_VERIFIED"
+  },
+  "malformed_native_CLI_controls": "10/10 RC2 (prior exact candidate evidence)",
+  "native_sources_SHA256": {
+    "nc_engine.mm": "c9d0b46d07f66f9bc42b64d4ec5eb9bb193036915f0b114476b1e5ff36859450",
+    "nc_prefill_active_entry.hpp": "b7270b5b32b51ce07835f1054fedecb9d895eb25ca3ea771d0ef7c2999d3dbc5",
+    "nc_prefill_global_inventory.hpp": "9348dde5bf779b334ec9583b7708dfd50a08623820a3df6c2c3b7943a4bb783d",
+    "nc_prefill_native_lease.hpp": "af2337a2d8f42913b3a647e5ed4c403d7b0d05e0f14df4568473f40d98222875",
+    "nc_prefill_pool_contract.hpp": "4d56c1cfc0bfc5ea31c75d78190fcf903c0e6b8826f7d736b0721707cb527ffa",
+    "nc_prefill_probe_args.hpp": "b20f06762c157db4ed6ae17555a2f8ed3b185f2a465074ac2252b4988614f4a7",
+    "nc_prefill_registry.hpp": "1c279b14ded16b59aa36d3e467d3c9c9b187bb4e01798e5733073640e260eca8",
+    "nc_prefill_row_bank.hpp": "0847af159ea00832221a173c1c0d5f0186d7466aaba86ca0486df2272a370550",
+    "nc_prefill_static_plan.hpp": "9b5facbe2ff40b9a158cf7eb86c7775ee9beae5b598f7649b083989bb61bd4e7"
+  },
+  "nominal_overrun_seconds": 0,
+  "nominal_window_seconds": 1000.0,
+  "offline_short_parser": "fresh synthetic positive +20 deliberate mutations REJECTED, no runtime",
+  "operating_config": {
+    "DMTP_draft_k": 1,
+    "DMTP_history_rows": 8,
+    "Q8_Vision_configured_not_exercised": true,
+    "S1_S2": true,
+    "ctx_per_slot": 262144,
+    "q4_0_KV": true,
+    "slots": 4
+  },
+  "post_restore_stable_GiB": {
+    "HTTP": 200,
+    "OS_page_counts": {
+      "anonymous": 2514179,
+      "file_backed": 4015167,
+      "free": 1138124,
+      "wired": 311439
+    },
+    "anonymous": 38.363327,
+    "file_backed": 61.266586,
+    "free": 17.366394,
+    "page_bytes": 16384,
+    "pressure_level": 1,
+    "source": "parent directly observed a later OS tool result; no separately saved raw file or raw hash for this point; not a sample from bounded run",
+    "swapout_delta_from_bounded_run": 0,
+    "wired": 4.752182
+  },
+  "privacy": "Only aggregates and SHA256. No raw prompts, process PID/inode/path, private profile/approval or root logs included.",
+  "production_restore": "PASS",
+  "raw_evidence_SHA256_only": {
+    "arms": {
+      "p1": {
+        "events.jsonl": "19b5060387da4920a3cc02830e93f7c451a61b0ff0813026c7492d76f7f032ae",
+        "input-receipt.json": "748088d20be1e73baf335f69de8fd94e551c716c07ba6705be7533b7f8b49ca1",
+        "memory-receipt.json": "b5853efa8eef4c3a15e876918f2b6165a6a34077f95fb4d4c656b436787650e8",
+        "memory.jsonl": "2c3af66b7af664744ea3335530055a1d5bb6294ad9f5cea0f9569e86053f1492",
+        "result.json": "16df10d47df03977630eb08a42b5bde1400567462e2c7016dcba4934f687cadd",
+        "root-evidence.txt": "b9c1a54c508db85c9f4e2e60f3031cde692760c1225851371dd598da28cac138"
+      },
+      "p2": {
+        "events.jsonl": "894c33ebb0742a0a14e422bc54dbf97a95a2a9bedd8950e4fd34d6921b2d8f49",
+        "input-receipt.json": "c9d89f68fc75ecaac75004463d56706a703fbe43cb68ce067bc950b734f92824",
+        "memory-receipt.json": "02c2cb2508d26d53f7b7287a661bfb8d0f513f46bf55f16b04e5961b4bce1c77",
+        "memory.jsonl": "051ffa5950b072f0cd158893596369e50a5b8bff577fc44416f54f0d9f86aa3d",
+        "result.json": "1e7544614ded07c959f48ab93e255380aedbc46b451a04769cc21098c3cae69e",
+        "root-evidence.txt": "82f2860e282174e43a6c4a4394614d54c67e54030ca8edfb345850b535393b73"
+      },
+      "p4a": {
+        "events.jsonl": "bfd82615916bfd4ff8978b2840ef910a36356c2f024ffb3b0b47c324dfb97c23",
+        "input-receipt.json": "a807d51dc237b45ee4073bb5b0abb5a2dc76c907f94900000171a29bf5cb6530",
+        "memory-receipt.json": "2ab2e0ade1740862092dc9f74220abf3bdfaae7dabf245827487dc4c0fd9c3e5",
+        "memory.jsonl": "e5d1a7952171a4ea0b0a717be34d2924c2c7f8a23efb1f72083b473eab7dfe3c",
+        "result.json": "0ebcadd2e5babfca8324e99e69478c3bc7ec7922b7ce818c25fb80135c7ebafc",
+        "root-evidence.txt": "d45a2643999d2463f9a71e53d1ced04859f4f179490d7b6d2d0c98151b494e91"
+      },
+      "p4b": {
+        "events.jsonl": "ae0b0b794e72e17dde59f453d2b84b8b75d7caf52a8df7c6658dba7a686975b6",
+        "input-receipt.json": "6983c78cca097e6e7f196d1e12e9ab7519823c5e78ab85fd009f74d1426ee4db",
+        "memory-receipt.json": "bbd181030d52836a3b57635311cadd08c2078f8527bd0714f220e80e9dd5d86e",
+        "memory.jsonl": "755699e70ad8e8679c1a4a78208050930948966f372227763f3415e5674bf573",
+        "result.json": "c2a753ab88265921033c1d9076685732aa05b11facf0efdaa4836a0e5115555f",
+        "root-evidence.txt": "981c05cd7287f70586d66729189a9172ee999dde9a9084cadb902479f0945c0f"
+      }
+    },
+    "session": {
+      "functional-verdict.json": "8eaabdac32988c606fbc56126ca424a451dc1eb432ca3d62ed9e489e04475774",
+      "root-session.jsonl": "76761573f7a15c69b421d5de194a046ff845d5d19787e113d6a215e1f6927de4",
+      "summary.json": "a21a0e0b95e465db9cb966be8821eed86fa1b03115cbfbc12d6a32c10d6d2621"
+    }
+  },
+  "restore_READY_and_identity_seconds": 15.461845833109692,
+  "scope": "bounded native RID text; 4\u00d7256K configured but not filled; no Vision/H3/HTTP/server/long-context or production deployment claim",
+  "source_base_static": "c49a82f917e6c8bcf24372b311c9747c4b1ffb4a",
+  "test_until_recovery_seconds": 112.08989095804282,
+  "totals": {
+    "requests_done": 228,
+    "same_slot_replay_cases": 16,
+    "targeted_STOP_zero_decode": 22
+  },
+  "verdict": "P1_NATIVE_FUNCTIONAL_ONLY_PASS"
+}

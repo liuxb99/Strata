@@ -1,0 +1,11 @@
+{
+  "prior_sha256": "174af37815821bb2bf8bf407133454f381b56a28efa7dc265f57c0e52fbb5e28",
+  "candidate_sha256": "c9d0b46d07f66f9bc42b64d4ec5eb9bb193036915f0b114476b1e5ff36859450",
+  "source_delta": "exact three localized edits; prior state/cache/CLI/ordinary unchanged",
+  "short_stop": "actual completed private CB + known alias clear + exact before/after recapture source proof",
+  "long_stop": "remains exact prior borrowed release followed by private recapture; no private_cb field",
+  "new_native_waits": 0,
+  "host_compile": "NOT_VERIFIED",
+  "GPU": "NOT_VERIFIED",
+  "short_stop_runtime": "NOT_VERIFIED"
+}
