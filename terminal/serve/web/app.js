@@ -671,7 +671,7 @@ function render(m) {
     setPill("idle", tr("pill.idle", "Idle"));
   }
   modelButton(live);
-  if (tab === "monitor") renderMonitor(live, hw, st, eng, h, last, m.requests || [], m.totals, m.requests_kept);
+  if (tab === "monitor") renderMonitor(live, hw, st, eng, h, last, m.requests || [], m.totals, m.requests_kept, m.memoryLedger);
   if (tab === "monitor") {
     renderConvCache(m.conversation_cache);
     renderTerminalMemoryLedger(m.memoryLedger, hw);
@@ -926,10 +926,20 @@ function clearTerminalMemoryLedger() {
 }
 
 // System RAM telemetry uses total - OS available, not total - strict physical free.
-function systemRamEstimate(hw) {
+function systemRamEstimate(hw, ledger = null) {
+  const val = n => Number.isSafeInteger(n) && n >= 0;
+  // Prefer a single vm_stat snapshot for both Monitor sections. Unknown
+  // in the new Darwin contract stays unknown (do not mask failed accounting).
+  if (ledger?.accountingChecks) {
+    const {totalBytes: total, osAvailableEstimateBytes: available, osUsedEstimateBytes: used,
+      strictFreeBytes: free, inactiveBytes: inactive, speculativeBytes: speculative} = ledger;
+    return ledger.status === "MEASURED" && ledger.accountingChecks.osEstimateStatus === "MEASURED" &&
+      [total, available, used, free, inactive, speculative].every(val) &&
+      total > 0 && total === used + available && available === free + inactive + speculative
+      ? {total, used, available} : null;
+  }
   const total = hw?.ram_total, used = hw?.ram_used;
-  return Number.isSafeInteger(total) && total > 0 && Number.isSafeInteger(used) &&
-    used >= 0 && used <= total ? {total, used, available: total - used} : null;
+  return val(total) && total > 0 && val(used) && used <= total ? {total, used, available: total - used} : null;
 }
 function renderTerminalMemoryLedger(sample, hw = null) {
   const view = terminalMemoryLedger(sample);
@@ -937,7 +947,7 @@ function renderTerminalMemoryLedger(sample, hw = null) {
     ? `${fmt(n / 1048576, 2)} MiB` : `${fmt(n / 1073741824, 2)} GiB`;
   const fmtField = (key, value) => { $("mon-mem-" + key).textContent = String(value); };
   fmtField("total", gib(view.total));
-  const estimate = systemRamEstimate(hw);
+  const estimate = systemRamEstimate(hw, sample);
   fmtField("os-available", estimate && estimate.total === view.total
     ? gib(estimate.available) : "Unknown");
   fmtField("os-used", estimate && estimate.total === view.total
@@ -950,6 +960,10 @@ function renderTerminalMemoryLedger(sample, hw = null) {
   fmtField("verified", "Unknown");
   fmtField("action", "Not verified");
   fmtField("availability", view.complete ? `Physical total ${gib(view.total)} = occupied (including speculative pages) ${gib(view.total - view.parts.free)} + strict free ${gib(view.parts.free)}. Only Free, Wired, Anonymous, Compressed, File-backed and Other sum to total.` : "Physical partition not verified.");
+  const source = $("mon-mem-os-source");
+  source.textContent = sample?.accountingChecks?.osEstimateStatus === "MEASURED" && estimate
+    ? `Same VM sample: OS available = strict free ${gib(sample.strictFreeBytes)} + inactive ${gib(sample.inactiveBytes)} + speculative ${gib(sample.speculativeBytes)}. Not a new physical bucket or guaranteed reclaim.`
+    : "OS estimate may be sampled separately; a same-sample reconciliation is not verified.";
   const clock = $("mon-mem-time");
   clock.hidden = view.observedAt === null;
   if (view.observedAt !== null) {
@@ -1182,7 +1196,7 @@ async function runReclaim() {
   } finally { run.disabled = false; reclaimPlan = null; }
 }
 
-function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
+function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept, ledger = null) {
   const lastDecode = last && last.output_tokens > 1 && Number.isFinite(last.decode_tok_s) ? last.decode_tok_s : null;
   // model state
   // A local turn keeps metrics on "unloaded" for the whole engine start.
@@ -1303,7 +1317,7 @@ function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
               hw.disk_write_mb == null ? "" : `write ${fmt(hw.disk_write_mb, 1)} MB/s`);
   }
   spark("sp-disk", h.disk_read_mb);
-  const ramEstimate = systemRamEstimate(hw);
+  const ramEstimate = systemRamEstimate(hw, ledger);
   setMetric("ram", ramEstimate ? gb(ramEstimate.used) : null, ramEstimate ? `/ ${gb(ramEstimate.total, 0)} GiB` : "GiB",
             ramEstimate ? `${gb(ramEstimate.available)} GiB OS-est. available (not strict free)` : "");
   spark("sp-ram", h.ram_used, hw.ram_total);

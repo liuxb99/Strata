@@ -87,6 +87,12 @@ test("terminal ledger renders data and clears the old DOM on a failed poll", () 
   assert.equal(systemRamEstimate({ram_total:137438953472,ram_used:96828620800}).available,40610332672);
   assert.equal(systemRamEstimate({ram_total:128*GiB,ram_used:129*GiB}),null);
   assert.equal(systemRamEstimate({ram_total:128*GiB}),null);
+  const same = {status:"MEASURED",totalBytes:128*GiB, strictFreeBytes:13*GiB,inactiveBytes:23*GiB,
+    speculativeBytes:GiB,osAvailableEstimateBytes:37*GiB,osUsedEstimateBytes:91*GiB,
+    accountingChecks:{osEstimateStatus:"MEASURED"}};
+  assert.equal(systemRamEstimate({ram_total:128*GiB,ram_used:90*GiB},same).available,37*GiB);
+  assert.equal(systemRamEstimate({ram_total:128*GiB,ram_used:90*GiB},{...same,inactiveBytes:24*GiB}),null);
+  assert.equal(systemRamEstimate({ram_total:128*GiB,ram_used:90*GiB},{...same,status:"NOT_VERIFIED"}),null);
   renderTerminalMemoryLedger(sandbox.lastMetrics.memoryLedger, {ram_total:128*GiB,ram_used:90*GiB});
   assert.equal($("mon-mem-total").textContent, "128.00 GiB");
   assert.equal($("mon-mem-free").textContent, "43.00 GiB");

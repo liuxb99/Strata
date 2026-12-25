@@ -58,6 +58,14 @@ def parse_ledger(raw, swap, pressure, total, timestamp, previous_swapouts):
     other = total - sum(bins) if complete and anonymous + file_backed == active + inactive + speculative else None
     if other is not None and other < 0:
         other = None
+    # Same-sample Darwin availability estimate (psutil 7.2.2's formula:
+    # available = inactive + free INCLUDING speculative). This is a second,
+    # overlapping view, never an additive physical bucket or admission credit.
+    available = strict + inactive + speculative if other is not None else None
+    if available is not None and not 0 <= available <= total:
+        available = None
+    pageable_delta = (anonymous + file_backed - active - inactive - speculative
+                      if all(n is not None for n in (anonymous, file_backed, active, inactive, speculative)) else None)
     swapouts = count("Swapouts")
     swap_delta = scale(swapouts - previous_swapouts, PAGE) if (
         swapouts is not None and previous_swapouts is not None and swapouts >= previous_swapouts
@@ -73,6 +81,17 @@ def parse_ledger(raw, swap, pressure, total, timestamp, previous_swapouts):
         "pageSizeBytes": page, "totalBytes": total,
         "strictFreeBytes": strict, "wiredBytes": wired, "anonymousBytes": anonymous,
         "compressedBytes": compressed, "fileBackedBytes": file_backed, "otherBytes": other,
+        "activeBytes": active, "inactiveBytes": inactive,
+        "osAvailableEstimateBytes": available,
+        "osUsedEstimateBytes": total - available if available is not None else None,
+        "accountingChecks": {
+            "physicalPartitionStatus": "MEASURED" if other is not None else "NOT_VERIFIED",
+            "physicalSumBytes": sum(bins) + other if other is not None else None,
+            "pageableIdentityDeltaBytes": pageable_delta,
+            "osAvailableFormula": "strictFreeBytes + inactiveBytes + speculativeBytes",
+            "osEstimateStatus": "MEASURED" if available is not None else "NOT_VERIFIED",
+            "otherIsResidual": True,
+        },
         "speculativeBytes": speculative, "purgeableBytes": physical("Pages purgeable"),
         "throttledBytes": physical("Pages throttled"), "swapUsedBytes": swap_bytes,
         "swapOutPages": swapouts, "swapOutDeltaBytes": swap_delta, "pressureLevel": pressure_level,

@@ -180,15 +180,16 @@
 
       <section class="st-card terminal-memory-ledger" id="terminal-memory-ledger" aria-labelledby="terminal-memory-title">
         <div class="state-card__head"><h2 class="card-title" id="terminal-memory-title">Physical memory ledger</h2><time class="muted small" id="mon-mem-time" hidden></time></div>
-        <p class="muted small">CPU and GPU share one physical memory pool. Do not add their readings together. OS-estimated available includes potentially reusable pages; it is separate from strict free and is not guaranteed H3 capacity.</p>
+        <p class="muted small">CPU and GPU share one physical memory pool. Do not add their readings together. Available memory follows the OS formula in both Monitor sections. Physical free is an unoccupied-page diagnostic, not a second definition of available memory. Available memory is not guaranteed H3 capacity.</p>
         <p class="muted small" id="mon-native-weight-receipt">Native Metal allocation, mapped virtual bytes and measured physical memory are separate. Live weight duplication is not verified.</p>
         <p class="muted small" id="mon-mem-availability">Physical partition not verified.</p>
+        <p class="muted small" id="mon-mem-os-source">OS availability not verified.</p>
         <div class="terminal-memory-ledger__stack" id="mon-mem-stack" role="img" aria-label="Physical memory partition" hidden></div>
         <dl class="terminal-memory-ledger__facts">
           <div><dt>Physical total</dt><dd id="mon-mem-total">Unknown</dd></div>
-          <div><dt>Strict physical free</dt><dd id="mon-mem-free">Unknown</dd></div>
-          <div><dt>OS-estimated available (separate estimate)</dt><dd id="mon-mem-os-available">Unknown</dd></div>
-          <div><dt>System RAM used (OS estimate)</dt><dd id="mon-mem-os-used">Unknown</dd></div>
+          <div><dt>Available memory (OS)</dt><dd id="mon-mem-os-available">Unknown</dd></div>
+          <div><dt>System RAM used (OS)</dt><dd id="mon-mem-os-used">Unknown</dd></div>
+          <div><dt>Physical free (unoccupied pages)</dt><dd id="mon-mem-free">Unknown</dd></div>
           <div><dt>Wired</dt><dd id="mon-mem-wired">Unknown</dd></div>
           <div><dt>Anonymous</dt><dd id="mon-mem-anonymous">Unknown</dd></div>
           <div><dt>Compressed</dt><dd id="mon-mem-compressed">Unknown</dd></div>

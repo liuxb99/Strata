@@ -27,6 +27,11 @@ class MacMemoryLedgerTest(unittest.TestCase):
         self.assertEqual(result["status"], "MEASURED")
         self.assertEqual(result["strictFreeBytes"], 400 * PAGE)
         self.assertEqual(result["otherBytes"], 20 * PAGE)
+        self.assertEqual(result["osAvailableEstimateBytes"], 490 * PAGE)
+        self.assertEqual(result["osUsedEstimateBytes"], 510 * PAGE)
+        self.assertEqual(result["accountingChecks"]["physicalSumBytes"], 1000 * PAGE)
+        self.assertEqual(result["accountingChecks"]["pageableIdentityDeltaBytes"], 0)
+        self.assertTrue(result["accountingChecks"]["otherIsResidual"])
         self.assertEqual(result["swapOutDeltaBytes"], 5 * PAGE)
         self.assertEqual(result["swapUsedBytes"], 1572864)
         self.assertEqual(result["h3"]["memoryGateStatus"], "BLOCKED")
@@ -50,6 +55,14 @@ class MacMemoryLedgerTest(unittest.TestCase):
         unsupported = self.read(SMALL.replace("16384", "4096"))
         self.assertIsNone(unsupported["strictFreeBytes"])
         self.assertEqual(unsupported["h3"]["memoryGateStatus"], "NOT_VERIFIED")
+
+    def test_mismatched_vm_identity_does_not_claim_available(self):
+        result = self.read(SMALL.replace("Pages inactive: 60.", "Pages inactive: 61."))
+        self.assertEqual(result["status"], "NOT_VERIFIED")
+        self.assertIsNone(result["osAvailableEstimateBytes"])
+        self.assertIsNone(result["osUsedEstimateBytes"])
+        self.assertEqual(result["accountingChecks"]["pageableIdentityDeltaBytes"], -PAGE)
+        self.assertEqual(result["accountingChecks"]["osEstimateStatus"], "NOT_VERIFIED")
 
     def test_cumulative_reset_has_no_swap_delta(self):
         self.assertIsNone(self.read(SMALL.replace("Swapouts: 30.", "Swapouts: 1."))["swapOutDeltaBytes"])
