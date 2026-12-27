@@ -109,6 +109,15 @@ struct EngineRuntimeInfo {
     int cpu_ffn_layers_split = 0;
     int total_cpu_ffn_groups = 0;
     bool dflash_loaded = false;
+    // Metal-specific truthful allocation/ownership telemetry. Other
+    // backends leave these at defaults and retain their existing INFO.
+    bool dflash_batch_active = false;
+    bool dflash_slot_scaffold_reserved = false;
+    bool dflash_slot_scaffold_fault = false;
+    int dflash_ring_count = 0;
+    size_t dflash_ring_bytes = 0;
+    uint64_t dflash_scaffold_target_admits = 0;
+    uint64_t dflash_scaffold_target_finishes = 0;
     bool host_selector_active = false;
     bool suffix_enabled = false;
     bool fp8_prefill_active = false;
