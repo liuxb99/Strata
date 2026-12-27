@@ -1,0 +1,23 @@
+✔ the census card is in the Monitor and has a read-only count button (0.423208ms)
+✔ rows per non-empty class, models by file name, unattributed shown as an interval (0.866916ms)
+✔ no census hides the table (0.263375ms)
+✔ resident census above pageable bucket is explicitly non-additive (0.240458ms)
+✔ missing or smaller counts do not invent a disjoint owner balance (0.236667ms)
+✔ real Mac 15:30 accounting counters show excess, not free RAM (0.51875ms)
+✔ existing terminal Monitor polls opted-in aggregate without adding a second request (0.555916ms)
+✔ one measured physical partition and no invented reclaimable capacity (0.217583ms)
+✔ absent or inconsistent data remain unknown and never inflate admission (0.15825ms)
+✔ terminal ledger renders data and clears the old DOM on a failed poll (11.089833ms)
+✔ reclaim preview never offers more than the clean unused pool (0.459291ms)
+✔ reclaim runs only after an explicit confirm and sends the fixed confirmation token (0.127625ms)
+✔ reclaim result reports released bytes, time and the measured whole-machine change; 0 GiB when nothing is safe (0.869875ms)
+✔ R5: the H3 admission line names the verdict, the need and what Reclaim leaves; the button asks for goal h3 (0.35125ms)
+✔ new upstream credential boundary does not reveal a late reclaim response (0.362125ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 107.702416
