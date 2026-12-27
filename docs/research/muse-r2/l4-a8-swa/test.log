@@ -1,0 +1,2 @@
+A8 packed GGUF codec fixtures 216 PASS; max relative codec error 2.338e-16; max activation error/bound 0.132343
+Window boundary rows 119200 PASS; slot/ring controls 119200 PASS; no model/GPU, activation differs, default OFF
