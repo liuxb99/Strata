@@ -1,0 +1,28 @@
+{
+  "version": 4,
+  "models": {
+    "<DISCOVERED_TARGET_MODEL_ID>": {
+      "max_context_window": 262144,
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 64,
+      "force_sampling": false,
+      "enable_thinking": true,
+      "thinking_budget_enabled": false,
+      "guided_grammar_enabled": false,
+      "a8_prefill_enabled": false,
+      "a8_prefill_min_tokens": 128,
+      "activation_fp16_enabled": false,
+      "turboquant_kv_enabled": false,
+      "dflash_enabled": true,
+      "dflash_draft_model": "<VERIFIED_ABSOLUTE_ASSISTANT_DIRECTORY>",
+      "dflash_draft_quant_enabled": false,
+      "dflash_verify_mode": "adaptive",
+      "mtp_enabled": false,
+      "vlm_mtp_enabled": false,
+      "moe_expert_offload_enabled": false,
+      "specprefill_enabled": false,
+      "qwen35_ane_prefill_enabled": false
+    }
+  }
+}
