@@ -185,9 +185,18 @@ class PatternTest(unittest.TestCase):
 
     def test_pre_tokenizer_names(self):
         self.assertEqual(ST.pre_tokenizer_kind("nemochonk"), "nemochonk")
-        self.assertIsNone(ST.pre_tokenizer_kind("tekken-num3"))      # a GGUF's own name is not claimed: its digit rule has not been checked
-        with self.assertRaises(ST.UnknownPreTokenizer):
-            ST.Tokenizer(["a"], [], None, "tekken-num3")
+        self.assertEqual(ST.pre_tokenizer_kind("tekken-num3"), "nemochonk")
+        for name in ("tekken-num2", "tekken-num4", "tekken"):
+            self.assertIsNone(ST.pre_tokenizer_kind(name))
+            with self.assertRaises(ST.UnknownPreTokenizer):
+                ST.Tokenizer(["a"], [], None, name)
+
+    def test_tekken_num3_exact_rule(self):
+        vocab = [ST.BYTE_TO_UNICODE[b] for b in range(256)]
+        for text in ("1234567", "a 12345", "don't", "Hello, world!", "繁體中文", "e\u0301"):
+            expected = ST.Tokenizer(vocab, [], [1]*256, "nemochonk").encode(text)
+            actual = ST.Tokenizer(vocab, [], [1]*256, "tekken-num3").encode(text)
+            self.assertEqual(actual, expected)
 
 
 class ConvertTest(unittest.TestCase):

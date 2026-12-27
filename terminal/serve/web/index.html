@@ -178,6 +178,72 @@
         </div>
       </section>
 
+      <section class="st-card terminal-memory-ledger" id="terminal-memory-ledger" aria-labelledby="terminal-memory-title">
+        <div class="state-card__head"><h2 class="card-title" id="terminal-memory-title">Physical memory ledger</h2><time class="muted small" id="mon-mem-time" hidden></time></div>
+        <p class="muted small">CPU and GPU share one physical memory pool. Do not add their readings together. Available memory follows the OS formula in both Monitor sections. Physical free is an unoccupied-page diagnostic, not a second definition of available memory. Available memory is not guaranteed H3 capacity.</p>
+        <p class="muted small" id="mon-native-weight-receipt">Native Metal allocation, mapped virtual bytes and measured physical memory are separate. Live weight duplication is not verified.</p>
+        <p class="muted small" id="mon-mem-availability">Physical partition not verified.</p>
+        <p class="muted small" id="mon-mem-os-source">OS availability not verified.</p>
+        <div class="terminal-memory-ledger__stack" id="mon-mem-stack" role="img" aria-label="Physical memory partition" hidden></div>
+        <dl class="terminal-memory-ledger__facts">
+          <div><dt>Physical total</dt><dd id="mon-mem-total">Unknown</dd></div>
+          <div><dt>Available memory (OS)</dt><dd id="mon-mem-os-available">Unknown</dd></div>
+          <div><dt>System RAM used (OS)</dt><dd id="mon-mem-os-used">Unknown</dd></div>
+          <div><dt>Physical free (unoccupied pages)</dt><dd id="mon-mem-free">Unknown</dd></div>
+          <div><dt>Wired</dt><dd id="mon-mem-wired">Unknown</dd></div>
+          <div><dt>Anonymous</dt><dd id="mon-mem-anonymous">Unknown</dd></div>
+          <div><dt>Compressed</dt><dd id="mon-mem-compressed">Unknown</dd></div>
+          <div><dt>File-backed</dt><dd id="mon-mem-file">Unknown</dd></div>
+          <div><dt>Other physical memory</dt><dd id="mon-mem-other">Unknown</dd></div>
+          <div><dt>Memory pressure level</dt><dd id="mon-mem-pressure">Unknown</dd></div>
+          <div><dt>Swap used</dt><dd id="mon-mem-swap">Unknown</dd></div>
+          <div><dt>Swap-out delta (page-equivalent)</dt><dd id="mon-mem-swapDelta">Unknown</dd></div>
+        </dl>
+        <h3 class="card-title">H3 memory readiness</h3>
+        <dl class="terminal-memory-ledger__facts">
+          <div><dt>Required OS available</dt><dd id="mon-mem-required">Unknown</dd></div>
+          <div><dt>Memory threshold</dt><dd id="mon-mem-gate">Unknown</dd></div>
+          <div><dt>Actual admission</dt><dd id="mon-mem-admission">Unknown</dd></div>
+          <div><dt>H3 Swap used</dt><dd id="mon-mem-h3-swap-used">Unknown</dd></div>
+          <div><dt>H3 Swap ceiling</dt><dd id="mon-mem-h3-swap-limit">Unknown</dd></div>
+          <div><dt>H3 Swap headroom (not RAM)</dt><dd id="mon-mem-h3-swap-room">Unknown</dd></div>
+        </dl>
+        <p class="muted small">H3 capacity uses the same OS available estimate and a separate Swap ceiling. Meeting the estimate does not grant permission to start H3; native allocation, service health and runtime safety remain independent.</p>
+        <h3 class="card-title">AI memory management</h3>
+        <dl class="terminal-memory-ledger__facts">
+          <div><dt>Unclassified file-backed memory</dt><dd id="mon-mem-unclassified">Unknown</dd></div>
+          <div><dt>Verified reclaimable memory</dt><dd id="mon-mem-verified">Unknown</dd></div>
+          <div><dt>Guaranteed additional capacity</dt><dd id="mon-mem-guaranteed">Unknown</dd></div>
+          <div><dt>Director approval</dt><dd id="mon-mem-action">Unknown</dd></div>
+        </dl>
+        <p class="muted small">File-backed memory is measured, not guaranteed reclaimable. Reclaim gives back memory only from known AI programs that are idle and from clean file cache that no process is using; Strata, its model and every protected program are left alone.</p>
+        <h3 class="card-title">File cache reclaim</h3>
+        <p class="muted small" id="mon-reclaim-status">Reclaim releases idle AI programs and clean, unused file cache. Preview only looks.</p>
+        <dl class="terminal-memory-ledger__facts" id="mon-reclaim-facts" hidden>
+          <div><dt>Clean unused cache</dt><dd id="mon-reclaim-candidate">Unknown</dd></div>
+          <div><dt>Gap to H3 threshold</dt><dd id="mon-reclaim-gap">Unknown</dd></div>
+          <div><dt>In use or protected</dt><dd id="mon-reclaim-kept">Unknown</dd></div>
+          <div><dt>Plan</dt><dd id="mon-reclaim-verdict">Unknown</dd></div>
+          <div><dt>H3 admission</dt><dd id="mon-reclaim-admission">Unknown</dd></div>
+        </dl>
+        <p class="muted small" id="mon-reclaim-result" hidden></p>
+        <div class="terminal-memory-reclaim__actions">
+          <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-preview">Preview reclaim</button>
+          <button type="button" class="st-btn st-btn--secondary" id="mon-reclaim-run">Reclaim</button>
+        </div>
+        <h3 class="card-title">File residency by owner (non-additive)</h3>
+        <p class="muted small" id="mon-census-status">No count yet. Counting reads which files hold the page cache; it releases nothing.</p>
+        <table class="terminal-memory-census" id="mon-census-table" hidden>
+          <thead><tr><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Resident (may be Wired)</th><th scope="col">Files</th><th scope="col">Reclaim candidate</th></tr></thead>
+          <tbody id="mon-census-body"></tbody>
+        </table>
+        <p class="muted small" id="mon-census-models" hidden></p>
+        <p class="muted small" id="mon-census-coverage" hidden></p>
+        <div class="terminal-memory-reclaim__actions">
+          <button type="button" class="st-btn st-btn--secondary" id="mon-census-run">Count file cache</button>
+        </div>
+      </section>
+
       <div class="monitor-row">
         <div class="st-card ctx-card">
           <span class="card-title">Context fill</span>
@@ -204,7 +270,7 @@
           <p class="small muted ctx-note" id="ctx-note" hidden>Waiting in the queue</p>
           <div class="bar-row"><span>Experts in VRAM</span><span class="muted" id="slots-text">&ndash;</span></div>
           <div class="st-progress"><div class="st-progress__bar" id="slots-bar" style="width:0%"></div></div>
-          <div class="bar-row"><span>System RAM</span><span class="muted" id="ram-text">&ndash;</span></div>
+          <div class="bar-row"><span>System RAM (OS estimate)</span><span class="muted" id="ram-text">&ndash;</span></div>
           <div class="st-progress" id="ram-progress"><div class="st-progress__bar" id="ram-bar" style="width:0%"></div></div>
           <div class="bar-row"><span>GPU temperature</span><span class="muted" id="temp-text">&ndash;</span></div>
           <div class="st-progress" data-tone="warn"><div class="st-progress__bar" id="temp-bar" style="width:0%"></div></div>

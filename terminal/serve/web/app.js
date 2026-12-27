@@ -313,7 +313,7 @@ const METRICS = [
   {key: "pcie", label: "PCIe", icon: "link", unit: "", series: "gpu_pcie_rx_mb", tone: "info"},
   {key: "cpu", label: "CPU", icon: "cpu", unit: "%", series: "cpu", max: 100},
   {key: "disk", label: "Disk read", icon: "disk", unit: "MB/s", series: "disk_read_mb", tone: "info"},
-  {key: "ram", label: "System RAM", icon: "memory", unit: "GB"},
+  {key: "ram", label: "System RAM (OS estimate)", icon: "memory", unit: "GiB", hint: "Used = physical total minus the OS available estimate; it is not the complement of strict physical free."},
 ];
 function chart(id, tone = "") {
   return `<svg class="st-metric__spark" id="sp-${id}" viewBox="0 0 100 32" preserveAspectRatio="none" data-tone="${tone}" aria-hidden="true">
@@ -396,6 +396,8 @@ function clearProtectedReadings() {
   StrataExperts.reset();
   speedWin = new Map(); speedWinSince = null;
   hwWin = hwKey = hwLast = null;
+  clearTerminalMemoryLedger();
+  clearReclaimReadings();
   lastMetrics = metricsHold = null;
   metricsUpdatedAt = 0;
   $("monitor-share").disabled = true;
@@ -429,7 +431,10 @@ async function poll() {
     modelButton(null);
   }
   try {
-    const r = await fetch(reqShowAll && tab === "monitor" ? "metrics?requests=all" : "metrics",
+    const query = new URLSearchParams();
+    if (reqShowAll && tab === "monitor") query.set("requests", "all");
+    if (tab === "monitor") query.set("memory_ledger", "1");
+    const r = await fetch(query.size ? "metrics?" + query : "metrics",
                           {headers: headers(), signal: controller.signal, cache: "no-store"});
     if (credentials !== apiKey) return;
     if (r.status === 401 || r.status === 403) {
@@ -482,6 +487,7 @@ async function poll() {
     } else throw new Error(`HTTP ${r.status}`);
   } catch (e) {
     if (credentials !== apiKey) return;
+    clearTerminalMemoryLedger();
     metricsFailures++;
     stale(metricsUpdatedAt ? `Showing readings from ${timeStr(metricsUpdatedAt)} · Reconnecting…` : "Waiting for telemetry · Reconnecting…");
     setPill("error", tr("pill.unreachable", "Server not reachable"));
@@ -665,8 +671,12 @@ function render(m) {
     setPill("idle", tr("pill.idle", "Idle"));
   }
   modelButton(live);
-  if (tab === "monitor") renderMonitor(live, hw, st, eng, h, last, m.requests || [], m.totals, m.requests_kept);
-  if (tab === "monitor") renderConvCache(m.conversation_cache);
+  if (tab === "monitor") renderMonitor(live, hw, st, eng, h, last, m.requests || [], m.totals, m.requests_kept, m.memoryLedger);
+  if (tab === "monitor") {
+    renderConvCache(m.conversation_cache);
+    renderTerminalMemoryLedger(m.memoryLedger, hw);
+    if (m.memoryCensus !== undefined) renderMemoryCensus(m.memoryCensus);
+  }
   if (tab === "about") renderAbout(eng, hw, st);
 }
 
@@ -870,7 +880,341 @@ function monitorRates(live, totals, last) {
   return {speed, prefill, speedLabel, prefillLabel};
 }
 
-function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
+// Consume only the optional aggregate from this server's existing /metrics.
+function terminalMemoryLedger(sample) {
+  const valid = n => Number.isSafeInteger(n) && n >= 0;
+  const numeric = key => valid(sample?.[key]) ? sample[key] : null;
+  const total = numeric("totalBytes");
+  const bounded = key => {
+    const n = numeric(key);
+    return total > 0 && n !== null && n <= total ? n : null;
+  };
+  const parts = {
+    free: bounded("strictFreeBytes"), wired: bounded("wiredBytes"),
+    anonymous: bounded("anonymousBytes"), compressed: bounded("compressedBytes"),
+    file: bounded("fileBackedBytes"), other: bounded("otherBytes"),
+  };
+  const complete = sample?.status === "MEASURED" && total > 0 &&
+    Object.values(parts).every(valid) && Object.values(parts).reduce((a, b) => a + b, 0) === total;
+  const h3 = sample?.h3;
+  const osPolicy = h3?.capacityBasis === "OS_AVAILABLE";
+  const req = osPolicy ? h3?.requiredAvailableBytes : h3?.requiredStrictFreeBytes;
+  const required = valid(req) && req > 0 ? req : null;
+  const capacity = osPolicy ? sample?.osAvailableEstimateBytes : parts.free;
+  const gap = required !== null && valid(capacity) ? Math.max(0, required - capacity) : null;
+  const met = gap === 0 ? "PASS" : "BLOCKED";
+  const osReady = osPolicy && valid(h3?.swapUsedBytes) && valid(h3?.swapLimitBytes) &&
+    h3.swapUsedBytes < h3.swapLimitBytes && h3.pressureLevel === 1;
+  const gate = osPolicy
+    ? (gap !== null && capacity === h3.osAvailableBytes && gap === h3.gapBytes &&
+       h3.memoryGateStatus === "PASS" && gap === 0 && osReady ? "Capacity ready" :
+       h3.memoryGateStatus === "BLOCKED" ? "Blocked" : "Not verified")
+    : (parts.free !== null && parts.free === h3?.strictFreeBytes && gap !== null && gap === h3?.gapBytes && met === h3?.memoryGateStatus
+      ? (parts.free >= required ? "Pass" : "Blocked") : "Not verified");
+  const claim = sample?.fileBackedAssessment;
+  const accounted = complete && claim?.status === "NOT_VERIFIED" &&
+    claim.source === "DARWIN_VM_STAT_FILE_BACKED" &&
+    claim.reason === "NO_DISJOINT_OWNERSHIP_OR_CLEAN_DIRTY_EVIDENCE" &&
+    claim.cleanDiscardableBytes === null && claim.needsWritebackBytes === null && claim.protectedBytes === null &&
+    claim.totalBytes === parts.file && claim.unclassifiedBytes === parts.file &&
+    claim.guaranteedReclaimableBytes === 0;
+  const observedAt = typeof sample?.observedAt === "string" && Number.isFinite(Date.parse(sample.observedAt))
+    ? sample.observedAt : null;
+  return {
+    total, parts, complete, required, gate, observedAt,
+    unclassified: accounted ? parts.file : null,
+    guaranteed: accounted ? 0 : null,
+    pressure: [1, 2, 4].includes(sample?.pressureLevel) ? sample.pressureLevel : null,
+    swap: numeric("swapUsedBytes"), swapDelta: numeric("swapOutDeltaBytes"),
+  };
+}
+
+function clearTerminalMemoryLedger() {
+  if (lastMetrics?.memoryLedger) lastMetrics = {...lastMetrics, memoryLedger: null};
+  if (tab === "monitor") renderTerminalMemoryLedger(null);
+}
+
+// System RAM telemetry uses total - OS available, not total - strict physical free.
+function systemRamEstimate(hw, ledger = null) {
+  const val = n => Number.isSafeInteger(n) && n >= 0;
+  // Prefer a single vm_stat snapshot for both Monitor sections. Unknown
+  // in the new Darwin contract stays unknown (do not mask failed accounting).
+  if (ledger?.accountingChecks) {
+    const {totalBytes: total, osAvailableEstimateBytes: available, osUsedEstimateBytes: used,
+      strictFreeBytes: free, inactiveBytes: inactive, speculativeBytes: speculative} = ledger;
+    return ledger.status === "MEASURED" && ledger.accountingChecks.osEstimateStatus === "MEASURED" &&
+      [total, available, used, free, inactive, speculative].every(val) &&
+      total > 0 && total === used + available && available === free + inactive + speculative
+      ? {total, used, available} : null;
+  }
+  const total = hw?.ram_total, used = hw?.ram_used;
+  return val(total) && total > 0 && val(used) && used <= total ? {total, used, available: total - used} : null;
+}
+function renderTerminalMemoryLedger(sample, hw = null) {
+  const view = terminalMemoryLedger(sample);
+  const gib = n => n === null ? "Unknown" : n < 10737418 && n > 0
+    ? `${fmt(n / 1048576, 2)} MiB` : `${fmt(n / 1073741824, 2)} GiB`;
+  const fmtField = (key, value) => { $("mon-mem-" + key).textContent = String(value); };
+  fmtField("total", gib(view.total));
+  const estimate = systemRamEstimate(hw, sample);
+  fmtField("os-available", estimate && estimate.total === view.total
+    ? gib(estimate.available) : "Unknown");
+  fmtField("os-used", estimate && estimate.total === view.total
+    ? gib(estimate.used) : "Unknown");
+  for (const [kind, bytes] of Object.entries(view.parts)) fmtField(kind, gib(bytes));
+  for (const key of ["required", "unclassified", "guaranteed", "swap", "swapDelta"]) fmtField(key, gib(view[key]));
+  fmtField("pressure", view.pressure ?? "Unknown");
+  fmtField("gate", view.gate);
+  fmtField("admission", "Native admission not verified");
+  const h3 = sample?.h3;
+  const validH3Bytes = n => Number.isSafeInteger(n) && n >= 0;
+  fmtField("h3-swap-limit", validH3Bytes(h3?.swapLimitBytes) ? gib(h3.swapLimitBytes) : "Unknown");
+  fmtField("h3-swap-used", validH3Bytes(h3?.swapUsedBytes) ? gib(h3.swapUsedBytes) : "Unknown");
+  fmtField("h3-swap-room", validH3Bytes(h3?.swapHeadroomBytes) ? gib(h3.swapHeadroomBytes) : "Unknown");
+  fmtField("verified", "Unknown");
+  fmtField("action", "Not verified");
+  fmtField("availability", view.complete ? `Physical total ${gib(view.total)} = occupied (including speculative pages) ${gib(view.total - view.parts.free)} + strict free ${gib(view.parts.free)}. Only Free, Wired, Anonymous, Compressed, File-backed and Other sum to total.` : "Physical partition not verified.");
+  const source = $("mon-mem-os-source");
+  source.textContent = sample?.accountingChecks?.osEstimateStatus === "MEASURED" && estimate
+    ? `Same VM sample: OS available = strict free ${gib(sample.strictFreeBytes)} + inactive ${gib(sample.inactiveBytes)} + speculative ${gib(sample.speculativeBytes)}. Not a new physical bucket or guaranteed reclaim.`
+    : "OS estimate may be sampled separately; a same-sample reconciliation is not verified.";
+  const clock = $("mon-mem-time");
+  clock.hidden = view.observedAt === null;
+  if (view.observedAt !== null) {
+    clock.dateTime = view.observedAt;
+    clock.textContent = new Date(view.observedAt).toLocaleString();
+  } else {
+    clock.removeAttribute("datetime");
+    clock.textContent = "";
+  }
+  const receipt = sample?.nativeWeightReceipt;
+  const node = $("mon-native-weight-receipt");
+  const okBytes = n => Number.isSafeInteger(n) && n >= 0;
+  if (node) {
+    const m = receipt?.mappedWeights?.main, d = receipt?.mappedWeights?.dmtp5;
+    const mode = x => ["shared-ro", "private-rw"].includes(x?.mode) && okBytes(x?.mappedVirtualBytes) ? x.mode + " " + gib(x.mappedVirtualBytes) + " virtual" : "Unknown";
+    node.textContent = receipt?.status === "MEASURED_AT_READY" && receipt.nonAdditive === true && okBytes(receipt.metalAllocatedAtReadyBytes)
+      ? "Metal allocated at READY: " + gib(receipt.metalAllocatedAtReadyBytes) + "; main mapping: " + mode(m) + "; DMTP5: " + mode(d) + ". Actual weight resident and duplicate physical pages: not verified live. These views must not be added to physical memory."
+      : "Native Metal allocation, mapped virtual bytes and measured physical memory are separate. Live weight duplication is not verified.";
+  }
+  const stack = $("mon-mem-stack");
+  stack.hidden = !view.complete;
+  stack.replaceChildren();
+  if (view.complete) for (const [kind, bytes] of Object.entries(view.parts)) {
+    if (bytes === 0) continue;
+    const segment = document.createElement("span");
+    segment.dataset.memoryKind = kind;
+    segment.style.flexBasis = (bytes / view.total * 100) + "%";
+    segment.title = gib(bytes);
+    stack.append(segment);
+  }
+}
+
+// R4: reclaim of clean, unused file cache (server: serve/server_parts/mac_filebacked_reclaim.py).
+// Pure view of a plan answer: the reclaim amount never exceeds the clean unused pool, and is the gap plus 2 GiB
+// when the H3 threshold is not met, else the whole pool.
+function reclaimPlanView(plan) {
+  const ok = n => Number.isSafeInteger(n) && n >= 0;
+  if (!plan || typeof plan.planId !== "string" || !ok(plan.candidateBytes)) return null;
+  const gap = ok(plan.gapBytes) ? plan.gapBytes : null;
+  const want = gap === null ? 0 : gap > 0 ? gap + 2147483648 : plan.candidateBytes;
+  const budget = plan.capacityBasis === "OS_AVAILABLE"
+    ? Math.min(plan.candidateBytes, ok(plan.admission?.reclaimBudgetBytes) ? plan.admission.reclaimBudgetBytes : 0)
+    : Math.min(plan.candidateBytes, want);
+  const kept = (ok(plan.protectedBytes) ? plan.protectedBytes : 0) + (ok(plan.inUseBytes) ? plan.inUseBytes : 0);
+  const verdicts = {
+    ALREADY_ABOVE_THRESHOLD: "H3 threshold already met",
+    CANDIDATE_POOL_SUFFICIENT_PENDING_MEASURED_TRIAL: "Enough clean cache to close the gap",
+    INSUFFICIENT_CLEAN_UNUSED_POOL: "Not enough clean cache to close the gap",
+    BLOCKED_PRESSURE_NOT_NORMAL: "Blocked: memory pressure is not normal",
+    NOT_VERIFIED_NO_VM_SAMPLE: "Not verified",
+  };
+  return {
+    planId: plan.planId, candidate: plan.candidateBytes, gap, kept, budget,
+    verdict: verdicts[plan.verdict] || "Not verified",
+    canRun: budget > 0 && plan.pressureLevel === 1 && plan.verdict !== "BLOCKED_PRESSURE_NOT_NORMAL",
+  };
+}
+
+// R5: the H3 admission (serve/server_parts/mac_memory_admission.py) in one line.  Strict free is not the only test:
+// free + read-ahead + purgeable now, the clean file cache macOS drops by itself above its floor, what Reclaim can drop,
+// and a bounded allowance of normal compression.
+function reclaimAdmissionText(a) {
+  if (!a || typeof a !== "object" || typeof a.verdict !== "string") return "Not measured";
+  const g = n => Number.isSafeInteger(n) && n >= 0 ? `${(n / 1073741824).toFixed(2)} GiB` : "unknown";
+  const words = {
+    READY_NOW: "Ready now", READY_KERNEL_DROPS_CACHE: "Ready (macOS drops clean cache by itself)",
+    READY_AFTER_RECLAIM: "Ready after Reclaim", READY_WITH_COMPRESSION: "Ready with normal compression",
+    NOT_ENOUGH: "Not enough memory", NOT_ENOUGH_FOR_STRICT_GATE: "Not enough strict free for H3's own check",
+    BLOCKED_PRESSURE: "Blocked: memory pressure is not normal", BLOCKED_SWAP_LIMIT: "Blocked: swap limit reached",
+    NOT_MEASURED: "Not measured",
+  };
+  const head = words[a.verdict] || "Not measured";
+  if (a.verdict === "NOT_MEASURED") return head;
+  const short = Number.isSafeInteger(a.shortBytes) && a.shortBytes > 0 ? `, ${g(a.shortBytes)} short` : "";
+  if (a.capacityBasis === "OS_AVAILABLE")
+    return `${head}: needs ${g(a.needBytes)}; OS available ${g(a.osAvailableBytes)}; swap ${g(a.swapUsedBytes)} / ${g(a.swapLimitBytes)}${short}. Capacity estimate only; remeasure after Reclaim.`;
+  return `${head}: needs ${g(a.needBytes)}; free now ${g(a.nowBytes)}, after Reclaim ${g(a.afterReclaimBytes)}${short}`;
+}
+
+let reclaimPlan = null;
+function clearReclaimReadings() {
+  reclaimPlan = null;
+  $("mon-reclaim-facts").hidden = true;
+  $("mon-reclaim-result").hidden = true;
+  $("mon-reclaim-result").textContent = "";
+  $("mon-reclaim-status").textContent = "Reclaim releases idle AI programs and clean, unused file cache. Preview only looks.";
+  for (const key of ["candidate", "gap", "kept", "verdict", "admission"]) $("mon-reclaim-" + key).textContent = "Unknown";
+}
+function reclaimGiB(n) { return n === null || n === undefined ? "Unknown" : `${fmt(n / 1073741824, 2)} GiB`; }
+
+// R2: the newest file-cache census by owner class (GET metrics?memory_ledger=1 -> memoryCensus, POST mac-memory/census).
+// Names are file names only, never folders or process ids; every value is written with textContent.
+const CENSUS_LABELS = {
+  ACTIVE_MODEL: "Model protected or mapped", IDLE_MODEL: "Unused model candidate", GENERAL_CACHE: "Other unused cache",
+  OTHER_ACTIVE: "Mapped by other programs", OPEN_RO: "Open in a program", WRITE_OPEN: "Being written",
+  DIRTY: "Not yet saved to disk", PROTECTED: "Protected", H3_WARM: "Kept for H3", SYSTEM: "System files",
+  REGION_ONLY: "Could not open (at least)",
+};
+const CENSUS_STATES = {active: "in use", idle: "idle", protected: "protected", unknown: "unknown"};
+function renderMemoryCensus(c) {
+  const table = $("mon-census-table"), body = $("mon-census-body");
+  if (!c || !Array.isArray(c.classes)) {
+    table.hidden = true; $("mon-census-models").hidden = true; $("mon-census-coverage").hidden = true;
+    $("mon-census-status").textContent = "No count yet. Counting reads which files hold the page cache; it releases nothing.";
+    return;
+  }
+  body.replaceChildren();
+  for (const k of c.classes) {
+    if (!k.files) continue;
+    const tr = document.createElement("tr");
+    for (const v of [CENSUS_LABELS[k.class] || String(k.class), CENSUS_STATES[k.state] || String(k.state),
+                     reclaimGiB(k.residentBytes), String(k.files), k.reclaimable ? "yes" : "no"]) {
+      const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  table.hidden = false;
+  const models = [];
+  for (const k of c.classes) for (const m of k.models || [])
+    models.push(`${m.name || "unnamed"} (${m.owner}, ${CENSUS_STATES[m.state] || m.state}): ${reclaimGiB(m.residentBytes)}`);
+  $("mon-census-models").textContent = models.length ? `Models: ${models.join("; ")}` : "";
+  $("mon-census-models").hidden = !models.length;
+  const u = c.unattributed || {}, cv = c.coverage || {};
+  const una = u.lowBytes == null || u.highBytes == null ? "unknown" : u.lowBytes === u.highBytes ? reclaimGiB(u.lowBytes)
+            : `${reclaimGiB(u.lowBytes)} to ${reclaimGiB(u.highBytes)}`;
+  const validBytes = n => Number.isSafeInteger(n) && n >= 0;
+  const counted = c.classes.every(k => validBytes(k.residentBytes))
+    ? c.classes.reduce((sum, k) => sum + k.residentBytes, 0) : null;
+  const comparable = validBytes(counted) && validBytes(c.fileBackedBytes);
+  const censusBalance = comparable
+    ? `Counted file residency: ${reclaimGiB(counted)}; pageable File-backed at census start: ${reclaimGiB(c.fileBackedBytes)}. ` +
+      (counted > c.fileBackedBytes
+        ? `Non-additive excess: ${reclaimGiB(counted - c.fileBackedBytes)} (not additional occupied RAM or an exact Wired attribution). `
+        : "A smaller census count does not establish a physical remainder. ")
+    : "Census totals not verified. ";
+  $("mon-census-coverage").textContent =
+    censusBalance + `Pageable File-backed unattributed interval: ${una}. Programs not readable: ${cv.programsDenied ?? "?"} of ${cv.programsTotal ?? "?"}. ` +
+    `Files that could not be opened: ${cv.openErrors ?? "?"}` +
+    (cv.regionOnlyBytes ? ` (at least ${reclaimGiB(cv.regionOnlyBytes)} from their mappings)` : "") +
+    `. Reclaim candidates (estimated, not released): ${reclaimGiB(c.candidates?.bytes)}. ` +
+    "Physical owner partition: NOT_VERIFIED. File residency includes pages that may be Wired; samples may differ in time. Never add this table to the physical ledger.";
+  $("mon-census-coverage").hidden = false;
+  $("mon-census-status").textContent = `Counted ${c.ageS == null ? "" : `${fmt(c.ageS / 60, 1)} min ago`}. Sample state: ${c.sampleState || "UNKNOWN"}. Separate snapshot; nothing was released.`;
+}
+
+async function runCensus() {
+  const credentials = apiKey;
+  if (authBlocked) return;
+  const btn = $("mon-census-run");
+  btn.disabled = true;
+  $("mon-census-status").textContent = "Counting the file cache…";
+  try {
+    const r = await fetch("mac-memory/census", {method: "POST", headers: headers(true), body: "{}"});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
+    if (credentials !== apiKey || authBlocked) return;
+    renderMemoryCensus(j);
+  } catch (e) {
+    if (credentials !== apiKey || authBlocked) return;
+    $("mon-census-status").textContent = `Count failed: ${e.message}`;
+  } finally { btn.disabled = false; }
+}
+
+async function previewReclaim() {
+  const credentials = apiKey;
+  if (authBlocked) return;
+  const btn = $("mon-reclaim-preview");
+  btn.disabled = true;
+  $("mon-reclaim-status").textContent = "Reading the file cache…";
+  try {
+    const r = await fetch("mac-memory/reclaim/plan", {method: "POST", headers: headers(true), body: "{}"});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
+    if (credentials !== apiKey || authBlocked) return;
+    const v = reclaimPlanView(j);
+    if (!v) throw new Error("unexpected answer");
+    reclaimPlan = v;
+    $("mon-reclaim-facts").hidden = false;
+    $("mon-reclaim-candidate").textContent = `${reclaimGiB(v.candidate)} in ${j.candidateFiles} files`;
+    $("mon-reclaim-gap").textContent = reclaimGiB(v.gap);
+    $("mon-reclaim-kept").textContent = reclaimGiB(v.kept);
+    $("mon-reclaim-verdict").textContent = v.verdict;
+    $("mon-reclaim-admission").textContent = reclaimAdmissionText(j.admission);
+    $("mon-reclaim-status").textContent = "Preview of the file cache only. Nothing was changed.";
+  } catch (e) {
+    if (credentials !== apiKey || authBlocked) return;
+    reclaimPlan = null;
+    $("mon-reclaim-status").textContent = `Preview failed: ${e.message}`;
+  } finally { btn.disabled = false; }
+}
+
+function reclaimRunText(j) {
+  // One line for the result of the formal Reclaim (POST mac-memory/reclaim/run).  "Released" is what the programs and
+  // the file cache gave back; the strict-free change is the whole machine and is shown as measured, never credited.
+  if (!j || typeof j !== "object") return "Reclaim finished, but the answer was not understood.";
+  const parts = [];
+  for (const p of j.programs || []) parts.push(`${p.label}: ${reclaimGiB(p.releasedBytes)} (${p.action})`);
+  if ((j.fileCache || {}).filesInvalidated) parts.push(`file cache: ${reclaimGiB(j.fileCacheDroppedBytes)} in ${j.fileCache.filesInvalidated} files`);
+  const delta = j.strictFreeDeltaBytes === null || j.strictFreeDeltaBytes === undefined ? "not measured"
+    : `${j.strictFreeDeltaBytes >= 0 ? "+" : ""}${reclaimGiB(j.strictFreeDeltaBytes)}`;
+  const head = j.nothingToRelease ? "No safe target: released 0.00 GiB" : `Released ${reclaimGiB(j.releasedBytes)}`;
+  return `${head} in ${fmt(j.elapsedS || 0, 1)} s. Strict free ${reclaimGiB(j.strictFreeBeforeBytes)} → ` +
+    `${reclaimGiB(j.strictFreeAfterBytes)} (${delta}, whole machine).` + (parts.length ? ` ${parts.join("; ")}.` : "") +
+    ((j.skipped || []).length ? ` Left alone: ${j.skipped.map(s => `${s.label} (${s.reason})`).join("; ")}.` : "") +
+    ((j.fileCache || {}).stop === "NOT_NEEDED_FOR_GOAL" ? " The H3 need was already met, so no file cache was dropped." : "") +
+    (j.admissionAfter ? ` H3: ${reclaimAdmissionText(j.admissionAfter)}.` : "") +
+    ` Receipt ${j.receipt}.`;
+}
+
+async function runReclaim() {
+  const credentials = apiKey;
+  if (authBlocked) return;
+  const run = $("mon-reclaim-run");
+  if (!confirm("Release memory now?\n\nKnown AI programs that are idle (no client connected, no running or queued " +
+               "work, no CPU use) give back their memory, and clean file cache that no process is using is dropped, " +
+               "as much as H3 still needs. " +
+               "Strata, Parsec, Tailscale, Hermes Gateway, RDC, Director, ChatGPT and Muse are never touched; " +
+               "nothing is force-quit.")) return;
+  run.disabled = true;
+  $("mon-reclaim-status").textContent = "Reclaiming… (checking which programs are idle takes a few seconds)";
+  try {
+    const r = await fetch("mac-memory/reclaim/run", {method: "POST", headers: headers(true),
+      body: JSON.stringify({confirm: "RECLAIM_IDLE_AI_AND_CLEAN_FILE_CACHE", goal: "h3"})});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j?.error?.message || `HTTP ${r.status}`);
+    if (credentials !== apiKey || authBlocked) return;
+    const res = $("mon-reclaim-result");
+    res.hidden = false;
+    res.textContent = reclaimRunText(j);
+    $("mon-reclaim-status").textContent = "Done. Reclaim can be run again at any time.";
+  } catch (e) {
+    if (credentials !== apiKey || authBlocked) return;
+    $("mon-reclaim-status").textContent = `Reclaim failed: ${e.message}`;
+  } finally { run.disabled = false; reclaimPlan = null; }
+}
+
+function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept, ledger = null) {
   const lastDecode = last && last.output_tokens > 1 && Number.isFinite(last.decode_tok_s) ? last.decode_tok_s : null;
   // model state
   // A local turn keeps metrics on "unloaded" for the whole engine start.
@@ -991,10 +1335,11 @@ function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
               hw.disk_write_mb == null ? "" : `write ${fmt(hw.disk_write_mb, 1)} MB/s`);
   }
   spark("sp-disk", h.disk_read_mb);
-  setMetric("ram", hw.ram_used == null ? null : gb(hw.ram_used), hw.ram_total ? `/ ${gb(hw.ram_total, 0)} GB` : "GB",
-            hw.ram_total && hw.ram_used != null ? `${fmt(100 * hw.ram_used / hw.ram_total)}% used` : "");
+  const ramEstimate = systemRamEstimate(hw, ledger);
+  setMetric("ram", ramEstimate ? gb(ramEstimate.used) : null, ramEstimate ? `/ ${gb(ramEstimate.total, 0)} GiB` : "GiB",
+            ramEstimate ? `${gb(ramEstimate.available)} GiB OS-est. available (not strict free)` : "");
   spark("sp-ram", h.ram_used, hw.ram_total);
-  const ratio = hw.ram_total > 0 && Number.isFinite(hw.ram_used) ? hw.ram_used / hw.ram_total : null;
+  const ratio = ramEstimate ? ramEstimate.used / ramEstimate.total : null;
   const meter = $("ram-meter");
   meter.hidden = ratio == null || !!$("sp-ram").querySelector(".line").getAttribute("d");
   $("sp-ram").style.display = meter.hidden ? "" : "none";
@@ -1036,8 +1381,8 @@ function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
   const cacheBytes = (eng.expert_cache_mib || 0) * 1048576;
   $("slots-text").textContent = eng.expert_slots ? `${fmt(eng.expert_slots)} · ${gb(cacheBytes)} GB` : "–";
   $("slots-bar").style.width = `${expertsInVramPct(eng, hw)}%`;
-  $("ram-text").textContent = hw.ram_total ? `${gb(hw.ram_used)} / ${gb(hw.ram_total, 0)} GB` : "–";
-  const ramPct = percent(hw.ram_used, hw.ram_total) ?? 0;
+  $("ram-text").textContent = ramEstimate ? `${gb(ramEstimate.used)} / ${gb(ramEstimate.total, 0)} GiB · ${gb(ramEstimate.available)} GiB OS-est. available` : "–";
+  const ramPct = ramEstimate ? percent(ramEstimate.used, ramEstimate.total) ?? 0 : 0;
   $("ram-bar").style.width = `${ramPct}%`;
   if (ramPct > 92) $("ram-progress").dataset.tone = "danger"; else delete $("ram-progress").dataset.tone;
   $("temp-text").textContent = hw.gpu_temp == null ? "–" : `${fmt(hw.gpu_temp)} °C`;
@@ -1131,6 +1476,9 @@ document.addEventListener("click", (e) => {
   if (b) copyText(b.dataset.copy, b);
 });
 $("req-all").addEventListener("click", () => { reqShowAll = !reqShowAll; if (lastMetrics) render(lastMetrics); refreshMetrics(); });
+$("mon-reclaim-preview").addEventListener("click", previewReclaim);
+$("mon-reclaim-run").addEventListener("click", runReclaim);
+$("mon-census-run").addEventListener("click", runCensus);
 
 // ------------------------------------------------------------------ MCP servers (GET /mcp)
 // Tools from the MCP servers in the run config: the chat offers them to the model (opt-in per request,
