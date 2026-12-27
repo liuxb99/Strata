@@ -24,6 +24,8 @@
 #include <cstring>
 #include <cstdlib>
 #include <algorithm>
+#include <chrono>
+#include <array>
 #include <random>
 #include <vector>
 
@@ -387,6 +389,117 @@ bool test_all_25_quants(MetalCtx& ctx) {
     return all_ok;
 }
 
+// Timing is an explicitly opt-in second step, only after the small numeric
+// test passes. Two shapes, each tested T8 and T16; one W allocation at a time.
+// Each measured pair includes baseline conversion, randomized AB/BA order.
+// No deployment decision may be made solely from this synthetic window.
+bool bench_q4k_verify_rows(MetalCtx& ctx, id<MTLComputePipelineState> pn) {
+    constexpr int K=5120, MAX_T=16, RB=K/256*144;
+    std::mt19937 rng(45102);
+    std::uniform_real_distribution<float> dist(-0.5f,0.5f);
+    bool ok=true;
+    for (int N : {256,5120}) {
+        std::vector<uint8_t> w(static_cast<size_t>(N)*RB);
+        std::vector<float> x(MAX_T*K);
+        fill_valid_quant_bytes(12,w.data(),N,K,rng);
+        for(auto&v:x)v=dist(rng);
+        auto dw=ctx.upload_shared(w.data(),w.size());
+        auto dx=ctx.upload_shared(x.data(),x.size()*sizeof(float));
+        auto dxh=ctx.alloc_shared(32*K*sizeof(uint16_t),true);
+        auto dy=ctx.alloc_shared(static_cast<size_t>(MAX_T)*N*sizeof(float),true);
+        auto y=static_cast<float*>(dy.cpu_ptr);
+        auto p1=MetalCtx::as_pso(ctx.get_pso_fc3("k_gemv_quant_nr1",12,0,1));
+        auto convert=MetalCtx::as_pso(ctx.get_pso("k_f32_to_f16"));
+        // Exact T1 reference on this shape, no timed credit assigned.
+        for(int t=0;t<MAX_T;++t) {
+            MatArgs a{K,static_cast<uint32_t>(N),1,RB,K,static_cast<uint32_t>(N),1,0};
+            ctx.begin_cmd(); auto e=ctx.encoder();
+            [e setComputePipelineState:p1];
+            [e setBuffer:MetalCtx::as_buf(dw) offset:0 atIndex:0];
+            [e setBuffer:MetalCtx::as_buf(dx) offset:static_cast<size_t>(t)*K*sizeof(float) atIndex:1];
+            [e setBuffer:MetalCtx::as_buf(dy) offset:static_cast<size_t>(t)*N*sizeof(float) atIndex:2];
+            [e setBytes:&a length:sizeof(a) atIndex:3];
+            [e setBuffer:MetalCtx::as_buf(ctx.iq_tables_buf()) offset:0 atIndex:4];
+            [e setThreadgroupMemoryLength:tg_iq_bytes(12) atIndex:0];
+            [e dispatchThreadgroups:MTLSizeMake((N+1)/2,1,1) threadsPerThreadgroup:MTLSizeMake(64,1,1)];
+            ctx.commit_and_wait();
+        }
+        std::vector<float> t1(y,y+MAX_T*N);
+        for(int t : {8,16}) {
+            const bool narrow=N<=512;
+            const int bm=narrow?8:16, bn=t;
+            auto stock=MetalCtx::as_pso(ctx.get_pso_fc2(narrow?"k_mm_8xN_bs":"k_mm_16xN_sb256",12,bn));
+            if(!glimmer_q4k_verify::eligible(12,t,K,N,RB,K,N,w.size(),x.size()*sizeof(float),t1.size()*sizeof(float))) return false;
+            auto run=[&](bool candidate,double&gpu_ms,double&wall_ms)->bool {
+                MatArgs a{K,static_cast<uint32_t>(N),static_cast<uint32_t>(t),RB,K,static_cast<uint32_t>(N),1,0};
+                const auto start=std::chrono::steady_clock::now();
+                ctx.begin_cmd(); id<MTLCommandBuffer> cb=ctx.command_buffer(); auto e=ctx.encoder();
+                if(!candidate) {
+                    F32ToF16Args ca{K,static_cast<uint32_t>(t),32,K};
+                    [e setComputePipelineState:convert];
+                    [e setBuffer:MetalCtx::as_buf(dx) offset:0 atIndex:0];
+                    [e setBuffer:MetalCtx::as_buf(dxh) offset:0 atIndex:1];
+                    [e setBytes:&ca length:sizeof(ca) atIndex:2];
+                    [e dispatchThreads:MTLSizeMake(32*(K/4),1,1) threadsPerThreadgroup:MTLSizeMake(256,1,1)];
+                }
+                [e setComputePipelineState:candidate?pn:stock];
+                [e setBuffer:MetalCtx::as_buf(dw) offset:0 atIndex:0];
+                [e setBuffer:MetalCtx::as_buf(candidate?dx:dxh) offset:0 atIndex:1];
+                [e setBuffer:MetalCtx::as_buf(dy) offset:0 atIndex:2];
+                [e setBytes:&a length:sizeof(a) atIndex:3];
+                if(!candidate) {
+                    [e setBuffer:MetalCtx::as_buf(ctx.iq_tables_buf()) offset:0 atIndex:4];
+                    [e setThreadgroupMemoryLength:static_cast<NSUInteger>(bm+bn)*(narrow?72:40)*sizeof(uint16_t) atIndex:0];
+                }
+                [e dispatchThreadgroups:MTLSizeMake(candidate?(N+3)/4:(N+bm-1)/bm,1,1)
+                    threadsPerThreadgroup:MTLSizeMake(candidate?128:32,1,1)];
+                ctx.commit_and_wait();
+                wall_ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+                gpu_ms=1000.0*(cb.GPUEndTime-cb.GPUStartTime);
+                return cb.status==MTLCommandBufferStatusCompleted && gpu_ms>0 && std::isfinite(gpu_ms);
+            };
+            double g=0,h=0;
+            if(!run(true,g,h)||std::memcmp(y,t1.data(),static_cast<size_t>(t)*N*sizeof(float))!=0) {
+                std::fprintf(stderr,"bench shape candidate T1 bitwise failed: K=%d N=%d T=%d\n",K,N,t); return false;
+            }
+            // Independent FP64 spot oracle on both edges and interior of
+            // every measured shape, after all-output T1 bitwise equality.
+            std::vector<float> wr(K);
+            for(int r : {0,N/2,N-1}) {
+                if(!dequant_row(12,w.data()+static_cast<size_t>(r)*RB,wr.data(),K)) return false;
+                for(int j=0;j<t;++j) {
+                    double d=0,wn=0,xn=0;
+                    for(int z=0;z<K;++z) {const double a=wr[z], b=x[j*K+z];d+=a*b;wn+=a*a;xn+=b*b;}
+                    const float got=y[j*N+r];
+                    if(!std::isfinite(got)||std::abs(got-d)/std::max(1.0,std::sqrt(wn*xn))>=1e-5) {
+                        std::fprintf(stderr,"bench shape FP64 spot gate failed\n");return false;
+                    }
+                }
+            }
+            // Accumulate only after correctness; stock's existing lower-precision
+            // T>4 output is kept unchanged as a timing baseline.
+            std::array<std::vector<double>,2> gpu,wall;
+            for(int rep=0;rep<19;++rep) {
+                const bool first=(rng()&1)!=0;
+                for(bool c : {first,!first}) {
+                    if(!run(c,g,h)) return false;
+                    if(rep>=3) {gpu[c?1:0].push_back(g);wall[c?1:0].push_back(h);
+                        std::printf("[bench-q4k-pair] K=%d N=%d T=%d pair=%d arm=%s gpu_ms=%.6f wall_ms=%.6f\n",K,N,t,rep-3,c?"candidate":"stock",g,h);}
+                }
+            }
+            for(auto&v:gpu)std::sort(v.begin(),v.end());
+            for(auto&v:wall)std::sort(v.begin(),v.end());
+            const double m0=(gpu[0][7]+gpu[0][8])*0.5,m1=(gpu[1][7]+gpu[1][8])*0.5;
+            const bool pass=m1<=m0*0.95 && gpu[1][15]<=gpu[0][15];
+            std::printf("[bench-q4k-summary] K=%d N=%d T=%d stock_gpu_median=%.6f candidate_gpu_median=%.6f stock_gpu_p95=%.6f candidate_gpu_p95=%.6f candidate_effective_GBps=%.3f gate=%s\n",
+                K,N,t,m0,m1,gpu[0][15],gpu[1][15],w.size()/1e6/m1,pass?"PASS":"STOP");
+            ok &= pass;
+        }
+        ctx.free_buf(dw);ctx.free_buf(dx);ctx.free_buf(dxh);ctx.free_buf(dy);
+    }
+    return ok;
+}
+
 // Explicit micro-test only; no production graph route. Requires a newly
 // compiled metallib containing the candidate, not the stock release artifact.
 bool test_q4k_verify_rows(MetalCtx& ctx) {
@@ -477,6 +590,8 @@ bool test_q4k_verify_rows(MetalCtx& ctx) {
         ok &= pass;
     }
     ctx.free_buf(dw);ctx.free_buf(dx);ctx.free_buf(dy);
+    const char* bench=std::getenv("GLIMMER_RESEARCH_Q4K_BENCH");
+    if(ok && bench && std::strcmp(bench,"1")==0) ok &= bench_q4k_verify_rows(ctx,pn);
     return ok;
 }
 

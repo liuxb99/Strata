@@ -20,3 +20,6 @@
 
 ## 明確限制
 目前 MSL compile/GPU parity/效能/全模型 logits 均 NOT_VERIFIED；未使用 GPU、未改 8080、未動模型或原本服務。舊 T5–16 預設路徑未變，故無「已加速」宣告。
+
+## 初始 GPU 時序執行器（尚未執行）
+在明確的 GLIMMER_RESEARCH_Q4K_VERIFY_ONLY=1 之上加 GLIMMER_RESEARCH_Q4K_BENCH=1，只有 12 組小型 bitwise/FP64/tail 驗收全部通過才進入時序。初始 K5120、N256/5120、T8/16 共4 shape；最大 raw W14.06MiB、一次一 W，與上述完整矩陣計畫區分。每 shape 全输出 T1 bitwise、首中尾列 FP64 spot 驗收，3 warmup + 16 seeded AB/BA pairs。每 arm 單獨 command buffer、stock 含實際 activation FP16 conversion，候選 FP32；GPU timestamp/CPU wall 原始樣本、median/p95、候選有效頻寬，最少 5% median、p95 無退化，否則 STOP。無 GPU 提速聲稱。Host ObjC++ syntax PASS。
