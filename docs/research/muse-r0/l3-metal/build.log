@@ -1,0 +1,10 @@
+nice: setpriority: Operation not permitted
+[1/9] Compiling Metal shader glimmer_ops.metal (macosx15.0)
+FAILED: [code=72] metal_gen/glimmer_ops.air /Users/cyliu99/AI/strata-muse-l3-metal-build.qt7ObJip/build/metal_gen/glimmer_ops.air 
+cd /Users/cyliu99/AI/strata-muse-l3-metal-build.qt7ObJip/build && xcrun -sdk macosx metal -std=metal3.1 -mmacosx-version-min=15.0 -O3 -c /Users/cyliu99/AI/strata-upstream-v0.2.44-isolated.blMIZlz4/repo/engine/src/glimmer/metal/shaders/glimmer_ops.metal -o /Users/cyliu99/AI/strata-muse-l3-metal-build.qt7ObJip/build/metal_gen/glimmer_ops.air
+xcrun: error: unable to find utility "metal", not a developer tool or in PATH
+[2/9] Compiling Metal shader glimmer_quant.metal (macosx15.0)
+FAILED: [code=72] metal_gen/glimmer_quant.air /Users/cyliu99/AI/strata-muse-l3-metal-build.qt7ObJip/build/metal_gen/glimmer_quant.air 
+cd /Users/cyliu99/AI/strata-muse-l3-metal-build.qt7ObJip/build && xcrun -sdk macosx metal -std=metal3.1 -mmacosx-version-min=15.0 -O3 -I /Users/cyliu99/AI/strata-upstream-v0.2.44-isolated.blMIZlz4/repo/engine/include -c /Users/cyliu99/AI/strata-upstream-v0.2.44-isolated.blMIZlz4/repo/engine/src/glimmer/metal/shaders/glimmer_quant.metal -o /Users/cyliu99/AI/strata-muse-l3-metal-build.qt7ObJip/build/metal_gen/glimmer_quant.air
+xcrun: error: unable to find utility "metal", not a developer tool or in PATH
+ninja: build stopped: subcommand failed.

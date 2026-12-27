@@ -1,0 +1,8 @@
+strata-glimmer: OK
+BUILD.json: OK
+glimmer_kernels.metallib: OK
+glimmer_ops.metal: OK
+glimmer_quant.metal: OK
+licenses/LICENSE-strata.txt: OK
+licenses/NOTICE-glimmer.txt: OK
+licenses/strata-static-components.txt: OK
