@@ -1,0 +1,1 @@
+Runtime MPP packed Q8/A8 INT8xINT8->INT32 tensor ABI PASS 2210 outputs maxabs=7.51477e-05; no throughput claim
