@@ -229,6 +229,16 @@ if(APPLE)
       RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
     )
     add_test(NAME glimmer_protocol_tests COMMAND glimmer_protocol_tests)
+
+    # CPU-only ownership scaffold; does not link Metal or load shaders/models.
+    add_executable(glimmer_dflash_slot_contract_tests
+      tests/glimmer_dflash_slot_contract_tests.cpp
+    )
+    target_include_directories(glimmer_dflash_slot_contract_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    set_target_properties(glimmer_dflash_slot_contract_tests PROPERTIES
+      RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+    )
+    add_test(NAME glimmer_dflash_slot_contract_tests COMMAND glimmer_dflash_slot_contract_tests)
   endif()
 
   return()
