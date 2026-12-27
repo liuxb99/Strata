@@ -1,0 +1,115 @@
+{
+  "scope": "SANITIZED_RECEIPT_SUMMARY_NO_RAW_PROMPTS_OR_CONFIGS",
+  "source_commit": "8d3920e02b92f63388dab4179603bbaaeb176182",
+  "platform_base": "da61b3ba86cb1518de46e91e921d69dea87f343f",
+  "source_sha256": {
+    "terminal/serve/muse_kind.py": "6b173b8b9db54dc8a744290c46f1dc30d53b1cdff165bf2ef7d754809aff08bf",
+    "engine/src/glimmer/glimmer_main.cpp": "a5a92858015a6dae4cf57f6d3a379c2e2dd9a0cd173365ce8cb8f9710c662cbc"
+  },
+  "native_binary_sha256": "e3c743fe06c9de34fea86d4c639826a61b0f4098cc3055831c9c127f7b21c6c0",
+  "first_isolated_smoke_parent_report": {
+    "frontend_source": "c3d6be884e0e375256fcfba18bf86b74ad0e6cdc",
+    "slots": 4,
+    "configured_context_per_slot": 262144,
+    "four_active_polls": 48,
+    "unique_truth_keys": 4,
+    "completion_tokens": 1024,
+    "wall_s": 27.0606,
+    "metal_gib": 19.68,
+    "footprint_gib": 18.9,
+    "available_before_gib": 93.32,
+    "available_after_gib": 73.83,
+    "swapout_delta": 0,
+    "qwen_rollback": "PASS",
+    "scope": "original native binary before INFO-only correction; not da61 platform E2E"
+  },
+  "r1_isolated": {
+    "startup_s": 3.731636832933873,
+    "configured_context_per_slot": 262144,
+    "slots": 4,
+    "four_truth_count": 4,
+    "four_completion_tokens": 1024,
+    "four_wall_s": 27.132247834000736,
+    "four_peak_active": 4,
+    "advancing_polls": 50,
+    "vision_truth": true,
+    "vision_wall_s": 4.890136958099902,
+    "tool_schema_truth": true,
+    "ledger_present": true,
+    "qwen_rollback": "PASS",
+    "receipt_sha256": "5984364dcd7a16be3ae528d686a919bc9b5e4d6483e2afc973d354f728067b35"
+  },
+  "dflash_single_ab": {
+    "text_equal": true,
+    "reasoning_equal": true,
+    "on_offered": 1522,
+    "on_accepted": 149,
+    "off_offered": 0,
+    "on_tps": 15.9,
+    "off_tps": 23.9,
+    "both_truth": true,
+    "receipt_sha256": "e3ca4fdb9d5696e78d4e2f2c9cd67ab19765bfe6f6ab70f3feec3e4da54851e0"
+  },
+  "dflash_k_matrix": {
+    "arms": [
+      {
+        "arm": "single-dflash-k4",
+        "text_equal": true,
+        "reasoning_equal": true,
+        "truth": true,
+        "accepted": 138,
+        "offered": 462,
+        "decode_tok_s": 17.8,
+        "off_decode_tok_s": 23.9
+      },
+      {
+        "arm": "single-dflash-k7",
+        "text_equal": true,
+        "reasoning_equal": true,
+        "truth": true,
+        "accepted": 148,
+        "offered": 732,
+        "decode_tok_s": 19.5,
+        "off_decode_tok_s": 23.9
+      },
+      {
+        "arm": "single-dflash-k8",
+        "text_equal": true,
+        "reasoning_equal": true,
+        "truth": true,
+        "accepted": 147,
+        "offered": 842,
+        "decode_tok_s": 16.6,
+        "off_decode_tok_s": 23.9
+      }
+    ],
+    "qwen_rollback": "PASS",
+    "receipt_sha256": "80745d4c377a32e31e39a4607d84c50fcd393f909fc2940f49af6a7d0fe1b633"
+  },
+  "production": {
+    "status": "DEPLOYED_SHORT_GATE_PASS",
+    "startup_s": 5.502971250098199,
+    "ledger_present": true,
+    "smoke_truth": true,
+    "four_slots": 4,
+    "max_context": 262144,
+    "kv_global": "q8_0",
+    "kv_swa": "q8_0",
+    "protected_unchanged": true,
+    "DFlash": "OFF: four-slot native implementation pending; all K measured slower",
+    "H3": "NOT_VERIFIED",
+    "full256K": "NOT_VERIFIED",
+    "available_bytes": 70229065728,
+    "pressure": 1,
+    "swapout_delta_parent_report": 0,
+    "smoke_value_parent_report": 323,
+    "independent_short_gate": "PASS (L3 parent report)",
+    "receipt_sha256": "54833deb1bee71dcda8c849ef5317738482ac70329d0a5bcb5f263c77d3ca724"
+  },
+  "limits": [
+    "Full four contexts filled to 256K not verified",
+    "H3 coexistence not verified",
+    "Four-slot DFlash absent; all measured single-slot K slower",
+    "No general inference quality or sustained runtime claim"
+  ]
+}
