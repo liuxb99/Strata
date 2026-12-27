@@ -16,6 +16,7 @@ The sliding-window KV ring keeps 39 of the 52 layers at their window (2048), and
 from __future__ import annotations
 
 import io
+import math
 import re
 import struct
 from pathlib import Path
@@ -299,17 +300,51 @@ def projected_rows(width: int | None, height: int | None, *,
                    image_size: int = DEFAULT_IMAGE_SIZE,
                    patch_size: int = DEFAULT_PATCH_SIZE,
                    merge_size: int = DEFAULT_MERGE_SIZE) -> int:
-    """Projected embedding rows emitted by GlimmerVision::encode_image_file()."""
+    """Native rectangular merged-token count from GlimmerVision::encode_image_bytes.
+
+    Match the deterministic grid rule; the native post-encode capacity check
+    remains authoritative. If image dimensions cannot be read, reserve the
+    maximum merged-token area rather than pretending the source is square.
+    """
     align = max(1, patch_size * merge_size)
+    max_side = max(1, image_size // align)
+    max_tok = max_side * max_side
+    min_side = min(max_side, 8)
+    min_tok = min_side * min_side
     if width is None or height is None or width <= 0 or height <= 0:
-        side = (image_size // align) * align if image_size >= align else align
-    else:
-        req = max(width, height)
-        rounded = ((req + align - 1) // align) * align
-        side = max(align * 8, min(image_size, rounded))
-    grid = side // max(1, patch_size)
-    nx = grid // max(1, merge_size)
-    return nx * nx
+        return max_tok
+    if width == height:
+        side = max(min(image_size, align * 8),
+                   min(image_size, ((width + align - 1) // align) * align))
+        return max(1, side // align) ** 2
+    fw, fh = width / align, height / align
+    area = fw * fh
+    if area > max_tok:
+        scale = math.sqrt(max_tok / area)
+        fw, fh = fw * scale, fh * scale
+    elif area < min_tok:
+        scale = math.sqrt(min_tok / area)
+        fw, fh = fw * scale, fh * scale
+    target_ar = width / height
+    best_nx = best_ny = 0
+    best_err = math.inf
+    for cx in (max(1, math.floor(fw)), max(1, math.ceil(fw))):
+        for cy in (max(1, math.floor(fh)), max(1, math.ceil(fh))):
+            if cx * cy > max_tok:
+                continue
+            err = abs(math.log((cx / cy) / target_ar))
+            if err < best_err - 1e-12 or (abs(err - best_err) <= 1e-12 and cx * cy > best_nx * best_ny):
+                best_nx, best_ny, best_err = cx, cy, err
+    if best_nx == 0 or best_ny == 0:
+        best_nx, best_ny = max(1, math.floor(fw)), max(1, math.floor(fh))
+        while best_nx * best_ny > max_tok:
+            if best_nx >= best_ny and best_nx > 1:
+                best_nx -= 1
+            elif best_ny > 1:
+                best_ny -= 1
+            else:
+                break
+    return best_nx * best_ny
 
 
 def extra_prompt_tokens(paths: list[str], *, patch_count: int, info: dict | None = None) -> int:
