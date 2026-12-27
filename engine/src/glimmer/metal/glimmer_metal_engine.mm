@@ -8,6 +8,7 @@
 #import <MetalPerformanceShaders/MetalPerformanceShaders.h>
 
 #include "glimmer_engine.hpp"
+#include "glimmer_dflash_slot_contract.hpp"
 #include "glimmer_gguf.hpp"
 #include "glimmer_host_dequant.hpp"
 #include "glimmer_protocol.hpp"
@@ -454,6 +455,7 @@ struct ActiveBatchSlot {
     std::mt19937_64 rng{42ULL};
     std::vector<int32_t> pen_hist;
     double start_t = 0.0;
+    uint64_t dflash_target_epoch = 0; // only research scaffold target ownership, not a draft admission
 };
 
 struct CachedImageEmb {
@@ -503,6 +505,13 @@ struct GlimmerEngine::Impl {
     std::vector<MetalBuf> cache_v;
     std::vector<MetalBuf> df_cache_k;
     std::vector<MetalBuf> df_cache_v;
+    // Default stock one-ring layout. This opt-in only reserves distinct
+    // slot regions and tracks target-only request epochs; no batch draft
+    // tap ingestion, proposal, verification, or GPU activation is wired.
+    bool df_slot_scaffold_requested = false;
+    std::unique_ptr<DFlash4SlotScaffold> df_slot_scaffold;
+    int df_ring_count = 0;
+    size_t df_ring_allocated_bytes = 0;
 
     // Activation workspaces (sized for max_work_T = max(prefill_chunk, 64))
     int max_work_T = 512;
@@ -581,6 +590,14 @@ struct GlimmerEngine::Impl {
     explicit Impl(const GlimmerEngineOptions& opt) {
         max_ctx = std::max(512, opt.max_context);
         n_batch_slots = std::max(1, std::min(64, opt.parallel_slots));
+        if (!parse_dflash_slot_scaffold_flag(std::getenv("GLIMMER_DFLASH_SLOT_SCAFFOLD"), df_slot_scaffold_requested)) {
+            throw std::runtime_error("GLIMMER_DFLASH_SLOT_SCAFFOLD must be unset, 0 or 1");
+        }
+        if (df_slot_scaffold_requested &&
+            (opt.draft_gguf.empty() || opt.parallel_slots < 2 || opt.parallel_slots > 4 ||
+             opt.max_context < 512 || opt.max_context > DFlash4RingGeometry::max_model_context)) {
+            throw std::runtime_error("DFlash slot scaffold requires existing draft, 2..4 slots and bounded native context");
+        }
         draft_offer_k = opt.draft_offer_k;
         elastic = opt.elastic;
         kv_init_tokens = std::max(512, opt.kv_init_tokens);
@@ -685,6 +702,31 @@ struct GlimmerEngine::Impl {
                                  : min_df_ring;
         }
 
+        if (df_slot_scaffold_requested) {
+            // Exact currently qualified CPU descriptor geometry only.
+            // This does not claim metadata/model compatibility or waveform
+            // numerical parity. All other geometries reject the research
+            // allocation; stock solo and target-only paths stay unchanged.
+            if (!df_cfg.enabled || cfg.n_layers != 52 || cfg.n_embd != 6656 ||
+                cfg.n_ff != 19968 || cfg.n_head != 32 || cfg.n_kv != 2 || cfg.head_dim != 128 ||
+                df_cfg.n_layers != DFlash4RingGeometry::layers ||
+                df_cfg.n_embd != cfg.n_embd || df_cfg.n_ff != cfg.n_ff ||
+                df_cfg.n_head != 32 || df_cfg.n_kv != DFlash4RingGeometry::kv_heads ||
+                df_cfg.head_dim != DFlash4RingGeometry::head_dim ||
+                df_cfg.sliding_window != DFlash4RingGeometry::window ||
+                df_cfg.block_size != DFlash4RingGeometry::physical_width ||
+                df_cfg.conv_kernel != 2 || df_cfg.conv_groups != 16 ||
+                df_cfg.selector_rank != 256 || df_cfg.selector_topk != 16 ||
+                df_cfg.target_layers != std::vector<int>{2, 14, 26, 38, 50}) {
+                throw std::runtime_error("DFlash slot scaffold geometry not qualified");
+            }
+            df_slot_scaffold = std::make_unique<DFlash4SlotScaffold>(
+                DFlash4RingGeometry{n_batch_slots, draft_ring_cap, max_ctx});
+            if (!df_slot_scaffold->valid()) {
+                throw std::runtime_error("DFlash slot scaffold ring geometry invalid");
+            }
+        }
+
         // Elastic KV sizing: start compact and grow dynamically on demand up to max_ctx!
         const int init_cap = std::min(max_ctx, std::max(kv_init_tokens, (n_batch_slots > 1 ? 2048 : 4096)));
         global_kv_alloc_cap = (elastic || max_ctx > 8192) ? init_cap : max_ctx;
@@ -717,6 +759,10 @@ struct GlimmerEngine::Impl {
         rt_info.swa_ring_cap = swa_ring_cap;
         rt_info.draft_ring_cap = df_cfg.enabled ? draft_ring_cap : 0;
         rt_info.dflash_loaded = df_cfg.enabled;
+        rt_info.dflash_batch_active = false; // no BGEN speculative path in this candidate
+        rt_info.dflash_slot_scaffold_reserved = (df_slot_scaffold != nullptr);
+        rt_info.dflash_ring_count = df_ring_count;
+        rt_info.dflash_ring_bytes = df_ring_allocated_bytes;
         rt_info.suffix_enabled = use_suffix;
         rt_info.paged_batch_active = (n_batch_slots > 1);
         rt_info.vram_bytes[0] = ctx.total_allocated_bytes();
@@ -819,10 +865,24 @@ struct GlimmerEngine::Impl {
             df_cache_k.resize(static_cast<size_t>(df_cfg.n_layers));
             df_cache_v.resize(static_cast<size_t>(df_cfg.n_layers));
             const size_t dt_bytes = kv_token_bytes(df_cfg.n_kv, df_cfg.head_dim, false);
-            const size_t total = static_cast<size_t>(draft_ring_cap) * dt_bytes;
+            size_t total = static_cast<size_t>(draft_ring_cap) * dt_bytes;
+            df_ring_count = 1;
+            if (df_slot_scaffold) {
+                if (dt_bytes != DFlash4RingGeometry::token_bytes ||
+                    !df_slot_scaffold->geometry().layer_side_bytes(total)) {
+                    throw std::runtime_error("DFlash slot scaffold allocation mismatch");
+                }
+                df_ring_count = df_slot_scaffold->geometry().slots;
+            }
             for (int l = 0; l < df_cfg.n_layers; ++l) {
-                df_cache_k[static_cast<size_t>(l)] = ctx.alloc_shared(total, false);
-                df_cache_v[static_cast<size_t>(l)] = ctx.alloc_shared(total, false);
+                auto& k = df_cache_k[static_cast<size_t>(l)];
+                auto& v = df_cache_v[static_cast<size_t>(l)];
+                k = ctx.alloc_shared(total, false);
+                v = ctx.alloc_shared(total, false);
+                if (df_slot_scaffold && (k.bytes != total || v.bytes != total)) {
+                    throw std::runtime_error("DFlash slot scaffold unexpected ring length");
+                }
+                df_ring_allocated_bytes += k.bytes + v.bytes;
             }
         }
     }
@@ -2409,6 +2469,31 @@ struct GlimmerEngine::Impl {
         }
     }
 
+    void observe_scaffold_target_admit(int slot, ActiveBatchSlot& st, bool ongoing) noexcept {
+        if (!df_slot_scaffold || rt_info.dflash_slot_scaffold_fault) return;
+        if (!df_slot_scaffold->target_admit(slot, ongoing, st.dflash_target_epoch)) {
+            rt_info.dflash_slot_scaffold_fault = true;
+            std::fprintf(stderr, "[glimmer-metal] DFlash scaffold target-admit bookkeeping fault; BGEN remains target-only\n");
+            return;
+        }
+        rt_info.dflash_scaffold_target_admits = df_slot_scaffold->admitted();
+        rt_info.dflash_scaffold_target_finishes = df_slot_scaffold->finished();
+        std::fprintf(stderr, "[glimmer-metal] DFlash scaffold target-admit slot=%d epoch=%llu ongoing=%d draft_active=0\n",
+                     slot, static_cast<unsigned long long>(st.dflash_target_epoch), ongoing ? 1 : 0);
+    }
+
+    void observe_scaffold_target_finish(int slot, const ActiveBatchSlot& st) noexcept {
+        if (!df_slot_scaffold || rt_info.dflash_slot_scaffold_fault) return;
+        if (!df_slot_scaffold->target_finish(slot, st.dflash_target_epoch)) {
+            rt_info.dflash_slot_scaffold_fault = true;
+            std::fprintf(stderr, "[glimmer-metal] DFlash scaffold target-finish bookkeeping fault; BGEN remains target-only\n");
+            return;
+        }
+        rt_info.dflash_scaffold_target_finishes = df_slot_scaffold->finished();
+        std::fprintf(stderr, "[glimmer-metal] DFlash scaffold target-finish slot=%d epoch=%llu draft_active=0\n",
+                     slot, static_cast<unsigned long long>(st.dflash_target_epoch));
+    }
+
     int active_slot_count() const {
         int c = 0;
         for (const auto& s : slots) if (s.active) ++c;
@@ -3196,6 +3281,7 @@ bool GlimmerEngine::batch_admit(int slot, const std::vector<int32_t>& prompt_ids
 
     const bool hit_eos = (first_tok == impl_->cfg.eos_id || first_tok == impl_->cfg.eot_id);
     out_done = (max_tokens <= 1 || hit_eos);
+    impl_->observe_scaffold_target_admit(slot, st, !out_done);
     if (!out_done) {
         st.active = true;
         st.max_tokens = max_tokens;
@@ -3253,6 +3339,7 @@ bool GlimmerEngine::batch_step(std::vector<BatchSlotStep>& out_steps) {
         if (bs.finished) {
             bs.finish_reason = is_eos ? "stop" : "length";
             bs.decode_ms = (now_sec() - st.start_t) * 1000.0;
+            impl_->observe_scaffold_target_finish(s, st);
             st.active = false;
         }
         out_steps.push_back(std::move(bs));
@@ -3262,7 +3349,9 @@ bool GlimmerEngine::batch_step(std::vector<BatchSlotStep>& out_steps) {
 
 void GlimmerEngine::batch_cancel(int slot) {
     if (slot >= 0 && slot < impl_->n_batch_slots) {
-        impl_->slots[static_cast<size_t>(slot)].active = false;
+        auto& st = impl_->slots[static_cast<size_t>(slot)];
+        if (st.active) impl_->observe_scaffold_target_finish(slot, st);
+        st.active = false;
     }
 }
 
