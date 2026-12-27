@@ -8,6 +8,7 @@
 #import <MetalPerformanceShaders/MetalPerformanceShaders.h>
 
 #include "glimmer_engine.hpp"
+#include "glimmer_adaptive_dflash_contract.hpp"
 #include "glimmer_gguf.hpp"
 #include "glimmer_host_dequant.hpp"
 #include "glimmer_protocol.hpp"
@@ -559,6 +560,8 @@ struct GlimmerEngine::Impl {
     std::unordered_map<uint64_t, CachedImageEmb> ram_img_cache;
 
     bool prof_rounds = false;
+    bool df_observe_cost = false; // observation only; never selects K or bypass
+    uint64_t df_observe_request = 0;
     bool prof_ops = false;
     bool prof_ops_done = false;
     struct ProfStat { double ms = 0.0; double gb = 0.0; int calls = 0; };
@@ -586,6 +589,10 @@ struct GlimmerEngine::Impl {
         kv_init_tokens = std::max(512, opt.kv_init_tokens);
         prof_rounds = opt.profile_rounds;
         prof_ops = opt.profile_ops;
+        if (!parse_adaptive_dflash_flag(std::getenv("GLIMMER_DFLASH_OBSERVE_COST"), df_observe_cost) ||
+            (df_observe_cost && (!prof_rounds || prof_ops || opt.suffix_mode != 0))) {
+            throw std::runtime_error("GLIMMER_DFLASH_OBSERVE_COST requires literal 0/1, --profile, no profile-ops and suffix off");
+        }
 
         // 1. Load target GGUF metadata & weights directly into Apple UMA Metal buffers
         auto gm = GgufReader::open(opt.target_gguf);
@@ -2865,6 +2872,39 @@ std::vector<int32_t> GlimmerEngine::generate_with_prefix_cache(
 
     const double t_dec_start = now_sec();
     const bool suffix_active = impl_->use_suffix;
+    // Scoped profiling of existing solo greedy/native round path only.
+    // A bounded diagnostic is not adaptive activation or an authority for taps.
+    const bool observe_cost = impl_->df_observe_cost && greedy_fast && !suffix_active &&
+        impl_->df_observe_request != std::numeric_limits<uint64_t>::max();
+    const uint64_t observe_id = observe_cost ? ++impl_->df_observe_request : 0;
+    int observe_rows = 0;
+    auto observe_round = [&](const char* route, int from, int physical_proposal, int verify_rows,
+                             int offered, int raw_accepted, int retained_draft, int native_retained,
+                             int ingested, double total_s, double draft_s, double target_s,
+                             double taps_s, bool terminal, bool stopped) {
+        if (!observe_cost || observe_rows >= 512) return;
+        ++observe_rows;
+        const bool finite = std::isfinite(total_s) && total_s > 0.0 && total_s <= 60.0 &&
+            std::isfinite(draft_s) && draft_s >= 0.0 && std::isfinite(target_s) && target_s >= 0.0 &&
+            std::isfinite(taps_s) && taps_s >= 0.0;
+        const bool full_native_prefix = native_retained > 0 && native_retained == ingested &&
+            retained_draft <= native_retained && retained_draft <= raw_accepted && raw_accepted <= offered;
+        const bool physical_bound = physical_proposal == 0 || physical_proposal <= impl_->max_ctx - from;
+        const bool eligible = finite && full_native_prefix && physical_bound && !terminal && !stopped;
+        // Native retained is not HTTP-visible text. Existing sync returned;
+        // no independently bound fence ID/tap coverage/argmax parity asserted.
+        std::fprintf(stderr, "[glimmer-dflash-cost] request=%llu round=%d route=%s pos=%d physical_proposal_cfg=%d verify_rows=%d "
+            "offered=%d raw_accepted=%d retained_draft=%d native_retained=%d commit_rows=%d "
+            "total_ms=%.6f draft_ms=%.6f target_ms=%.6f taps_ms=%.6f terminal=%d callback_stop=%d "
+            "numeric_eligible=%d draft_loaded=%d draft_oldest=%lld draft_valid_from=%lld tap_coverage=NOT_VERIFIED adaptive_active=0\n",
+            static_cast<unsigned long long>(observe_id), observe_rows, route, from, physical_proposal, verify_rows,
+            offered, raw_accepted, retained_draft, native_retained, ingested,
+            finite ? total_s*1000.0 : 0.0, finite ? draft_s*1000.0 : 0.0,
+            finite ? target_s*1000.0 : 0.0, finite ? taps_s*1000.0 : 0.0,
+            terminal ? 1 : 0, stopped ? 1 : 0, eligible ? 1 : 0,
+            use_dflash ? 1 : 0, static_cast<long long>(impl_->draft_kv_oldest),
+            static_cast<long long>(impl_->draft_kv_valid_from));
+    };
     if (suffix_active) {
         const auto& suf_seed = (penalty_prompt_override != nullptr && !penalty_prompt_override->empty())
                                    ? *penalty_prompt_override
@@ -2873,11 +2913,18 @@ std::vector<int32_t> GlimmerEngine::generate_with_prefix_cache(
     }
 
     auto emit_one_width1 = [&](bool capture_taps) -> bool {
+        const bool time_round = observe_cost && observe_rows < 512;
+        const int from = pos;
+        const double w0 = time_round ? now_sec() : 0.0;
         impl_->ensure_global_kv_capacity(pos + 1);
         impl_->forward_target_tokens(0, &tok, 1, pos,
                                      greedy_fast ? LogitMode::LastGreedyArgmax : LogitMode::LastRaw,
                                      capture_taps, true, force_mm_spec);
-        if (capture_taps) impl_->ingest_draft_taps(1, pos, false);
+        const double w1 = time_round ? now_sec() : 0.0;
+        // Only the explicit profiling fixture synchronizes this otherwise
+        // async tap append. This is measured fenced cost, not stock timing.
+        if (capture_taps) impl_->ingest_draft_taps(1, pos, time_round);
+        const double w2 = time_round ? now_sec() : 0.0;
         int32_t next_tok = 0;
         if (greedy_fast) {
             next_tok = static_cast<const int32_t*>(impl_->argmax_buf.cpu_ptr)[0];
@@ -2890,8 +2937,13 @@ std::vector<int32_t> GlimmerEngine::generate_with_prefix_cache(
         if (pen_on) pen_hist.push_back(tok);
         if (suffix_active) impl_->suffix.commit(1, &tok, -1);
         ++stats.rounds;
-        if (on_delta && !on_delta({tok})) return false;
-        return true;
+        const double w3 = time_round ? now_sec() : 0.0;
+        const bool keep_going = !on_delta || on_delta({tok});
+        if (time_round) observe_round(capture_taps ? "width1_taps" : "width1_plain", from, 0, 1,
+            0,0,0,1,1,w3-w0,0.0,w1-w0,w2-w1,
+            tok==cfg.eos_id || tok==cfg.eot_id || pos>=impl_->max_ctx ||
+            static_cast<int>(generated.size())>=max_tokens || !keep_going,!keep_going);
+        return keep_going;
     };
 
     double prof_draft_s = 0.0, prof_target_s = 0.0, prof_taps_s = 0.0;
@@ -3016,7 +3068,16 @@ std::vector<int32_t> GlimmerEngine::generate_with_prefix_cache(
                 impl_->suffix.commit(static_cast<int>(step_tokens.size()), step_tokens.data(), next_cur);
             }
             ++stats.rounds;
-            if (on_delta && !step_tokens.empty() && !on_delta(step_tokens)) break;
+            const double t4 = observe_cost && observe_rows < 512 ? now_sec() : 0.0;
+            const bool keep_going = !on_delta || step_tokens.empty() || on_delta(step_tokens);
+            if (observe_cost && observe_rows < 512 && !from_suffix) {
+                observe_round("draft", pos-commit_n, impl_->df_cfg.block_size, W,
+                    W-1, accepted, retained_acc, static_cast<int>(step_tokens.size()), commit_n,
+                    t4-t0,t1-t0,t2-t1,t3-t2,
+                    hit_eos || pos>=impl_->max_ctx || static_cast<int>(generated.size())>=max_tokens || !keep_going,
+                    !keep_going);
+            }
+            if (!keep_going) break;
             if (hit_eos) break;
         }
     } else if (suffix_active) {
