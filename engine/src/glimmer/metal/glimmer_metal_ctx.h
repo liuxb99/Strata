@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -35,6 +36,8 @@ struct MetalBuf {
     void* mtl_buf = nullptr;       // bridged id<MTLBuffer> (retained via MetalCtx)
     void* cpu_ptr = nullptr;       // [buf contents] for UMA StorageModeShared
     size_t bytes = 0;
+    size_t offset = 0; // tensor suboffset in backing MTLBuffer, zero for ordinary allocations
+    size_t mapped_payload = 0; // immutable external logical bytes, never counted as physical allocation
     bool valid() const noexcept { return mtl_buf != nullptr; }
 };
 
@@ -51,6 +54,11 @@ public:
     // Allocate a zero-copy UMA shared Metal buffer (owned by this ctx until free_buf or ~MetalCtx).
     MetalBuf alloc_shared(size_t bytes, bool zero_init = false);
     MetalBuf upload_shared(const void* src, size_t bytes);
+    MetalBuf register_readonly_view(const uint8_t* base, size_t length, size_t offset,
+                                    size_t payload, std::shared_ptr<const void> owner);
+    size_t mapped_payload_bytes() const noexcept { return mapped_payload_bytes_; }
+    size_t mapped_registered_bytes() const noexcept { return mapped_registered_bytes_; }
+    size_t mapped_matrices() const noexcept { return mapped_matrices_; }
     void free_buf(MetalBuf& buf);
     size_t total_allocated_bytes() const noexcept { return total_alloc_bytes_; }
     const MetalBuf& iq_tables_buf() const noexcept { return iq_tables_buf_; }
@@ -89,6 +97,7 @@ private:
     MetalDeviceCaps caps_;
     MetalBuf iq_tables_buf_;
     size_t total_alloc_bytes_ = 0;
+    size_t mapped_payload_bytes_ = 0, mapped_registered_bytes_ = 0, mapped_matrices_ = 0;
 };
 
 } // namespace strata::glimmer::metal

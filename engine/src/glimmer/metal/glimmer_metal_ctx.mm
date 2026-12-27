@@ -7,6 +7,9 @@
 #include <sys/stat.h>
 
 #include "glimmer_metal_ctx.h"
+#include "glimmer_mapped_view.h"
+#include <unistd.h>
+#include <limits>
 #include "glimmer_metallib_embedded.h"
 #include "nc_iq_tables.hpp"
 
@@ -75,6 +78,7 @@ struct MetalCtx::Impl {
 
     std::unordered_map<std::string, id<MTLComputePipelineState>> pso_cache;
     std::unordered_set<void*> live_bufs;
+    std::unordered_map<void*, std::pair<uintptr_t,size_t>> mapped_ranges;
     std::mutex pso_mu;
 };
 
@@ -193,6 +197,7 @@ MetalCtx::~MetalCtx() {
                 (void)b;
             }
             impl_->live_bufs.clear();
+            impl_->mapped_ranges.clear();
             impl_->pso_cache.clear();
             impl_->archive = nil;
             impl_->lib = nil;
@@ -207,7 +212,12 @@ MetalCtx::~MetalCtx() {
 MetalBuf MetalCtx::alloc_shared(size_t bytes, bool zero_init) {
     if (bytes == 0) return MetalBuf{};
     @autoreleasepool {
-        const size_t alloc_sz = (bytes + 15u) & ~size_t(15u);
+        size_t rounded = 0, new_total = 0;
+        if (!checked_size_add(bytes,15u,rounded))
+            throw std::runtime_error("MetalCtx: allocation alignment overflow");
+        const size_t alloc_sz = rounded & ~size_t(15u);
+        if (!checked_size_add(total_alloc_bytes_,alloc_sz,new_total))
+            throw std::runtime_error("MetalCtx: allocation accounting overflow");
         id<MTLBuffer> buf = [impl_->dev newBufferWithLength:alloc_sz options:MTLResourceStorageModeShared];
         if (!buf) {
             throw std::runtime_error("MetalCtx: failed to allocate shared MTLBuffer of " +
@@ -215,9 +225,12 @@ MetalBuf MetalCtx::alloc_shared(size_t bytes, bool zero_init) {
         }
         void* cpu = buf.contents;
         if (zero_init && cpu) std::memset(cpu, 0, alloc_sz);
+        void* raw = (__bridge void*)buf;
+        if (!impl_->live_bufs.insert(raw).second)
+            throw std::runtime_error("MetalCtx: duplicate allocation registration");
+        // The local strong ObjC owner covers any failed insertion before retain.
         void* retained = (__bridge_retained void*)buf;
-        impl_->live_bufs.insert(retained);
-        total_alloc_bytes_ += alloc_sz;
+        total_alloc_bytes_ = new_total;
         return MetalBuf{retained, cpu, alloc_sz};
     }
 }
@@ -229,8 +242,52 @@ MetalBuf MetalCtx::upload_shared(const void* src, size_t bytes) {
     return mb;
 }
 
+MetalBuf MetalCtx::register_readonly_view(const uint8_t* base, size_t length, size_t offset,
+                                             size_t payload, std::shared_ptr<const void> owner) {
+    const long page_n = ::sysconf(_SC_PAGESIZE);
+    if (page_n <= 0 || !base || !owner || !length || !payload) return {};
+    const size_t page = static_cast<size_t>(page_n);
+    const uintptr_t addr = reinterpret_cast<uintptr_t>(base);
+    if (addr % page || length % page || offset % 32 ||
+        offset > length || payload > length - offset ||
+        length > impl_->dev.maxBufferLength || length > std::numeric_limits<uintptr_t>::max() - addr) return {};
+    size_t new_total=0,new_registered=0,new_payload=0,new_count=0;
+    if (!checked_size_add(total_alloc_bytes_,length,new_total) ||
+        !checked_size_add(mapped_registered_bytes_,length,new_registered) ||
+        !checked_size_add(mapped_payload_bytes_,payload,new_payload) ||
+        !checked_size_add(mapped_matrices_,1,new_count)) return {};
+    // Conservative first prototype: Metal may not accept overlapping external
+    // registrations. Do not create overlapping resources or free alias owners.
+    for (const auto& r : impl_->mapped_ranges) {
+        if (mapped_ranges_overlap(addr, length, r.second.first, r.second.second)) return {};
+    }
+    @autoreleasepool {
+        // The deallocator block retains the source mapping owner until Metal
+        // has relinquished this resource, including retained GPU commands.
+        id<MTLBuffer> b = [impl_->dev newBufferWithBytesNoCopy:const_cast<uint8_t*>(base)
+                                      length:length options:MTLResourceStorageModeShared
+                                      deallocator:^(void*, NSUInteger) { (void)owner; }];
+        if (!b || b.contents != base || b.length != length) return {};
+        void* raw = (__bridge void*)b;
+        if (!insert_mapped_registration(impl_->live_bufs,impl_->mapped_ranges,
+                                        raw,std::make_pair(addr,length))) return {};
+        // Both potentially throwing registry inserts committed. Only now retain;
+        // counter publication uses already checked sums and cannot throw.
+        void* retained = (__bridge_retained void*)b;
+        total_alloc_bytes_ = new_total; // registered resource size, not physical RAM
+        mapped_registered_bytes_ = new_registered;
+        mapped_payload_bytes_ = new_payload;
+        mapped_matrices_ = new_count;
+        return MetalBuf{retained,const_cast<uint8_t*>(base+offset),length,offset,payload};
+    }
+}
+
 void MetalCtx::free_buf(MetalBuf& buf) {
     if (!buf.mtl_buf) return;
+    // Mapped target weights are permanent for the context (repack forbidden).
+    // No early free, range reuse, or owner removal before its final idle fence.
+    if (impl_->mapped_ranges.count(buf.mtl_buf))
+        throw std::runtime_error("MetalCtx: mapped target view lifetime is context-owned");
     @autoreleasepool {
         auto it = impl_->live_bufs.find(buf.mtl_buf);
         if (it != impl_->live_bufs.end()) {

@@ -14,6 +14,9 @@
 #include "glimmer_suffix.hpp"
 #include "glimmer_vision.hpp"
 #include "glimmer_metal_ctx.h"
+#include "glimmer_mapped_view.h"
+#include <unistd.h>
+#include <CommonCrypto/CommonDigest.h>
 
 #include <algorithm>
 #include <array>
@@ -379,12 +382,36 @@ MetalBuf load_vec_metal(MetalCtx& ctx, const GgufReader& gm, const std::string& 
     return ctx.upload_shared(f32.data(), f32.size() * sizeof(float));
 }
 
+std::vector<std::string> sealed_header_shas(const GgufReader& gm) {
+    constexpr size_t max_header_bytes = size_t(64) << 20;
+    std::vector<std::string> result;
+    for (size_t i=0;i<gm.shard_count();++i) {
+        const auto& shard=gm.shard(i);
+        const uint64_t n=shard.data_start();
+        if (!n || n>max_header_bytes || !shard.sealed_identity_valid())
+            throw std::runtime_error("Mapped target header size/identity guard failed");
+        std::vector<uint8_t> bytes(static_cast<size_t>(n));
+        if (!shard.read_sealed_header(bytes.data(),bytes.size()))
+            throw std::runtime_error("Mapped target held-header read failed");
+        unsigned char hash[CC_SHA256_DIGEST_LENGTH];
+        CC_SHA256(bytes.data(),static_cast<CC_LONG>(bytes.size()),hash);
+        std::string hex; hex.reserve(2*CC_SHA256_DIGEST_LENGTH);
+        static constexpr char digits[]="0123456789abcdef";
+        for (auto b:hash) {hex.push_back(digits[b>>4]);hex.push_back(digits[b&15]);}
+        result.push_back(std::move(hex));
+    }
+    return result;
+}
+
 MetalMat load_mat_metal(MetalCtx& ctx, const GgufReader& gm, const std::string& name,
-                        int expected_in = 0, int expected_out = 0) {
+                        int expected_in = 0, int expected_out = 0,
+                        std::shared_ptr<const GgufReader> readonly_owner = {}) {
     size_t shard_idx = 0;
     const GgufTensorInfo* ti = gm.find_tensor(name, &shard_idx);
     if (!ti) throw std::runtime_error("Missing GGUF tensor: " + name);
     if (ti->dims.size() < 2) throw std::runtime_error("Expected 2D matrix: " + name);
+    if (ti->dims[0]==0 || ti->dims[1]==0 || ti->dims[0]>INT_MAX || ti->dims[1]>INT_MAX)
+        throw std::runtime_error("Invalid GGUF matrix dimensions: " + name);
     const int n_in = static_cast<int>(ti->dims[0]);
     const int n_out = static_cast<int>(ti->dims[1]);
     if ((expected_in && n_in != expected_in) || (expected_out && n_out != expected_out)) {
@@ -395,6 +422,8 @@ MetalMat load_mat_metal(MetalCtx& ctx, const GgufReader& gm, const std::string& 
         throw std::runtime_error("Unsupported GGUF tensor type " + std::to_string(ti->qtype) + " for " + name);
     }
     const size_t rb = qtype_row_bytes(ti->qtype, n_in);
+    if (!rb || rb>UINT32_MAX || static_cast<size_t>(n_out)>std::numeric_limits<size_t>::max()/rb)
+        throw std::runtime_error("Invalid GGUF matrix size: " + name);
     const size_t total_bytes = rb * static_cast<size_t>(n_out);
     MetalMat m;
     m.qtype = ti->qtype;
@@ -402,6 +431,24 @@ MetalMat load_mat_metal(MetalCtx& ctx, const GgufReader& gm, const std::string& 
     m.n_out = n_out;
     m.row_bytes = static_cast<uint32_t>(rb);
     if (ti->qtype == 40) m.nvfp4_scale = probe_nvfp4_scale_gguf(gm, name);
+    if (readonly_owner) {
+        const auto& shard = gm.shard(shard_idx);
+        if (!shard.sealed_identity_valid())
+            throw std::runtime_error("Mapped target held identity changed: " + name);
+        const uint8_t* base = shard.mapped_base();
+        MappedTensorSpan span;
+        const long page_n = ::sysconf(_SC_PAGESIZE);
+        if (base && gm.tensor_in_bounds(*ti, shard_idx) &&
+            ti->dims.size() == 2 && ti->offset <= shard.file_size() - shard.data_start() &&
+            page_n > 0 && mapped_tensor_span(shard.file_size(), shard.data_start() + ti->offset,
+                total_bytes, static_cast<size_t>(page_n), static_cast<size_t>(ctx.device().maxBufferLength), span)) {
+            m.buf = ctx.register_readonly_view(base + span.begin, span.length, span.offset,
+                                               total_bytes, readonly_owner);
+            if (m.buf.valid()) return m;
+        }
+        // Unsupported offsets/tail/overlap/driver acceptance: preserve exact
+        // existing copy path, never reinterpret or requantize a tensor.
+    }
     m.buf = ctx.alloc_shared(total_bytes, false);
     gm.read_tensor_slice(shard_idx, *ti, 0, m.buf.cpu_ptr, total_bytes);
     return m;
@@ -464,7 +511,17 @@ struct CachedImageEmb {
 } // namespace
 
 struct GlimmerEngine::Impl {
+    // Declaration order ensures this additional owner outlives ctx teardown;
+    // each registered Metal resource independently retains its source owner.
+    std::shared_ptr<const GgufReader> mapped_weight_source;
+    std::vector<std::string> mapped_header_shas;
     MetalCtx ctx;
+    void verify_mapped_source_identity() const {
+        if (!mapped_weight_source) return;
+        for (size_t i=0;i<mapped_weight_source->shard_count();++i)
+            if (!mapped_weight_source->shard(i).sealed_identity_valid())
+                throw std::runtime_error("Mapped target held identity changed; refuse further inference");
+    }
     GlimmerConfig cfg;
     DFlashConfig df_cfg;
     EngineRuntimeInfo rt_info;
@@ -588,7 +645,29 @@ struct GlimmerEngine::Impl {
         prof_ops = opt.profile_ops;
 
         // 1. Load target GGUF metadata & weights directly into Apple UMA Metal buffers
-        auto gm = GgufReader::open(opt.target_gguf);
+        const char* mmap_flag = std::getenv("GLIMMER_MMAP_WEIGHTS");
+        const bool mmap_views = mmap_flag && std::strcmp(mmap_flag, "1") == 0;
+        if (mmap_flag && std::strcmp(mmap_flag,"0") != 0 && !mmap_views)
+            throw std::runtime_error("GLIMMER_MMAP_WEIGHTS must be 0 or 1");
+        const char* repack_flag = std::getenv("GLIMMER_IQ_REPACK");
+        if (mmap_views && (!repack_flag || std::strcmp(repack_flag,"0") != 0))
+            throw std::runtime_error("GLIMMER_MMAP_WEIGHTS requires explicit GLIMMER_IQ_REPACK=0");
+        auto gm_owner = std::make_shared<GgufReader>(GgufReader::open(opt.target_gguf, true, mmap_views));
+        const auto& gm = *gm_owner;
+        std::shared_ptr<const GgufReader> retained = mmap_views ? gm_owner : nullptr;
+        if (retained) {
+            mapped_weight_source = retained;
+            mapped_header_shas = sealed_header_shas(gm);
+        }
+        size_t target_mat_payload = 0, target_mat_count = 0;
+        auto load_target = [&](const std::string& name, int in, int out) {
+            MetalMat m = load_mat_metal(ctx, gm, name, in, out, retained);
+            size_t logical=static_cast<size_t>(m.row_bytes)*static_cast<size_t>(m.n_out);
+            if (!checked_size_add(target_mat_payload,logical,target_mat_payload) ||
+                !checked_size_add(target_mat_count,1,target_mat_count))
+                throw std::runtime_error("Mapped target receipt counter overflow");
+            return m;
+        };
         const std::string arch = gm.get_str("general.architecture");
         if (arch != "muse-glimmer") {
             throw std::runtime_error("Expected GGUF general.architecture='muse-glimmer', got '" + arch + "'");
@@ -619,7 +698,7 @@ struct GlimmerEngine::Impl {
         }
 
         // Load embeddings directly into UMA Metal buffer (supports GPU gather with 0 CPU stall!)
-        tok_embd = load_mat_metal(ctx, gm, "token_embd.weight", cfg.n_embd, 0);
+        tok_embd = load_target("token_embd.weight", cfg.n_embd, 0);
         cfg.vocab_size = tok_embd.n_out;
 
         const int q_dim = cfg.n_head * cfg.head_dim;
@@ -634,19 +713,29 @@ struct GlimmerEngine::Impl {
             lw.post_ffw_norm  = load_vec_metal(ctx, gm, p + "post_ffw_norm.weight");
             lw.q_norm         = load_vec_metal(ctx, gm, p + "attn_q_norm.weight");
             lw.k_norm         = load_vec_metal(ctx, gm, p + "attn_k_norm.weight");
-            lw.wq             = load_mat_metal(ctx, gm, p + "attn_q.weight", cfg.n_embd, q_dim);
-            lw.wk             = load_mat_metal(ctx, gm, p + "attn_k.weight", cfg.n_embd, kv_dim);
-            lw.wv             = load_mat_metal(ctx, gm, p + "attn_v.weight", cfg.n_embd, kv_dim);
-            lw.wgate          = load_mat_metal(ctx, gm, p + "attn_gate.weight", cfg.n_embd, q_dim);
-            lw.wo             = load_mat_metal(ctx, gm, p + "attn_output.weight", q_dim, cfg.n_embd);
-            lw.wffn_gate      = load_mat_metal(ctx, gm, p + "ffn_gate.weight", cfg.n_embd, cfg.n_ff);
-            lw.wffn_up        = load_mat_metal(ctx, gm, p + "ffn_up.weight", cfg.n_embd, cfg.n_ff);
-            lw.wffn_down      = load_mat_metal(ctx, gm, p + "ffn_down.weight", cfg.n_ff, cfg.n_embd);
+            lw.wq             = load_target(p + "attn_q.weight", cfg.n_embd, q_dim);
+            lw.wk             = load_target(p + "attn_k.weight", cfg.n_embd, kv_dim);
+            lw.wv             = load_target(p + "attn_v.weight", cfg.n_embd, kv_dim);
+            lw.wgate          = load_target(p + "attn_gate.weight", cfg.n_embd, q_dim);
+            lw.wo             = load_target(p + "attn_output.weight", q_dim, cfg.n_embd);
+            lw.wffn_gate      = load_target(p + "ffn_gate.weight", cfg.n_embd, cfg.n_ff);
+            lw.wffn_up        = load_target(p + "ffn_up.weight", cfg.n_embd, cfg.n_ff);
+            lw.wffn_down      = load_target(p + "ffn_down.weight", cfg.n_ff, cfg.n_embd);
         }
 
         output_norm = load_vec_metal(ctx, gm, "output_norm.weight");
         const char* out_name = gm.find_tensor("output.weight") ? "output.weight" : "token_embd.weight";
-        output_weight = load_mat_metal(ctx, gm, out_name, cfg.n_embd, cfg.vocab_size);
+        output_weight = load_target(out_name, cfg.n_embd, cfg.vocab_size);
+
+        if (mmap_views) {
+            if (sealed_header_shas(gm)!=mapped_header_shas) throw std::runtime_error("Mapped target header changed during load");
+            std::fprintf(stderr, "[glimmer-mmap] target_matrices=%zu target_payload=%zu mapped_matrices=%zu "
+                                 "mapped_payload=%zu registered_span=%zu copied_payload=%zu "
+                                 "scope=target_only physical_residency=NOT_VERIFIED\n",
+                         target_mat_count, target_mat_payload, ctx.mapped_matrices(),
+                         ctx.mapped_payload_bytes(), ctx.mapped_registered_bytes(),
+                         target_mat_payload - ctx.mapped_payload_bytes());
+        }
 
         // 2. Optional DFlash-2 drafter
         if (!opt.draft_gguf.empty()) {
@@ -725,6 +814,14 @@ struct GlimmerEngine::Impl {
         // Pre-warm core pipelines and flush MTLBinaryArchive on first run
         prewarm_pipelines();
         ctx.flush_binary_archive();
+        if (mapped_weight_source) {
+            verify_mapped_source_identity();
+            if (sealed_header_shas(*mapped_weight_source)!=mapped_header_shas)
+                throw std::runtime_error("Mapped target header changed before READY");
+            for (size_t i=0;i<mapped_header_shas.size();++i)
+                std::fprintf(stderr,"[glimmer-mmap] held_header_sha256 shard=%zu sha256=%s advisory_shared_lock=1\n",
+                             i,mapped_header_shas[i].c_str());
+        }
 
         std::fprintf(stderr,
                      "[glimmer-metal] ready: arch=%s layers=%d kv_global=%s(init=%d/max=%d) kv_swa=%s(ring=%d) "
@@ -777,6 +874,7 @@ struct GlimmerEngine::Impl {
         // Precompute mask token embedding (NO RMSNorm for DFlash-2!)
         df_mask_emb = ctx.alloc_shared(static_cast<size_t>(df_cfg.n_embd) * sizeof(float), false);
         const int mid = (df_cfg.mask_id >= 0 && df_cfg.mask_id < cfg.vocab_size) ? df_cfg.mask_id : 0;
+        verify_mapped_source_identity(); // direct CPU target embedding read while loading draft
         const uint8_t* mrow = static_cast<const uint8_t*>(tok_embd.buf.cpu_ptr) + static_cast<size_t>(mid) * tok_embd.row_bytes;
         dequant_row(tok_embd.qtype, mrow, static_cast<float*>(df_mask_emb.cpu_ptr), df_cfg.n_embd);
 
@@ -1062,7 +1160,7 @@ struct GlimmerEngine::Impl {
                                   c.mat->row_bytes, 0u};
                 id<MTLComputePipelineState> pso = MetalCtx::as_pso(ctx.get_pso_fc1("k_repack_to_tile_q816", c.mat->qtype));
                 [enc setComputePipelineState:pso];
-                [enc setBuffer:MetalCtx::as_buf(c.mat->buf) offset:0 atIndex:0];
+                [enc setBuffer:MetalCtx::as_buf(c.mat->buf) offset:c.mat->buf.offset atIndex:0];
                 [enc setBuffer:MetalCtx::as_buf(dst) offset:0 atIndex:1];
                 [enc setBytes:&ta length:sizeof(ta) atIndex:2];
                 [enc setBuffer:MetalCtx::as_buf(ctx.iq_tables_buf()) offset:0 atIndex:3];
@@ -1073,7 +1171,7 @@ struct GlimmerEngine::Impl {
                 const uint32_t nsb = static_cast<uint32_t>(c.mat->n_out) * static_cast<uint32_t>(c.mat->n_in >> 8);
                 id<MTLComputePipelineState> pso = MetalCtx::as_pso(ctx.get_pso_fc1("k_repack_iq_to_rp", c.mat->qtype));
                 [enc setComputePipelineState:pso];
-                [enc setBuffer:MetalCtx::as_buf(c.mat->buf) offset:0 atIndex:0];
+                [enc setBuffer:MetalCtx::as_buf(c.mat->buf) offset:c.mat->buf.offset atIndex:0];
                 [enc setBuffer:MetalCtx::as_buf(dst) offset:0 atIndex:1];
                 [enc setBytes:&nsb length:sizeof(nsb) atIndex:2];
                 [enc setBuffer:MetalCtx::as_buf(ctx.iq_tables_buf()) offset:0 atIndex:3];
@@ -1252,7 +1350,7 @@ struct GlimmerEngine::Impl {
                 id<MTLComputeCommandEncoder> enc = ctx.encoder();
                 id<MTLComputePipelineState> pso = MetalCtx::as_pso(ctx.get_pso_fc3("k_gemv_tile_q816", 54, 0, T));
                 [enc setComputePipelineState:pso];
-                [enc setBuffer:MetalCtx::as_buf(W.buf) offset:0 atIndex:0];
+                [enc setBuffer:MetalCtx::as_buf(W.buf) offset:W.buf.offset atIndex:0];
                 [enc setBuffer:MetalCtx::as_buf(X) offset:x_byte_off atIndex:1];
                 [enc setBuffer:MetalCtx::as_buf(Y) offset:y_byte_off atIndex:2];
                 [enc setBytes:&a length:sizeof(a) atIndex:3];
@@ -1279,7 +1377,7 @@ struct GlimmerEngine::Impl {
                     DeqF16Args da{static_cast<uint32_t>(W.n_in), static_cast<uint32_t>(cn),
                                   static_cast<uint32_t>(r0), W.row_bytes, W.nvfp4_scale, 0u};
                     [enc setComputePipelineState:deq_pso];
-                    [enc setBuffer:MetalCtx::as_buf(W.buf) offset:0 atIndex:0];
+                    [enc setBuffer:MetalCtx::as_buf(W.buf) offset:W.buf.offset atIndex:0];
                     [enc setBuffer:MetalCtx::as_buf(w_f16_buf) offset:0 atIndex:1];
                     [enc setBytes:&da length:sizeof(da) atIndex:2];
                     [enc dispatchThreadgroups:MTLSizeMake(static_cast<NSUInteger>(cn >> 4),
@@ -1328,7 +1426,7 @@ struct GlimmerEngine::Impl {
             id<MTLComputeCommandEncoder> enc = ctx.encoder();
             id<MTLComputePipelineState> pso = MetalCtx::as_pso(ctx.get_pso_fc2("k_mm_tile_q816", 54, bn));
             [enc setComputePipelineState:pso];
-            [enc setBuffer:MetalCtx::as_buf(W.buf) offset:0 atIndex:0];
+            [enc setBuffer:MetalCtx::as_buf(W.buf) offset:W.buf.offset atIndex:0];
             [enc setBuffer:MetalCtx::as_buf(x_f16_buf) offset:0 atIndex:1];
             [enc setBuffer:MetalCtx::as_buf(n_splits > 1u ? splitk_buf : Y)
                     offset:(n_splits > 1u ? 0u : y_byte_off) atIndex:2];
@@ -1359,7 +1457,7 @@ struct GlimmerEngine::Impl {
             if (W.n_out <= 512) {
                 id<MTLComputePipelineState> pso = MetalCtx::as_pso(ctx.get_pso_fc3("k_gemv_quant_nr1", W.qtype, 0, T));
                 [enc setComputePipelineState:pso];
-                [enc setBuffer:MetalCtx::as_buf(W.buf) offset:0 atIndex:0];
+                [enc setBuffer:MetalCtx::as_buf(W.buf) offset:W.buf.offset atIndex:0];
                 [enc setBuffer:MetalCtx::as_buf(X) offset:x_byte_off atIndex:1];
                 [enc setBuffer:MetalCtx::as_buf(Y) offset:y_byte_off atIndex:2];
                 [enc setBytes:&a length:sizeof(a) atIndex:3];
@@ -1370,7 +1468,7 @@ struct GlimmerEngine::Impl {
             } else {
                 id<MTLComputePipelineState> pso = MetalCtx::as_pso(ctx.get_pso_fc3("k_gemv_quant", W.qtype, 0, T));
                 [enc setComputePipelineState:pso];
-                [enc setBuffer:MetalCtx::as_buf(W.buf) offset:0 atIndex:0];
+                [enc setBuffer:MetalCtx::as_buf(W.buf) offset:W.buf.offset atIndex:0];
                 [enc setBuffer:MetalCtx::as_buf(X) offset:x_byte_off atIndex:1];
                 [enc setBuffer:MetalCtx::as_buf(Y) offset:y_byte_off atIndex:2];
                 [enc setBytes:&a length:sizeof(a) atIndex:3];
@@ -1406,7 +1504,7 @@ struct GlimmerEngine::Impl {
                 DeqF16Args da{static_cast<uint32_t>(W.n_in), static_cast<uint32_t>(cn),
                               static_cast<uint32_t>(r0), W.row_bytes, W.nvfp4_scale, 0u};
                 [enc setComputePipelineState:deq_pso];
-                [enc setBuffer:MetalCtx::as_buf(W.buf) offset:0 atIndex:0];
+                [enc setBuffer:MetalCtx::as_buf(W.buf) offset:W.buf.offset atIndex:0];
                 [enc setBuffer:MetalCtx::as_buf(w_f16_buf) offset:0 atIndex:1];
                 [enc setBytes:&da length:sizeof(da) atIndex:2];
                 [enc setBuffer:MetalCtx::as_buf(ctx.iq_tables_buf()) offset:0 atIndex:3];
@@ -1441,7 +1539,7 @@ struct GlimmerEngine::Impl {
             const int bm = 8;
             id<MTLComputePipelineState> pso = MetalCtx::as_pso(ctx.get_pso_fc2("k_mm_8xN_bs", W.qtype, bn));
             [enc setComputePipelineState:pso];
-            [enc setBuffer:MetalCtx::as_buf(W.buf) offset:0 atIndex:0];
+            [enc setBuffer:MetalCtx::as_buf(W.buf) offset:W.buf.offset atIndex:0];
             [enc setBuffer:MetalCtx::as_buf(x_f16_buf) offset:0 atIndex:1];
             [enc setBuffer:MetalCtx::as_buf(Y) offset:y_byte_off atIndex:2];
             [enc setBytes:&a length:sizeof(a) atIndex:3];
@@ -1454,7 +1552,7 @@ struct GlimmerEngine::Impl {
             const int bm = 16;
             id<MTLComputePipelineState> pso = MetalCtx::as_pso(ctx.get_pso_fc2("k_mm_16xN_sb256", W.qtype, bn));
             [enc setComputePipelineState:pso];
-            [enc setBuffer:MetalCtx::as_buf(W.buf) offset:0 atIndex:0];
+            [enc setBuffer:MetalCtx::as_buf(W.buf) offset:W.buf.offset atIndex:0];
             [enc setBuffer:MetalCtx::as_buf(x_f16_buf) offset:0 atIndex:1];
             [enc setBuffer:MetalCtx::as_buf(Y) offset:y_byte_off atIndex:2];
             [enc setBytes:&a length:sizeof(a) atIndex:3];
@@ -1484,8 +1582,8 @@ struct GlimmerEngine::Impl {
         a.scale_gate = Wg.nvfp4_scale;
         a.scale_up = Wu.nvfp4_scale;
         [enc setComputePipelineState:pso];
-        [enc setBuffer:MetalCtx::as_buf(Wg.buf) offset:0 atIndex:0];
-        [enc setBuffer:MetalCtx::as_buf(Wu.buf) offset:0 atIndex:1];
+        [enc setBuffer:MetalCtx::as_buf(Wg.buf) offset:Wg.buf.offset atIndex:0];
+        [enc setBuffer:MetalCtx::as_buf(Wu.buf) offset:Wu.buf.offset atIndex:1];
         [enc setBuffer:MetalCtx::as_buf(X) offset:0 atIndex:2];
         [enc setBuffer:MetalCtx::as_buf(Y) offset:0 atIndex:3];
         [enc setBytes:&a length:sizeof(a) atIndex:4];
@@ -1506,7 +1604,7 @@ struct GlimmerEngine::Impl {
         a.eps = eps;
         a.nvfp4_scale = tok_embd.nvfp4_scale;
         [enc setComputePipelineState:pso];
-        [enc setBuffer:MetalCtx::as_buf(tok_embd.buf) offset:0 atIndex:0];
+        [enc setBuffer:MetalCtx::as_buf(tok_embd.buf) offset:tok_embd.buf.offset atIndex:0];
         [enc setBuffer:MetalCtx::as_buf(ids) offset:0 atIndex:1];
         [enc setBuffer:MetalCtx::as_buf(dst) offset:0 atIndex:2];
         [enc setBytes:&a length:sizeof(a) atIndex:3];
@@ -1899,7 +1997,8 @@ struct GlimmerEngine::Impl {
                                LogitMode logit_mode, bool capture_taps, bool sync_after = true,
                                bool force_mm = false) {
         @autoreleasepool {
-            ctx.wait_idle();
+            ctx.wait_idle(); // existing fence; no new synchronization
+            verify_mapped_source_identity(); // after wait, before mapped gather/body
             std::memcpy(tok_ids_buf.cpu_ptr, token_ids, static_cast<size_t>(T) * sizeof(int32_t));
             if (slot_id == 0) note_target_kv_write(pos0, T);
             ctx.begin_cmd();
@@ -1913,7 +2012,8 @@ struct GlimmerEngine::Impl {
     void forward_target_embeddings(const float* emb_f32, int T, int pos0,
                                    LogitMode logit_mode, bool capture_taps) {
         @autoreleasepool {
-            ctx.wait_idle();
+            ctx.wait_idle(); // existing fence
+            verify_mapped_source_identity(); // Vision embeddings run mapped target body
             std::memcpy(res_buf.cpu_ptr, emb_f32, static_cast<size_t>(T) * static_cast<size_t>(cfg.n_embd) * sizeof(float));
             note_target_kv_write(pos0, T);
             ctx.begin_cmd();
@@ -1953,7 +2053,8 @@ struct GlimmerEngine::Impl {
         const int I = df_cfg.n_ff;
         const float attn_scale = 1.0f / std::sqrt(static_cast<float>(df_cfg.head_dim));
 
-        ctx.wait_idle();
+        ctx.wait_idle(); // existing fence
+        verify_mapped_source_identity(); // draft proposal gathers target tok_embd
         static_cast<int32_t*>(tok_ids_buf.cpu_ptr)[0] = anchor_id;
         note_draft_kv_write(df_pos, M);
 
@@ -2322,7 +2423,8 @@ struct GlimmerEngine::Impl {
         for (int p : slot_positions) max_pos_needed = std::max(max_pos_needed, p + 1);
         ensure_global_kv_capacity(max_pos_needed);
 
-        ctx.wait_idle();
+        ctx.wait_idle(); // existing fence
+        verify_mapped_source_identity(); // mapped batched gather/body
         std::memcpy(tok_ids_buf.cpu_ptr, slot_tokens.data(), static_cast<size_t>(B) * sizeof(int32_t));
         std::memcpy(batch_slots_buf.cpu_ptr, active_slots.data(), static_cast<size_t>(B) * sizeof(int32_t));
         std::memcpy(batch_pos_buf.cpu_ptr, slot_positions.data(), static_cast<size_t>(B) * sizeof(int32_t));

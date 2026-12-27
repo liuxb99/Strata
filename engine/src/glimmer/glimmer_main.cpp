@@ -343,9 +343,19 @@ int run_serve_line_proto(GlimmerEngine& engine, int capacity, int gpus) {
     const int n_slots = std::max(1, engine.batch_slots());
     std::vector<ServeBatchSlot> slots(static_cast<size_t>(n_slots));
 
-    std::printf("INFO engine=%s arch=muse-glimmer backend=cuda gpus=%d vocab=%d batch_slots=%d "
+#if defined(STRATA_GLIMMER_METAL)
+    constexpr const char* backend = "metal";
+#elif defined(STRATA_GLIMMER_HIP)
+    constexpr const char* backend = "hip";
+#elif defined(STRATA_GLIMMER_SYCL)
+    constexpr const char* backend = "sycl";
+#else
+    constexpr const char* backend = "cuda";
+#endif
+    std::printf("INFO engine=%s arch=muse-glimmer backend=%s gpus=%d vocab=%d batch_slots=%d "
                 "kv_global=%s kv_swa=%s mtp=%d images=%d prefix_cache=1\n",
                 kStrataGlimmerVersion,
+                backend,
                 gpus,
                 cfg.vocab_size,
                 n_slots,

@@ -30,6 +30,7 @@
 #include <cerrno>
 #include <fcntl.h>
 #include <sys/mman.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
@@ -213,10 +214,13 @@ public:
         std::swap(mapping_, o.mapping_);
 #else
         std::swap(fd_, o.fd_);
+        std::swap(sealed_, o.sealed_);
+        std::swap(seal_stat_, o.seal_stat_);
+        std::swap(seal_path_, o.seal_path_);
 #endif
     }
 
-    bool open(const std::string& path, bool try_mmap, std::string& err) {
+    bool open(const std::string& path, bool try_mmap, std::string& err, bool readonly_shared = false) {
         close();
 #ifdef _WIN32
         const std::wstring wp = utf8_to_wide(path);
@@ -249,7 +253,7 @@ public:
         }
         return true;
 #else
-        fd_ = ::open(path.c_str(), O_RDONLY);
+        fd_ = ::open(path.c_str(), O_RDONLY | (readonly_shared ? (O_NOFOLLOW | O_NONBLOCK) : 0));
         if (fd_ < 0) {
             err = "cannot open GGUF file: " + path;
             return false;
@@ -261,8 +265,19 @@ public:
             return false;
         }
         size_ = static_cast<uint64_t>(st.st_size);
+        if (readonly_shared) {
+            if (!S_ISREG(st.st_mode) || ::flock(fd_, LOCK_SH | LOCK_NB) != 0) {
+                err = "cannot hold read-only GGUF identity/lock: " + path;
+                close(); return false;
+            }
+            sealed_ = true; seal_stat_ = st; seal_path_ = path;
+            if (!sealed_identity_valid()) {
+                err = "GGUF identity changed while sealing: " + path;
+                close(); return false;
+            }
+        }
         if (try_mmap && size_ > 0) {
-            void* p = ::mmap(nullptr, static_cast<size_t>(size_), PROT_READ, MAP_PRIVATE, fd_, 0);
+            void* p = ::mmap(nullptr, static_cast<size_t>(size_), PROT_READ, readonly_shared ? MAP_SHARED : MAP_PRIVATE, fd_, 0);
             if (p != MAP_FAILED) {
                 data_ = static_cast<const uint8_t*>(p);
                 mapped_ = true;
@@ -283,16 +298,17 @@ public:
         if (mapped_ && data_) ::munmap(const_cast<uint8_t*>(data_), static_cast<size_t>(size_));
         if (fd_ >= 0) ::close(fd_);
         fd_ = -1;
+        sealed_ = false; seal_stat_ = {}; seal_path_.clear();
 #endif
         data_ = nullptr;
         size_ = 0;
         mapped_ = false;
     }
 
-    bool pread(uint64_t offset, void* dst, size_t nbytes) const {
+    bool pread(uint64_t offset, void* dst, size_t nbytes, bool force_disk = false) const {
         if (offset > size_ || nbytes > size_ - offset) return false;
         if (nbytes == 0) return true;
-        if (mapped_ && data_) {
+        if (mapped_ && data_ && !force_disk) {
             std::memcpy(dst, data_ + offset, nbytes);
             return true;
         }
@@ -330,7 +346,34 @@ public:
     uint64_t size() const noexcept { return size_; }
     bool is_mapped() const noexcept { return mapped_; }
 
+    // PINNED held-fd metadata and path identity. Advisory flock deters only
+    // cooperating writers; a deployment supervisor must additionally exclude
+    // uncooperative writes/truncation for the entire mapped-model lifetime.
+    bool sealed_identity_valid() const noexcept {
+#ifdef _WIN32
+        return false;
+#else
+        struct stat held{}, named{};
+        return sealed_ && fd_ >= 0 && ::fstat(fd_, &held)==0 &&
+               ::lstat(seal_path_.c_str(), &named)==0 &&
+               same_seal(seal_stat_,held) && same_seal(seal_stat_,named);
+#endif
+    }
+
 private:
+#ifndef _WIN32
+    static bool same_seal(const struct stat& a,const struct stat& b) noexcept {
+        if (!S_ISREG(b.st_mode) || a.st_dev!=b.st_dev || a.st_ino!=b.st_ino ||
+            a.st_size!=b.st_size || a.st_nlink!=b.st_nlink) return false;
+#ifdef __APPLE__
+        return a.st_mtimespec.tv_sec==b.st_mtimespec.tv_sec && a.st_mtimespec.tv_nsec==b.st_mtimespec.tv_nsec &&
+               a.st_ctimespec.tv_sec==b.st_ctimespec.tv_sec && a.st_ctimespec.tv_nsec==b.st_ctimespec.tv_nsec;
+#else
+        return a.st_mtim.tv_sec==b.st_mtim.tv_sec && a.st_mtim.tv_nsec==b.st_mtim.tv_nsec &&
+               a.st_ctim.tv_sec==b.st_ctim.tv_sec && a.st_ctim.tv_nsec==b.st_ctim.tv_nsec;
+#endif
+    }
+#endif
     const uint8_t* data_ = nullptr;
     uint64_t size_ = 0;
     bool mapped_ = false;
@@ -339,6 +382,9 @@ private:
     HANDLE mapping_ = nullptr;
 #else
     int fd_ = -1;
+    bool sealed_ = false;
+    struct stat seal_stat_{};
+    std::string seal_path_;
 #endif
 };
 
@@ -490,14 +536,16 @@ class GgufShard {
 public:
     GgufShard() = default;
 
-    static std::unique_ptr<GgufShard> open(const std::string& path, bool use_mmap = true) {
+    static std::unique_ptr<GgufShard> open(const std::string& path, bool use_mmap = true, bool readonly_shared = false) {
         auto s = std::unique_ptr<GgufShard>(new GgufShard());
         s->path_ = path;
         std::string err;
-        if (!s->file_.open(path, use_mmap, err)) {
+        if (!s->file_.open(path, use_mmap, err, readonly_shared)) {
             throw std::runtime_error(err);
         }
         s->parse_header();
+        if (readonly_shared && !s->file_.sealed_identity_valid())
+            throw std::runtime_error("GGUF identity changed during header parse: " + path);
         return s;
     }
 
@@ -508,6 +556,11 @@ public:
     const std::map<std::string, GgufMetaValue>& meta() const noexcept { return meta_; }
     const std::vector<GgufTensorInfo>& tensors() const noexcept { return tensors_; }
     bool is_mapped() const noexcept { return file_.is_mapped(); }
+    const uint8_t* mapped_base() const noexcept { return file_.is_mapped() ? file_.data() : nullptr; }
+    bool sealed_identity_valid() const noexcept { return file_.sealed_identity_valid(); }
+    bool read_sealed_header(void* dst,size_t n) const {
+        return n==data_start_ && sealed_identity_valid() && file_.pread(0,dst,n,true) && sealed_identity_valid();
+    }
 
     const GgufTensorInfo* find_local(const std::string& name) const noexcept {
         auto it = tensor_idx_.find(name);
@@ -677,12 +730,12 @@ class GgufReader {
 public:
     GgufReader() = default;
 
-    static GgufReader open(const std::string& path, bool use_mmap = true) {
+    static GgufReader open(const std::string& path, bool use_mmap = true, bool readonly_shared = false) {
         GgufReader r;
         const auto paths = resolve_gguf_shards(path);
         r.shards_.reserve(paths.size());
         for (size_t s = 0; s < paths.size(); ++s) {
-            auto sh = GgufShard::open(paths[s], use_mmap);
+            auto sh = GgufShard::open(paths[s], use_mmap, readonly_shared);
             for (const auto& [k, v] : sh->meta()) {
                 if (r.meta_.find(k) == r.meta_.end()) {
                     r.meta_.emplace(k, v);
