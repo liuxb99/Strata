@@ -1,0 +1,19 @@
+MSL_COMPILE_FAIL: program_source:49:11: error: no matching member function for call to 'load'
+        A.load(wt);B.load(xt);
+        ~~^~~~
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_cooperative_tensor:493:3: note: candidate template ignored: could not match 'metal::tensor_handle' against 'metal::tensor_inline'
+  load(tensor<T, E, tensor_handle, Tags...> t) thread
+  ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_cooperative_tensor:501:3: note: candidate template ignored: requirement 'is_same_v<signed char, char>' was not satisfied [with T = threadgroup char, E = metal::extents<int, 16, 16>, Tags = <>]
+  load(const thread tensor<T, E, tensor_inline, Tags...> &t) thread
+  ^
+program_source:49:22: error: no matching member function for call to 'load'
+        A.load(wt);B.load(xt);
+                   ~~^~~~
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_cooperative_tensor:493:3: note: candidate template ignored: could not match 'metal::tensor_handle' against 'metal::tensor_inline'
+  load(tensor<T, E, tensor_handle, Tags...> t) thread
+  ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_cooperative_tensor:501:3: note: candidate template ignored: requirement 'is_same_v<signed char, char>' was not satisfied [with T = threadgroup char, E = metal::extents<int, 16, 32>, Tags = <>]
+  load(const thread tensor<T, E, tensor_inline, Tags...> &t) thread
+  ^
+
