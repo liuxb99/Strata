@@ -1,0 +1,1 @@
+Runtime MSL packed Q8/A8 scalar ABI PASS 2176 outputs maxabs=7.51477e-05; NOT a tensor-kernel benchmark
