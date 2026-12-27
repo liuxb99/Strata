@@ -71,6 +71,32 @@ int main(){
             }
         }
     }
+    // NR2 analogue: load each X group once for both valid output rows,
+    // including last odd row. Compare against independent stock-style
+    // single-row evaluation with exact same per-lane FMA/reduction.
+    size_t nr2rows=0;
+    for(int r=0;r<N;r+=2) for(int t=5;t<=NT;++t) {
+        std::array<std::array<float,32>,NT> pair0{}, pair1{};
+        for(int lane=0;lane<32;++lane) for(int g=lane;g<K/8;g+=32) {
+            float a[8], b[8];
+            group8(raw.data()+r*RB,g,a);
+            if (r+1<N) group8(raw.data()+(r+1)*RB,g,b);
+            for(int j=0;j<t;++j) {
+                const float* x=X.data()+j*K+8*g;
+                pair0[j][lane]+=dot8(a,x);
+                if (r+1<N) pair1[j][lane]+=dot8(b,x);
+            }
+        }
+        for(int a=0;a<t;++a) for(int p=0;p<2 && r+p<N;++p) {
+            std::array<float,32> one{};
+            for(int lane=0;lane<32;++lane) for(int g=lane;g<K/8;g+=32)
+                one[lane]+=dot8(W.data()+(r+p)*K+8*g,X.data()+a*K+8*g);
+            const float got=reduce(p?pair1[a]:pair0[a]), expect=reduce(one);
+            assert(std::memcmp(&got,&expect,sizeof(float))==0);
+            ++nr2rows;
+        }
+    }
+    std::printf("NR2 CPU paired independent T1 exact=%zu; odd N=%d\n",nr2rows,N);
     assert(maxerr<1e-5);
     std::printf("CPU Q4_K decode=%zu exact values; shared rows=%zu bitwise same CPU reduction; normalized FP64 error=%.9g\n",dec,rows,maxerr);
 }

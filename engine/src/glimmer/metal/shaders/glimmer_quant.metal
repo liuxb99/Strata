@@ -880,6 +880,66 @@ kernel void k_q4k_verify_rows_fp32(
     else q4k_verify_rows<16u>(W, X, Y, a, row, uint(lane));
 }
 
+// NR2 alternative for the real wide FFN: share one FP32 X vector load
+// across two independent output rows. T1 arithmetic/reduction per row stays
+// exact. Increasing registers may spill at 16 rows: this is one A/B candidate.
+template <uint NT>
+static inline void q4k_verify_nr2(
+    device const uchar* W, device const float* X, device float* Y,
+    constant MatArgs& a, uint row, uint lane) {
+    const bool has1 = row + 1u < a.n_out;
+    const uint r1 = has1 ? row + 1u : row;
+    device const uchar* w0p = W + ulong(row) * ulong(a.row_bytes);
+    device const uchar* w1p = W + ulong(r1) * ulong(a.row_bytes);
+    float acc0[NT], acc1[NT];
+    for (uint t=0; t<NT; ++t) {acc0[t]=0.0f; acc1[t]=0.0f;}
+    for (uint g8=lane; g8<(a.n_in>>3); g8+=32u) {
+        float w0[8], w1[8];
+        decode_q4k_verify8(w0p,g8,w0);
+        if (has1) decode_q4k_verify8(w1p,g8,w1);
+        for (uint t=0;t<NT;++t) {
+            if(t<a.n_tok) {
+                device const float4* xp=(device const float4*)(
+                    X + ulong(t)*ulong(a.x_stride) + (g8<<3));
+                const float4 x0=xp[0], x1=xp[1];
+                float s0=fma(w0[0],x0.x,fma(w0[1],x0.y,fma(w0[2],x0.z,w0[3]*x0.w)));
+                s0=fma(w0[4],x1.x,fma(w0[5],x1.y,fma(w0[6],x1.z,fma(w0[7],x1.w,s0))));
+                acc0[t]+=s0;
+                if(has1) {
+                    float s1=fma(w1[0],x0.x,fma(w1[1],x0.y,fma(w1[2],x0.z,w1[3]*x0.w)));
+                    s1=fma(w1[4],x1.x,fma(w1[5],x1.y,fma(w1[6],x1.z,fma(w1[7],x1.w,s1))));
+                    acc1[t]+=s1;
+                }
+            }
+        }
+    }
+    for(uint t=0;t<NT;++t) if(t<a.n_tok) {
+        const float s0=simd_sum(acc0[t]);
+        const float s1=has1?simd_sum(acc1[t]):0.0f;
+        if(lane==0) {
+            Y[ulong(t)*ulong(a.y_stride)+row]=s0;
+            if(has1) Y[ulong(t)*ulong(a.y_stride)+r1]=s1;
+        }
+    }
+}
+kernel void k_q4k_verify_rows_nr2_fp32(
+    device const uchar* W [[buffer(0)]],
+    device const float* X [[buffer(1)]],
+    device float* Y [[buffer(2)]],
+    constant MatArgs& a [[buffer(3)]],
+    uint tg_x [[threadgroup_position_in_grid]],
+    ushort sg [[simdgroup_index_in_threadgroup]],
+    ushort lane [[thread_index_in_simdgroup]]) {
+    const uint row=(tg_x*4u+uint(sg))*2u;
+    if (row>=a.n_out || a.n_tok<5u || a.n_tok>16u ||
+        a.n_in==0u || (a.n_in&255u)!=0u ||
+        a.row_bytes!=(a.n_in>>8)*144u ||
+        a.x_stride<a.n_in || (a.x_stride&3u)!=0u ||
+        a.y_stride<a.n_out) return;
+    if(a.n_tok<=8u) q4k_verify_nr2<8u>(W,X,Y,a,row,uint(lane));
+    else q4k_verify_nr2<16u>(W,X,Y,a,row,uint(lane));
+}
+
 // ---- Kernel 2: Fused Gate+Up SwiGLU GEMV (supports mixed QT/QT2, T = 1..4) ----
 struct SwigluMatArgs {
     uint n_in;
