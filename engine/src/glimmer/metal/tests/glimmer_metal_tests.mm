@@ -13,11 +13,17 @@
 #include "glimmer_gguf.hpp"
 #include "glimmer_host_dequant.hpp"
 #include "glimmer_metal_ctx.h"
+#include "q4k_verify_shape.hpp"
+#ifdef GLIMMER_Q4K_RUNTIME_SOURCE
+#include "q4k_verify_source_generated.hpp"
+#endif
 
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include <algorithm>
 #include <random>
 #include <vector>
 
@@ -381,6 +387,99 @@ bool test_all_25_quants(MetalCtx& ctx) {
     return all_ok;
 }
 
+// Explicit micro-test only; no production graph route. Requires a newly
+// compiled metallib containing the candidate, not the stock release artifact.
+bool test_q4k_verify_rows(MetalCtx& ctx) {
+    constexpr int K=512, N=73, MAX_T=16, RB=288;
+    std::mt19937 rng(12042);
+    std::uniform_real_distribution<float> dist(-0.5f,0.5f);
+    std::vector<uint8_t> w(N*RB);
+    fill_valid_quant_bytes(12,w.data(),N,K,rng);
+    std::vector<float> x(MAX_T*K), ref(MAX_T*N), host_w(N*K);
+    for (float& v : x) v=dist(rng);
+    for (int r=0;r<N;++r)
+        if (!dequant_row(12,w.data()+r*RB,host_w.data()+r*K,K)) return false;
+    auto dw=ctx.upload_shared(w.data(),w.size());
+    auto dx=ctx.upload_shared(x.data(),x.size()*sizeof(float));
+    auto dy=ctx.alloc_shared(MAX_T*N*sizeof(float),true);
+    auto y=static_cast<float*>(dy.cpu_ptr);
+    bool ok=true;
+    // Baseline T1 per row of input, original untouched nr1 shader.
+    auto p1=MetalCtx::as_pso(ctx.get_pso_fc3("k_gemv_quant_nr1",12,0,1));
+#ifdef GLIMMER_Q4K_RUNTIME_SOURCE
+    NSError* error=nil;
+    MTLCompileOptions* opts=[MTLCompileOptions new];
+    opts.languageVersion=MTLLanguageVersion3_1;
+    // No reduced operand precision. T1 bitwise and FP64 gates must pass.
+    if (@available(macOS 15.0, *)) opts.mathMode=MTLMathModeSafe;
+    else {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        opts.fastMathEnabled=NO;
+#pragma clang diagnostic pop
+    }
+    id<MTLLibrary> lib=[ctx.device() newLibraryWithSource:
+        [NSString stringWithUTF8String:kQ4KVerifyMSL] options:opts error:&error];
+    if (!lib) {std::fprintf(stderr,"research MSL compile failed\n");return false;}
+    id<MTLFunction> fn=[lib newFunctionWithName:@"k_q4k_verify_rows_fp32"];
+    if (!fn) return false;
+    id<MTLComputePipelineState> pn=[ctx.device() newComputePipelineStateWithFunction:fn error:&error];
+    if (!pn) {std::fprintf(stderr,"research PSO compile failed\n");return false;}
+#else
+    auto pn=MetalCtx::as_pso(ctx.get_pso("k_q4k_verify_rows_fp32"));
+#endif
+    for (int t=0;t<MAX_T;++t) {
+        MatArgs a{K,N,1,RB,K,N,1,0};
+        ctx.begin_cmd(); auto enc=ctx.encoder();
+        [enc setComputePipelineState:p1];
+        [enc setBuffer:MetalCtx::as_buf(dw) offset:0 atIndex:0];
+        [enc setBuffer:MetalCtx::as_buf(dx) offset:t*K*sizeof(float) atIndex:1];
+        [enc setBuffer:MetalCtx::as_buf(dy) offset:t*N*sizeof(float) atIndex:2];
+        [enc setBytes:&a length:sizeof(a) atIndex:3];
+        [enc setBuffer:MetalCtx::as_buf(ctx.iq_tables_buf()) offset:0 atIndex:4];
+        [enc setThreadgroupMemoryLength:tg_iq_bytes(12) atIndex:0];
+        [enc dispatchThreadgroups:MTLSizeMake((N+1)/2,1,1)
+            threadsPerThreadgroup:MTLSizeMake(64,1,1)];
+        ctx.commit_and_wait();
+    }
+    std::memcpy(ref.data(),y,ref.size()*sizeof(float));
+    constexpr float sentinel = -1234567.0f;
+    for(int t=5;t<=MAX_T;++t) {
+        if (!glimmer_q4k_verify::eligible(12,t,K,N,RB,K,N,w.size(),x.size()*sizeof(float),ref.size()*sizeof(float))) return false;
+        std::fill(y,y+MAX_T*N,sentinel);
+        MatArgs a{K,N,static_cast<uint32_t>(t),RB,K,N,1,0};
+        ctx.begin_cmd(); auto enc=ctx.encoder();
+        [enc setComputePipelineState:pn];
+        [enc setBuffer:MetalCtx::as_buf(dw) offset:0 atIndex:0];
+        [enc setBuffer:MetalCtx::as_buf(dx) offset:0 atIndex:1];
+        [enc setBuffer:MetalCtx::as_buf(dy) offset:0 atIndex:2];
+        [enc setBytes:&a length:sizeof(a) atIndex:3];
+        [enc dispatchThreadgroups:MTLSizeMake((N+3)/4,1,1)
+            threadsPerThreadgroup:MTLSizeMake(128,1,1)];
+        ctx.commit_and_wait();
+        bool parity=std::memcmp(ref.data(),y,static_cast<size_t>(t)*N*sizeof(float))==0;
+        bool tail=true;
+        for(int i=t*N;i<MAX_T*N;++i) tail &= y[i]==sentinel;
+        double max_err=0;
+        for(int j=0;j<t;++j) for(int r=0;r<N;++r) {
+            double d=0,wn=0,xn=0;
+            for(int k=0;k<K;++k) {
+                const double a=host_w[r*K+k], b=x[j*K+k];
+                d+=a*b; wn+=a*a; xn+=b*b;
+            }
+            const float got=y[j*N+r];
+            if (!std::isfinite(got)) max_err=1e9;
+            else max_err=std::max(max_err,std::abs(got-d)/std::max(1.0,std::sqrt(wn*xn)));
+        }
+        const bool pass=parity&&tail&&max_err<1e-5;
+        std::printf("[q4k verify] T=%d T1 bitwise=%d tail=%d FP64 norm=%.3e %s\n",
+                    t,int(parity),int(tail),max_err,pass?"PASS":"FAIL");
+        ok &= pass;
+    }
+    ctx.free_buf(dw);ctx.free_buf(dx);ctx.free_buf(dy);
+    return ok;
+}
+
 bool test_mixed_swiglu(MetalCtx& ctx) {
     constexpr int kNIn = 512, kNOut = 64, kT = 1;
     std::mt19937 rng(777);
@@ -573,6 +672,8 @@ bool test_flash_attn_prefill_noncausal(MetalCtx& ctx) {
 
 int main() {
     MetalCtx ctx;
+    const char* only = std::getenv("GLIMMER_RESEARCH_Q4K_VERIFY_ONLY");
+    if (only && std::strcmp(only, "1") == 0) return test_q4k_verify_rows(ctx) ? 0 : 1;
     bool ok = true;
     ok &= test_all_25_quants(ctx);
     ok &= test_mixed_swiglu(ctx);

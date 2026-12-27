@@ -803,6 +803,83 @@ kernel void k_gemv_quant_nr1(
     }
 }
 
+// Research-only raw Q4_K multi-row verifier. No production dispatch yet.
+// Same per-8-value FP32/FMA + per-lane accumulation as k_gemv_quant_nr1.
+// One simdgroup per output row; decode once and reuse for up to 16 input rows.
+// Do not use MLX affine packing: the GGUF min-scale and nibble layout is retained.
+static inline void decode_q4k_verify8(device const uchar* row, uint g8, thread float out[8]) {
+        const uint b = g8 >> 5;
+        const uint rem = g8 & 31u;
+        const uint g = rem >> 3;
+        const uint ing = rem & 7u;
+        const uint hi = ing >> 2;
+        const uint is = g * 2u + hi;
+        const uint l0 = (ing & 3u) << 3;
+        device const uchar* blk = row + b * 144u;
+        const float d = rd_f16_2b(blk);
+        const float dmin = rd_f16_2b(blk + 2u);
+        uint sc = 0u, mn = 0u;
+        decode_k4_sc_mn(is, blk + 4u, sc, mn);
+        const float dl = d * float(sc);
+        const float dm = -dmin * float(mn);
+        device const ushort* q2 = (device const ushort*)(blk + 16u + g * 32u + l0);
+        for (uint j = 0; j < 4u; ++j) {
+            const ushort w = q2[j];
+            const uint q0 = hi ? ((w >> 4) & 0x0Fu) : (w & 0x0Fu);
+            const uint q1 = hi ? ((w >> 12) & 0x0Fu) : ((w >> 8) & 0x0Fu);
+            out[j * 2u + 0u] = fma(dl, float(q0), dm);
+            out[j * 2u + 1u] = fma(dl, float(q1), dm);
+        }
+        return;
+}
+template <uint NT>
+static inline void q4k_verify_rows(
+    device const uchar* W, device const float* X, device float* Y,
+    constant MatArgs& a, uint row, uint lane) {
+    float accum[NT];
+    for (uint t = 0; t < NT; ++t) accum[t] = 0.0f;
+    device const uchar* rp = W + ulong(row) * ulong(a.row_bytes);
+    for (uint g8 = lane; g8 < (a.n_in >> 3); g8 += 32u) {
+        float w[8];
+        decode_q4k_verify8(rp, g8, w);
+        for (uint t = 0; t < NT; ++t) {
+            if (t < a.n_tok) {
+                device const float4* xp = (device const float4*)(
+                    X + ulong(t) * ulong(a.x_stride) + (g8 << 3));
+                const float4 x0 = xp[0], x1 = xp[1];
+                float v = fma(w[0], x0.x, fma(w[1], x0.y,
+                          fma(w[2], x0.z, w[3] * x0.w)));
+                v = fma(w[4], x1.x, fma(w[5], x1.y,
+                    fma(w[6], x1.z, fma(w[7], x1.w, v))));
+                accum[t] += v;
+            }
+        }
+    }
+    for (uint t = 0; t < NT; ++t) {
+        if (t < a.n_tok) {
+            const float sum = simd_sum(accum[t]);
+            if (lane == 0) Y[ulong(t) * ulong(a.y_stride) + row] = sum;
+        }
+    }
+}
+kernel void k_q4k_verify_rows_fp32(
+    device const uchar* W [[buffer(0)]],
+    device const float* X [[buffer(1)]],
+    device float* Y [[buffer(2)]],
+    constant MatArgs& a [[buffer(3)]],
+    uint tg_x [[threadgroup_position_in_grid]],
+    ushort sg [[simdgroup_index_in_threadgroup]],
+    ushort lane [[thread_index_in_simdgroup]]) {
+    const uint row = tg_x * 4u + uint(sg);
+    if (row >= a.n_out || a.n_tok < 5u || a.n_tok > 16u ||
+        a.n_in == 0u || (a.n_in & 255u) != 0u ||
+        a.row_bytes != (a.n_in >> 8) * 144u ||
+        a.x_stride < a.n_in || (a.x_stride & 3u) != 0u ||
+        a.y_stride < a.n_out) return;
+    if (a.n_tok <= 8u) q4k_verify_rows<8u>(W, X, Y, a, row, uint(lane));
+    else q4k_verify_rows<16u>(W, X, Y, a, row, uint(lane));
+}
+
 // ---- Kernel 2: Fused Gate+Up SwiGLU GEMV (supports mixed QT/QT2, T = 1..4) ----
 struct SwigluMatArgs {
     uint n_in;
