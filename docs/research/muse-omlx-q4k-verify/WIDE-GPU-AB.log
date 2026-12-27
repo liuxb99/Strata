@@ -1,0 +1,434 @@
+[glimmer-metal] device=Apple M5 Max macOS=27.2.1 AppleFamily=10 Metal4=1 phys=128.0GiB recWS=107.5GiB
+[q4k verify] arm=1 T=5 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=6 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=7 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=8 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=9 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=10 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=11 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=12 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=13 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=14 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=15 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=1 T=16 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=5 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=6 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=7 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=8 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=9 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=10 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=11 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=12 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=13 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=14 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=15 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[q4k verify] arm=2 T=16 T1 bitwise=1 tail=1 FP64 norm=1.468e-08 PASS
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=0 arm=stock gpu_ms=0.279459 wall_ms=0.423792
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=0 arm=nr1 gpu_ms=0.405833 wall_ms=0.546667
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=0 arm=nr2 gpu_ms=0.320875 wall_ms=0.459541
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=1 arm=nr2 gpu_ms=0.326500 wall_ms=0.475500
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=1 arm=nr1 gpu_ms=0.391542 wall_ms=0.610333
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=1 arm=stock gpu_ms=0.250167 wall_ms=0.395875
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=2 arm=nr2 gpu_ms=0.466375 wall_ms=1.453167
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=2 arm=nr1 gpu_ms=0.589750 wall_ms=1.310500
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=2 arm=stock gpu_ms=0.365291 wall_ms=1.072250
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=3 arm=nr2 gpu_ms=0.545583 wall_ms=1.357000
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=3 arm=nr1 gpu_ms=0.599708 wall_ms=1.307416
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=3 arm=stock gpu_ms=0.251208 wall_ms=0.391167
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=4 arm=nr2 gpu_ms=0.305125 wall_ms=0.513833
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=4 arm=nr1 gpu_ms=0.380250 wall_ms=0.521041
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=4 arm=stock gpu_ms=0.253292 wall_ms=0.391625
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=5 arm=nr1 gpu_ms=0.378625 wall_ms=0.516166
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=5 arm=stock gpu_ms=0.251833 wall_ms=0.395000
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=5 arm=nr2 gpu_ms=0.305500 wall_ms=0.442750
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=6 arm=nr1 gpu_ms=0.378917 wall_ms=0.522750
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=6 arm=nr2 gpu_ms=0.315833 wall_ms=0.454459
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=6 arm=stock gpu_ms=0.250708 wall_ms=0.391375
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=7 arm=nr1 gpu_ms=0.378083 wall_ms=0.515167
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=7 arm=stock gpu_ms=0.252208 wall_ms=0.401166
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=7 arm=nr2 gpu_ms=0.307167 wall_ms=0.451666
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=8 arm=nr1 gpu_ms=0.382125 wall_ms=0.523459
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=8 arm=stock gpu_ms=0.248750 wall_ms=0.381375
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=8 arm=nr2 gpu_ms=0.312333 wall_ms=0.405458
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=9 arm=stock gpu_ms=0.251250 wall_ms=0.478959
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=9 arm=nr2 gpu_ms=0.306875 wall_ms=0.454333
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=9 arm=nr1 gpu_ms=0.380875 wall_ms=0.524750
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=10 arm=nr2 gpu_ms=0.306750 wall_ms=0.468833
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=10 arm=nr1 gpu_ms=0.381250 wall_ms=0.522750
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=10 arm=stock gpu_ms=0.250958 wall_ms=0.392458
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=11 arm=nr1 gpu_ms=0.379375 wall_ms=0.516625
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=11 arm=stock gpu_ms=0.251042 wall_ms=0.398416
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=11 arm=nr2 gpu_ms=0.305875 wall_ms=0.444125
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=12 arm=nr2 gpu_ms=0.310000 wall_ms=0.449417
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=12 arm=nr1 gpu_ms=0.381875 wall_ms=0.521250
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=12 arm=stock gpu_ms=0.251875 wall_ms=0.389333
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=13 arm=nr1 gpu_ms=0.379458 wall_ms=0.502416
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=13 arm=stock gpu_ms=0.251875 wall_ms=0.397667
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=13 arm=nr2 gpu_ms=0.305125 wall_ms=0.517334
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=14 arm=nr2 gpu_ms=0.310500 wall_ms=0.455625
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=14 arm=stock gpu_ms=0.251375 wall_ms=0.408916
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=14 arm=nr1 gpu_ms=0.378500 wall_ms=0.546250
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=15 arm=stock gpu_ms=0.253667 wall_ms=0.395000
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=15 arm=nr1 gpu_ms=0.376875 wall_ms=0.530875
+[bench-q4k-triplet] K=6656 N=19968 T=5 triplet=15 arm=nr2 gpu_ms=0.310292 wall_ms=0.456084
+[bench-q4k-wide-summary] K=6656 N=19968 T=5 arm=nr1 stock_gpu_median=0.251604 candidate_gpu_median=0.380562 stock_gpu_p95=0.365291 candidate_gpu_p95=0.599708 candidate_effective_GBps=196.447 gate=STOP
+[bench-q4k-wide-summary] K=6656 N=19968 T=5 arm=nr2 stock_gpu_median=0.251604 candidate_gpu_median=0.310146 stock_gpu_p95=0.365291 candidate_gpu_p95=0.545583 candidate_effective_GBps=241.049 gate=STOP
+[bench-q4k-shape-policy] K=6656 N=19968 T=5 selected=stock NR2_vs_NR1=0.814966
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=0 arm=nr2 gpu_ms=0.426208 wall_ms=0.570000
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=0 arm=nr1 gpu_ms=0.552292 wall_ms=0.698458
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=0 arm=stock gpu_ms=0.251250 wall_ms=0.395750
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=1 arm=nr2 gpu_ms=0.431500 wall_ms=0.580834
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=1 arm=nr1 gpu_ms=0.551125 wall_ms=0.719291
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=1 arm=stock gpu_ms=0.251458 wall_ms=0.393708
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=2 arm=nr1 gpu_ms=0.549959 wall_ms=0.755916
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=2 arm=nr2 gpu_ms=0.436417 wall_ms=0.635000
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=2 arm=stock gpu_ms=0.249958 wall_ms=0.390458
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=3 arm=nr2 gpu_ms=0.428125 wall_ms=0.632000
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=3 arm=nr1 gpu_ms=0.549250 wall_ms=0.689333
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=3 arm=stock gpu_ms=0.251708 wall_ms=0.390208
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=4 arm=nr2 gpu_ms=0.423750 wall_ms=0.635042
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=4 arm=stock gpu_ms=0.251542 wall_ms=0.395625
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=4 arm=nr1 gpu_ms=0.547083 wall_ms=0.681667
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=5 arm=stock gpu_ms=0.251042 wall_ms=0.397750
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=5 arm=nr1 gpu_ms=0.553833 wall_ms=0.687042
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=5 arm=nr2 gpu_ms=0.435500 wall_ms=0.578208
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=6 arm=nr1 gpu_ms=0.553833 wall_ms=0.704250
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=6 arm=nr2 gpu_ms=0.433375 wall_ms=0.582792
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=6 arm=stock gpu_ms=0.249750 wall_ms=0.403292
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=7 arm=nr1 gpu_ms=0.551875 wall_ms=0.715875
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=7 arm=nr2 gpu_ms=0.435875 wall_ms=0.650375
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=7 arm=stock gpu_ms=0.249875 wall_ms=0.396750
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=8 arm=nr2 gpu_ms=0.433375 wall_ms=0.554792
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=8 arm=stock gpu_ms=0.250000 wall_ms=0.392875
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=8 arm=nr1 gpu_ms=0.557917 wall_ms=0.716750
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=9 arm=stock gpu_ms=0.275250 wall_ms=0.534375
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=9 arm=nr1 gpu_ms=0.565625 wall_ms=0.781083
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=9 arm=nr2 gpu_ms=0.449083 wall_ms=0.572791
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=10 arm=stock gpu_ms=0.248625 wall_ms=0.401333
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=10 arm=nr1 gpu_ms=0.549000 wall_ms=0.694917
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=10 arm=nr2 gpu_ms=0.440125 wall_ms=0.585708
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=11 arm=nr2 gpu_ms=0.436000 wall_ms=0.575958
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=11 arm=nr1 gpu_ms=0.551750 wall_ms=0.696209
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=11 arm=stock gpu_ms=0.249875 wall_ms=0.390375
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=12 arm=stock gpu_ms=0.245667 wall_ms=0.388333
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=12 arm=nr2 gpu_ms=0.429291 wall_ms=0.568208
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=12 arm=nr1 gpu_ms=0.554666 wall_ms=0.685875
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=13 arm=stock gpu_ms=0.248333 wall_ms=0.395375
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=13 arm=nr2 gpu_ms=0.435875 wall_ms=0.583542
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=13 arm=nr1 gpu_ms=0.554625 wall_ms=0.696458
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=14 arm=nr2 gpu_ms=0.437250 wall_ms=0.581667
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=14 arm=nr1 gpu_ms=0.587625 wall_ms=0.734083
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=14 arm=stock gpu_ms=0.247875 wall_ms=0.402375
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=15 arm=stock gpu_ms=0.246125 wall_ms=0.385750
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=15 arm=nr1 gpu_ms=0.559625 wall_ms=0.704416
+[bench-q4k-triplet] K=6656 N=19968 T=8 triplet=15 arm=nr2 gpu_ms=0.442708 wall_ms=0.593209
+[bench-q4k-wide-summary] K=6656 N=19968 T=8 arm=nr1 stock_gpu_median=0.249916 candidate_gpu_median=0.553063 stock_gpu_p95=0.275250 candidate_gpu_p95=0.587625 candidate_effective_GBps=135.175 gate=STOP
+[bench-q4k-wide-summary] K=6656 N=19968 T=8 arm=nr2 stock_gpu_median=0.249916 candidate_gpu_median=0.435687 stock_gpu_p95=0.275250 candidate_gpu_p95=0.449083 candidate_effective_GBps=171.591 gate=STOP
+[bench-q4k-shape-policy] K=6656 N=19968 T=8 selected=stock NR2_vs_NR1=0.787772
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=0 arm=nr2 gpu_ms=0.745208 wall_ms=0.891167
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=0 arm=nr1 gpu_ms=0.733583 wall_ms=0.880916
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=0 arm=stock gpu_ms=0.419375 wall_ms=0.561542
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=1 arm=stock gpu_ms=0.417375 wall_ms=0.558500
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=1 arm=nr2 gpu_ms=0.616833 wall_ms=0.756834
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=1 arm=nr1 gpu_ms=0.769875 wall_ms=0.909333
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=2 arm=nr1 gpu_ms=0.755625 wall_ms=0.908959
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=2 arm=nr2 gpu_ms=0.617959 wall_ms=0.766250
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=2 arm=stock gpu_ms=0.417833 wall_ms=0.563709
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=3 arm=nr1 gpu_ms=0.758542 wall_ms=0.908959
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=3 arm=stock gpu_ms=0.562125 wall_ms=0.709541
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=3 arm=nr2 gpu_ms=0.784875 wall_ms=0.929250
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=4 arm=stock gpu_ms=0.566209 wall_ms=0.713125
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=4 arm=nr2 gpu_ms=0.809667 wall_ms=0.960000
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=4 arm=nr1 gpu_ms=1.012750 wall_ms=1.161708
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=5 arm=nr1 gpu_ms=1.010875 wall_ms=1.157333
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=5 arm=stock gpu_ms=0.567209 wall_ms=0.715500
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=5 arm=nr2 gpu_ms=0.793458 wall_ms=0.918958
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=6 arm=nr2 gpu_ms=0.816875 wall_ms=0.959666
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=6 arm=nr1 gpu_ms=1.007709 wall_ms=1.197500
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=6 arm=stock gpu_ms=0.564000 wall_ms=0.723875
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=7 arm=nr1 gpu_ms=1.012750 wall_ms=1.157125
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=7 arm=nr2 gpu_ms=0.801375 wall_ms=0.947375
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=7 arm=stock gpu_ms=0.564542 wall_ms=0.694250
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=8 arm=stock gpu_ms=0.538708 wall_ms=0.686959
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=8 arm=nr2 gpu_ms=0.741000 wall_ms=0.887333
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=8 arm=nr1 gpu_ms=0.932375 wall_ms=1.078125
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=9 arm=nr2 gpu_ms=1.916833 wall_ms=2.050917
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=9 arm=stock gpu_ms=0.768625 wall_ms=0.927583
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=9 arm=nr1 gpu_ms=1.352750 wall_ms=1.498417
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=10 arm=stock gpu_ms=0.765875 wall_ms=0.910917
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=10 arm=nr2 gpu_ms=1.096250 wall_ms=1.242833
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=10 arm=nr1 gpu_ms=1.356375 wall_ms=1.504709
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=11 arm=nr2 gpu_ms=1.111333 wall_ms=1.261334
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=11 arm=nr1 gpu_ms=1.366584 wall_ms=1.520416
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=11 arm=stock gpu_ms=0.764000 wall_ms=0.914250
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=12 arm=nr2 gpu_ms=1.116000 wall_ms=1.267792
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=12 arm=nr1 gpu_ms=1.115583 wall_ms=1.234625
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=12 arm=stock gpu_ms=0.563167 wall_ms=0.726416
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=13 arm=nr1 gpu_ms=1.009083 wall_ms=1.167833
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=13 arm=stock gpu_ms=0.564292 wall_ms=0.716459
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=13 arm=nr2 gpu_ms=0.689250 wall_ms=0.828459
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=14 arm=nr1 gpu_ms=0.807417 wall_ms=0.952667
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=14 arm=nr2 gpu_ms=0.660750 wall_ms=0.802459
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=14 arm=stock gpu_ms=0.448250 wall_ms=0.599709
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=15 arm=nr2 gpu_ms=0.646125 wall_ms=0.790750
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=15 arm=nr1 gpu_ms=0.699209 wall_ms=0.846458
+[bench-q4k-triplet] K=6656 N=19968 T=9 triplet=15 arm=stock gpu_ms=0.378083 wall_ms=0.525041
+[bench-q4k-wide-summary] K=6656 N=19968 T=9 arm=nr1 stock_gpu_median=0.563583 candidate_gpu_median=1.008396 stock_gpu_p95=0.768625 candidate_gpu_p95=1.366584 candidate_effective_GBps=74.138 gate=STOP
+[bench-q4k-wide-summary] K=6656 N=19968 T=9 arm=nr2 stock_gpu_median=0.563583 candidate_gpu_median=0.789167 stock_gpu_p95=0.768625 candidate_gpu_p95=1.916833 candidate_effective_GBps=94.733 gate=STOP
+[bench-q4k-shape-policy] K=6656 N=19968 T=9 selected=stock NR2_vs_NR1=0.782596
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=0 arm=stock gpu_ms=0.378875 wall_ms=0.535000
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=0 arm=nr1 gpu_ms=1.097417 wall_ms=1.241333
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=0 arm=nr2 gpu_ms=0.864500 wall_ms=1.013041
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=1 arm=nr2 gpu_ms=0.865875 wall_ms=1.018000
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=1 arm=stock gpu_ms=0.378875 wall_ms=0.525792
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=1 arm=nr1 gpu_ms=1.097792 wall_ms=1.253958
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=2 arm=nr2 gpu_ms=0.873083 wall_ms=1.021167
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=2 arm=stock gpu_ms=0.376750 wall_ms=0.535209
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=2 arm=nr1 gpu_ms=1.093458 wall_ms=1.243791
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=3 arm=nr1 gpu_ms=1.102750 wall_ms=1.258917
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=3 arm=stock gpu_ms=0.377708 wall_ms=0.535000
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=3 arm=nr2 gpu_ms=0.884500 wall_ms=1.010541
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=4 arm=nr2 gpu_ms=0.871250 wall_ms=1.011958
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=4 arm=nr1 gpu_ms=1.095417 wall_ms=1.260417
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=4 arm=stock gpu_ms=0.380417 wall_ms=0.530625
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=5 arm=nr2 gpu_ms=0.863125 wall_ms=0.992958
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=5 arm=stock gpu_ms=0.377375 wall_ms=0.525084
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=5 arm=nr1 gpu_ms=1.092833 wall_ms=1.224791
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=6 arm=stock gpu_ms=0.378625 wall_ms=0.529000
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=6 arm=nr1 gpu_ms=1.098000 wall_ms=1.228542
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=6 arm=nr2 gpu_ms=0.870625 wall_ms=1.018833
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=7 arm=stock gpu_ms=0.378167 wall_ms=0.524083
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=7 arm=nr2 gpu_ms=0.858750 wall_ms=0.987250
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=7 arm=nr1 gpu_ms=1.102167 wall_ms=1.253083
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=8 arm=nr1 gpu_ms=1.106750 wall_ms=1.257875
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=8 arm=nr2 gpu_ms=0.860167 wall_ms=1.009583
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=8 arm=stock gpu_ms=0.377500 wall_ms=0.520583
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=9 arm=nr1 gpu_ms=1.100750 wall_ms=1.228042
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=9 arm=stock gpu_ms=0.384375 wall_ms=0.534875
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=9 arm=nr2 gpu_ms=0.853084 wall_ms=0.986417
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=10 arm=nr2 gpu_ms=0.867417 wall_ms=1.021208
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=10 arm=stock gpu_ms=0.377375 wall_ms=0.525917
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=10 arm=nr1 gpu_ms=1.102500 wall_ms=1.251584
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=11 arm=stock gpu_ms=0.376417 wall_ms=0.547625
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=11 arm=nr2 gpu_ms=0.857833 wall_ms=1.009375
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=11 arm=nr1 gpu_ms=1.105167 wall_ms=1.254583
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=12 arm=nr1 gpu_ms=1.096542 wall_ms=1.245584
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=12 arm=stock gpu_ms=0.378209 wall_ms=0.522417
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=12 arm=nr2 gpu_ms=0.858542 wall_ms=0.999625
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=13 arm=nr2 gpu_ms=0.859750 wall_ms=1.004542
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=13 arm=stock gpu_ms=0.377791 wall_ms=0.529125
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=13 arm=nr1 gpu_ms=1.094250 wall_ms=1.247792
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=14 arm=stock gpu_ms=0.378792 wall_ms=0.529250
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=14 arm=nr2 gpu_ms=0.861250 wall_ms=1.025959
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=14 arm=nr1 gpu_ms=1.096250 wall_ms=1.232750
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=15 arm=nr2 gpu_ms=0.863625 wall_ms=1.016250
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=15 arm=stock gpu_ms=0.379875 wall_ms=0.522625
+[bench-q4k-triplet] K=6656 N=19968 T=16 triplet=15 arm=nr1 gpu_ms=1.098500 wall_ms=1.253334
+[bench-q4k-wide-summary] K=6656 N=19968 T=16 arm=nr1 stock_gpu_median=0.378188 candidate_gpu_median=1.097896 stock_gpu_p95=0.384375 candidate_gpu_p95=1.106750 candidate_effective_GBps=68.094 gate=STOP
+[bench-q4k-wide-summary] K=6656 N=19968 T=16 arm=nr2 stock_gpu_median=0.378188 candidate_gpu_median=0.863375 stock_gpu_p95=0.384375 candidate_gpu_p95=0.884500 candidate_effective_GBps=86.591 gate=STOP
+[bench-q4k-shape-policy] K=6656 N=19968 T=16 selected=stock NR2_vs_NR1=0.786391
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=0 arm=nr1 gpu_ms=0.901125 wall_ms=1.042458
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=0 arm=stock gpu_ms=0.859750 wall_ms=1.015625
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=0 arm=nr2 gpu_ms=0.695750 wall_ms=0.839708
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=1 arm=stock gpu_ms=0.857000 wall_ms=1.009000
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=1 arm=nr1 gpu_ms=0.888833 wall_ms=1.027833
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=1 arm=nr2 gpu_ms=0.710250 wall_ms=0.859083
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=2 arm=stock gpu_ms=0.859625 wall_ms=1.009000
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=2 arm=nr2 gpu_ms=0.708167 wall_ms=0.859584
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=2 arm=nr1 gpu_ms=0.882583 wall_ms=1.030667
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=3 arm=nr2 gpu_ms=0.707083 wall_ms=0.814250
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=3 arm=stock gpu_ms=0.856125 wall_ms=1.021291
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=3 arm=nr1 gpu_ms=0.931875 wall_ms=1.618000
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=4 arm=nr1 gpu_ms=0.934250 wall_ms=1.606333
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=4 arm=stock gpu_ms=0.860916 wall_ms=1.512833
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=4 arm=nr2 gpu_ms=0.714375 wall_ms=0.858167
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=5 arm=nr2 gpu_ms=0.709625 wall_ms=0.853625
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=5 arm=nr1 gpu_ms=0.900333 wall_ms=1.047625
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=5 arm=stock gpu_ms=0.859334 wall_ms=1.007334
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=6 arm=nr2 gpu_ms=0.709958 wall_ms=0.852833
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=6 arm=nr1 gpu_ms=0.906209 wall_ms=1.044167
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=6 arm=stock gpu_ms=0.857250 wall_ms=1.011750
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=7 arm=stock gpu_ms=0.853792 wall_ms=1.006500
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=7 arm=nr1 gpu_ms=0.913208 wall_ms=1.059167
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=7 arm=nr2 gpu_ms=0.732958 wall_ms=0.876208
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=8 arm=stock gpu_ms=0.855917 wall_ms=0.961042
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=8 arm=nr2 gpu_ms=0.708541 wall_ms=0.856083
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=8 arm=nr1 gpu_ms=0.906500 wall_ms=1.572833
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=9 arm=nr2 gpu_ms=0.718583 wall_ms=1.437500
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=9 arm=stock gpu_ms=0.857875 wall_ms=1.008458
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=9 arm=nr1 gpu_ms=0.913875 wall_ms=1.064292
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=10 arm=stock gpu_ms=0.857875 wall_ms=1.004125
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=10 arm=nr2 gpu_ms=0.704500 wall_ms=0.857583
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=10 arm=nr1 gpu_ms=0.889875 wall_ms=1.034458
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=11 arm=nr2 gpu_ms=0.712125 wall_ms=0.848917
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=11 arm=nr1 gpu_ms=0.898750 wall_ms=1.048834
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=11 arm=stock gpu_ms=0.858125 wall_ms=1.007459
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=12 arm=stock gpu_ms=0.853375 wall_ms=1.007875
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=12 arm=nr2 gpu_ms=0.703250 wall_ms=0.843959
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=12 arm=nr1 gpu_ms=0.906625 wall_ms=1.093042
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=13 arm=nr1 gpu_ms=0.903208 wall_ms=1.009083
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=13 arm=stock gpu_ms=0.855333 wall_ms=1.012042
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=13 arm=nr2 gpu_ms=0.706292 wall_ms=0.850750
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=14 arm=stock gpu_ms=0.856042 wall_ms=1.002334
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=14 arm=nr1 gpu_ms=0.890000 wall_ms=1.037375
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=14 arm=nr2 gpu_ms=0.703917 wall_ms=0.846125
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=15 arm=nr1 gpu_ms=0.898000 wall_ms=1.046875
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=15 arm=stock gpu_ms=0.857125 wall_ms=1.002750
+[bench-q4k-triplet] K=19968 N=6656 T=5 triplet=15 arm=nr2 gpu_ms=0.712417 wall_ms=0.857959
+[bench-q4k-wide-summary] K=19968 N=6656 T=5 arm=nr1 stock_gpu_median=0.857187 candidate_gpu_median=0.902167 stock_gpu_p95=0.860916 candidate_gpu_p95=0.934250 candidate_effective_GBps=82.867 gate=STOP
+[bench-q4k-wide-summary] K=19968 N=6656 T=5 arm=nr2 stock_gpu_median=0.857187 candidate_gpu_median=0.709083 stock_gpu_p95=0.860916 candidate_gpu_p95=0.732958 candidate_effective_GBps=105.432 gate=PASS
+[bench-q4k-shape-policy] K=19968 N=6656 T=5 selected=nr2 NR2_vs_NR1=0.785978
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=0 arm=nr2 gpu_ms=1.010542 wall_ms=1.160542
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=0 arm=nr1 gpu_ms=1.247000 wall_ms=1.392958
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=0 arm=stock gpu_ms=0.868208 wall_ms=1.016292
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=1 arm=stock gpu_ms=0.861000 wall_ms=1.008292
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=1 arm=nr2 gpu_ms=1.006875 wall_ms=1.142833
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=1 arm=nr1 gpu_ms=1.388250 wall_ms=1.528709
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=2 arm=nr1 gpu_ms=1.237958 wall_ms=1.386417
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=2 arm=stock gpu_ms=0.868125 wall_ms=1.003000
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=2 arm=nr2 gpu_ms=1.002208 wall_ms=1.143708
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=3 arm=nr1 gpu_ms=1.252625 wall_ms=1.356916
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=3 arm=stock gpu_ms=0.867375 wall_ms=1.019458
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=3 arm=nr2 gpu_ms=1.001708 wall_ms=1.148084
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=4 arm=nr2 gpu_ms=0.992750 wall_ms=1.126500
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=4 arm=nr1 gpu_ms=1.254375 wall_ms=1.403875
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=4 arm=stock gpu_ms=0.868000 wall_ms=1.017500
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=5 arm=nr2 gpu_ms=1.001167 wall_ms=1.147334
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=5 arm=stock gpu_ms=0.864792 wall_ms=1.012083
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=5 arm=nr1 gpu_ms=1.272959 wall_ms=1.414875
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=6 arm=stock gpu_ms=0.867042 wall_ms=1.019958
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=6 arm=nr1 gpu_ms=1.370708 wall_ms=1.509458
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=6 arm=nr2 gpu_ms=1.001375 wall_ms=1.142542
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=7 arm=nr1 gpu_ms=1.268625 wall_ms=1.436834
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=7 arm=stock gpu_ms=0.866916 wall_ms=0.975708
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=7 arm=nr2 gpu_ms=0.988458 wall_ms=1.147583
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=8 arm=nr1 gpu_ms=1.261875 wall_ms=1.421333
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=8 arm=stock gpu_ms=0.867459 wall_ms=1.018583
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=8 arm=nr2 gpu_ms=0.988000 wall_ms=1.132792
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=9 arm=nr1 gpu_ms=1.275500 wall_ms=1.422291
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=9 arm=stock gpu_ms=0.867417 wall_ms=1.005708
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=9 arm=nr2 gpu_ms=0.972500 wall_ms=1.117541
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=10 arm=stock gpu_ms=0.865750 wall_ms=1.013500
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=10 arm=nr2 gpu_ms=1.002708 wall_ms=1.147208
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=10 arm=nr1 gpu_ms=1.250583 wall_ms=1.378875
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=11 arm=nr2 gpu_ms=0.984250 wall_ms=1.130667
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=11 arm=nr1 gpu_ms=1.243500 wall_ms=1.401000
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=11 arm=stock gpu_ms=0.867916 wall_ms=1.012708
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=12 arm=stock gpu_ms=0.862000 wall_ms=0.967417
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=12 arm=nr1 gpu_ms=1.271042 wall_ms=1.424292
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=12 arm=nr2 gpu_ms=1.008000 wall_ms=1.154083
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=13 arm=stock gpu_ms=0.866000 wall_ms=1.012667
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=13 arm=nr2 gpu_ms=0.990375 wall_ms=1.137250
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=13 arm=nr1 gpu_ms=1.249542 wall_ms=1.398791
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=14 arm=nr2 gpu_ms=1.020292 wall_ms=1.166708
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=14 arm=nr1 gpu_ms=1.250833 wall_ms=1.401625
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=14 arm=stock gpu_ms=0.868417 wall_ms=1.014625
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=15 arm=stock gpu_ms=0.861750 wall_ms=1.004708
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=15 arm=nr2 gpu_ms=0.998292 wall_ms=1.138375
+[bench-q4k-triplet] K=19968 N=6656 T=8 triplet=15 arm=nr1 gpu_ms=1.252375 wall_ms=1.400250
+[bench-q4k-wide-summary] K=19968 N=6656 T=8 arm=nr1 stock_gpu_median=0.867208 candidate_gpu_median=1.253500 stock_gpu_p95=0.868417 candidate_gpu_p95=1.388250 candidate_effective_GBps=59.641 gate=STOP
+[bench-q4k-wide-summary] K=19968 N=6656 T=8 arm=nr2 stock_gpu_median=0.867208 candidate_gpu_median=1.001271 stock_gpu_p95=0.868417 candidate_gpu_p95=1.020292 candidate_effective_GBps=74.665 gate=STOP
+[bench-q4k-shape-policy] K=19968 N=6656 T=8 selected=stock NR2_vs_NR1=0.798780
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=0 arm=nr1 gpu_ms=1.553542 wall_ms=1.692125
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=0 arm=nr2 gpu_ms=1.315375 wall_ms=1.410292
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=0 arm=stock gpu_ms=1.087958 wall_ms=1.202041
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=1 arm=nr2 gpu_ms=1.322125 wall_ms=5.386958
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=1 arm=nr1 gpu_ms=1.735958 wall_ms=3.525416
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=1 arm=stock gpu_ms=1.145875 wall_ms=1.330208
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=2 arm=nr1 gpu_ms=1.596792 wall_ms=1.803833
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=2 arm=stock gpu_ms=1.103084 wall_ms=2.566584
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=2 arm=nr2 gpu_ms=1.405042 wall_ms=1.971916
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=3 arm=nr2 gpu_ms=1.330042 wall_ms=8.656416
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=3 arm=stock gpu_ms=1.119417 wall_ms=1.815417
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=3 arm=nr1 gpu_ms=1.586625 wall_ms=2.206042
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=4 arm=nr2 gpu_ms=1.323666 wall_ms=1.732042
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=4 arm=stock gpu_ms=1.101750 wall_ms=1.847375
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=4 arm=nr1 gpu_ms=1.594333 wall_ms=2.039875
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=5 arm=stock gpu_ms=1.106458 wall_ms=1.426667
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=5 arm=nr1 gpu_ms=1.565875 wall_ms=5.350458
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=5 arm=nr2 gpu_ms=1.326125 wall_ms=1.975583
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=6 arm=nr2 gpu_ms=1.306792 wall_ms=1.616041
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=6 arm=nr1 gpu_ms=1.580041 wall_ms=4.282584
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=6 arm=stock gpu_ms=1.101000 wall_ms=6.285084
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=7 arm=stock gpu_ms=1.119125 wall_ms=2.266375
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=7 arm=nr1 gpu_ms=1.706375 wall_ms=1.918125
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=7 arm=nr2 gpu_ms=1.353791 wall_ms=1.533667
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=8 arm=nr2 gpu_ms=1.448333 wall_ms=1.885625
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=8 arm=stock gpu_ms=1.109917 wall_ms=1.654291
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=8 arm=nr1 gpu_ms=1.596000 wall_ms=2.972209
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=9 arm=stock gpu_ms=1.116083 wall_ms=3.935042
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=9 arm=nr2 gpu_ms=1.499250 wall_ms=1.811250
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=9 arm=nr1 gpu_ms=1.593250 wall_ms=2.400166
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=10 arm=nr1 gpu_ms=1.632875 wall_ms=8.366125
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=10 arm=nr2 gpu_ms=1.430416 wall_ms=4.462542
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=10 arm=stock gpu_ms=1.147750 wall_ms=1.635792
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=11 arm=nr1 gpu_ms=1.601250 wall_ms=4.990625
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=11 arm=nr2 gpu_ms=1.627250 wall_ms=6.174000
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=11 arm=stock gpu_ms=1.162834 wall_ms=5.338542
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=12 arm=nr1 gpu_ms=1.957667 wall_ms=10.359584
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=12 arm=nr2 gpu_ms=1.531500 wall_ms=2.194792
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=12 arm=stock gpu_ms=1.108375 wall_ms=5.348375
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=13 arm=nr2 gpu_ms=1.639375 wall_ms=6.022500
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=13 arm=nr1 gpu_ms=1.958750 wall_ms=2.737667
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=13 arm=stock gpu_ms=1.139125 wall_ms=1.421125
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=14 arm=stock gpu_ms=1.108583 wall_ms=3.289167
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=14 arm=nr2 gpu_ms=1.630583 wall_ms=3.628083
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=14 arm=nr1 gpu_ms=1.974125 wall_ms=4.369167
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=15 arm=nr2 gpu_ms=1.661167 wall_ms=3.088875
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=15 arm=stock gpu_ms=1.395584 wall_ms=1.669875
+[bench-q4k-triplet] K=19968 N=6656 T=9 triplet=15 arm=nr1 gpu_ms=1.961333 wall_ms=2.168834
+[bench-q4k-wide-summary] K=19968 N=6656 T=9 arm=nr1 stock_gpu_median=1.113000 candidate_gpu_median=1.599021 stock_gpu_p95=1.395584 candidate_gpu_p95=1.974125 candidate_effective_GBps=46.754 gate=STOP
+[bench-q4k-wide-summary] K=19968 N=6656 T=9 arm=nr2 stock_gpu_median=1.113000 candidate_gpu_median=1.417729 stock_gpu_p95=1.395584 candidate_gpu_p95=1.661167 candidate_effective_GBps=52.732 gate=STOP
+[bench-q4k-shape-policy] K=19968 N=6656 T=9 selected=stock NR2_vs_NR1=0.886623
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=0 arm=nr2 gpu_ms=2.460875 wall_ms=4.188542
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=0 arm=stock gpu_ms=1.435500 wall_ms=1.617708
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=0 arm=nr1 gpu_ms=4.335250 wall_ms=4.468250
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=1 arm=nr1 gpu_ms=4.097584 wall_ms=4.257625
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=1 arm=nr2 gpu_ms=3.184042 wall_ms=3.333000
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=1 arm=stock gpu_ms=1.559250 wall_ms=1.697667
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=2 arm=nr1 gpu_ms=3.206000 wall_ms=3.334583
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=2 arm=nr2 gpu_ms=2.830875 wall_ms=2.956166
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=2 arm=stock gpu_ms=1.369458 wall_ms=1.485333
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=3 arm=nr1 gpu_ms=3.134125 wall_ms=3.270917
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=3 arm=stock gpu_ms=1.369708 wall_ms=1.498375
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=3 arm=nr2 gpu_ms=2.401375 wall_ms=2.546708
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=4 arm=nr1 gpu_ms=3.706875 wall_ms=3.825208
+[bench-q4k-triplet] K=19968 N[glimmer-metal] saved MTLBinaryArchive cache (hits=0 misses=5)
+=6656 T=16 triplet=4 arm=stock gpu_ms=1.594375 wall_ms=1.720333
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=4 arm=nr2 gpu_ms=2.642292 wall_ms=2.772042
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=5 arm=nr1 gpu_ms=3.179875 wall_ms=3.332750
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=5 arm=nr2 gpu_ms=2.425083 wall_ms=2.556291
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=5 arm=stock gpu_ms=1.372792 wall_ms=1.499334
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=6 arm=nr1 gpu_ms=3.396083 wall_ms=3.522209
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=6 arm=nr2 gpu_ms=2.638375 wall_ms=2.769875
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=6 arm=stock gpu_ms=1.438625 wall_ms=1.572708
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=7 arm=nr1 gpu_ms=3.191667 wall_ms=3.348167
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=7 arm=stock gpu_ms=1.382000 wall_ms=1.519625
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=7 arm=nr2 gpu_ms=2.409666 wall_ms=2.548542
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=8 arm=stock gpu_ms=1.370625 wall_ms=1.496708
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=8 arm=nr2 gpu_ms=2.471000 wall_ms=2.595500
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=8 arm=nr1 gpu_ms=3.318875 wall_ms=3.477083
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=9 arm=stock gpu_ms=1.381125 wall_ms=1.543542
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=9 arm=nr1 gpu_ms=3.148542 wall_ms=3.280291
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=9 arm=nr2 gpu_ms=2.414208 wall_ms=2.541667
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=10 arm=stock gpu_ms=1.365291 wall_ms=1.497459
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=10 arm=nr1 gpu_ms=3.455375 wall_ms=3.623875
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=10 arm=nr2 gpu_ms=2.107125 wall_ms=2.273875
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=11 arm=stock gpu_ms=1.159125 wall_ms=1.304417
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=11 arm=nr2 gpu_ms=2.296667 wall_ms=2.436583
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=11 arm=nr1 gpu_ms=3.219875 wall_ms=3.359792
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=12 arm=nr1 gpu_ms=3.144458 wall_ms=3.300666
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=12 arm=stock gpu_ms=1.170500 wall_ms=1.290625
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=12 arm=nr2 gpu_ms=2.034333 wall_ms=2.151791
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=13 arm=stock gpu_ms=1.106500 wall_ms=1.251417
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=13 arm=nr2 gpu_ms=1.984166 wall_ms=2.108667
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=13 arm=nr1 gpu_ms=3.092792 wall_ms=3.270417
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=14 arm=nr1 gpu_ms=3.321792 wall_ms=3.475292
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=14 arm=stock gpu_ms=1.246458 wall_ms=1.392666
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=14 arm=nr2 gpu_ms=2.084000 wall_ms=2.232583
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=15 arm=nr1 gpu_ms=2.647042 wall_ms=2.798042
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=15 arm=stock gpu_ms=1.114625 wall_ms=1.254958
+[bench-q4k-triplet] K=19968 N=6656 T=16 triplet=15 arm=nr2 gpu_ms=2.103625 wall_ms=2.230083
+[bench-q4k-wide-summary] K=19968 N=6656 T=16 arm=nr1 stock_gpu_median=1.370166 candidate_gpu_median=3.212937 stock_gpu_p95=1.594375 candidate_gpu_p95=4.335250 candidate_effective_GBps=23.268 gate=STOP
+[bench-q4k-wide-summary] K=19968 N=6656 T=16 arm=nr2 stock_gpu_median=1.370166 candidate_gpu_median=2.411937 stock_gpu_p95=1.594375 candidate_gpu_p95=3.184042 candidate_effective_GBps=30.996 gate=STOP
+[bench-q4k-shape-policy] K=19968 N=6656 T=16 selected=stock NR2_vs_NR1=0.750695
