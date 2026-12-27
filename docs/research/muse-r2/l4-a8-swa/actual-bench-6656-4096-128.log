@@ -1,0 +1,8 @@
+[glimmer-metal] device=Apple M5 Max macOS=27.2.1 AppleFamily=10 Metal4=1 phys=128.0GiB recWS=107.5GiB
+SHAPE T=128 N=4096 K=6656 qtype=Q8_0 fixture_bytes=28966912 allocation_bytes=93791408
+PAIR0 stock_wall_ms=1.570 stock_gpu_ms=0.841 a8_wall_ms=3.384 a8_gpu_ms=3.172
+PAIR1 stock_wall_ms=1.611 stock_gpu_ms=0.828 a8_wall_ms=3.826 a8_gpu_ms=3.117
+PAIR2 stock_wall_ms=0.701 stock_gpu_ms=0.460 a8_wall_ms=3.284 a8_gpu_ms=3.150
+[glimmer-metal] saved MTLBinaryArchive cache (hits=0 misses=2)
+PASS 256 output samples; stock_vs_FP32_relL2=0.00027560634 A8_vs_FP32_relL2=0.0037945624 A8_vs_quant_oracle_relL2=2.8084101e-07 stock_kernel_maxabs=8.5627486e-05 a8_kernel_maxabs=4.0297414e-05 activation_maxabs=0.0039341208 actbound_max=0.0039377766 weights_unchanged=true
+MEDIAN stock_wall_ms=1.570 a8_wall_ms=3.384 stock_gpu_ms=0.828 a8_gpu_ms=3.150 speedup=0.463903; only synthetic projection not model throughput
