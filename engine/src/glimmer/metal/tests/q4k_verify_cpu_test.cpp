@@ -25,6 +25,28 @@ static void group8(const uint8_t* row,int g8,float* out) {
         out[i]=std::fma(d,float(q),m);
     }
 }
+// CPU simulation of the cooperative shuffle mapping. Independent ordinary
+// g8/host decoder is oracle. Every logical lane receives owner values exactly.
+static void group8_coop_model(const uint8_t* row,int g8,float* out,bool wrong=false) {
+    const int lane=g8%32;
+    const uint8_t* blk=row+(g8/32)*144;
+    const uint32_t ds=rd_u32_le(blk);
+    const float d=fp16_bits_to_f32(uint16_t(ds&65535u));
+    const float dmin=fp16_bits_to_f32(uint16_t(ds>>16));
+    const int owner=lane&~3;
+    uint8_t sc=0,mn=0;
+    decode_k4_scale_min(owner>>2,blk+4,sc,mn);
+    const uint32_t sm=uint32_t(sc)|(uint32_t(mn)<<8);
+    const float dl=d*float(sm&255u),dm=-dmin*float((sm>>8)&255u);
+    const int qowner=lane&~4;
+    const int qoff=16+(qowner>>3)*32+(qowner&3)*8;
+    const uint32_t q0=rd_u32_le(blk+qoff),q1=rd_u32_le(blk+qoff+4);
+    const unsigned shift=wrong?((lane&4)?0:4):((lane&4)?4:0);
+    for(unsigned j=0;j<4;++j) {
+        out[j]=std::fma(dl,float((q0>>(8*j+shift))&15),dm);
+        out[j+4]=std::fma(dl,float((q1>>(8*j+shift))&15),dm);
+    }
+}
 static float dot8(const float*w,const float*x) {
     float s=std::fma(w[0],x[0],std::fma(w[1],x[1],std::fma(w[2],x[2],w[3]*x[3])));
     return std::fma(w[4],x[4],std::fma(w[5],x[5],std::fma(w[6],x[6],std::fma(w[7],x[7],s))));
@@ -47,11 +69,20 @@ int main(){
         std::memcpy(raw.data()+r*RB+b*144+2,&m,2);
     }
     for(float&v:X)v=float(int(rng()%2049)-1024)/2048.0f;
-    size_t dec=0,rows=0; double maxerr=0;
+    size_t dec=0,rows=0,coop=0,negative=0; double maxerr=0;
     for(int r=0;r<N;++r){
         assert(dequant_row(12,raw.data()+r*RB,W.data()+r*K,K));
-        for(int g=0;g<K/8;++g){float v[8];group8(raw.data()+r*RB,g,v);
-            for(int j=0;j<8;++j){assert(v[j]==W[r*K+8*g+j]);++dec;}}
+        for(int g=0;g<K/8;++g){
+            float v[8],c[8],bad[8];
+            group8(raw.data()+r*RB,g,v);
+            group8_coop_model(raw.data()+r*RB,g,c);
+            group8_coop_model(raw.data()+r*RB,g,bad,true);
+            for(int j=0;j<8;++j){
+                assert(v[j]==W[r*K+8*g+j]);++dec;
+                assert(std::memcmp(&v[j],&c[j],sizeof(float))==0);++coop;
+                if(v[j]!=bad[j])++negative;
+            }
+        }
         for(int t=5;t<=NT;++t){
             std::array<std::array<float,32>,NT> tile{};
             for(int lane=0;lane<32;++lane) for(int g=lane;g<K/8;g+=32){
@@ -79,8 +110,8 @@ int main(){
         std::array<std::array<float,32>,NT> pair0{}, pair1{};
         for(int lane=0;lane<32;++lane) for(int g=lane;g<K/8;g+=32) {
             float a[8], b[8];
-            group8(raw.data()+r*RB,g,a);
-            if (r+1<N) group8(raw.data()+(r+1)*RB,g,b);
+            group8_coop_model(raw.data()+r*RB,g,a);
+            if (r+1<N) group8_coop_model(raw.data()+(r+1)*RB,g,b);
             for(int j=0;j<t;++j) {
                 const float* x=X.data()+j*K+8*g;
                 pair0[j][lane]+=dot8(a,x);
@@ -96,7 +127,8 @@ int main(){
             ++nr2rows;
         }
     }
-    std::printf("NR2 CPU paired independent T1 exact=%zu; odd N=%d\n",nr2rows,N);
+    assert(negative>0);
+    std::printf("cooperative affine decode exact=%zu; mutated low/high mismatch=%zu; paired T1 exact=%zu; odd N=%d\n",coop,negative,nr2rows,N);
     assert(maxerr<1e-5);
     std::printf("CPU Q4_K decode=%zu exact values; shared rows=%zu bitwise same CPU reduction; normalized FP64 error=%.9g\n",dec,rows,maxerr);
 }

@@ -452,7 +452,7 @@ bool bench_q4k_verify_rows(MetalCtx& ctx, id<MTLComputePipelineState> pn, id<MTL
                     [e setBuffer:MetalCtx::as_buf(ctx.iq_tables_buf()) offset:0 atIndex:4];
                     [e setThreadgroupMemoryLength:static_cast<NSUInteger>(bm+bn)*(narrow?72:40)*sizeof(uint16_t) atIndex:0];
                 }
-                [e dispatchThreadgroups:MTLSizeMake(arm==2?(N+7)/8:(arm==1?(N+3)/4:(N+bm-1)/bm),1,1)
+                [e dispatchThreadgroups:MTLSizeMake(arm?(N+7)/8:(N+bm-1)/bm,1,1)
                     threadsPerThreadgroup:MTLSizeMake(arm?128:32,1,1)];
                 ctx.commit_and_wait();
                 wall_ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
@@ -484,7 +484,7 @@ bool bench_q4k_verify_rows(MetalCtx& ctx, id<MTLComputePipelineState> pn, id<MTL
             }
             // Accumulate only after correctness; stock's existing lower-precision
             // T>4 output is kept unchanged as a timing baseline.
-            const char* names[]={"stock","nr1","nr2"};
+            const char* names[]={"stock","nr2","coop"};
             std::array<std::vector<double>,3> gpu,wall;
             for(int rep=0;rep<19;++rep) {
                 std::array<int,3> order{0,1,2}; std::shuffle(order.begin(),order.end(),rng);
@@ -509,12 +509,13 @@ bool bench_q4k_verify_rows(MetalCtx& ctx, id<MTLComputePipelineState> pn, id<MTL
             for(int arm=0;arm<3;++arm) median[arm]=(gpu[arm][7]+gpu[arm][8])*0.5;
             for(int arm=1;arm<3;++arm) {
                 pass[arm]=median[arm]<=median[0]*0.95 && gpu[arm][15]<=gpu[0][15];
+                if (arm==2) pass[arm] &= median[2]<=median[1]*0.95 && gpu[2][15]<=gpu[1][15];
                 std::printf("[bench-q4k-wide-summary] K=%d N=%d T=%d arm=%s stock_gpu_median=%.6f candidate_gpu_median=%.6f stock_gpu_p95=%.6f candidate_gpu_p95=%.6f candidate_effective_GBps=%.3f gate=%s\n",
                     K,N,t,names[arm],median[0],median[arm],gpu[0][15],gpu[arm][15],w.size()/1e6/median[arm],pass[arm]?"PASS":"STOP");
             }
             // Compare only already qualified candidate arms; no default graph route.
             const int selected=pass[1]&&pass[2]?(median[1]<median[2]?1:2):(pass[1]?1:(pass[2]?2:0));
-            std::printf("[bench-q4k-shape-policy] K=%d N=%d T=%d selected=%s NR2_vs_NR1=%.6f\n",
+            std::printf("[bench-q4k-shape-policy] K=%d N=%d T=%d selected=%s coop_vs_NR2=%.6f\n",
                          K,N,t,names[selected],median[2]/median[1]);
             ok &= selected!=0;
         }
@@ -557,17 +558,17 @@ bool test_q4k_verify_rows(MetalCtx& ctx) {
     id<MTLLibrary> lib=[ctx.device() newLibraryWithSource:
         [NSString stringWithUTF8String:kQ4KVerifyMSL] options:opts error:&error];
     if (!lib) {std::fprintf(stderr,"research MSL compile failed\n");return false;}
-    id<MTLFunction> fn=[lib newFunctionWithName:@"k_q4k_verify_rows_fp32"];
+    id<MTLFunction> fn=[lib newFunctionWithName:@"k_q4k_verify_rows_nr2_fp32"];
     if (!fn) return false;
     id<MTLComputePipelineState> pn=[ctx.device() newComputePipelineStateWithFunction:fn error:&error];
     if (!pn) {std::fprintf(stderr,"research PSO compile failed\n");return false;}
-    id<MTLFunction> fn2=[lib newFunctionWithName:@"k_q4k_verify_rows_nr2_fp32"];
+    id<MTLFunction> fn2=[lib newFunctionWithName:@"k_q4k_verify_rows_nr2_coop_fp32"];
     if (!fn2) return false;
     id<MTLComputePipelineState> pn2=[ctx.device() newComputePipelineStateWithFunction:fn2 error:&error];
     if (!pn2) return false;
 #else
-    auto pn=MetalCtx::as_pso(ctx.get_pso("k_q4k_verify_rows_fp32"));
-    auto pn2=MetalCtx::as_pso(ctx.get_pso("k_q4k_verify_rows_nr2_fp32"));
+    auto pn=MetalCtx::as_pso(ctx.get_pso("k_q4k_verify_rows_nr2_fp32"));
+    auto pn2=MetalCtx::as_pso(ctx.get_pso("k_q4k_verify_rows_nr2_coop_fp32"));
 #endif
     for (int t=0;t<MAX_T;++t) {
         MatArgs a{K,N,1,RB,K,N,1,0};
@@ -595,7 +596,7 @@ bool test_q4k_verify_rows(MetalCtx& ctx) {
         [enc setBuffer:MetalCtx::as_buf(dx) offset:0 atIndex:1];
         [enc setBuffer:MetalCtx::as_buf(dy) offset:0 atIndex:2];
         [enc setBytes:&a length:sizeof(a) atIndex:3];
-        [enc dispatchThreadgroups:MTLSizeMake(arm==2?(N+7)/8:(N+3)/4,1,1)
+        [enc dispatchThreadgroups:MTLSizeMake((N+7)/8,1,1)
             threadsPerThreadgroup:MTLSizeMake(128,1,1)];
         ctx.commit_and_wait();
         bool parity=std::memcmp(ref.data(),y,static_cast<size_t>(t)*N*sizeof(float))==0;
