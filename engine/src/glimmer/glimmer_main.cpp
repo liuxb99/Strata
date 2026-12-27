@@ -343,16 +343,41 @@ int run_serve_line_proto(GlimmerEngine& engine, int capacity, int gpus) {
     const int n_slots = std::max(1, engine.batch_slots());
     std::vector<ServeBatchSlot> slots(static_cast<size_t>(n_slots));
 
-    std::printf("INFO engine=%s arch=muse-glimmer backend=cuda gpus=%d vocab=%d batch_slots=%d "
-                "kv_global=%s kv_swa=%s mtp=%d images=%d prefix_cache=1\n",
+#if defined(STRATA_GLIMMER_METAL)
+    constexpr const char* backend = "metal";
+#elif defined(STRATA_GLIMMER_HIP)
+    constexpr const char* backend = "hip";
+#elif defined(STRATA_GLIMMER_SYCL)
+    constexpr const char* backend = "sycl";
+#else
+    constexpr const char* backend = "cuda";
+#endif
+#if defined(STRATA_GLIMMER_METAL)
+    // Legacy mtp signal is solo only on Metal. BGEN with any slot count
+    // remains ordinary target decode; report draft loading separately.
+    const bool legacy_mtp = ri.dflash_loaded && n_slots == 1;
+#else
+    const bool legacy_mtp = ri.dflash_loaded;
+#endif
+    std::printf("INFO engine=%s arch=muse-glimmer backend=%s gpus=%d vocab=%d batch_slots=%d "
+                "kv_global=%s kv_swa=%s mtp=%d images=%d prefix_cache=1",
                 kStrataGlimmerVersion,
+                backend,
                 gpus,
                 cfg.vocab_size,
                 n_slots,
                 ri.global_kv_name.empty() ? "auto" : ri.global_kv_name.c_str(),
                 ri.swa_kv_name.empty() ? "auto" : ri.swa_kv_name.c_str(),
-                ri.dflash_loaded ? 1 : 0,
+                legacy_mtp ? 1 : 0,
                 engine.has_mmproj() ? 1 : 0);
+#if defined(STRATA_GLIMMER_METAL)
+    std::printf(" draft_loaded=%d solo_dflash_capable=%d batch_dflash_active=%d"
+                " draft_ring_count=%d draft_ring_bytes=%zu draft_slot_scaffold_reserved=%d draft_slot_scaffold_fault=%d",
+                ri.dflash_loaded ? 1 : 0, ri.dflash_loaded ? 1 : 0,
+                ri.dflash_batch_active ? 1 : 0, ri.dflash_ring_count, ri.dflash_ring_bytes,
+                ri.dflash_slot_scaffold_reserved ? 1 : 0, ri.dflash_slot_scaffold_fault ? 1 : 0);
+#endif
+    std::printf("\n");
     std::printf("READY %d stop\n", capacity);
     std::fflush(stdout);
 
