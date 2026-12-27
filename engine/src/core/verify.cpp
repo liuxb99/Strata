@@ -215,6 +215,8 @@ bool window_mtp_draft_slots(void* w, int A, const int* slots, const int* first_r
                             float* out_probs, float min_p, int* out_n, std::string& err);
 void window_mtp_reset_slot(void* w, int b);
 bool window_mtp_ready(void* w);
+bool window_batch_mtp_experiment_prepare(void* w, std::string& err);
+bool window_batch_mtp_experiment_ready(void* w);
 void window_zero_slot(void* w, int b);
 bool window_taps(void* w, const std::vector<int>& layers, const float** tap_dev, std::string& err, bool block_input = false);   // dflash2.inc
 }  // namespace strata::metal_engine
@@ -9595,6 +9597,20 @@ bool Verifier::metal_mtp_ready() const {
 #endif
 }
 
+bool Verifier::metal_batch_mtp_experiment_prepare(std::string& err) {
+#if defined(STRATA_GPU_METAL)
+    return strata::metal_engine::window_batch_mtp_experiment_prepare(metal_, err);
+#else
+    err = "metal batch MTP research is Metal-only"; return false;
+#endif
+}
+bool Verifier::metal_batch_mtp_experiment_ready() const {
+#if defined(STRATA_GPU_METAL)
+    return strata::metal_engine::window_batch_mtp_experiment_ready(metal_);
+#else
+    return false;
+#endif
+}
 bool Verifier::metal_mtp_draft_slots(int A, const int* slots, const int* first_row, const int* keep,
                                      const int32_t* tok_rows, const int64_t* pos0, int max_steps, int32_t* out_drafts,
                                      float* out_probs, float min_p, int* out_n, std::string& err) {

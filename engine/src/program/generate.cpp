@@ -10088,7 +10088,29 @@ int main(int argc, char** argv) {
         const bool on = (v != nullptr && v[0] != '\0') ? (v[0] != '0') : (strata::core::r9700_q4_active() || strata::core::kqp_parallel_or_amd_batch());
         return batch_mtp && !piped_mtp && stages.empty() && strata::kernels::kVerifyMaxT > strata::kernels::kVerifyNarrowT && on;
     };
+    const bool metal_spec_research = [] {
+#if defined(STRATA_GPU_METAL)
+        const char* v = ::strata::program::RuntimeConfig::value("STRATA_METAL_BATCH_MTP_EXPERIMENT");
+        return v && std::strcmp(v, "1") == 0;
+#else
+        return false;
+#endif
+    }();
+    const bool metal_spec_trace = [] {
+#if defined(STRATA_GPU_METAL)
+        const char* v = ::strata::program::RuntimeConfig::value("STRATA_METAL_MTP_TRACE_SYNTHETIC");
+        return v && std::strcmp(v, "1") == 0;
+#else
+        return false;
+#endif
+    }();
+    // One-step ablation is diagnostic only: separates grouped state from
+    // T>8 wide-kernel selection while preserving the original two-step default.
+    const char* depth_env = ::strata::program::RuntimeConfig::value("STRATA_METAL_BATCH_MTP_DEPTH");
+    const bool depth_valid = !depth_env || std::strcmp(depth_env,"1")==0 || std::strcmp(depth_env,"2")==0;
+    const int metal_spec_research_depth = depth_env && std::strcmp(depth_env,"1")==0 ? 1 : 2;
     auto batch_max_t = [&]() -> int {
+        if (metal_spec_research || metal_spec_trace) return 12; // exactly 4 x (anchor + <=2 drafts), no silent capacity change otherwise
         if (strata::program::batch_window_planner::planner_enabled() && !piped_mtp && stages.empty() && o.batch > 0) {
             return strata::program::batch_window_planner::verifier_window_max_t(
                 o.spec, o.batch, batch_mtp, batch_df2_wanted, (int) strata::kernels::kVerifyMaxT,
@@ -18333,6 +18355,21 @@ int main(int argc, char** argv) {
                 }
             }
         }
+#if defined(STRATA_GPU_METAL)
+        if (metal_spec_research || metal_spec_trace) {
+            if (!strata::core::kqp_metal_enabled() || !strata::core::kqp_metal_exact() ||
+                strata::kernels::kVerifyMaxT != 64 || o.batch != 4 || o.max_context != 262144 ||
+                o.spec != 3 || o.suffix_draft != 0 || !depth_valid || batch_mtp || batch_df2 || linear_on ||
+                !stages.empty() || (metal_spec_research && !ver.metal_batch_mtp_experiment_prepare(err))) {
+                std::fprintf(stderr, "strata research: batch MTP startup refused: %s\n", err.c_str());
+                return 1;
+            }
+            if (metal_spec_research)
+                std::fprintf(stderr, "strata research: native grouped MTP ring prepared, max 12 rows / 4 slots / no suffix\n");
+            if (metal_spec_trace)
+                std::fprintf(stderr, "strata research: synthetic token tracing active, matched verifier cap 12\n");
+        }
+#endif
         for (int st = 0; st < n_stages && n_stages > 1; ++st) {
             split_drive.plan[st] = stage_ver(st).plan_sink();
             if (st > 0) {
@@ -22499,6 +22536,11 @@ int main(int argc, char** argv) {
             int32_t x = 0;                 ///< the token the next window feeds (not yet in the slot's state)
             std::array<int32_t, strata::kernels::kVerifyMaxT> draft{}; ///< the slot's next MTP / DFlash2 / Suffix proposal
             bool draft_ready = false;
+            int64_t metal_spec_expected_p = -1;
+            uint64_t metal_spec_req_gen = 0;
+            int32_t metal_spec_anchor = -1;
+            bool metal_trace_fp_ready = false;
+            uint64_t metal_trace_fp = 0;
             bool df2_skipped = false;      ///< STRATA_DF2_MAX_ACTIVE_SLOTS / STRATA_DF2_BATCH_AUTO: skipped DF2 taps while active > threshold
             std::array<float, strata::kernels::kVerifyMaxT> dprob{};   ///< DFlash2 slot drafts: the selector's probability of each draft
             int n_drafts = 1;              ///< STRATA_PIPED_MTP: how many of `draft` its next window checks
@@ -23897,11 +23939,44 @@ int main(int argc, char** argv) {
             // more expensive than plain 1-row-per-slot batching for C>=2, while C1 retains full MTP+Suffix speed.
             // Keep grouped multi-row verify/commit + sliding-ring batch MTP infrastructure compiled and verified,
             // but keep multi-slot drafting off by default on Metal so C4/C8/C16/C64 run at full 1-row efficiency.
-            constexpr int metal_bspec_max = 2;
+            const int metal_bspec_max = metal_spec_research_depth;
             constexpr int metal_bspec_max_slots = 8;
             constexpr int metal_bspec_row_cap = 20;
             constexpr float metal_bspec_minp = 0.25f;
-            const bool metal_spec_batch = false;
+            // Research-only opt-in. Default remains the official disabled path.
+            // Keep the upstream 2-draft/20-row bounds and allow only the exact,
+            // four-slot greedy isolated experiment. No CUDA --batch-mtp override.
+            const bool metal_spec_test = metal_spec_research;
+            const auto reset_metal_draft = [&](int b) {
+                auto& slot = bs[(size_t)b];
+                slot.draft_ready = false; slot.n_drafts = 0;
+                slot.metal_spec_expected_p = -1; slot.metal_spec_req_gen = 0; slot.metal_spec_anchor = -1;
+                ver.metal_mtp_reset_slot(b);
+            };
+            bool metal_spec_batch = metal_spec_test && !batch_mtp && !batch_df2 && !linear_on &&
+                !batch_sfx_on && !fixed_graph && !bucket_graph && !in_prompt_read && !in_conc_prompt_read &&
+                ver.metal_batch_mtp_experiment_ready() && nact_all >= 2 && nact_all <= 4 &&
+                std::min(win_cap, metal_bspec_row_cap) >= (1 + metal_bspec_max) * nact_all && !skv_no_drafts;
+            if (metal_spec_test) {
+                for (size_t b = 0; b < bs.size(); ++b) {
+                    auto& sl = bs[b];
+                    if (!sl.active) { reset_metal_draft((int)b); continue; }
+                    if (!ver.metal_batch_mtp_test_greedy((int)b) || sl.img || sl.rd_on ||
+                        sl.partial || sl.co_pending || sl.stop || sl.tainted || sl.commit_pending)
+                        metal_spec_batch = false;
+                    if (sl.metal_spec_expected_p != sl.p || sl.metal_spec_req_gen != sl.req_gen || sl.metal_spec_anchor != sl.x)
+                        reset_metal_draft((int)b);
+                }
+                if (!metal_spec_batch) for (size_t b=0;b<bs.size();++b) reset_metal_draft((int)b);
+            }
+            if (metal_spec_batch) {
+                static bool announced = false;
+                if (!announced) {
+                    std::fprintf(stderr, "strata research: Metal batch MTP greedy experiment active (max_drafts=%d, active=%d, row_cap=%d)\n",
+                                 metal_bspec_max, nact_all, metal_bspec_row_cap);
+                    announced = true;
+                }
+            }
             int metal_extra[64] = {};
             if (metal_spec_batch && !skv_no_drafts) {
                 int m_nact = 0;
@@ -23917,17 +23992,6 @@ int main(int argc, char** argv) {
                             std::max<int64_t>(0, strata::core::slot_cap(q.max_new, q.hold) - q.produced - 1),
                             std::max<int64_t>(0, (int64_t) o.max_context - q.p - 2));
                         int ex = q.draft_ready ? std::min({per_slot_cap, q.n_drafts, room}) : 0;
-                        if (batch_sfx_on && share >= 2 && room >= 2) {
-                            const int max_sx = std::min({share, room, (int) q.draft.size() - 1});
-                            const BatchSfxProbe& pr = probe_batch_sfx((int) b, max_sx);
-                            if (pr.k >= 2 && pr.match >= 3 && (!q.draft_ready || pr.tok[0] == q.draft[0])) {
-                                const int sx_ex = std::min(pr.k, max_sx);
-                                for (int j = 0; j < sx_ex; ++j) q.draft[(size_t) j] = pr.tok[j];
-                                ex = sx_ex;
-                                used_sfx[b] = true;
-                                sfx_match_used[b] = pr.match;
-                            }
-                        }
                         metal_extra[b] = ex;
                     }
                 }
@@ -24693,6 +24757,36 @@ int main(int argc, char** argv) {
                 return false;
             }
             if (adapt_zero_stall && !ajob && !pending.empty()) apply_pending(false);
+#if defined(STRATA_GPU_METAL)
+            // No fixed/elastic padding may change the experimental verify plan
+            // after prefixes are staged. Fail before target mutation.
+            if (metal_spec_batch) {
+                int sum = 0;
+                bool seen[4] = {};
+                bool valid = A >= 2 && A <= 4 && S >= A && S <= 12 && !fixed && !bucket_padded;
+                for (int a = 0; valid && a < A; ++a) {
+                    const int b = active[a], n = nrow[a];
+                    if (b < 0 || b >= 4 || seen[b] || n < 1 || n > 1 + metal_bspec_max || first[a] != sum || sum > S - n ||
+                        !bs[(size_t)b].active) { valid = false; break; }
+                    seen[b] = true;
+                    const auto& sl = bs[(size_t)b];
+                    for (int r = 0; r < n; ++r)
+                        if (rows[sum+r] != b || pos[sum+r] != sl.p + r ||
+                            tok[sum+r] != (r == 0 ? sl.x : sl.draft[(size_t)r-1])) valid = false;
+                    sum += n;
+                }
+                if (!valid || sum != S) {
+                    std::printf("ERR metal batch MTP research: grouped verify plan mismatch\n");
+                    return false;
+                }
+                static uint64_t grouped_windows = 0;
+                if (S > A && (++grouped_windows == 1 || grouped_windows % 128 == 0))
+                    std::fprintf(stderr, "strata research: MTP grouped verify window=%llu slots=%d rows=%d\n",
+                                 (unsigned long long)grouped_windows, A, S);
+            }
+#endif
+            static uint64_t metal_trace_window = 0;
+            if (metal_spec_trace) ++metal_trace_window;
             if (!ver.run_slot_rows(rows, S, tok, pos, win_pool_fn, win_pool_user, outb, err) || drive.d.failed) {
                 if (!drive.d.failed && strata::core::shared_kv_is_pool_oom_error(err) &&
                     cudaPeekAtLastError() == cudaSuccess && skv_retries < (int) bs.size() + 4 &&
@@ -24895,6 +24989,21 @@ int main(int argc, char** argv) {
                 }
                 for (int j = 0; j < keep[b]; ++j) {
                     const int32_t y = outb[first[t] + j];
+                    if (metal_spec_trace && sl.produced < 256) {
+                        // Only the explicitly isolated synthetic parity run enables this.
+                        // Stable prompt prefix fingerprint, not raw prompt text, follows
+                        // requests despite slot assignment order and frontend handoff.
+                        if (!sl.metal_trace_fp_ready && sl.prompt_len > 0 && sl.ids.size() >= sl.prompt_len) {
+                            uint64_t fp = 1469598103934665603ULL;
+                            for (size_t z=0;z<sl.prompt_len;++z) { fp ^= (uint32_t)sl.ids[z]; fp *= 1099511628211ULL; }
+                            sl.metal_trace_fp = fp; sl.metal_trace_fp_ready = true;
+                        }
+                        if (sl.metal_trace_fp_ready)
+                            std::fprintf(stderr, "strata research: synthetic token fp=%016llx slot=%d gen=%llu ord=%lld pos=%lld in=%d out=%d nrow=%d keep=%d mode=%d window=%llu offset=%d\n",
+                                (unsigned long long)sl.metal_trace_fp,b,(unsigned long long)sl.req_gen,(long long)sl.produced,
+                                (long long)pos[first[t]+j],(int)tok[first[t]+j],(int)y,nrow[t],keep[b],metal_spec_batch?1:0,
+                                (unsigned long long)metal_trace_window,j);
+                    }
                     sl.ids.push_back(tok[first[t] + j]);
                     if (batch_capture) capture_emitted(ver, first[t] + j, b, sl.produced, pos[first[t] + j], y);
                     std::printf("BT %d %d\n", b, (int) y);
@@ -24908,6 +25017,10 @@ int main(int argc, char** argv) {
                     if (fin != nullptr) {
                         const double ms = std::chrono::duration<double, std::milli>(Clock::now() - sl.t0).count();
                         std::printf("BDONE %d %lld %s %.1f%s\n", b, (long long) sl.produced, fin, ms, strata::program::bdone_drafts_text(sl.drafts_off, sl.drafts_acc).c_str());
+                        if (metal_spec_research)
+                            std::fprintf(stderr, "strata research: MTP receipt slot=%d gen=%llu offered=%lld accepted=%lld emitted=%lld finish=%s\n",
+                                         b, (unsigned long long)sl.req_gen, (long long)sl.drafts_off,
+                                         (long long)sl.drafts_acc, (long long)sl.produced, fin);
                         sl.active = false;
                         sl.draft_ready = false;
                         sl.n_drafts = 0;
@@ -25258,26 +25371,41 @@ int main(int argc, char** argv) {
                                 std::fprintf(stderr, "strata metal batch mtp: %s (disabling draft for round)\n", err.c_str());
                                 err.clear();
                                 for (int i = 0; i < m_A; ++i) {
-                                    bs[(size_t) m_slots[i]].draft_ready = false;
-                                    bs[(size_t) m_slots[i]].n_drafts = 0;
+                                    reset_metal_draft(m_slots[i]);
                                 }
                             } else {
                                 for (int i = 0; i < m_A; ++i) {
                                     BSlot& sl = bs[(size_t) m_slots[i]];
-                                    const int cnt = std::min(m_n[i], draft_steps);
-                                    for (int j = 0; j < cnt; ++j) {
-                                        sl.draft[(size_t) j] = m_drafts[i * draft_steps + j];
-                                        sl.dprob[(size_t) j] = m_probs[i * draft_steps + j];
+                                    const int cnt = m_n[i]; // validate native raw result before indexing
+                                    bool valid = cnt >= 1 && cnt <= draft_steps && draft_steps <= metal_bspec_max &&
+                                        sl.active && m_keep[i] >= 1 && m_keep[i] <= 3 &&
+                                        sl.p == m_pos0[i] + m_keep[i] &&
+                                        sl.x == outb[m_first[i] + m_keep[i] - 1];
+                                    if (valid) for (int j = 0; j < cnt; ++j) {
+                                        const int32_t token = m_drafts[i * draft_steps + j];
+                                        const float prob = m_probs[i * draft_steps + j];
+                                        if (token < 0 || token >= n_vocab || !std::isfinite(prob) || prob < 0.0f || prob > 1.0f)
+                                            valid = false;
                                     }
-                                    sl.n_drafts = cnt;
-                                    sl.draft_ready = cnt > 0;
+                                    if (!valid) {
+                                        reset_metal_draft(m_slots[i]);
+                                    } else {
+                                        for (int j = 0; j < cnt; ++j) {
+                                            sl.draft[(size_t) j] = m_drafts[i * draft_steps + j];
+                                            sl.dprob[(size_t) j] = m_probs[i * draft_steps + j];
+                                        }
+                                        sl.n_drafts = cnt;
+                                        sl.draft_ready = true;
+                                        sl.metal_spec_expected_p = sl.p;
+                                        sl.metal_spec_req_gen = sl.req_gen;
+                                        sl.metal_spec_anchor = sl.x;
+                                    }
                                 }
                             }
                         }
                     } else {
                         for (int t = 0; t < A; ++t) {
-                            bs[(size_t) active[t]].draft_ready = false;
-                            bs[(size_t) active[t]].n_drafts = 0;
+                            reset_metal_draft(active[t]);
                         }
                     }
                 }

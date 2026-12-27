@@ -371,6 +371,27 @@ public:
     void bind_session(strata::core::SessionState& ss);
     void bind_draft(strata::core::QsaState& st);
     bool mtp_ready() const { return mtp_on_; }
+    bool grouped_rows_ready() const {
+        static const bool one_window = !(std::getenv("STRATA_METAL_BATCH_ROWS") && std::string(std::getenv("STRATA_METAL_BATCH_ROWS")) == "0");
+        return one_window && bigs_ok_;
+    }
+    bool batch_mtp_experiment_ready() const {
+        return cx_ && mtp_on_ && kqp_metal_on_ && grouped_rows_ready() && chain_ && n_slots() == 4 && max_t_ >= 12;
+    }
+    bool batch_mtp_experiment_prepare(std::string& err) {
+        if (!batch_mtp_experiment_ready()) { err = "metal batch MTP research: native grouped rows, four slots, chain or 12 rows unavailable"; return false; }
+        if (!ensure_mtp_ring(err)) return false;
+        if (!mkqBig_.handle || !mvqBig_.handle || !mkscBig_.handle || !mvscBig_.handle ||
+            !mrinfo_.handle || !mrinfo_attn_.handle || !mqids_b_.handle || !mR_in_.handle ||
+            !mlm_b_.handle || !dout_b_.handle || !dprob_b_.handle) {
+            err = "metal batch MTP research: ring allocation incomplete"; return false;
+        }
+        return true;
+    }
+    static bool batch_mtp_experiment_requested() {
+        const char* e = std::getenv("STRATA_METAL_BATCH_MTP_EXPERIMENT");
+        return e && std::strcmp(e, "1") == 0;
+    }
     void reset();   // a new sequence (session_zero): the running state zeroed
     // ---- batch slots (--batch N): each slot is another sequence's running state (GDN recurrence and conv history, the PLE
     // history, each QSA layer's K/V, indexer tail and pooled keys).  The live members always hold ONE sequence's state (the
@@ -657,6 +678,10 @@ private:
     strata::core::SessionState* rows_ss_[MAXT] = {};
     int rows_set_[MAXT] = {};
     int32_t rows_tok_[MAXT] = {};
+    bool exp_commit_ready_ = false;
+    int exp_committed_keep_[MAXT] = {};
+    int exp_head_rows_ = 0;
+    int32_t exp_target_out_[MAXT] = {}; // actual argmax target outputs, NOT the target input tokens
     struct RowGrp { int slot = 0, set = 0, row0 = 0, n_rows = 0; int64_t pos0 = 0; };
     RowGrp rows_grp_[MAXT] = {};
     std::vector<float> rows_tail_snap_;   // saved QSA indexer tails [g * n_qsa * 4 * G_ID] for exact rollback on rejected drafts
@@ -2815,6 +2840,7 @@ void Window::ple_cpu(int Tn) {
 }
 
 bool Window::run(int Tn, const int32_t* tokens, int64_t pos0, bool head, int32_t* out, std::string& err) {
+    if (batch_mtp_experiment_requested()) { exp_commit_ready_ = false; exp_head_rows_ = 0; }
     mtp_src_ = nullptr;
     g_ran_at = now_ms();
     // a token boundary (the last window waited for its command buffer): a grow read beside the decode lands here, then
@@ -3098,6 +3124,12 @@ bool Window::run_rows(const int* rows, int S, const int32_t* tokens, const int64
     rows_n_ = S;
     const bool ok = run(S, tokens, maxpos, head, out, err);
     rows_ = false;
+    if (batch_mtp_experiment_requested() && ok && head && exp_head_rows_ == S && !rows_multi_) {
+        std::fill(std::begin(exp_committed_keep_), std::end(exp_committed_keep_), 0);
+        for (int g = 0; g < ng; ++g) exp_committed_keep_[rows_grp_[g].slot] = 1;
+        for (int t = 0; t < S; ++t) rows_tok_[t] = tokens[t];
+        exp_commit_ready_ = true;
+    }
     return ok;
 }
 
@@ -3110,6 +3142,10 @@ bool Window::finish_rows(int Tn, const int32_t* tokens, bool head, int32_t* out,
     win_gpu_[Tn] += last_gpu_ms_;
     if (out != nullptr)
         for (int t = 0; t < Tn; ++t) out[t] = head ? tokout_.as<int32_t>()[t] : -1;
+    if (batch_mtp_experiment_requested()) {
+        exp_head_rows_ = (head && out != nullptr && Tn > 0 && Tn <= MAXT) ? Tn : 0;
+        if (exp_head_rows_) std::copy(out, out + Tn, exp_target_out_);
+    }
     last_head_T_ = head ? Tn : 0;
     lm_valid_ = head && !last_vhead_;
     lm_rows_ = lm_valid_ ? Tn : 0;
@@ -3221,6 +3257,11 @@ bool Window::commit_slot_prefixes(const int* keep, std::string& err) {
             s.ss->ple_prev[0] = s.ss->ple_prev[1];
             s.ss->ple_prev[1] = rows_tok_[rg.row0 + r];
         }
+    }
+    if (batch_mtp_experiment_requested() && exp_head_rows_ == rows_n_) {
+        std::fill(std::begin(exp_committed_keep_), std::end(exp_committed_keep_), 0);
+        for (int g = 0; g < ng; ++g) exp_committed_keep_[rows_grp_[g].slot] = keep[rows_grp_[g].slot];
+        exp_commit_ready_ = true;
     }
     rows_multi_ = false;
     return true;
@@ -3905,13 +3946,18 @@ void Window::activate(int set) {
 
 bool Window::run_slots(const int* rows, int S, const int32_t* tokens, const int64_t* pos, int32_t* out, std::string& err, bool head, bool need_logits) {
     if (sets_.empty()) { err = "metal window: no batch slots"; return false; }
-    static const bool one_window = !(std::getenv("STRATA_METAL_BATCH_ROWS") && std::string(std::getenv("STRATA_METAL_BATCH_ROWS")) == "0");
-    if (one_window && bigs_ok_) {
+    exp_commit_ready_ = false;
+    exp_head_rows_ = 0;
+    if (grouped_rows_ready()) {
         activate(0);
         rows_need_logits_ = need_logits;
         const bool ok = run_rows(rows, S, tokens, pos, out, err, head);
         rows_need_logits_ = false;
         return ok;
+    }
+    if (batch_mtp_experiment_requested()) {
+        err = "metal batch MTP research: serial row fallback refused before commit";
+        return false;
     }
     bool ok = true;
     std::vector<float> row0_lm;
@@ -3942,6 +3988,7 @@ bool Window::run_slots(const int* rows, int S, const int32_t* tokens, const int6
 }
 
 void Window::zero_slot(int b) {
+    if (batch_mtp_experiment_requested()) { exp_commit_ready_ = false; exp_head_rows_ = 0; }
     if (b < 0 || b >= n_slots()) return;
     activate(0);
     SeqSet& o = *sets_[(size_t) b + 1];
@@ -3962,6 +4009,7 @@ void Window::zero_slot(int b) {
 }
 
 bool Window::slot_copy(bool into_slot, int b, int64_t upto, bool kv_only, std::string& err) {
+    if (batch_mtp_experiment_requested()) { exp_commit_ready_ = false; exp_head_rows_ = 0; }
     if (b < 0 || b >= n_slots()) { err = "metal window: no such batch slot"; return false; }
     if (into_slot) mtp_reset_slot(b);
     activate(0);
@@ -4094,6 +4142,7 @@ bool Window::checkpoint_save(strata::core::ConversationCheckpoint& c, std::strin
 }
 
 void Window::reset() {
+    if (batch_mtp_experiment_requested()) { exp_commit_ready_ = false; exp_head_rows_ = 0; }
     pend_fold_ = 0;
     last_T_ = 0;
     last_head_T_ = 0;
@@ -4119,6 +4168,7 @@ void Window::reset() {
 }
 
 bool Window::checkpoint_restore(const strata::core::ConversationCheckpoint& c, std::string& err) {
+    if (batch_mtp_experiment_requested()) { exp_commit_ready_ = false; exp_head_rows_ = 0; }
     const size_t gs = GST_B, hs = HIST_B, ts = 3 * 4 * G_ID, ts4 = 4 * 4 * G_ID, tsw = TAIL_B, dsz = DEAD_B;
     if (c.gdn.size() != gst_.size() * (gs + hs) || c.ple.size() != (size_t) PLEH_B ||
         (c.tails.size() != tail_.size() * ts && c.tails.size() != tail_.size() * ts4) || c.dead.size() != dead_.size() * dsz) {
@@ -5182,7 +5232,40 @@ void Window::mtp_encode_batch(std::vector<mtl::Dispatch>& ds, const mtl::Buffer&
 bool Window::mtp_draft_slots(int A, const int* slots, const int* first_row, const int* keep, const int32_t* tok_rows,
                              const int64_t* pos0, int max_steps, int32_t* out_drafts, float* out_probs, float min_p,
                              int* out_n, std::string& err) {
+    const bool exp_requested = batch_mtp_experiment_requested();
+    const bool have_commit = exp_commit_ready_;
+    if (exp_requested) exp_commit_ready_ = false; // consume BEFORE any return, including invalid A
     if (A < 1 || A > MAXT || max_steps < 1) { err = "metal batch mtp: invalid batch size or steps"; return false; }
+    if (exp_requested) {
+        if (!have_commit || !batch_mtp_experiment_ready() || A > 4 || max_steps > 2 ||
+            !slots || !first_row || !keep || !tok_rows || !pos0 || !out_drafts || !out_n ||
+            rows_n_ < 1 || rows_n_ > max_t_ || exp_head_rows_ != rows_n_) {
+            err = "metal batch MTP research: absent or invalid committed row receipt"; return false;
+        }
+        bool seen[4] = {};
+        int catchup = 0;
+        for (int i = 0; i < A; ++i) {
+            const int b = slots[i], r0 = first_row[i], kp = keep[i];
+            if (b < 0 || b >= n_slots() || seen[b] || kp < 1 || kp > 3 ||
+                exp_committed_keep_[b] != kp || r0 < 0 || r0 > rows_n_ - kp ||
+                pos0[i] < 0 || max_cells_ <= kp + max_steps || pos0[i] >= max_cells_ - kp - max_steps) {
+                err = "metal batch MTP research: invalid slot/accepted prefix"; return false;
+            }
+            seen[b] = true;
+            bool match = false;
+            for (int g = 0; g < rows_ng_; ++g) {
+                const RowGrp& rg = rows_grp_[g];
+                if (rg.slot == b && rg.row0 == r0 && rg.pos0 == pos0[i] && kp <= rg.n_rows) match = true;
+            }
+            if (!match) { err = "metal batch MTP research: residual group mismatch"; return false; }
+            for (int r = 0; r < kp; ++r)
+                if (tok_rows[r0+r] != exp_target_out_[r0+r] || tok_rows[r0+r] < 0 || tok_rows[r0+r] >= n_vocab_) {
+                    err = "metal batch MTP research: committed target output mismatch"; return false;
+                }
+            catchup += kp - 1;
+        }
+        if (catchup > MAXT) { err = "metal batch MTP research: catchup capacity"; return false; }
+    }
     if (!chain_) { err = "metal batch mtp: requires GPU chain embedding"; return false; }
     if (!ensure_mtp_ring(err)) return false;
     const int steps = std::min(max_steps, kMtpBatchMaxSteps);
@@ -5455,6 +5538,7 @@ bool Window::prompt_gemm_init(std::string& err) {
 }
 
 bool Window::prompt_chunk(const int32_t* tokens, int Tn, int64_t pos0, std::string& err) {
+    if (batch_mtp_experiment_requested()) { exp_commit_ready_ = false; exp_head_rows_ = 0; }
     PromptGemm& p = *pg_;
     // p.meta's indirect grids are mm_scan's to write, one layer's worth per layer (it knows the tile count, and the
     // plan carries the grid x of that layer's tiles): the gate/up grid is not one number for the whole chunk, since
@@ -6317,6 +6401,13 @@ void window_mtp_reset_slot(void* w, int b) {
 }
 bool window_mtp_ready(void* w) {
     return w != nullptr && ((Window*) w)->mtp_ready();
+}
+bool window_batch_mtp_experiment_prepare(void* w, std::string& err) {
+    if (!w) { err = "metal batch MTP research: window missing"; return false; }
+    return ((Window*) w)->batch_mtp_experiment_prepare(err);
+}
+bool window_batch_mtp_experiment_ready(void* w) {
+    return w && ((Window*) w)->batch_mtp_experiment_ready();
 }
 bool window_copy_logits(void* w, int t, float* host) { return ((Window*) w)->copy_logits(t, host); }
 const float* window_logits(void* w, int t) { return ((Window*) w)->logits_row(t); }

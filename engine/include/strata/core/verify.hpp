@@ -368,6 +368,8 @@ public:
     bool run_slot_rows_nohead(const int* rows, int S, const int32_t* tokens, const int64_t* pos, std::string& err);
     void zero_slot(int b);
     bool metal_mtp_ready() const;
+    bool metal_batch_mtp_experiment_prepare(std::string& err);
+    bool metal_batch_mtp_experiment_ready() const;
     bool metal_mtp_draft_slots(int A, const int* slots, const int* first_row, const int* keep, const int32_t* tok_rows,
                                const int64_t* pos0, int max_steps, int32_t* out_drafts, float* out_probs, float min_p,
                                int* out_n, std::string& err);
@@ -441,6 +443,14 @@ public:
             slot_sp_[(size_t) slot].logit_bias = slot < (int) slot_bias_dev_.size() ? slot_bias_dev_[(size_t) slot] : nullptr;   // the slot's own bias array (set_slot_logit_bias)
         }
         if (next_) next_->set_slot_sampling(slot, sp);
+    }
+    // Isolated Metal batch-MTP experiment: never speculate for a sampled or biased row.
+    bool metal_batch_mtp_test_greedy(int slot) const {
+        if (slot < 0 || slot >= (int) slot_sp_.size()) return false;
+        const auto& p = slot_sp_[(size_t) slot];
+        return p.greedy && p.temperature <= 0.0f && p.penalty_last_n == 0 &&
+               p.penalty_repeat == 1.0f && p.penalty_freq == 0.0f &&
+               p.penalty_present == 0.0f && !p.gumbel && p.logit_bias == nullptr;
     }
     /// A slot's logit bias (n_vocab floats; empty = none), added before the penalties and filters of its row, as a solo request's.  Reaches the last stage.
     bool set_slot_logit_bias(int slot, const std::vector<float>& bias, std::string& err);

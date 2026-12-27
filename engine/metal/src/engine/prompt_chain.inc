@@ -900,6 +900,7 @@ bool Window::pc_chunk(const int64_t* tokens, int nT, int64_t pos0, std::string& 
 
 bool Window::prompt(const int64_t* tokens, int64_t n, int64_t pos0,
                     const std::function<bool(const float*, int64_t, int64_t, std::string&)>& on_chunk, std::string& err) {
+    if (batch_mtp_experiment_requested()) { exp_commit_ready_ = false; exp_head_rows_ = 0; }
     static const int C = [&] {
         const char* e = std::getenv("STRATA_METAL_PROMPT_CHUNK");
         if (e) return std::max(64, std::min(8192, std::atoi(e)));
@@ -1378,6 +1379,7 @@ bool Window::pc_chunk_multi(const std::vector<MultiSeg>& chunk_segs, int nT, std
 }
 
 bool Window::prompt_multi(const std::vector<MultiSeg>& segs, std::string& err) {
+    if (batch_mtp_experiment_requested()) { exp_commit_ready_ = false; exp_head_rows_ = 0; }
     static const int C = [&] {
         const char* e = std::getenv("STRATA_METAL_PROMPT_CHUNK");
         if (e) return std::max(64, std::min(8192, std::atoi(e)));
